@@ -618,7 +618,7 @@ describe('Studio MCP boundary', () => {
     expect(denied.status).toBe(403);
     expect(await denied.json()).toMatchObject({
       error:
-        'This tool needs Full control access. Agent access is Read only. Ask the user to change Agent access (MCP) in Studio Settings > Maintenance > Local agents. Do not work around this with HTTP calls.',
+        'This tool needs Full control access. Agent access is Read only. Ask the user to change Agent access (MCP) in Studio Settings > Agents. Do not work around this with HTTP calls.',
       access: 'read',
       required: 'write',
     });

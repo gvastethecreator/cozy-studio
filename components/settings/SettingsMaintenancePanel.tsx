@@ -3,10 +3,8 @@ import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import {
   IconAlertCircleFilled as AlertCircle,
   IconAlertTriangleFilled as AlertTriangle,
-  IconCheck as Check,
   IconCircleCheckFilled as CircleCheck,
   IconCircleMinus as CircleMinus,
-  IconCopy as Copy,
   IconDatabaseFilled as Database,
   IconFileTextFilled as FileText,
   IconFolderFilled as Folder,
@@ -58,50 +56,6 @@ const MAINTENANCE_MODE_LABELS = {
 
 /** Tooling logs above this size make the Logs tile ask for attention. */
 const LOGS_ATTENTION_BYTES = 500 * 1024 * 1024;
-
-type DiagnosticPromptId =
-  | 'missingImages'
-  | 'duplicates'
-  | 'brokenThumbnails'
-  | 'dbSchema'
-  | 'providerAuth'
-  | 'slowLibrary';
-
-const DIAGNOSTIC_PROMPTS = {
-  missingImages: {
-    titleKey: 'settings.maintenance.prompt.missingImages.title',
-    summaryKey: 'settings.maintenance.prompt.missingImages.summary',
-    textKey: 'settings.maintenance.prompt.missingImages.text',
-  },
-  duplicates: {
-    titleKey: 'settings.maintenance.prompt.duplicates.title',
-    summaryKey: 'settings.maintenance.prompt.duplicates.summary',
-    textKey: 'settings.maintenance.prompt.duplicates.text',
-  },
-  brokenThumbnails: {
-    titleKey: 'settings.maintenance.prompt.brokenThumbnails.title',
-    summaryKey: 'settings.maintenance.prompt.brokenThumbnails.summary',
-    textKey: 'settings.maintenance.prompt.brokenThumbnails.text',
-  },
-  dbSchema: {
-    titleKey: 'settings.maintenance.prompt.dbSchema.title',
-    summaryKey: 'settings.maintenance.prompt.dbSchema.summary',
-    textKey: 'settings.maintenance.prompt.dbSchema.text',
-  },
-  providerAuth: {
-    titleKey: 'settings.maintenance.prompt.providerAuth.title',
-    summaryKey: 'settings.maintenance.prompt.providerAuth.summary',
-    textKey: 'settings.maintenance.prompt.providerAuth.text',
-  },
-  slowLibrary: {
-    titleKey: 'settings.maintenance.prompt.slowLibrary.title',
-    summaryKey: 'settings.maintenance.prompt.slowLibrary.summary',
-    textKey: 'settings.maintenance.prompt.slowLibrary.text',
-  },
-} as const satisfies Record<
-  DiagnosticPromptId,
-  { titleKey: MessageKey; summaryKey: MessageKey; textKey: MessageKey }
->;
 
 export interface SettingsMaintenancePanelProps {
   maintenance: {
@@ -234,55 +188,6 @@ function MaintenanceToolGuide({
         <dd>{t(safetyKey)}</dd>
       </div>
     </dl>
-  );
-}
-
-function DiagnosticPrompt({
-  id,
-  copiedId,
-  onCopy,
-}: {
-  id: DiagnosticPromptId;
-  copiedId: string | null;
-  onCopy: (id: string, text: string) => void;
-}) {
-  const { t } = useT();
-  const item = DIAGNOSTIC_PROMPTS[id];
-  const title = t(item.titleKey);
-  const promptText = t(item.textKey);
-  const isCopied = copiedId === id;
-  return (
-    <div data-diagnostic-prompt={id} className="grid min-w-0 gap-1">
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-(--space-2)">
-        <div className="min-w-[10rem] flex-1">
-          <div className="text-xs font-medium text-[color:var(--wb-ink)]">{title}</div>
-          <div className="text-[11px] leading-snug text-[color:var(--wb-muted)]">
-            {t(item.summaryKey)}
-          </div>
-        </div>
-        <Button
-          variant="secondary"
-          size="xs"
-          type="button"
-          aria-label={`${t('settings.maintenance.promptsCopy')}: ${title}`}
-          onClick={() => onCopy(id, promptText)}
-          className="shrink-0"
-        >
-          {isCopied ? (
-            <Check width={13} height={13} aria-hidden="true" />
-          ) : (
-            <Copy width={13} height={13} aria-hidden="true" />
-          )}
-          {isCopied
-            ? t('settings.maintenance.promptsCopied')
-            : t('settings.maintenance.promptsCopy')}
-        </Button>
-      </div>
-      <details className="settings-disclosure">
-        <summary>{t('settings.maintenance.promptsPreview')}</summary>
-        <pre className="settings-diagnostic-prompt-code">{promptText}</pre>
-      </details>
-    </div>
   );
 }
 
@@ -458,35 +363,6 @@ export function SettingsMaintenancePanel({
     [t, workspaces],
   );
 
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [copyError, setCopyError] = useState<string | null>(null);
-  const copyTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-    },
-    [],
-  );
-  const copyPrompt = async (id: string, promptText: string) => {
-    setCopyError(null);
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
-      await navigator.clipboard.writeText(promptText);
-      setCopiedId(id);
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopiedId(null), 2500);
-    } catch {
-      setCopyError(t('settings.maintenance.promptsCopyFailed'));
-    }
-  };
-  const prompt = (id: DiagnosticPromptId) => (
-    <DiagnosticPrompt
-      id={id}
-      copiedId={copiedId}
-      onCopy={(key, text) => void copyPrompt(key, text)}
-    />
-  );
-
   const [confirmation, setConfirmation] = useState<{ message: string; action: () => void } | null>(
     null,
   );
@@ -616,11 +492,6 @@ export function SettingsMaintenancePanel({
       </section>
 
       <section className="grid min-w-0 gap-(--space-2)" aria-label={t('settings.health.checks')}>
-        {copyError ? (
-          <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
-            {copyError}
-          </p>
-        ) : null}
         <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] items-start gap-(--space-2)">
           <HealthTile
             id="library"
@@ -680,9 +551,6 @@ export function SettingsMaintenancePanel({
                 })}
               </ResultLine>
             ) : null}
-            {prompt('dbSchema')}
-            {prompt('slowLibrary')}
-            {prompt('missingImages')}
           </HealthTile>
 
           <HealthTile
@@ -744,7 +612,6 @@ export function SettingsMaintenancePanel({
                 })}
               </ResultLine>
             ) : null}
-            {prompt('brokenThumbnails')}
           </HealthTile>
 
           <HealthTile
@@ -782,9 +649,7 @@ export function SettingsMaintenancePanel({
               whenKey: 'settings.maintenance.auditWhen',
               safetyKey: 'settings.maintenance.auditSafety',
             }}
-          >
-            {prompt('duplicates')}
-          </HealthTile>
+          />
 
           <HealthTile
             id="inputs"
@@ -846,9 +711,7 @@ export function SettingsMaintenancePanel({
                 : null
             }
             checkedAt={providersAt}
-          >
-            {prompt('providerAuth')}
-          </HealthTile>
+          />
 
           <HealthTile
             id="extensions"

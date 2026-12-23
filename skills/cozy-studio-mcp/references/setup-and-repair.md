@@ -8,7 +8,7 @@ The `overview` topic names the Studio application folder on its first line (`Stu
 
 1. Find the state.
    - Call `studio_status`. A result with `mcpAccessLabel` means Studio runs: go to step 4.
-   - 403 with `access: "off"`: Studio runs, and Agent access is Off. Ask the user to set Agent access (MCP) in Studio Settings > Maintenance > Local agents to the level the task needs ([configure.md](configure.md)). Then go to step 4.
+   - 403 with `access: "off"`: Studio runs, and Agent access is Off. Ask the user to set Agent access (MCP) in Studio Settings > Agents to the level the task needs ([configure.md](configure.md)). Then go to step 4.
    - `Cozy Studio is not running at <origin>.`: go to step 2.
    - No `cozy-studio-mcp` tools in the client, a tool missing from the list, `Something other than this Studio answered at <origin>` or `Unknown Studio MCP tool`: go to step 3.
    - Done when you know which step applies.

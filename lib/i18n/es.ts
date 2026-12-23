@@ -888,6 +888,7 @@ export const es: Dictionary = {
   'settings.nav.output': 'Generación y salida',
   'settings.nav.library': 'Biblioteca',
   'settings.nav.extensions': 'Extensiones',
+  'settings.nav.agents': 'Agentes',
   'settings.nav.maintenance': 'Mantenimiento',
   'settings.nav.help': 'Acerca de',
   'settings.nav.updates': 'Actualizaciones',
@@ -2030,6 +2031,7 @@ export const es: Dictionary = {
   'settings.agents.access.read': 'Solo lectura',
   'settings.agents.access.organize': 'Organizar',
   'settings.agents.access.write': 'Control total',
+  'settings.agents.copy': 'Copiar',
   'settings.agents.importFolders': 'Carpetas permitidas para importar',
   'settings.agents.importFoldersHint':
     'Una ruta absoluta por línea, incluidas las subcarpetas. Organizar permite importar comodines y Control total también imágenes. Deja vacío para desactivar la importación por ruta.',

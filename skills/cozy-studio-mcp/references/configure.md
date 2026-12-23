@@ -2,7 +2,7 @@
 
 ## Agent access
 
-The user sets Agent access (MCP) in Settings > Maintenance > Local agents. Studio reads it on every call, so a change applies to the next call. All local MCP clients share it. `studio_status` returns `mcpAccess` and `mcpAccessLabel`. Each level adds tools to the level before it:
+The user sets Agent access (MCP) in Settings > Agents. Studio reads it on every call, so a change applies to the next call. All local MCP clients share it. `studio_status` returns `mcpAccess` and `mcpAccessLabel`. Each level adds tools to the level before it:
 
 - Off (`off`): no Studio tool. Every call returns 403. `studio_guide` still works.
 - Read only (`read`), the default: every read tool, including `studio_plan_generation` and `studio_find_styles`.
@@ -12,7 +12,7 @@ The user sets Agent access (MCP) in Settings > Maintenance > Local agents. Studi
 Rules:
 
 - Before a task, compare `mcpAccessLabel` with the level the task needs. Ask the user for the lowest level that works: Organize to organize images; Full control to generate, import, move images between workspaces, change settings, manage packs or update Studio.
-- A 403 returns `access` (the current level) and `required`. Tell the user to set `required` at Settings > Maintenance > Local agents > Agent access (MCP).
+- A 403 returns `access` (the current level) and `required`. Tell the user to set `required` at Settings > Agents > Agent access (MCP).
 - No tool changes Agent access or Allowed import folders.
 
 ## Workflow access
@@ -107,7 +107,7 @@ Agents cannot do these. Tell the user where to do them.
 | Data folder, import sources, Library ZIP backup and export          | Settings > Library                                                                        |
 | Rename or recolor tags and collections                              | Settings > Library > Tags & collections                                                   |
 | Rename or delete a workspace                                        | Settings > Workspaces. The default workspace cannot be deleted.                           |
-| Agent access, Allowed import folders                                | Settings > Maintenance > Local agents                                                     |
+| Agent access, Allowed import folders                                | Settings > Agents                                                                         |
 | Add a ComfyUI provider from a preset, add ComfyUI model files       | Create > provider menu > ComfyUI models, or Settings > Providers                          |
 | Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data | Settings > Maintenance                                                                    |
 | Review duplicates and move selected copies to the Trash             | Settings > Maintenance > Duplicate images                                                 |

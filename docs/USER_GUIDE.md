@@ -20,7 +20,8 @@ An invalid or empty filename template blocks Save and stays visible in the foote
 | Wildcards           | Wildcard options and the list sources                                             |
 | Helpers             | Turn prompt guides on or off and pin them                                         |
 | Extensions          | Install and manage code extensions, workflow permissions and local models         |
-| Maintenance         | Agent access, allowed import folders, diagnostics and repair                      |
+| Agents              | Agent access, allowed import folders and prompts that ask an agent for a check    |
+| Maintenance         | Library health and size, thumbnails, copies, database, logs and repair            |
 | Updates             | Installed version, updates, update channel, notifications and managed restart     |
 | About               | Version, links, licences, support and the Cozy guide                              |
 
@@ -28,7 +29,7 @@ A direct workflow link takes priority over the startup workflow.
 
 ### Agent access
 
-**Agent access (MCP)** in **Maintenance** sets what a local agent can do:
+**Agent access (MCP)** in Settings → **Agents** sets what a local agent can do:
 
 - **Off**
 - **Read only** (the default)

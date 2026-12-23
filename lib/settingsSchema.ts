@@ -58,6 +58,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'wildcards', labelKey: 'settings.nav.wildcards', icon: 'wildcards' },
   { id: 'helpers', labelKey: 'settings.nav.helpers', icon: 'helpers' },
   { id: 'extensions', labelKey: 'settings.nav.extensions', icon: 'extensions' },
+  { id: 'agents', labelKey: 'settings.nav.agents', icon: 'agents' },
   { id: 'maintenance', labelKey: 'settings.nav.maintenance', icon: 'maintenance' },
   { id: 'updates', labelKey: 'settings.nav.updates', icon: 'updates' },
   { id: 'help', labelKey: 'settings.nav.help', icon: 'about' },
@@ -236,6 +237,18 @@ export const SETTINGS_GROUPS = [
     icon: 'modules',
   },
   {
+    id: 'agents.access',
+    section: 'agents',
+    labelKey: 'settings.agents.heading',
+    icon: 'agents',
+  },
+  {
+    id: 'agents.prompts',
+    section: 'agents',
+    labelKey: 'settings.row.agentDiagnostics',
+    icon: 'diagnostics',
+  },
+  {
     id: 'maintenance.storage',
     section: 'maintenance',
     labelKey: 'settings.maintenance.heading',
@@ -252,12 +265,6 @@ export const SETTINGS_GROUPS = [
     section: 'maintenance',
     labelKey: 'settings.maintenance.repairData',
     icon: 'repair',
-  },
-  {
-    id: 'maintenance.agents',
-    section: 'maintenance',
-    labelKey: 'settings.agents.heading',
-    icon: 'agents',
   },
   {
     id: 'updates.studio',
@@ -691,19 +698,24 @@ export const SETTINGS_ROWS = [
     ],
   },
   {
-    id: 'storage',
-    group: 'maintenance.storage',
-    labelKey: 'settings.row.storage',
-    tooltipKey: 'settings.tip.storage',
-    keywords: ['audit', 'cleanup', 'thumbnails', 'logs', 'database'],
+    id: 'agentAccess',
+    group: 'agents.access',
+    labelKey: 'settings.agents.access',
+    tooltipKey: 'settings.agents.accessHint',
+    keywords: ['mcp', 'claude', 'codex'],
+  },
+  {
+    id: 'importFolders',
+    group: 'agents.access',
+    labelKey: 'settings.agents.importFolders',
+    tooltipKey: 'settings.agents.importFoldersHint',
+    keywords: ['mcp', 'allowed'],
   },
   {
     id: 'agentDiagnostics',
-    group: 'maintenance.storage',
+    group: 'agents.prompts',
     labelKey: 'settings.row.agentDiagnostics',
     tooltipKey: 'settings.tip.agentDiagnostics',
-    // The diagnostic prompts sit inside the health dashboard's tiles.
-    fallbackRow: 'storage',
     keywords: [
       'mcp',
       'prompts',
@@ -716,6 +728,13 @@ export const SETTINGS_ROWS = [
       'troubleshoot',
       'diagnostics',
     ],
+  },
+  {
+    id: 'storage',
+    group: 'maintenance.storage',
+    labelKey: 'settings.row.storage',
+    tooltipKey: 'settings.tip.storage',
+    keywords: ['audit', 'cleanup', 'thumbnails', 'logs', 'database'],
   },
   {
     id: 'duplicateSameWorkspace',
@@ -751,20 +770,6 @@ export const SETTINGS_ROWS = [
     labelKey: 'settings.maintenance.rebuild',
     tooltipKey: 'settings.maintenance.rebuildHint',
     keywords: ['reset', 'repair'],
-  },
-  {
-    id: 'agentAccess',
-    group: 'maintenance.agents',
-    labelKey: 'settings.agents.access',
-    tooltipKey: 'settings.agents.accessHint',
-    keywords: ['mcp', 'claude', 'codex'],
-  },
-  {
-    id: 'importFolders',
-    group: 'maintenance.agents',
-    labelKey: 'settings.agents.importFolders',
-    tooltipKey: 'settings.agents.importFoldersHint',
-    keywords: ['mcp', 'allowed'],
   },
   {
     id: 'studioUpdates',

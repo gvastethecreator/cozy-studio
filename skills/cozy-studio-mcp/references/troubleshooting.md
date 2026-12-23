@@ -87,7 +87,7 @@ See the Errors table in [organize-library.md](organize-library.md).
 ## Imports
 
 - 409 `This reference request identity was already used for different input.`: that `reference-` id belongs to other content or another name. After a timeout, send the identical input again. For a new image, use a new id.
-- `Reference file import is disabled. Set Allowed import folders in Studio Settings.`: ask the user to add the folder at Settings > Maintenance > Local agents > Allowed import folders.
+- `Reference file import is disabled. Set Allowed import folders in Studio Settings.`: ask the user to add the folder at Settings > Agents > Allowed import folders.
 - `Reference file is outside Allowed import folders.`: ask the user to allow its folder, or to choose a file in an allowed folder.
 - `Reference file requires an absolute path without parent traversal.`, `Reference path must be a regular file.` or `Reference file could not be read. ...`: pass the absolute path of an image file that Studio can read.
 - `Reference image exceeds 8 MiB.`, `Reference image exceeds 40 million pixels.`, `Reference optimized image exceeds 8 MiB.` or `Reference image must contain between 1 byte and 8 MiB.`: ask the user for a smaller image.

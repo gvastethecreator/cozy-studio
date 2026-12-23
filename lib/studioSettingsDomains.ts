@@ -1,4 +1,10 @@
-import { SETTINGS_SECTIONS, type SettingsRowId, type SettingsSectionId } from './settingsSchema';
+import {
+  SETTINGS_SECTIONS,
+  settingsGroup,
+  settingsRow,
+  type SettingsRowId,
+  type SettingsSectionId,
+} from './settingsSchema';
 
 export type StudioSettingsDomainId = SettingsSectionId;
 
@@ -20,11 +26,14 @@ export interface StudioSettingsRequest {
 
 let request: StudioSettingsRequest | null = null;
 
-/** Keep the section, row and optional tab together until Settings opens. */
+/**
+ * Keep the section, row and optional tab together until Settings opens. A row names its own
+ * section, so a link written before a row moved still finds it.
+ */
 export function requestStudioSettingsDomain(target: SettingsRequestTarget, row?: SettingsRowId) {
   request =
     typeof target === 'string'
-      ? { section: target, row }
+      ? { section: row ? settingsGroup(settingsRow(row).group).section : target, row }
       : { section: 'library', row: 'tagsCollections', tab: target.tab };
 }
 

@@ -1342,6 +1342,37 @@
   margin: 0;
   color: var(--wb-muted);
 }
+.settings-agent-prompts {
+  display: grid;
+  min-width: 0;
+}
+.settings-agent-prompts > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  min-width: 0;
+  padding-block: 10px;
+}
+.settings-agent-prompts > li:not(:first-child) {
+  border-top: var(--wb-border-width) solid var(--wb-line);
+}
+.settings-agent-prompts > li:first-child {
+  padding-top: 0;
+}
+/* The prompt opens over the full width, below its Copy button. */
+.settings-agent-prompts > li > * {
+  grid-row: 1;
+  grid-column: 2;
+}
+.settings-agent-prompts > li > details {
+  grid-column: 1 / -1;
+}
+.settings-agent-prompts summary {
+  padding-right: 112px;
+}
+.settings-agent-prompts summary strong {
+  font-weight: 500;
+}
 .settings-diagnostic-prompt-code {
   margin: 6px 0 0;
   padding: var(--space-3) var(--space-3);
@@ -1479,6 +1510,12 @@ ul.settings-comfy-models-list {
 
 /* Narrow: actions go below their text. */
 @media (max-width: 640px) {
+  .settings-agent-prompts summary {
+    padding-right: 40px;
+  }
+  .settings-agent-prompts > li > button > span {
+    display: none;
+  }
   .settings-notice {
     grid-template-columns: auto minmax(0, 1fr);
   }

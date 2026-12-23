@@ -124,7 +124,7 @@ Done when the user confirmed this exact scheme.
 
 ### 5. Apply in batches
 
-- Check `mcpAccessLabel` in `studio_status`. If it is `Read only`, ask the user to set Agent access (MCP) to Organize in Studio Settings > Maintenance > Local agents.
+- Check `mcpAccessLabel` in `studio_status`. If it is `Read only`, ask the user to set Agent access (MCP) to Organize in Studio Settings > Agents.
 - One call applies the same changes to all of its images. Group the images that get the same `addTags`, `removeTags`, `addToCollection` and `removeFromCollection`. Split each group into calls of at most 100 `imageIds`.
 - A call adds the images to one collection. An image that joins two collections needs two calls.
 - `removeTags` matches stored names exactly. Copy them from the row's `tags`, for example `imported reference`.

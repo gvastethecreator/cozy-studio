@@ -1005,7 +1005,7 @@ export function createMcpRoutes({
         });
         return c.json(
           {
-            error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[extensionTool.access]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Maintenance > Local agents.`,
+            error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[extensionTool.access]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Agents.`,
             access: settings.mcpAccess,
             required: extensionTool.access,
           },
@@ -1076,7 +1076,7 @@ export function createMcpRoutes({
       });
       return c.json(
         {
-          error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[required]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Maintenance > Local agents. Do not work around this with HTTP calls.`,
+          error: `This tool needs ${STUDIO_MCP_ACCESS_LABELS[required]} access. Agent access is ${STUDIO_MCP_ACCESS_LABELS[settings.mcpAccess]}. Ask the user to change Agent access (MCP) in Studio Settings > Agents. Do not work around this with HTTP calls.`,
           access: settings.mcpAccess,
           required,
         },

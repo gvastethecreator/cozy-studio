@@ -870,6 +870,7 @@ export const en = {
   'settings.nav.output': 'Generation & output',
   'settings.nav.library': 'Library',
   'settings.nav.extensions': 'Extensions',
+  'settings.nav.agents': 'Agents',
   'settings.nav.maintenance': 'Maintenance',
   'settings.nav.help': 'About',
   'settings.nav.updates': 'Updates',
@@ -1978,6 +1979,7 @@ export const en = {
   'settings.agents.access.read': 'Read only',
   'settings.agents.access.organize': 'Organize',
   'settings.agents.access.write': 'Full control',
+  'settings.agents.copy': 'Copy',
   'settings.agents.importFolders': 'Allowed import folders',
   'settings.agents.importFoldersHint':
     'One absolute path per line, including subfolders. Organize can import wildcard lists, Full control also images. Leave blank to disable path imports.',

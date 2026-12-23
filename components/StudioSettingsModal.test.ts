@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultEditableStudioSettings } from '../packages/shared/src';
 import { StudioSettingsModal } from './StudioSettingsModal';
@@ -10,6 +10,7 @@ import {
   OUTPUT_SUBFOLDER_PRESETS,
 } from '../lib/studioSettingsForm';
 import {
+  openStudioSettings,
   requestStudioSettingsDomain,
   visibleStudioSettingsDomainTabs,
 } from '../lib/studioSettingsDomains';
@@ -468,11 +469,20 @@ describe('StudioSettingsModal provider defaults', () => {
     expect(document.querySelector('[data-settings-row="codeExtensions"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="stylePacks"]')).toBeNull();
 
-    // 3. Didactic Maintenance explanations & all 6 copyable read-only MCP diagnostic prompts
+    // 3. Didactic Maintenance explanations
     fireEvent.click(screen.getByRole('button', { name: 'Maintenance' }));
     expect(screen.getAllByText('Checks').length).toBeGreaterThanOrEqual(4);
     expect(screen.getAllByText('When to use').length).toBeGreaterThanOrEqual(4);
     expect(screen.getAllByText('Safety').length).toBeGreaterThanOrEqual(4);
+
+    // 4. A link from before Agents had a section still finds its row, with all 6 read-only prompts
+    act(() => openStudioSettings('maintenance', 'agentAccess'));
+    expect(screen.getByRole('button', { name: 'Agents' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole('combobox', { name: 'Agent access (MCP)' }),
+    );
     expect(document.querySelectorAll('[data-diagnostic-prompt]').length).toBe(6);
 
     fireEvent.click(
@@ -484,7 +494,7 @@ describe('StudioSettingsModal provider defaults', () => {
     expect(copiedText).toContain('read-only');
     expect(copiedText).toContain('studio_catalog');
 
-    // 4. Searching a conditionally hidden row jumps to its fallback row
+    // 5. Searching a conditionally hidden row jumps to its fallback row
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search settings' }), {
       target: { value: 'Move existing images' },
     });

@@ -135,7 +135,7 @@ export function McpStatusPill({
           type="button"
           onClick={() => {
             setOpen(false);
-            openStudioSettings('maintenance', 'agentAccess');
+            openStudioSettings('agents', 'agentAccess');
           }}
         >
           {t('statusBar.mcp.settings')}

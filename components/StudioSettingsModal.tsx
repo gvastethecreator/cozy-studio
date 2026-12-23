@@ -1,12 +1,4 @@
 import { Switch } from '@/components/ui/switch';
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from './CozyMascot';
@@ -15,6 +7,7 @@ import { outputTemplateText, validateOutputTemplate } from '../packages/shared/s
 import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
 import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
+import { SettingsAgentsPanel } from './settings/SettingsAgentsPanel';
 import { SettingsDuplicatesPanel } from './settings/SettingsDuplicatesPanel';
 import { SettingsLibraryArchivePanel } from './settings/SettingsLibraryArchivePanel';
 import { StudioHelpGuide } from './StudioHelpGuide';
@@ -122,8 +115,6 @@ const DUPLICATE_POLICY_ROWS = [
     ],
   },
 ] as const;
-
-const MCP_ACCESS_LEVELS = ['off', 'read', 'organize', 'write'] as const;
 
 interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;
@@ -319,6 +310,14 @@ function SettingsDomainContent({
       return <SettingsHelpersPanel />;
     case 'extensions':
       return <CodeExtensionsPanel onRefreshProviders={onRefresh} onOpenView={onClose} />;
+    case 'agents':
+      return (
+        <SettingsAgentsPanel
+          formState={formState}
+          setFormState={setFormState}
+          disabled={formDisabled}
+        />
+      );
     case 'maintenance':
       return (
         <div className="settings-form-stack">
@@ -382,52 +381,6 @@ function SettingsDomainContent({
               </Button>
             </SettingsRow>
           </SettingsGroup>
-          <fieldset disabled={formDisabled} className="min-w-0">
-            <legend className="sr-only">{t('settings.agents.heading')}</legend>
-            <SettingsGroup id="maintenance.agents">
-              <SettingsRow id="agentAccess">
-                <Select<string>
-                  modal={false}
-                  value={String(formState.mcpAccess)}
-                  onValueChange={(nextValue: string | null) =>
-                    setFormState((current) => ({
-                      ...current,
-                      mcpAccess: (nextValue ?? '') as StudioSettingsFormState['mcpAccess'],
-                    }))
-                  }
-                  items={MCP_ACCESS_LEVELS.map((level) => ({
-                    value: level,
-                    label: t(`settings.agents.access.${level}`),
-                  }))}
-                >
-                  <SelectTrigger aria-label={t('settings.agents.access')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MCP_ACCESS_LEVELS.map((level) => (
-                      <SelectItem key={level} value={level}>
-                        {t(`settings.agents.access.${level}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </SettingsRow>
-              <SettingsRow id="importFolders" layout="stack">
-                <Textarea
-                  aria-label={t('settings.agents.importFolders')}
-                  placeholder={t('settings.agents.importFoldersPlaceholder')}
-                  rows={3}
-                  value={formState.mcpAllowedImportRoots}
-                  onChange={(event) =>
-                    setFormState((current) => ({
-                      ...current,
-                      mcpAllowedImportRoots: event.target.value,
-                    }))
-                  }
-                />
-              </SettingsRow>
-            </SettingsGroup>
-          </fieldset>
         </div>
       );
     case 'updates':

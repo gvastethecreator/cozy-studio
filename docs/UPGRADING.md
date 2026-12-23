@@ -56,7 +56,7 @@ The first start after an update can take a few minutes with a large Library, whi
 
 ### Update a Git checkout
 
-The last public commit before the second history replacement is `148e9084` (`148e90845e5218a0aef6b680669e2eacd8eac390`, beta 1). The new history has no common ancestor with it. Do not pull, merge unrelated histories, force-fetch tags or reset your old checkout.
+The last public commit before the second history replacement is `30922e3e` (`30922e3ee7a146a70dba860c23f2ecf4fc6bd52a`). Beta 1 is `148e9084`. The new history has no common ancestor with it. Do not pull, merge unrelated histories, force-fetch tags or reset your old checkout.
 
 On **Commits on main**, beta 1 may say **Update available** and report thousands of local commits on an untouched checkout. The update button stays disabled because the histories diverged. Check your own changes with the commands below.
 
@@ -68,7 +68,7 @@ git rev-parse HEAD
 git log --oneline 148e9084..HEAD   # beta 1 only
 ```
 
-For beta 1, the last command lists local commits above the release. Skip it for 0.3.0. If the branch, commit or local changes differ from the release, review them before proceeding. Leave all local work in the old checkout.
+For beta 1, the last command lists the commits above the release. `3bc59ce2` and `30922e3e` only move the project site; any other commit is yours. Skip it for 0.3.0. If the branch, commit or local changes differ from the release, review them before proceeding. Leave all local work in the old checkout.
 
 After beta 2 is published, use a new sibling folder. Stop if the destination already exists. Use Bun 1.5.0 for beta 2.
 

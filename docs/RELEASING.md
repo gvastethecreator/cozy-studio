@@ -196,12 +196,12 @@ Quality limits: original art; one idea per scene; 5 to 8 seconds; at most 12 wor
 
 ## Second history replacement
 
-The first replacement preceded 1.0.0-beta.1. The cleanup on 2026-12-20 rewrote the private history again. The last public commit is `148e90845e5218a0aef6b680669e2eacd8eac390` (beta 1). The beta 2 branch has no common ancestor with it. This procedure is pending owner approval. It applies once, only to `refs/heads/main`.
+The first replacement preceded 1.0.0-beta.1. The cleanup on 2026-12-20 rewrote the private history again. The last public commit is `30922e3ee7a146a70dba860c23f2ecf4fc6bd52a`, two site commits after beta 1 (`148e9084`). The beta 2 branch has no common ancestor with it. This procedure is pending owner approval. It applies once, only to `refs/heads/main`.
 
 1. **Freeze and validate** the final branch as above. Record the candidate and verify the expected public tip. Stop on any error or mismatch.
 
    ```powershell
-   $old = '148e90845e5218a0aef6b680669e2eacd8eac390'
+   $old = '30922e3ee7a146a70dba860c23f2ecf4fc6bd52a'
    git fetch public --no-tags
    if ((git rev-parse refs/remotes/public/main) -ne $old) { throw 'Public main changed' }
    $candidate = git rev-parse --verify 'refs/heads/release/v1.0.0-beta.2^{commit}'
@@ -220,7 +220,7 @@ The first replacement preceded 1.0.0-beta.1. The cleanup on 2026-12-20 rewrote t
 
    The server accepts the update only if `main` still points to `$old`. A background fetch cannot change that expectation. On rejection, stop and investigate. Never refresh the lease to bypass a change. Verify that the remote now reports `$candidate`.
 
-5. **Preserve earlier tags and releases.** The branch push leaves them unchanged. They can still expose the earlier history. A branch replacement does not erase it. Check the old tags, downloads, public CI and Pages. Any proposal to change an existing tag needs a separate plan and explicit approval for each tag. A tag push can trigger `release.yml`.
+5. **Preserve earlier tags and releases.** The branch push leaves them unchanged. They can still expose the earlier history. A branch replacement does not erase it. Check the old tags, downloads and public CI. Keep GitHub Pages enabled: its last deployment sends the old site address to [cozystudio.dev](https://cozystudio.dev/). Any proposal to change an existing tag needs a separate plan and explicit approval for each tag. A tag push can trigger `release.yml`.
 6. **Resume [Publish](#5-publish) at approval 2.** Get separate approval for the new tag and again for publishing the draft. Tell contributors to follow [Update a Git checkout](UPGRADING.md#update-a-git-checkout) and recreate open changes on the new base. All later releases require fast-forwards.
 
 ## Hotfix

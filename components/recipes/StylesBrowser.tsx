@@ -43,7 +43,7 @@ import {
 } from './RecipeWorkbenchContext';
 import { RecipeLayout } from './RecipeLayout';
 import {
-  STYLE_BROWSER_EAGER_SECTION_LIMIT,
+  countEagerStyleCategories,
   collectStylePresetPreviewSources,
   createStyleBrowserProcessedData,
   createStyleBrowserRenderPlan,
@@ -1260,9 +1260,15 @@ function useStylesBrowserController({
     [activeStyleViewMode, isAllStyleCategoriesTab, processedData, sortOrder],
   );
   const { visibleStyleGroupEntries } = styleRenderPlan;
-  const styleCategoryEagerBudget = Math.max(
-    0,
-    STYLE_BROWSER_EAGER_SECTION_LIMIT - (processedData.favorites.length > 0 ? 1 : 0),
+  const styleCategoryEagerBudget = useMemo(
+    () =>
+      countEagerStyleCategories({
+        processedData,
+        renderPlan: styleRenderPlan,
+        gridColumns,
+        containerWidth: styleScrollWidth,
+      }),
+    [gridColumns, processedData, styleRenderPlan, styleScrollWidth],
   );
 
   const filteredStylePresets = useMemo(() => {

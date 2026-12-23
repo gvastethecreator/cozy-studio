@@ -5,6 +5,7 @@ import type { StyleRuntimePack, StyleRuntimePreset } from './styles/runtimeTypes
 import {
   STYLE_BROWSER_FLAT_GROUP_KEY,
   collectStylePresetPreviewSources,
+  countEagerStyleCategories,
   createStyleBrowserProcessedData,
   createStyleBrowserRenderPlan,
   measureStyleBrowserRenderPlan,
@@ -191,6 +192,25 @@ describe('styleBrowserRenderPlan', () => {
       hiddenCategorySections: 0,
       hiddenPresetCards: 0,
     });
+
+    const largeCategories = createStyleBrowserProcessedData({
+      activePack: pack(
+        Array.from({ length: 60 }, (_, index) => preset(`${index}`, index < 30 ? 'A' : 'B')),
+      ),
+      currentPackId: 'fixture_a',
+      favoritesPackId: 'favorites',
+      favoritePresets: [],
+      favoriteIds: [],
+      searchQuery: '',
+      sortOrder: 'az',
+      showFavoritesOnly: false,
+    });
+    expect(
+      countEagerStyleCategories({
+        processedData: largeCategories,
+        renderPlan: createStyleBrowserRenderPlan({ processedData: largeCategories }),
+      }),
+    ).toBe(1);
   });
 
   it('keeps favorites eager and pushes normal groups behind placeholders', () => {

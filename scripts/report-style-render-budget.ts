@@ -1,6 +1,5 @@
 import {
   STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX,
-  STYLE_GRID_WINDOW_TARGET_PRESET_COUNT,
   estimateStyleGridMountedPresetCount,
   estimateStyleGroupPlaceholderHeight,
 } from '../components/recipes/styleGridVirtualization';
@@ -8,7 +7,7 @@ import {
   createStyleBrowserProcessedData,
   createStyleBrowserRenderPlan,
   measureStyleBrowserRenderPlan,
-  STYLE_BROWSER_EAGER_SECTION_LIMIT,
+  STYLE_BROWSER_EAGER_CARD_LIMIT,
   type StyleBrowserRenderMeasurement,
 } from '../components/recipes/styleBrowserRenderPlan';
 import { loadInstalledStylePackData } from './installed-style-packs';
@@ -18,8 +17,7 @@ const DEFAULT_GRID_COLUMNS = 4;
 const DEFAULT_CONTAINER_WIDTH = 1200;
 const DEFAULT_VIEWPORT_HEIGHT = STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX;
 const MAX_INITIAL_RENDERED_CATEGORIES = Number.MAX_SAFE_INTEGER;
-const MAX_INITIAL_RENDERED_PRESET_CARDS =
-  Math.ceil((STYLE_GRID_WINDOW_TARGET_PRESET_COUNT + 1) / 10) * 10;
+const MAX_INITIAL_RENDERED_PRESET_CARDS = STYLE_BROWSER_EAGER_CARD_LIMIT;
 const MAX_EXPANDED_GROUP_PRESET_CARDS = MAX_INITIAL_RENDERED_PRESET_CARDS;
 const MAX_EAGER_PRESET_CARDS = 256;
 

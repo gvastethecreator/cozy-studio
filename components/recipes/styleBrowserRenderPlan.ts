@@ -1,4 +1,7 @@
-import { estimateStyleGridMountedPresetCount } from './styleGridVirtualization';
+import {
+  estimateStyleGridMountedPresetCount,
+  STYLE_GRID_WINDOW_TARGET_PRESET_COUNT,
+} from './styleGridVirtualization';
 import {
   styleRuntimePresetSearchFields,
   type StyleRuntimePack,
@@ -22,6 +25,9 @@ export type StyleBrowserGroupOrder = 'natural' | 'source';
 export type StyleBrowserViewMode = 'grouped' | 'flat';
 
 export const STYLE_BROWSER_EAGER_SECTION_LIMIT = 2;
+/** The most cards that the first view mounts: one full grid window, rounded up to a ten. */
+export const STYLE_BROWSER_EAGER_CARD_LIMIT =
+  Math.ceil((STYLE_GRID_WINDOW_TARGET_PRESET_COUNT + 1) / 10) * 10;
 export const STYLE_BROWSER_FLAT_GROUP_KEY = '__all_style_cards__';
 
 export interface StyleBrowserProcessedData {
@@ -373,6 +379,48 @@ export function createStyleBrowserRenderPlan({
   };
 }
 
+interface StyleBrowserGridSize {
+  gridColumns?: number;
+  containerWidth?: number;
+  viewportHeight?: number;
+}
+
+function mountedPresetCount(
+  presets: StyleRuntimePreset[],
+  { gridColumns, containerWidth, viewportHeight }: StyleBrowserGridSize,
+) {
+  return gridColumns && containerWidth
+    ? estimateStyleGridMountedPresetCount({
+        presetCount: presets.length,
+        gridColumns,
+        containerWidth,
+        viewportHeight,
+      })
+    : presets.length;
+}
+
+/**
+ * How many categories open at once. The first section always opens; the next one opens with it only
+ * when the cards of both fit in the card limit. The others open when they come near the view.
+ */
+export function countEagerStyleCategories({
+  processedData,
+  renderPlan,
+  eagerSectionLimit = STYLE_BROWSER_EAGER_SECTION_LIMIT,
+  ...gridSize
+}: MeasureStyleBrowserRenderPlanInput): number {
+  const hasFavoritesSection = processedData.favorites.length > 0;
+  const budget = Math.max(0, eagerSectionLimit - (hasFavoritesSection ? 1 : 0));
+  let cards = mountedPresetCount(processedData.favorites, gridSize);
+  let count = 0;
+  for (const [, presets] of renderPlan.visibleStyleGroupEntries.slice(0, budget)) {
+    cards += mountedPresetCount(presets, gridSize);
+    if ((hasFavoritesSection || count > 0) && cards > STYLE_BROWSER_EAGER_CARD_LIMIT) break;
+    count += 1;
+  }
+  return count;
+}
+
 export function measureStyleBrowserRenderPlan({
   processedData,
   renderPlan,
@@ -381,26 +429,21 @@ export function measureStyleBrowserRenderPlan({
   containerWidth,
   viewportHeight,
 }: MeasureStyleBrowserRenderPlanInput): StyleBrowserRenderMeasurement {
-  const estimateMountedPresetCount = (presets: StyleRuntimePreset[]) =>
-    gridColumns && containerWidth
-      ? estimateStyleGridMountedPresetCount({
-          presetCount: presets.length,
-          gridColumns,
-          containerWidth,
-          viewportHeight,
-        })
-      : presets.length;
+  const gridSize = { gridColumns, containerWidth, viewportHeight };
   const hasFavoritesSection = processedData.favorites.length > 0;
-  const categoryEagerBudget = Math.max(0, eagerSectionLimit - (hasFavoritesSection ? 1 : 0));
+  const eagerCategories = countEagerStyleCategories({
+    processedData,
+    renderPlan,
+    eagerSectionLimit,
+    ...gridSize,
+  });
   const categorySections = renderPlan.visibleStyleGroupEntries.map(([, presets], index) => {
     const plannedCards = presets.length;
-    const mountedCards = estimateMountedPresetCount(presets);
-    const eager = index < categoryEagerBudget;
+    const mountedCards = mountedPresetCount(presets, gridSize);
+    const eager = index < eagerCategories;
     return { eager, mountedCards, plannedCards };
   });
-  const favoritesMountedCards = hasFavoritesSection
-    ? estimateMountedPresetCount(processedData.favorites)
-    : 0;
+  const favoritesMountedCards = mountedPresetCount(processedData.favorites, gridSize);
   const favoritesPlannedCards = hasFavoritesSection ? processedData.favorites.length : 0;
   const eagerCategorySections =
     (hasFavoritesSection ? 1 : 0) + categorySections.filter((section) => section.eager).length;
@@ -437,31 +480,23 @@ export function collectStylePresetPreviewSources({
   eagerSectionLimit = STYLE_BROWSER_EAGER_SECTION_LIMIT,
 }: CollectStylePresetPreviewSourcesInput): string[] {
   const sources = new Set<string>();
-  const hasFavoritesSection = processedData.favorites.length > 0;
-  const categoryEagerBudget = Math.max(0, eagerSectionLimit - (hasFavoritesSection ? 1 : 0));
+  const gridSize = { gridColumns, containerWidth, viewportHeight };
+  const eagerCategories = countEagerStyleCategories({
+    processedData,
+    renderPlan,
+    eagerSectionLimit,
+    ...gridSize,
+  });
 
-  const getPreloadPresets = (presets: StyleRuntimePreset[]) => {
-    if (!gridColumns || !containerWidth) return presets;
-    const mountedPresetCount = estimateStyleGridMountedPresetCount({
-      presetCount: presets.length,
-      gridColumns,
-      containerWidth,
-      viewportHeight,
-    });
-    return presets.slice(0, mountedPresetCount);
-  };
   const addPresetSources = (presets: StyleRuntimePreset[]) => {
-    for (const preset of getPreloadPresets(presets)) {
+    for (const preset of presets.slice(0, mountedPresetCount(presets, gridSize))) {
       const source = visualStateByPresetId.get(preset.id)?.exampleImageSrc;
       if (source) sources.add(source);
     }
   };
 
-  if (hasFavoritesSection) {
-    addPresetSources(processedData.favorites);
-  }
-
-  for (const [, presets] of renderPlan.visibleStyleGroupEntries.slice(0, categoryEagerBudget)) {
+  addPresetSources(processedData.favorites);
+  for (const [, presets] of renderPlan.visibleStyleGroupEntries.slice(0, eagerCategories)) {
     addPresetSources(presets);
   }
 

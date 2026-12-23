@@ -4,6 +4,7 @@ import { registerInstalledStylePacks } from '../../../../lib/installedStylePacks
 import type { ExtensionManifest } from '../../../../packages/shared/src/extensions';
 import type { StyleRuntimePack, StyleRuntimePreset } from '../runtimeTypes';
 import { STYLE_COLLECTION_FAMILIES, STYLE_COLLECTIONS } from './styleCollectionDefinitions';
+import { resolveStyleFamilies } from './styleCollectionFamilies';
 import {
   createStyleCollectionRuntimeSummaries,
   createStyleCollectionSourceIndex,
@@ -173,6 +174,32 @@ describe('style collection projection', () => {
         presetCount: 3,
         sourcePackIds: ['pack_a', 'pack_b'],
       },
+    ]);
+
+    // A category chip counts a style of two collections once.
+    const presets = packs.flatMap(({ id, name, presets: items }) =>
+      items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        packId: id,
+        packName: name,
+        categoryName: item.category!,
+      })),
+    );
+    const [family] = resolveStyleFamilies({
+      families: [{ id: 'test', title: 'Test', description: '', order: 1 }],
+      collections: [
+        collection,
+        { ...collection, id: 'pack_a_only', entries: [collection.entries[0]] },
+        { ...collection, id: 'empty', entries: [{ id: 'none', kind: 'pack', packId: 'gone' }] },
+      ],
+      index: { packs: [], presets, totalPresetCount: 4 } as never,
+      hasStyles: () => true,
+    });
+    expect([...family.presetIds!]).toEqual(['a-1', 'b-1', 'b-2', 'a-2']);
+    expect(family.collections.map(({ id, count }) => [id, count])).toEqual([
+      ['test_collection', 3],
+      ['pack_a_only', 2],
     ]);
   });
 

@@ -31,10 +31,13 @@ function StudioFrontend({ Surface }: { Surface: ComponentType }) {
 
 /** Caps non-blocking startup warmups so offline or slow endpoints never delay first paint. */
 function settleWithin<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
-  return Promise.race([
-    promise.catch(() => undefined),
-    new Promise<undefined>((resolve) => window.setTimeout(() => resolve(undefined), ms)),
-  ]);
+  let timer: number | undefined;
+  const deadline = new Promise<undefined>((resolve) => {
+    timer = window.setTimeout(() => resolve(undefined), ms);
+  });
+  return Promise.race([promise.catch(() => undefined), deadline]).finally(() =>
+    window.clearTimeout(timer),
+  );
 }
 
 /** The server can be working on the data folder, or waiting for the user, before Studio runs. */

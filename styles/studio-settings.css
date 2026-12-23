@@ -1144,17 +1144,6 @@
     grid-column: 1 / -1;
   }
 }
-
-/* Didactic Maintenance guides and diagnostic prompts */
-.settings-health-tile {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-  padding: var(--space-3);
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-well);
-}
 /* Status reads from a tinted chip; card borders stay neutral. */
 .settings-health-chip {
   display: inline-flex;
@@ -1308,39 +1297,6 @@
     width: 100%;
     opacity: 0.5;
   }
-}
-.settings-health-tile-section {
-  margin-top: var(--space-1, 4px);
-  padding-top: var(--space-2);
-  border-top: var(--wb-border-width) solid var(--wb-line);
-  font-size: var(--type-xs);
-}
-.settings-health-tile-section > summary {
-  cursor: pointer;
-  color: var(--wb-muted);
-  font-weight: 500;
-}
-.settings-health-tile-section > .settings-maintenance-guide {
-  margin-top: var(--space-2);
-}
-.settings-maintenance-guide {
-  display: grid;
-  gap: 6px;
-  margin-top: var(--space-3);
-  font-size: var(--type-xs);
-  line-height: 1.5;
-}
-.settings-maintenance-guide > div {
-  display: grid;
-  gap: 2px;
-}
-.settings-maintenance-guide dt {
-  font-weight: 600;
-  color: var(--wb-ink);
-}
-.settings-maintenance-guide dd {
-  margin: 0;
-  color: var(--wb-muted);
 }
 .settings-agent-prompts {
   display: grid;

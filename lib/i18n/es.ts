@@ -1656,32 +1656,10 @@ export const es: Dictionary = {
   'settings.search.placeholder': 'Buscar ajustes…',
   'settings.search.results': 'Resultados de búsqueda de ajustes',
   'settings.search.empty': 'Ningún ajuste coincide con esta búsqueda.',
-  'settings.maintenance.repairData': 'Reparar datos de Studio',
   'settings.maintenance.rebuildHint':
     'Revisa los cambios antes de reconstruir la carpeta de datos y la base de datos.',
   'settings.maintenance.rebuild': 'Reconstruir datos de Studio',
   'settings.maintenance.rebuilding': 'Reconstruyendo…',
-  'settings.maintenance.repairPlan': 'Plan de reparación',
-  'settings.maintenance.planSummary': {
-    one: '{count} elemento / {bytes}',
-    other: '{count} elementos / {bytes}',
-  },
-  'settings.maintenance.noRepairs': 'La auditoría no recomienda reparaciones.',
-  'settings.maintenance.modePreview': 'vista previa',
-  'settings.maintenance.modeWrite': 'aplicado',
-  'settings.maintenance.compactResult': 'Compactación: {mode}',
-  'settings.maintenance.compactSummary': {
-    one: '{count} fila / {bytes}',
-    other: '{count} filas / {bytes}',
-  },
-  'settings.maintenance.thumbnailResult': 'Miniaturas: {mode}',
-  'settings.maintenance.thumbnailSummary':
-    'Creadas: {wrote} / previstas: {planned} / faltantes: {missing}',
-  'settings.maintenance.logsPruned': 'Registros eliminados',
-  'settings.maintenance.logsSummary': {
-    one: '{count} archivo / conservar {retain}',
-    other: '{count} archivos / conservar {retain}',
-  },
   'settings.maintenance.confirmCompact': {
     one: '¿Compactar {count} fila histórica ({bytes})? Primero se creará una copia de seguridad local de SQLite. Las imágenes originales permanecerán en tu Biblioteca.',
     other:
@@ -1695,25 +1673,6 @@ export const es: Dictionary = {
   'settings.maintenance.confirmLogs':
     '¿Borrar registros antiguos? Se conservan los 20 últimos por tarea, las imágenes y los trabajos.',
   'settings.maintenance.heading': 'Mantenimiento del almacenamiento',
-  'settings.maintenance.hint': 'Inspecciona el almacenamiento antes de planificar reparaciones.',
-  'settings.maintenance.sqlite': 'SQLite',
-  'settings.maintenance.inlineData': 'Datos incrustados',
-  'settings.maintenance.missingThumbnails': 'Miniaturas faltantes',
-  'settings.maintenance.diagnosticLogs': 'Registros de diagnóstico',
-  'settings.maintenance.empty':
-    'Audita el almacenamiento para ver el uso y las reparaciones sugeridas.',
-  'settings.maintenance.databaseCleanup': 'Limpieza de la base de datos',
-  'settings.maintenance.databaseHint':
-    'Elimina datos incrustados redundantes y conserva las imágenes originales.',
-  'settings.maintenance.planCleanup': 'Planificar limpieza de la base de datos',
-  'settings.maintenance.previewCleanup': 'Previsualizar limpieza',
-  'settings.maintenance.applyPlan': 'Aplicar plan',
-  'settings.maintenance.thumbnails': 'Miniaturas',
-  'settings.maintenance.thumbnailsHint': 'Crea vistas previas para las imágenes sin miniaturas.',
-  'settings.maintenance.planThumbnails': 'Planificar miniaturas faltantes',
-  'settings.maintenance.previewRepair': 'Previsualizar reparación',
-  'settings.maintenance.pruneLogs': 'Eliminar registros de diagnóstico antiguos',
-  'settings.maintenance.removeOldLogs': 'Eliminar registros antiguos',
   'settings.maintenance.confirmTitle': 'Confirmar mantenimiento',
   'settings.maintenance.continue': 'Continuar',
   'settings.maintenance.cancel': 'Cancelar',
@@ -3156,45 +3115,11 @@ export const es: Dictionary = {
   'settings.providers.checkAgain': 'Comprobar otra vez',
   'settings.providers.statusLoading':
     'El estado de los proveedores carga con los ajustes de Studio.',
-  'settings.health.lastFullCheck': 'Última revisión completa {time}',
   'settings.health.notChecked': 'Sin revisar todavía',
   'settings.health.checkAll': 'Revisar',
-  'settings.health.glance': 'La biblioteca de un vistazo',
   'settings.health.checks': 'Revisiones',
-  'settings.health.lastCheck': 'Última revisión {time}',
-  'settings.health.troubleshoot': 'Solucionar',
-  'settings.health.about': 'Acerca de',
   'settings.health.defaultWorkspace': 'Predeterminado',
-  'settings.health.status.ok': 'Bien',
-  'settings.health.status.attention': 'Atención',
-  'settings.health.status.problem': 'Problema',
-  'settings.health.status.off': 'Apagado',
-  'settings.health.status.unknown': 'Sin revisar',
-  'settings.health.tile.library': 'Biblioteca y base de datos',
-  'settings.health.tile.thumbnails': 'Miniaturas',
-  'settings.health.tile.storage': 'Almacenamiento',
   'settings.health.tile.providers': 'Proveedores',
-  'settings.health.tile.extensions': 'Extensiones',
-  'settings.health.tile.logs': 'Registros',
-  'settings.health.tile.inputs': 'Almacén de entradas',
-  'settings.health.detail.inputsStored': '{size}, todo en una carpeta.',
-  'settings.health.detail.inputsReview': {
-    one: '{count} archivo ({size}) de más de {days} días sin referencias conocidas en el servidor. Studio lo conserva porque un borrador del navegador podría usarlo.',
-    other:
-      '{count} archivos ({size}) de más de {days} días sin referencias conocidas en el servidor. Studio los conserva porque un borrador del navegador podría usarlos.',
-  },
-  'settings.health.detail.inputsUnavailable':
-    'Studio no pudo comprobar qué archivos siguen en uso.',
-  'settings.health.detail.knownExactDuplicates': {
-    one: 'Se detectó {count} copia exacta.',
-    other: 'Se detectaron {count} copias exactas.',
-  },
-  'settings.health.detail.inputsLegacy': {
-    one: '{count} sigue en una carpeta antigua.',
-    other: '{count} siguen en carpetas antiguas.',
-  },
-  'settings.health.value.coverage': '{percent} listo',
-  'settings.health.value.used': '{size} en uso',
   'settings.inputNotice.label': 'Almacén de entradas',
   'settings.inputNotice.title': {
     one: 'Mueve {count} imagen de entrada antigua al almacén de entradas',
@@ -3235,72 +3160,6 @@ export const es: Dictionary = {
   },
   'settings.inputNotice.dismiss': 'Cerrar',
   'settings.inputNotice.dismissHint': 'Ocultar este mensaje',
-  'settings.maintenance.inputsChecks':
-    'Cuenta las entradas actuales y antiguas. Revisa los archivos indexados en la Biblioteca, la Papelera, las recetas, los trabajos y los intentos anteriores. También excluye los adjuntos registrados por Crear. Algunos borradores antiguos o sin conexión pueden seguir usando otros archivos.',
-  'settings.maintenance.inputsWhen':
-    'Mueve las entradas antiguas una vez. Las nuevas ya usan el almacén de entradas.',
-  'settings.maintenance.inputsSafety':
-    'Studio verifica cada copia antes de borrar el original. Repite para completar los archivos pendientes.',
-  'settings.health.value.images': { one: '{count} imagen', other: '{count} imágenes' },
-  'settings.health.value.ready': '{ready} de {count} listos',
-  'settings.health.value.installed': { one: '{count} instalada', other: '{count} instaladas' },
-  'settings.health.detail.inline': {
-    one: '{count} fila guarda datos en línea ({size}) que la limpieza puede sacar.',
-    other: '{count} filas guardan datos en línea ({size}) que la limpieza puede sacar.',
-  },
-  'settings.health.detail.database': 'Base de datos {size}',
-  'settings.health.detail.allThumbnails': 'Todas las imágenes tienen miniatura.',
-  'settings.health.detail.duplicates': {
-    one: '{count} archivo de referencia duplicado ({size}).',
-    other: '{count} archivos de referencia duplicados ({size}).',
-  },
-  'settings.health.detail.defaultProvider': 'Predeterminado: {name}',
-  'settings.health.detail.invalidExtensions': {
-    one: '{count} carpeta no pasó la validación: {folders}',
-    other: '{count} carpetas no pasaron la validación: {folders}',
-  },
-  'settings.health.detail.logFiles': {
-    one: '{count} archivo de registro',
-    other: '{count} archivos de registro',
-  },
-  'settings.health.chart.workspaces': 'Imágenes por espacio',
-  'settings.health.chart.workspaceTip': {
-    one: '{name}: {count} imagen',
-    other: '{name}: {count} imágenes',
-  },
-  'settings.health.chart.otherWorkspaces': {
-    one: '{count} espacio más',
-    other: '{count} espacios más',
-  },
-  'settings.health.chart.imagesTotal': { one: '{count} imagen', other: '{count} imágenes' },
-  'settings.health.chart.noImages': 'La biblioteca todavía no tiene imágenes.',
-  'settings.health.chart.notLoaded': 'Todavía no se pudo leer. Pulsa Revisar todo.',
-  'settings.health.chart.storage': 'Almacenamiento por tipo',
-  'settings.health.chart.storageTip': {
-    one: '{name}: {size} en {count} archivo',
-    other: '{name}: {size} en {count} archivos',
-  },
-  'settings.health.chart.needsCheck': 'Aparece tras revisar el almacenamiento.',
-  'settings.health.chart.growth': 'Imágenes añadidas por semana',
-  'settings.health.chart.growthTotal': {
-    one: '{count} en {weeks} semanas',
-    other: '{count} en {weeks} semanas',
-  },
-  'settings.health.chart.growthTip': {
-    one: 'Semana del {week}: {count} imagen',
-    other: 'Semana del {week}: {count} imágenes',
-  },
-  'settings.health.chart.coverage': 'Cobertura de miniaturas',
-  'settings.health.chart.coverageDetail': {
-    one: '{covered} de {count} imagen tiene miniatura',
-    other: '{covered} de {count} imágenes tienen miniatura',
-  },
-  'settings.health.chart.coverageMissing': {
-    one: '{count} imagen sin miniatura',
-    other: '{count} imágenes sin miniatura',
-  },
-  'settings.health.chart.recent': 'Imágenes recientes',
-  'settings.health.chart.recentTip': '{name} · {date}',
   'settings.health.fine': 'Todo en orden',
   'settings.health.checking': 'Revisando tu Biblioteca…',
   'settings.health.failed': 'No se pudo revisar tu Biblioteca',
@@ -3408,11 +3267,9 @@ export const es: Dictionary = {
   'settings.health.storage.trash': 'Papelera',
   'settings.health.storage.models': 'Modelos 3D',
   'settings.health.storage.other': 'Registros y otros',
-  'settings.health.storage.outputs': 'Imágenes generadas',
   'settings.health.storage.thumbnails': 'Miniaturas',
   'settings.health.storage.references': 'Imágenes de referencia',
   'settings.health.storage.logs': 'Registros',
-  'settings.health.storage.toolingLogs': 'Registros de herramientas',
   'settings.health.storage.transcripts': 'Transcripciones',
   'settings.health.storage.database': 'Base de datos',
   'composer.antigravity.modelLabel': 'Modelo de orquestación',
@@ -4300,38 +4157,9 @@ export const es: Dictionary = {
     other: '{count} packs vinculados no están instalados',
   },
   'settings.styles.noInstalledPacks': 'Instala un pack para vincularlo.',
-  'settings.maintenance.labelChecks': 'Qué revisa',
-  'settings.maintenance.labelWhen': 'Cuándo usarlo',
-  'settings.maintenance.labelSafety': 'Seguridad',
-  'settings.maintenance.safetyReadOnly': 'Solo lectura · Seguro',
-  'settings.maintenance.safetyPreviewFirst': 'Vista previa · Seguro',
-  'settings.maintenance.safetyKeepsImages': 'Seguro · Conserva imágenes',
-  'settings.maintenance.auditChecks':
-    'Mide el tamaño de SQLite, datos redundantes en línea, miniaturas faltantes y el espacio de registros de diagnóstico. Suma las copias exactas detectadas en cada espacio. Solo compara imágenes fuera de la Papelera con una huella digital conocida.',
-  'settings.maintenance.auditWhen':
-    'Antes de reparar o si aumenta el uso de disco o la biblioteca va lenta.',
-  'settings.maintenance.auditSafety': 'Solo lectura de la base de datos y las imágenes.',
-  'settings.maintenance.compactChecks': 'Busca datos duplicados en trabajos antiguos.',
-  'settings.maintenance.compactWhen':
-    'Úsalo tras muchas generaciones si la auditoría muestra muchos datos en línea o un SQLite grande.',
-  'settings.maintenance.compactSafety':
-    'La vista previa no escribe nada. Aplicar requiere confirmación y conserva todas las imágenes y metadatos.',
-  'settings.maintenance.thumbnailsChecks': 'Busca miniaturas ausentes o ilegibles en el catálogo.',
-  'settings.maintenance.thumbnailsWhen':
-    'Si faltan vistas previas o tras importar o migrar carpetas antiguas.',
-  'settings.maintenance.thumbnailsSafety':
-    'La vista previa cuenta las miniaturas ausentes. Aplicar las regenera sin cambiar los originales.',
-  'settings.maintenance.logsChecks':
-    'Cuenta archivos antiguos de registros de herramientas y diagnóstico en la carpeta de datos.',
-  'settings.maintenance.logsWhen':
-    'Úsalo cuando los registros de diagnóstico ocupen espacio innecesario tras depurar.',
-  'settings.maintenance.logsSafety':
-    'Conserva los 20 últimos registros por tarea sin tocar imágenes, espacios ni base de datos.',
   'settings.maintenance.promptsCopy': 'Copiar prompt',
   'settings.maintenance.promptsCopied': 'Copiado',
   'settings.maintenance.promptsCopyFailed': 'No se pudo copiar al portapapeles.',
-  'settings.maintenance.promptsPreview': 'Ver prompt',
-  'settings.maintenance.promptsReadOnlyBadge': 'Solo lectura primero · Pide permiso',
   'settings.maintenance.prompt.missingImages.title': 'Imágenes faltantes en la Biblioteca',
   'settings.maintenance.prompt.missingImages.summary':
     'Revisa espacios, filtros de origen, papelera, trabajos recientes y rutas de almacenamiento.',
@@ -5004,14 +4832,9 @@ export const es: Dictionary = {
   'jobs.detailLoadFailed': 'No se pudo cargar el detalle del trabajo elegido',
   'jobs.detailErrorTitle': 'Detalles del trabajo',
   'maintenance.compactDone': 'Compactación del almacenamiento completada',
-  'maintenance.compactPlanned': 'Compactación del almacenamiento planificada',
   'maintenance.thumbnailsBackfilled': {
     one: '{count} miniatura rehecha',
     other: '{count} miniaturas rehechas',
-  },
-  'maintenance.thumbnailsPlanned': {
-    one: 'Se planificó {count} miniatura',
-    other: 'Se planificaron {count} miniaturas',
   },
   'maintenance.logsPruned': {
     one: 'Se eliminó {count} registro de herramientas',

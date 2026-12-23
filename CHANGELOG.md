@@ -25,12 +25,12 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
-- The top bar, the left bar and the status bar form one continuous surface with no lines. The status bar has more room above and below its text.
+- The top bar, the left bar and the status bar share one tone, with no lines, and frame your work in every theme. The status bar has more room above and below its text.
 - **Even spacing:** the gap between the bars, the panels and your images is the same on every side and in every view, and smaller than before. The result in Create is larger, and the panels in Library, Activity and Jobs are cards like those in Create.
 - **Every control answers:** buttons, tabs, menus, switches and cards change color when you point at them and again when you press them. Selected items do too (everywhere).
 - **Softer edges:** borders are 2px wide and almost invisible. Fields, cards and selected items stand out by their tone (everywhere).
 - A faint shadow no longer shows in the top left corner, and Styles has no line under the top bar.
-- **One set of tones:** the page and its bars, panels, dialogs and controls each have one tone, the same in every view. All 8 themes follow it in light and dark (Settings → Appearance).
+- **One set of tones:** the page, the bars, the panels, the dialogs and the controls each have one tone, the same in every view. All 8 themes follow it in light and dark (Settings → Appearance).
 - **Neon AI Gateway** makes images with the models enabled on your branch, including Nano Banana 3 at up to 8K. Locked models show how to get access. Create suggests compatible models for each workflow and Gemini edits use the first image as the base. Add the branch address and token (Settings → Providers). Prompt Wizard can also use it for chat and image analysis (Untested).
 - **Provider badges** show who made each image in the Library, Create, the viewer, comparison and Jobs. Images made through Neon also show the model maker. Point at a badge to read the model.
 - **Image Search** is now an optional extension. Enable it in Settings → Extensions to search the Library by description or example. Studio keeps existing indexes and reuses verified downloads. Duplicate checks still work without it.

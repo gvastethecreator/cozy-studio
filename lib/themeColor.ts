@@ -28,6 +28,11 @@ export function mixOklab(first: Oklab, second: Oklab, firstWeight: number): Okla
   };
 }
 
+/** How far apart two colors look, hue and chroma included. */
+export function oklabDistance(first: Oklab, second: Oklab): number {
+  return Math.hypot(first.l - second.l, first.a - second.a, first.b - second.b);
+}
+
 const toLinear = (channel: number) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 

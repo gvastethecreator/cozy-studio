@@ -27,17 +27,18 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 
 `styles/surfaces.css` holds the only opaque grounds of the interface. `lib/surfaceThemes.ts` writes them for each theme, and `bun run theme:contrast` checks the text and the distance between them.
 
-| Rung    | Token               | Use it for                                                        |
-| ------- | ------------------- | ----------------------------------------------------------------- |
-| Page    | `--surface-page`    | The page, top bar, rail and status bar, as one continuous surface |
-| Panel   | `--surface-panel`   | What lies on the page: a side panel, a card, the result           |
-| Overlay | `--surface-overlay` | What floats: a dialog, menu, sheet, tooltip or message            |
-| Control | `--surface-control` | A field, button, chip or track, one step toward the text color    |
+| Rung    | Token               | Use it for                                                                                    |
+| ------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| Page    | `--surface-page`    | The work area, under the panels                                                               |
+| Bar     | `--surface-bar`     | The frame around it: the top bar, the rail and the status bar, one step toward the text color |
+| Panel   | `--surface-panel`   | What lies on the page: a side panel, a card, the result                                       |
+| Overlay | `--surface-overlay` | What floats: a dialog, menu, sheet, tooltip or message                                        |
+| Control | `--surface-control` | A field, button, chip or track, one step toward the text color                                |
 
 - The same rank has the same tone in every view. A field is always the control tone, never darker in one view and lighter in another.
 - A group inside a surface uses `--surface-group`, one step down: the panel tone in a dialog or on the page, and the page tone inside a panel.
 - A selected row or card is a surface too: a field or button on it steps from the accent tint, not from the theme. Add a new one to the list in `styles/surfaces.css`.
-- A bar has no tone of its own. It shows the surface that it belongs to.
+- The top bar, the rail, the narrow navigation and the status bar share the bar tone through the class `studio-frame-bar`, so they read as one frame. It differs from the page and from the panels in every theme. A control or a selected item on a bar steps from the bar tone (`--bar-tint` for the selected one), and quiet text turns to full ink under the pointer. The toolbar of a view belongs to the page and has no tone of its own.
 - The top bar, the rail and the status bar have no border on any side, at any width. The status bar is 30px high: a 24px item, with 2px of padding above and below.
 - A border is `var(--border-size)` wide (2px) in `var(--border)` (1% of the text color), and there is no other width or color. It only softens an edge, so the tone must say "field", "card" or "selected". Part two groups with space, not with a line. Floating surfaces get their border from `--shadow-overlay`.
 - Three outlines are not app borders and keep their own token: `--control-edge` (3:1, check box, radio, switch and slider thumb), `--swatch-edge` (a color sample) and the focus ring. An invalid field keeps its red edge.

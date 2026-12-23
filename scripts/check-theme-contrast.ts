@@ -13,7 +13,7 @@ import {
   type SurfaceTheme,
 } from '../lib/surfaceThemes';
 import { WORKSPACE_ACCENT_SPECS } from '../packages/shared/src/workspaceContracts';
-import { contrastRatio, mixOklab, oklch, type Oklab } from '../lib/themeColor';
+import { contrastRatio, mixOklab, oklabDistance, oklch, type Oklab } from '../lib/themeColor';
 
 type AccentPaletteEntry = {
   name: string;
@@ -82,6 +82,31 @@ for (const theme of SURFACE_THEMES) {
         record(accentScope, ratio(`accent text on ${name}`, colors.signalText, colors[name], 4.5));
         record(accentScope, ratio(`focus ring on ${name}`, colors.focusRing, colors[name], 3));
       }
+      // The bars (`.studio-frame-bar`) step their controls and selected items from their own tone.
+      const barControl = mixOklab(colors.foreground, colors.bar, 0.05);
+      const barTintDistance = oklabDistance(colors.barTint, colors.bar);
+      record(accentScope, {
+        name: 'selected item vs bar (OKLab distance)',
+        value: barTintDistance,
+        target: 0.06,
+      });
+      record(
+        accentScope,
+        ratio('text on a selected bar item', colors.foreground, colors.barTint, 4.5),
+      );
+      record(
+        accentScope,
+        ratio('muted text on a bar control', colors.mutedForeground, barControl, 4.5),
+      );
+      record(
+        accentScope,
+        ratio(
+          'text on a pressed bar control',
+          colors.foreground,
+          mixOklab(colors.foreground, barControl, 0.16),
+          4.5,
+        ),
+      );
       record(
         accentScope,
         ratio('text on selected tint', colors.foreground, colors.accentTint, 4.5),
@@ -102,12 +127,13 @@ for (const theme of SURFACE_THEMES) {
     const step = (from: SurfaceRole, to: SurfaceRole, least: number) => {
       const towardText = appearance === 'dark' ? 1 : -1;
       const change = colors[to].l - colors[from].l;
-      const isUp = to === 'control' ? change * towardText : change;
+      const isUp = to === 'control' || to === 'bar' ? change * towardText : change;
       if (isUp + 1e-6 < least) {
         failures.push(`${scope} | surface ladder: ${to} is only ${isUp.toFixed(3)} from ${from}`);
       }
     };
     step('page', 'panel', 0.03);
+    step('page', 'bar', 0.034);
     step('panel', 'overlay', 0.008);
     for (const surface of ['page', 'panel', 'overlay'] as const) step(surface, 'control', 0.034);
 

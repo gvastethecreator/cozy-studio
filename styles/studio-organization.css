@@ -226,7 +226,7 @@
 }
 .create-workflow-quiet-select[data-workflow-accent] {
   --workflow-color: #a78bfa;
-  --amb-albedo: color-mix(in srgb, var(--workflow-color) 24%, var(--wb-panel));
+  --amb-albedo: color-mix(in oklab, var(--workflow-color) 24%, var(--surface-bar));
   /* Mixed toward the theme ink so every hue stays above 4.5:1 on its tinted fill. */
   color: color-mix(in oklab, var(--workflow-color) 70%, var(--wb-ink));
   border-color: var(--border);

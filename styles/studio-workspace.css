@@ -56,7 +56,6 @@
   flex-shrink: 0;
   /* A quiet item lines up with the content by its text, not by its unseen edge. */
   padding: 2px max(0px, calc(var(--gutter) - var(--space-2)));
-  background: var(--wb-bg);
   color: var(--wb-muted, #a6a6a6);
   overflow: visible;
   scrollbar-width: none;
@@ -3885,7 +3884,6 @@ html[data-theme='paper'] .cozy-mark {
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
-  background: var(--wb-bg);
 }
 .studio-navigation-rail::-webkit-scrollbar {
   display: none;
@@ -4130,7 +4128,6 @@ html[data-theme='paper'] .cozy-mark {
   .studio-mobile-navigation {
     display: flex;
     padding-block: 4px;
-    background: var(--wb-bg);
   }
   /* The icon starts where the title of the view starts. */
   .studio-mobile-navigation > button {

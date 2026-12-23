@@ -1,17 +1,19 @@
 /*
  * The surface ladder: the only opaque grounds of the interface.
  *
- *   page      the page, top bar, rail and status bar, as one continuous surface
+ *   page      the work area, under the panels
+ *   bar       the frame around it: top bar, rail and status bar, one step toward the text color
  *   panel     what lies on the page: a side panel, a card, the result
  *   overlay   what floats: a dialog, menu, sheet, tooltip or message
  *   control   a field, button, chip or track: one step toward the text color, on any surface
  *
  * A group inside a surface goes one step down (`--surface-group`): a panel tone in a dialog or on
- * the page, the page tone in a panel. `lib/surfaceThemes.ts` writes the four tones for each theme;
+ * the page, the page tone in a panel. `lib/surfaceThemes.ts` writes the five tones for each theme;
  * the values here are the default theme, for the first paint. Do not mix another ground: pick a rung.
  */
 :root {
   --surface-page: oklch(0.945 0.017 85);
+  --surface-bar: oklch(0.905 0.0238 85);
   --surface-panel: oklch(0.976 0.0085 85);
   --surface-overlay: oklch(0.99 0.006 85);
   --surface-control: oklch(0.91 0.0238 85);
@@ -27,6 +29,7 @@
   /* The outline of a color sample, so that a sample in the tone of its ground still shows. */
   --swatch-edge: color-mix(in oklab, var(--foreground) 22%, transparent);
   --accent-tint: color-mix(in oklab, var(--signal) 20%, var(--surface-panel));
+  --bar-tint: color-mix(in oklab, var(--signal) 26%, var(--surface-bar));
 
   /* The names that customUI parts read. */
   --background: var(--surface-page);
@@ -52,7 +55,7 @@
   --wb-control-border: var(--border);
   --wb-border-width: var(--border-size);
   /* Extensions only: Studio itself uses the names above. */
-  --wb-bar: var(--surface-page);
+  --wb-bar: var(--surface-bar);
   --wb-segment-selected: var(--accent-tint);
   --wb-item-ring: inset 0 0 0 var(--border-size) var(--border);
 
@@ -66,6 +69,7 @@
 
 :root.dark {
   --surface-page: oklch(0.125 0 0);
+  --surface-bar: oklch(0.21 0 0);
   --surface-panel: oklch(0.17 0 0);
   --surface-overlay: oklch(0.205 0 0);
   --surface-control: oklch(0.25 0 0);
@@ -79,9 +83,21 @@
   --surface-group: var(--surface-page);
 }
 
+/* The bars: one tone for the four of them, with their controls and selected items one step from it. */
+.studio-frame-bar {
+  background: var(--surface-bar);
+  --accent-tint: var(--bar-tint);
+  --surface-control: color-mix(in oklab, var(--foreground) 5%, var(--surface-bar));
+}
+/* Quiet text on a bar turns to full ink under the pointer; the status items do it in their own rule. */
+.studio-frame-bar .studio-rail-item:is(:hover, :active) {
+  color: var(--foreground);
+}
 /* A selected row or card is a surface too: its fields and buttons step from the accent tint. */
 :is(.settings-provider-row[data-in-use], .job-card[data-selected]) {
   --surface-control: color-mix(in oklab, var(--foreground) 4%, var(--accent-tint));
+}
+:is(.studio-frame-bar, .settings-provider-row[data-in-use], .job-card[data-selected]) {
   --secondary: var(--surface-control);
   --muted: var(--surface-control);
   --accent: var(--surface-control);

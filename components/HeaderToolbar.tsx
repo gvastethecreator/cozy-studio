@@ -116,7 +116,7 @@ const HeaderToolbarFn: React.FC<HeaderToolbarProps & WorkspaceSheetState> = ({
   const isRecipeView = routeView === 'recipe' && Boolean(activeRecipeData);
 
   return (
-    <TopToolbar className="studio-toolbar-shell studio-bar w-full min-h-10 flex items-center px-3 py-1.5 z-40 shrink-0">
+    <TopToolbar className="studio-toolbar-shell studio-bar studio-frame-bar w-full min-h-10 flex items-center px-3 py-1.5 z-40 shrink-0">
       <div className="studio-context-header relative z-50 flex w-full items-center gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="min-w-0 truncate text-base font-semibold">

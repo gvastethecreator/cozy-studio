@@ -414,7 +414,7 @@ export function StudioStatusBar({
   return (
     <footer
       ref={barRef}
-      className="studio-status-bar studio-bar"
+      className="studio-status-bar studio-bar studio-frame-bar"
       aria-label={translate('statusBar.landmark')}
     >
       {showWorkspace ? (

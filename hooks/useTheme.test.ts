@@ -91,7 +91,7 @@ describe('accent palettes', () => {
     expect(root.style.getPropertyValue('--surface-page')).toMatch(/ 85\.0\)$/);
     expect(root.style.getPropertyValue('--app-font-size')).toBe('18px');
     expect(
-      JSON.parse(window.localStorage.getItem('cozy-studio-theme-boot-2') ?? '{}'),
+      JSON.parse(window.localStorage.getItem('cozy-studio-theme-boot-3') ?? '{}'),
     ).toMatchObject({ appearance: 'light', theme: 'warm-paper' });
     view.unmount();
     // A size the person chose stays, and the migration runs once.

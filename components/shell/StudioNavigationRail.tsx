@@ -238,7 +238,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
   return (
     <>
       <nav
-        className="studio-navigation-rail"
+        className="studio-navigation-rail studio-frame-bar"
         data-expanded={expanded}
         data-motion={reduceMotion ? 'still' : animationEngine}
         data-moved={railMoved}
@@ -250,7 +250,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
         </div>
         {items(expanded)}
       </nav>
-      <div className="studio-mobile-navigation">
+      <div className="studio-mobile-navigation studio-frame-bar">
         <Button
           variant="ghost"
           ref={triggerRef}

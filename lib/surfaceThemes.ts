@@ -3,6 +3,7 @@ import {
   addOklab,
   contrastRatio,
   mixOklab,
+  oklabDistance,
   oklch,
   rgbTripletToOklab,
   toOklchString,
@@ -15,7 +16,7 @@ import {
  */
 export const SURFACE_THEME_STORAGE_KEY = 'cozy-studio-theme';
 /** Last applied tokens, read by the first-paint script in index.html before React starts. */
-export const THEME_BOOT_STORAGE_KEY = 'cozy-studio-theme-boot-2';
+export const THEME_BOOT_STORAGE_KEY = 'cozy-studio-theme-boot-3';
 
 export const SURFACE_THEME_IDS = [
   'warm-paper',
@@ -35,13 +36,14 @@ export function isSurfaceThemeId(value: unknown): value is SurfaceThemeId {
 }
 
 /**
- * The surface ladder. Every opaque ground of the interface is one of these four tones:
- * - `page`: the page, top bar, rail and status bar, as one continuous surface;
+ * The surface ladder. Every opaque ground of the interface is one of these five tones:
+ * - `page`: the work area, under the panels;
+ * - `bar`: the frame around it: the top bar, rail and status bar, toward the text color;
  * - `panel`: what lies on the page, such as a side panel, a card or the result;
  * - `overlay`: what floats over everything, such as a dialog, menu or sheet;
  * - `control`: a field, a button or a chip, one step from any of the others toward the text color.
  */
-export const SURFACE_ROLES = ['page', 'panel', 'overlay', 'control'] as const;
+export const SURFACE_ROLES = ['page', 'bar', 'panel', 'overlay', 'control'] as const;
 export type SurfaceRole = (typeof SURFACE_ROLES)[number];
 type Ladder = Record<SurfaceRole, number>;
 
@@ -65,10 +67,16 @@ export type SurfaceTheme = {
   dark: ModeSpec;
 };
 
-const LIGHT_LADDER: Ladder = { page: 0.945, panel: 0.976, overlay: 0.99, control: 0.91 };
-const LIGHT_CHROMA: Ladder = { page: 1, panel: 0.5, overlay: 0.35, control: 1.4 };
-const DARK_LADDER: Ladder = { page: 0.125, panel: 0.17, overlay: 0.205, control: 0.25 };
-const DARK_CHROMA: Ladder = { page: 1, panel: 1, overlay: 1.05, control: 1.1 };
+const LIGHT_LADDER: Ladder = {
+  page: 0.945,
+  bar: 0.905,
+  panel: 0.976,
+  overlay: 0.99,
+  control: 0.91,
+};
+const LIGHT_CHROMA: Ladder = { page: 1, bar: 1.4, panel: 0.5, overlay: 0.35, control: 1.4 };
+const DARK_LADDER: Ladder = { page: 0.125, bar: 0.21, panel: 0.17, overlay: 0.205, control: 0.25 };
+const DARK_CHROMA: Ladder = { page: 1, bar: 1.1, panel: 1, overlay: 1.05, control: 1.1 };
 
 /** The neutral default dark: chroma 0, never tinted by the theme. */
 const GRAPHITE_DARK: ModeSpec = {
@@ -168,14 +176,14 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
     light: {
       hue: 0,
       chroma: 0,
-      ladder: { page: 0.96, panel: 0.992, overlay: 1, control: 0.92 },
+      ladder: { page: 0.96, bar: 0.91, panel: 0.992, overlay: 1, control: 0.92 },
       foreground: [0.1, 0],
       mutedForeground: [0.38, 0],
     },
     dark: {
       hue: 0,
       chroma: 0,
-      ladder: { page: 0.05, panel: 0.115, overlay: 0.155, control: 0.215 },
+      ladder: { page: 0.05, bar: 0.17, panel: 0.115, overlay: 0.155, control: 0.215 },
       foreground: [0.98, 0],
       mutedForeground: [0.82, 0],
     },
@@ -251,6 +259,8 @@ export type ResolvedSurfaceTheme = {
     controlEdge: Oklab;
     accent: Oklab;
     accentTint: Oklab;
+    /** A selected item on a bar. */
+    barTint: Oklab;
     signalText: Oklab;
     focusRing: Oklab;
   };
@@ -259,6 +269,7 @@ export type ResolvedSurfaceTheme = {
 /** Every inline token a theme may write; applying a theme clears the ones it does not set. */
 export const SURFACE_THEME_TOKENS = [
   '--surface-page',
+  '--surface-bar',
   '--surface-panel',
   '--surface-overlay',
   '--surface-control',
@@ -266,6 +277,7 @@ export const SURFACE_THEME_TOKENS = [
   '--muted-foreground',
   '--control-edge',
   '--accent-tint',
+  '--bar-tint',
   '--signal-text',
   '--focus-ring-color',
 ] as const;
@@ -358,6 +370,17 @@ export function resolveSurfaceTheme(
       contrastRatio(foreground, tint) >= 4.5,
   );
   const accentTint = mixOklab(accentColor, panel, tintShare);
+  const barTintShare = pickMix(
+    0.26,
+    0.6,
+    0.02,
+    (share) => mixOklab(accentColor, roles.bar, share),
+    (tint) =>
+      oklabDistance(tint, roles.bar) >= 0.06 &&
+      contrastRatio(tint, roles.bar) >= 1.08 &&
+      contrastRatio(foreground, tint) >= 4.5,
+  );
+  const barTint = mixOklab(accentColor, roles.bar, barTintShare);
   const signalShare = pickMix(
     0.4,
     0.1,
@@ -379,6 +402,7 @@ export function resolveSurfaceTheme(
   const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
   const tokens: Record<(typeof SURFACE_THEME_TOKENS)[number], string> = {
     '--surface-page': css(roles.page),
+    '--surface-bar': css(roles.bar),
     '--surface-panel': css(roles.panel),
     '--surface-overlay': css(roles.overlay),
     '--surface-control': css(roles.control),
@@ -386,6 +410,7 @@ export function resolveSurfaceTheme(
     '--muted-foreground': css(mutedForeground),
     '--control-edge': css(controlEdge),
     '--accent-tint': `color-mix(in oklab, var(--signal) ${percent(tintShare)}, var(--surface-panel))`,
+    '--bar-tint': `color-mix(in oklab, var(--signal) ${percent(barTintShare)}, var(--surface-bar))`,
     '--signal-text': `color-mix(in oklab, var(--primary) ${percent(signalShare)}, var(--foreground))`,
     '--focus-ring-color': `color-mix(in oklab, var(--primary) ${percent(ringShare)}, var(--foreground))`,
   };
@@ -399,6 +424,7 @@ export function resolveSurfaceTheme(
       controlEdge,
       accent: accentColor,
       accentTint,
+      barTint,
       signalText,
       focusRing,
     },

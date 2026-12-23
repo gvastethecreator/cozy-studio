@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Attachment, AspectRatio } from '../types';
+import type { Attachment, AspectRatio, GeneratedImageWithConfig } from '../types';
 import { STUDIO_OPEN_SETTINGS_EVENT } from '../lib/studioSettingsDomains';
 import type { ImageEditorDraft } from '../components/ImageEditorModal';
 
@@ -11,6 +11,7 @@ interface UseStudioViewStateProps {
 interface EditorState {
   isOpen: boolean;
   image: Attachment | null;
+  viewer?: GeneratedImageWithConfig | null;
 }
 
 const INITIAL_EDITOR_STATE: EditorState = { isOpen: false, image: null };
@@ -26,7 +27,12 @@ export interface StudioViewStateController {
     setIsOpen: (value: React.SetStateAction<boolean>) => void;
     image: Attachment | null;
     setImage: (value: React.SetStateAction<Attachment | null>) => void;
-    open: (attachment: Attachment, openEditorRoute: () => void) => void;
+    viewer: GeneratedImageWithConfig | null;
+    open: (
+      attachment: Attachment,
+      openEditorRoute: () => void,
+      viewer?: GeneratedImageWithConfig | null,
+    ) => void;
     close: () => void;
     closeState: () => void;
   };
@@ -100,10 +106,17 @@ export function useStudioViewState({
     );
   }, []);
 
-  const openEditor = useCallback((attachment: Attachment, openEditorRoute: () => void) => {
-    setEditorState({ isOpen: true, image: attachment });
-    openEditorRoute();
-  }, []);
+  const openEditor = useCallback(
+    (
+      attachment: Attachment,
+      openEditorRoute: () => void,
+      viewer?: GeneratedImageWithConfig | null,
+    ) => {
+      setEditorState({ isOpen: true, image: attachment, viewer });
+      openEditorRoute();
+    },
+    [],
+  );
 
   const closeEditor = useCallback(() => {
     setEditorState(INITIAL_EDITOR_STATE);
@@ -130,10 +143,10 @@ export function useStudioViewState({
   }, []);
 
   const setEditorImage = useCallback((value: React.SetStateAction<Attachment | null>) => {
-    setEditorState((prev) => ({
-      ...prev,
-      image: typeof value === 'function' ? value(prev.image) : value,
-    }));
+    setEditorState((prev) => {
+      const image = typeof value === 'function' ? value(prev.image) : value;
+      return image === prev.image ? prev : { ...prev, image, viewer: null };
+    });
   }, []);
 
   const closeEditorState = useCallback(() => {
@@ -150,6 +163,7 @@ export function useStudioViewState({
       isOpen: editorState.isOpen,
       setIsOpen: setEditorIsOpen,
       image: editorState.image,
+      viewer: editorState.viewer ?? null,
       setImage: setEditorImage,
       open: openEditor,
       close: closeEditor,

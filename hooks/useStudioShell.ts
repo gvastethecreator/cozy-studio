@@ -1,5 +1,5 @@
 import { useCodeExtensions } from '../lib/codeExtensionState';
-import { useCallback, useMemo, useRef, useState, useDeferredValue } from 'react';
+import { useCallback, useMemo, useState, useDeferredValue } from 'react';
 import type { RankedQuery } from '../packages/shared/src/catalogRanked';
 import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src/catalogTags';
 import type { RuntimeStatusDetails } from '../components/shell/RuntimeStatusPanel';
@@ -67,7 +67,7 @@ import { GOOGLE_NANO_BANANA_3_MODEL } from '../packages/shared/src/googleImageCo
 import { runWorkspaceSwitchLifecycle } from '../lib/workspaceLifecycle';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import { resolveStudioCarouselImage } from '../lib/studioCarouselImage';
-import type { Attachment, GeneratedImageWithConfig, LogEntry } from '../types';
+import type { GeneratedImageWithConfig, LogEntry } from '../types';
 import {
   CODEX_HTTP_IMAGE_MODEL,
   type CodexExecutionTransport,
@@ -793,29 +793,22 @@ export function useStudioShell(): StudioShellController {
     ],
   );
 
-  // The viewer that the editor replaced. Closing the editor without a result brings it back.
-  const editedFromViewer = useRef<{
-    attachment: Attachment;
-    image: GeneratedImageWithConfig;
-  } | null>(null);
   const handleEditCatalogImage = useCallback(
     (image: GeneratedImageWithConfig) => {
       const attachment = buildGeneratedImageContextAttachment(image);
-      editedFromViewer.current = modal.isModalOpen ? { attachment, image } : null;
       handleCloseModal();
-      viewState.editor.open(attachment, openEditorRoute);
+      viewState.editor.open(attachment, openEditorRoute, modal.isModalOpen ? image : null);
     },
     [handleCloseModal, modal.isModalOpen, viewState.editor.open, openEditorRoute],
   );
   const closeEditor = useCallback(() => {
-    const from = editedFromViewer.current;
-    editedFromViewer.current = null;
+    const from = viewState.editor.viewer;
     viewState.editor.close();
-    if (from && from.attachment === viewState.editor.image) {
-      modal.openModal(from.image);
+    if (from) {
+      modal.openModal(from);
       openModalRoute();
     }
-  }, [modal.openModal, openModalRoute, viewState.editor.close, viewState.editor.image]);
+  }, [modal.openModal, openModalRoute, viewState.editor.close, viewState.editor.viewer]);
 
   const handleContinueGoogleInteraction = useCallback(
     (

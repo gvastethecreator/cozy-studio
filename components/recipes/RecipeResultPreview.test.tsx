@@ -7,10 +7,9 @@ const toast = vi.hoisted(() => ({ addToast: vi.fn() }));
 vi.mock('../../contexts/GlobalContext', () => ({
   useToastUi: () => toast,
 }));
-const { openConversion } = vi.hoisted(() => ({ openConversion: vi.fn() }));
 vi.mock('../../hooks/useTheme', () => ({ useTheme: () => ({ appearance: 'light' }) }));
 vi.mock('../../contexts/ImageConversionContext', () => ({
-  useImageConversion: () => openConversion,
+  useImageConversion: () => null,
 }));
 // Loading and interrupted swaps are covered at the shared presentation hook seam.
 vi.mock('../../hooks/useImagePresentation', () => ({
@@ -31,7 +30,6 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   toast.addToast.mockClear();
-  openConversion.mockClear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -244,16 +242,14 @@ describe('RecipeResultPreview', () => {
     expect(secondResult.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('keeps recipe images in the library stage and exposes canvas actions', () => {
+  it('keeps recipe images in the library stage and exposes canvas actions', async () => {
     const onToggleFavorite = vi.fn();
-    const onUseAsSource = vi.fn();
     render(
       <RecipeResultPreview
         variant="stage"
         images={[IMAGE, IMAGE_TWO]}
         onOpen={vi.fn()}
         onToggleFavorite={onToggleFavorite}
-        onUseAsSource={onUseAsSource}
       />,
     );
 
@@ -277,24 +273,22 @@ describe('RecipeResultPreview', () => {
     fireEvent.pointerMove(canvas as HTMLElement, { clientX: 300, clientY: 80 });
     fireEvent.click(screen.getByRole('button', { name: 'Next result' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use as reference' }));
     // The theme gives the first canvas; the browser keeps the one the user picks.
     expect(
       screen.getByRole('region', { name: 'Result preview' }).getAttribute('data-stage-background'),
     ).toBe('light');
-    fireEvent.click(screen.getByRole('button', { name: 'Checkered background' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View options' }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Checkered background' }));
     expect(localStorage.getItem('cozy-studio-canvas-background')).toBe('"checkered"');
     expect(screen.getByRole('toolbar', { name: 'Selected result actions' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open result' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Zoom out' })).toBeTruthy();
     expect(onToggleFavorite).toHaveBeenCalledWith('img-2');
-    expect(onUseAsSource).toHaveBeenCalledWith(expect.objectContaining({ id: 'img-2' }));
     expect(
       screen.getByRole('region', { name: 'Result preview' }).getAttribute('data-stage-background'),
     ).toBe('checkered');
   });
 
-  it('keeps the prompt folded below the stage tools', async () => {
+  it('keeps the prompt in the view options', async () => {
     const reference: Attachment = {
       id: 'ref-1',
       name: 'ref.png',
@@ -304,27 +298,21 @@ describe('RecipeResultPreview', () => {
     render(<RecipeResultPreview variant="stage" images={[IMAGE]} reference={reference} />);
 
     expect(screen.getByRole('button', { name: 'Compare reference' })).toBeTruthy();
-    const prompt = screen.getByText('A lantern');
-    expect(prompt.closest('details')?.open).toBe(false);
-    fireEvent.click(screen.getByText('Prompt'));
-    expect(prompt.closest('details')?.open).toBe(true);
-    expect(screen.getByRole('button', { name: 'Copy image' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Download image' })).toBeTruthy();
+    expect(screen.queryByText('A lantern')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'View options' }));
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Show prompt' }));
+    expect(screen.getByText('A lantern')).toBeTruthy();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Offline')));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Download image' }));
     });
     expect(toast.addToast).toHaveBeenCalledWith('Offline', 'error');
-    fireEvent.click(screen.getByRole('button', { name: 'Convert or compress image' }));
-    expect(openConversion).toHaveBeenCalledWith([IMAGE]);
     fireEvent.click(screen.getByRole('button', { name: 'Compare reference' }));
-    expect(screen.queryByRole('button', { name: 'Convert or compress image' })).toBeNull();
+    expect(screen.getByText('Source image')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show result' }));
-    expect(screen.getByRole('group', { name: 'Canvas background' })).toBeTruthy();
+    expect(screen.queryByText('Source image')).toBeNull();
     const toolbar = screen.getByRole('toolbar', { name: 'Selected result actions' });
-    expect(toolbar.contains(screen.getByRole('group', { name: 'Canvas background' }))).toBe(true);
     expect(toolbar.contains(screen.getByRole('group', { name: 'Zoom controls' }))).toBe(true);
-    expect(screen.getByText('Result')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Previous result' })).toBeNull();
   });
 });
@@ -340,6 +328,7 @@ it('targets the thumbnail actions independently from the selected result', async
   const favorite = vi.fn();
   const select = vi.fn();
   const reference = vi.fn();
+  const edit = vi.fn();
   render(
     <RecipeWorkbenchContext.Provider
       value={{
@@ -354,6 +343,7 @@ it('targets the thumbnail actions independently from the selected result', async
           workspaceId: 'default',
           onLoadConfig: vi.fn(),
           onRegenerate: vi.fn(),
+          onEdit: edit,
           onDelete: vi.fn(),
         },
       }}
@@ -368,6 +358,14 @@ it('targets the thumbnail actions independently from the selected result', async
       />
     </RecipeWorkbenchContext.Provider>,
   );
+  // The toolbar shows the actions that its own menu leaves out.
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(edit).toHaveBeenCalledWith(IMAGE);
+  expect(screen.getByRole('button', { name: 'Variation' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'More image actions' }));
+  await screen.findByRole('menuitem', { name: 'Use as reference' });
+  expect(screen.queryByRole('menuitem', { name: 'Add favorite' })).toBeNull();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
   fireEvent.contextMenu(screen.getByRole('button', { name: 'View result 2' }), {
     clientX: 90,
     clientY: 100,

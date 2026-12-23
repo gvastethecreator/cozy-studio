@@ -1,7 +1,7 @@
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
 import type { EditableStudioSettings } from '../../packages/shared/src/studioSettings';
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
-import type { ImageGenerationConfig } from '../../types';
+import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../../types';
 export type CanvasCompareChrome = {
   showReference: boolean;
   toggle: () => void;
@@ -85,6 +85,7 @@ export const RecipeWorkbenchContext = createContext<{
     workspaceId: string;
     onLoadConfig: (config: ImageGenerationConfig) => void;
     onRegenerate: (config: ImageGenerationConfig) => void;
+    onEdit?: (image: GeneratedImageWithConfig) => void;
     onDelete: (id: string) => void;
   };
   promptStore: WorkflowPromptStore;

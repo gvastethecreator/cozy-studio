@@ -317,6 +317,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     handleToggleFavorite,
     handleUseAsSource,
   } = shell.viewport.studioGridProps;
+  const { handleEditImage } = shell.overlays.imageOverlays;
   const { recipePageProps } = shell.viewport;
   // Step-based workflows can submit directly before the lazy toolbar mounts.
   const selectionBlock = recipePageProps.activeProviderReadiness?.selectionBlock;
@@ -331,9 +332,10 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       onLoadConfig: handleLoadRecipe,
       onRegenerate: (config: ImageGenerationConfig) =>
         handleGenerate(config.prompt, config, { preventModal: true }),
+      onEdit: handleEditImage,
       onDelete: handleDelete,
     }),
-    [activeWorkspaceId, handleDelete, handleGenerate, handleLoadRecipe],
+    [activeWorkspaceId, handleDelete, handleEditImage, handleGenerate, handleLoadRecipe],
   );
   const results = useMemo(
     () => (

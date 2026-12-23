@@ -12,24 +12,20 @@ import React, {
   useState,
 } from 'react';
 import {
-  IconChevronDown as ChevronDown,
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
-  IconCopyFilled as Copy,
+  IconCircleHalf2 as ViewOptions,
+  IconDots as More,
   IconDownloadFilled as Download,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
-  IconLayoutBottombar as ThumbnailsBelow,
-  IconLayoutSidebarRight as ThumbnailsRight,
   IconLoader2 as Loader,
   IconMinus as Minus,
+  IconMaximize as Fit,
+  IconPencilFilled as Edit,
   IconPlus as Plus,
-  IconArrowsMaximize as OpenFull,
-  IconAdjustmentsHorizontal as ViewTools,
-  IconPaperclip as Paperclip,
-  IconPhotoFilled as Photo,
+  IconSparkles as Variation,
 } from '@tabler/icons-react';
-import { ExtensionActionButtons } from '../extensions/ViewActions';
 import { writeCatalogImageDrag } from '../../lib/catalogImageDrag';
 
 import { buildCarouselThumbnailWindow } from '../../lib/imageCarouselThumbnails';
@@ -49,6 +45,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { EmptyState } from '../EmptyState';
 import {
   Menu,
+  MenuCheckboxItem,
   MenuContent,
   MenuGroup,
   MenuItem,
@@ -62,6 +59,7 @@ import Tooltip from '../StudioTooltip';
 import { RunPlaces, RunPlacesHeader } from './RunPlaces';
 import { useRunStage } from './useRunStage';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
+import { canUseRecipe } from '../../lib/recipeIdentity';
 import { getCatalogImageDetail } from '../../services/studio-api/catalog';
 import {
   buildGenerationConfigFromCatalogImage,
@@ -187,6 +185,7 @@ function useRecipeResultPreviewController({
     null,
   );
   const background = chosenBackground ?? (appearance === 'light' ? 'light' : 'dark');
+  const [showPrompt, setShowPrompt] = useLocalStorage('cozy-studio-canvas-prompt', false);
   const { requestedImage, selectedIndex, setSelectedId } = useRecipeResultSelection(
     images,
     history,
@@ -317,6 +316,8 @@ function useRecipeResultPreviewController({
     onToggleFavorite,
     onUseAsSource,
     setBackground,
+    showPrompt,
+    setShowPrompt,
     panZoom,
     ...navigation,
     images,
@@ -355,6 +356,39 @@ function useThumbnailPositionMotion(
 
 type RecipeResultPreviewViewModel = ReturnType<typeof useRecipeResultPreviewController>;
 
+/** What Create can do with an image that has its details in the Library. */
+function useResultActions(image: GeneratedImageWithConfig | null | undefined) {
+  const { imageActions } = useContext(RecipeWorkbenchContext);
+  const { addToast } = useToastUi();
+  if (!image || !imageActions) return null;
+  const withDetail = async (
+    action: (config: GeneratedImageWithConfig['config']) => void | Promise<void>,
+  ) => {
+    try {
+      await action(buildGenerationConfigFromCatalogImage(await getCatalogImageDetail(image.id)));
+    } catch {
+      addToast(t('viewer.actionFailed'), 'error');
+    }
+  };
+  return {
+    workspaceId: imageActions.workspaceId,
+    copyPrompt: () =>
+      void withDetail(async (config) => {
+        await navigator.clipboard.writeText(config.prompt ?? '');
+        addToast(t('viewer.promptCopied'), 'success');
+      }),
+    loadConfig: () => void withDetail(imageActions.onLoadConfig),
+    regenerate: () =>
+      void withDetail((config) => {
+        const issue = getCatalogRegenerateIssue(config);
+        if (issue) addToast(issue.message, 'info');
+        else imageActions.onRegenerate(config);
+      }),
+    edit: imageActions.onEdit ? () => imageActions.onEdit!(image) : undefined,
+    remove: () => imageActions.onDelete(image.id),
+  };
+}
+
 function WorkspaceImageMenu({
   model,
   open,
@@ -370,67 +404,51 @@ function WorkspaceImageMenu({
   anchorPoint?: { x: number; y: number } | null;
   contextTriggerRef: React.RefObject<HTMLElement | null>;
 }) {
-  const { imageActions } = useContext(RecipeWorkbenchContext);
-  const { addToast } = useToastUi();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const image = contextImage ?? model.selected;
-  if (!image || (!contextImage && model.displayedReference) || !imageActions) return null;
-  const withDetail = async (
-    action: (config: GeneratedImageWithConfig['config']) => void | Promise<void>,
-  ) => {
-    try {
-      await action(buildGenerationConfigFromCatalogImage(await getCatalogImageDetail(image.id)));
-    } catch {
-      addToast(t('viewer.actionFailed'), 'error');
-    }
-  };
+  const actions = useResultActions(image);
+  if (!image || (!contextImage && model.displayedReference) || !actions) return null;
+  // The button of the toolbar leaves out the actions that already sit beside it.
+  const whole = Boolean(contextImage);
   return (
     <>
-      <Button
-        variant="secondary"
-        ref={triggerRef}
-        type="button"
-        aria-label={t('viewer.moreActions')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => {
-          contextTriggerRef.current = null;
-          onOpenChange(!open);
-        }}
-        className="studio-icon-action "
-      >
-        •••
-      </Button>
+      <Tooltip content={t('viewer.moreActions')}>
+        <Button
+          variant="ghost"
+          size="icon"
+          ref={triggerRef}
+          type="button"
+          aria-label={t('viewer.moreActions')}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => {
+            contextTriggerRef.current = null;
+            onOpenChange(!open);
+          }}
+        >
+          <More width={16} height={16} />
+        </Button>
+      </Tooltip>
       <React.Suspense fallback={null}>
         {open && (
           <ImageActionsMenu
             image={image}
-            workspaceId={imageActions.workspaceId}
+            workspaceId={actions.workspaceId}
             open={open}
             onOpenChange={onOpenChange}
             triggerRef={contextTriggerRef.current ? contextTriggerRef : triggerRef}
             anchorPoint={contextTriggerRef.current ? anchorPoint : null}
             onOpen={model.onOpen ? () => model.onOpen!(image) : undefined}
+            onRegenerate={whole ? actions.regenerate : undefined}
+            onEditImage={whole ? actions.edit : undefined}
             onReference={() => model.onUseAsSource?.(image)}
-            onFavorite={() => model.onToggleFavorite?.(image.id)}
-            onDownload={() => void model.handleDownload(image)}
+            onLoadConfig={actions.loadConfig}
+            onFavorite={whole ? () => model.onToggleFavorite?.(image.id) : undefined}
+            onDownload={whole ? () => void model.handleDownload(image) : undefined}
             onCopyImage={() => void model.handleCopy(image)}
-            onCopyPrompt={() =>
-              void withDetail(async (config) => {
-                await navigator.clipboard.writeText(config.prompt ?? '');
-                addToast(t('viewer.promptCopied'), 'success');
-              })
-            }
+            onCopyPrompt={actions.copyPrompt}
             onConvert={model.openConversion ? () => model.openConversion!([image]) : undefined}
-            onLoadConfig={() => void withDetail(imageActions.onLoadConfig)}
-            onRegenerate={() =>
-              void withDetail((config) => {
-                const issue = getCatalogRegenerateIssue(config);
-                if (issue) addToast(issue.message, 'info');
-                else imageActions.onRegenerate(config);
-              })
-            }
-            onDelete={() => imageActions.onDelete(image.id)}
+            onDelete={actions.remove}
           />
         )}
       </React.Suspense>
@@ -533,33 +551,11 @@ function RecipeResultToolbar({
   model,
   menu,
 }: {
+  model: RecipeResultPreviewViewModel;
   menu?: React.ReactNode;
-  model: Pick<
-    RecipeResultPreviewViewModel,
-    | 'displayedReference'
-    | 'selected'
-    | 'isGenerating'
-    | 'reference'
-    | 'canCompare'
-    | 'showReference'
-    | 'setShowReference'
-    | 'handleCopy'
-    | 'handleDownload'
-    | 'openConversion'
-    | 'onToggleFavorite'
-    | 'onUseAsSource'
-    | 'onOpen'
-    | 'background'
-    | 'setBackground'
-    | 'panZoom'
-    | 'stripPosition'
-    | 'setStripPosition'
-  >;
 }) {
-  const { selected, background, setBackground, panZoom, stripPosition, setStripPosition } = model;
-  const moveLabel = t(
-    stripPosition === 'right' ? 'create.thumbnails.moveBelow' : 'create.thumbnails.moveRight',
-  );
+  const { selected, displayedReference, panZoom } = model;
+  const zoomRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="recipe-result-toolbar">
@@ -568,70 +564,17 @@ function RecipeResultToolbar({
         role="toolbar"
         aria-label={t('create.preview.selectedActions')}
       >
-        {selected && !model.displayedReference && (
-          <ProviderBadge {...imageProvider(selected)} iconOnly />
-        )}
+        {selected && !displayedReference && <ProviderBadge {...imageProvider(selected)} iconOnly />}
         <RecipeResultContext model={model} />
         <RecipeResultImageActions model={model} menu={menu} />
         <div className="result-view-controls">
-          {setStripPosition ? (
-            <Tooltip content={moveLabel}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                aria-label={moveLabel}
-                onClick={() => setStripPosition(stripPosition === 'right' ? 'below' : 'right')}
-                className="studio-icon-action"
-              >
-                {stripPosition === 'right' ? (
-                  <ThumbnailsBelow width={14} height={14} />
-                ) : (
-                  <ThumbnailsRight width={14} height={14} />
-                )}
-              </Button>
-            </Tooltip>
-          ) : null}
+          <ResultViewMenu model={model} zoomRef={zoomRef} />
           <div
-            className="recipe-result-background"
+            ref={zoomRef}
+            className="recipe-result-zoom"
             role="group"
-            aria-label={t('viewer.background')}
+            aria-label={t('viewer.zoomControls')}
           >
-            <Tooltip content={t('viewer.background.dark')}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                aria-pressed={background === 'dark'}
-                aria-label={t('viewer.background.dark')}
-                data-viewer-background="dark"
-                onClick={() => setBackground('dark')}
-              />
-            </Tooltip>
-            <Tooltip content={t('viewer.background.light')}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                aria-pressed={background === 'light'}
-                aria-label={t('viewer.background.light')}
-                data-viewer-background="light"
-                onClick={() => setBackground('light')}
-              />
-            </Tooltip>
-            <Tooltip content={t('viewer.background.checkered')}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                aria-pressed={background === 'checkered'}
-                aria-label={t('viewer.background.checkered')}
-                data-viewer-background="checkered"
-                onClick={() => setBackground('checkered')}
-              />
-            </Tooltip>
-          </div>
-          <div className="recipe-result-zoom" role="group" aria-label={t('viewer.zoomControls')}>
             <Tooltip content={t('viewer.zoomOut')}>
               <Button
                 variant="ghost"
@@ -654,17 +597,6 @@ function RecipeResultToolbar({
                 {formatPercent(panZoom.scale * 100)}
               </Button>
             </Tooltip>
-            <Tooltip content={t('viewer.fitImage')}>
-              <Button
-                variant="ghost"
-                type="button"
-                aria-label={t('viewer.fitImage')}
-                data-zoom-fit=""
-                onClick={panZoom.fit}
-              >
-                {t('viewer.fit')}
-              </Button>
-            </Tooltip>
             <Tooltip content={t('viewer.zoomIn')}>
               <Button
                 variant="ghost"
@@ -676,42 +608,58 @@ function RecipeResultToolbar({
                 <Plus width={14} height={14} />
               </Button>
             </Tooltip>
+            <Tooltip content={t('viewer.fitImage')}>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                aria-label={t('viewer.fitImage')}
+                onClick={panZoom.fit}
+              >
+                <Fit width={15} height={15} />
+              </Button>
+            </Tooltip>
           </div>
-          <ResultViewOverflow model={model} />
         </div>
       </div>
-      <details className="recipe-result-prompt">
-        <summary>
-          <ChevronDown width={14} height={14} aria-hidden="true" />
-          {t('viewer.details.prompt')}
-        </summary>
-        <p key={selected?.id} className="image-metadata-enter custom-scrollbar">
+      {model.showPrompt ? (
+        <p
+          key={selected?.id}
+          className="recipe-result-prompt image-metadata-enter custom-scrollbar"
+        >
           {selected?.config.prompt?.trim() || t('create.preview.noPrompt')}
         </p>
-      </details>
+      ) : null}
     </div>
   );
 }
 
 const STAGE_BACKGROUNDS: readonly StageBackground[] = ['dark', 'light', 'checkered'];
 
-/** On a narrow stage the background and zoom buttons move into this menu, so the toolbar keeps one row. */
-function ResultViewOverflow({
+/** How the canvas shows the image. It takes the zoom rows where the toolbar has no room for them. */
+function ResultViewMenu({
   model,
+  zoomRef,
 }: {
-  model: Pick<RecipeResultPreviewViewModel, 'background' | 'setBackground' | 'panZoom'>;
+  model: RecipeResultPreviewViewModel;
+  zoomRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const { background, setBackground, panZoom } = model;
+  const { background, setBackground, panZoom, stripPosition, setStripPosition } = model;
+  const [hasZoom, setHasZoom] = useState(false);
   return (
-    <Menu modal={false}>
+    <Menu
+      modal={false}
+      onOpenChange={(open) => {
+        if (open) setHasZoom(zoomRef.current?.offsetParent === null);
+      }}
+    >
       <MenuTrigger
         render={<Button variant="ghost" size="icon" />}
         type="button"
-        className="studio-icon-action result-view-overflow"
-        aria-label={t('viewer.toolbar')}
-        data-tooltip={t('viewer.toolbar')}
+        aria-label={t('create.preview.view')}
+        data-tooltip={t('create.preview.view')}
       >
-        <ViewTools width={14} height={14} aria-hidden="true" />
+        <ViewOptions width={15} height={15} aria-hidden="true" />
       </MenuTrigger>
       <MenuContent side="bottom" align="end" className="w-56 p-1.5">
         <MenuGroup>
@@ -727,27 +675,61 @@ function ResultViewOverflow({
                 label={t(`viewer.background.${value}`)}
                 closeOnSelect={false}
               >
+                <span className="result-background-swatch" data-viewer-background={value} />
                 {t(`viewer.background.${value}`)}
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
         </MenuGroup>
+        {setStripPosition ? (
+          <>
+            <MenuSeparator />
+            <MenuGroup>
+              <MenuLabel>{t('create.preview.thumbnails')}</MenuLabel>
+              <MenuRadioGroup
+                value={stripPosition}
+                onValueChange={(value) => setStripPosition(value as 'right' | 'below')}
+              >
+                {(['right', 'below'] as const).map((value) => (
+                  <MenuRadioItem
+                    key={value}
+                    value={value}
+                    label={t(`settings.appearance.side.${value}`)}
+                    closeOnSelect={false}
+                  >
+                    {t(`settings.appearance.side.${value}`)}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuGroup>
+          </>
+        ) : null}
         <MenuSeparator />
-        <MenuGroup>
-          <MenuLabel>{t('viewer.zoomControls')}</MenuLabel>
-          <MenuItem closeOnSelect={false} onSelect={panZoom.zoomIn}>
-            <Plus width={14} height={14} aria-hidden="true" />
-            {t('viewer.zoomIn')}
-          </MenuItem>
-          <MenuItem closeOnSelect={false} onSelect={panZoom.zoomOut}>
-            <Minus width={14} height={14} aria-hidden="true" />
-            {t('viewer.zoomOut')}
-          </MenuItem>
-          <MenuItem onSelect={panZoom.actualSize} shortcut={formatPercent(panZoom.scale * 100)}>
-            {t('viewer.zoomReset')}
-          </MenuItem>
-          <MenuItem onSelect={panZoom.fit}>{t('viewer.fitImage')}</MenuItem>
-        </MenuGroup>
+        <MenuCheckboxItem
+          checked={model.showPrompt}
+          onCheckedChange={(checked) => model.setShowPrompt(checked)}
+          label={t('create.preview.showPrompt')}
+        >
+          {t('create.preview.showPrompt')}
+        </MenuCheckboxItem>
+        {hasZoom ? (
+          <>
+            <MenuSeparator />
+            <MenuGroup>
+              <MenuLabel>{t('viewer.zoomControls')}</MenuLabel>
+              <MenuItem closeOnSelect={false} onSelect={panZoom.zoomIn}>
+                {t('viewer.zoomIn')}
+              </MenuItem>
+              <MenuItem closeOnSelect={false} onSelect={panZoom.zoomOut}>
+                {t('viewer.zoomOut')}
+              </MenuItem>
+              <MenuItem onSelect={panZoom.actualSize} shortcut={formatPercent(panZoom.scale * 100)}>
+                {t('viewer.zoomReset')}
+              </MenuItem>
+              <MenuItem onSelect={panZoom.fit}>{t('viewer.fitImage')}</MenuItem>
+            </MenuGroup>
+          </>
+        ) : null}
       </MenuContent>
     </Menu>
   );
@@ -909,33 +891,18 @@ function RecipeResultCanvasContents({ model }: { model: RecipeResultCanvasModel 
   );
 }
 
+/** The five actions that people use most; the rest are in the menu. */
 function RecipeResultImageActions({
   model,
   menu,
 }: {
+  model: RecipeResultPreviewViewModel;
   menu?: React.ReactNode;
-  model: Pick<
-    RecipeResultPreviewViewModel,
-    | 'handleCopy'
-    | 'handleDownload'
-    | 'openConversion'
-    | 'selected'
-    | 'showReference'
-    | 'onToggleFavorite'
-    | 'onUseAsSource'
-    | 'onOpen'
-  >;
 }): React.ReactElement {
-  const {
-    handleCopy,
-    handleDownload,
-    openConversion,
-    selected,
-    showReference,
-    onToggleFavorite,
-    onUseAsSource,
-    onOpen,
-  } = model;
+  const { handleDownload, displayedReference, onToggleFavorite } = model;
+  const image = displayedReference ? null : model.selected;
+  const actions = useResultActions(image);
+  const favoriteLabel = image?.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite');
 
   return (
     <div
@@ -943,17 +910,46 @@ function RecipeResultImageActions({
       role="group"
       aria-label={t('create.preview.imageActions')}
     >
-      <Tooltip content={t('viewer.copyImage')}>
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          aria-label={t('viewer.copyImage')}
-          onClick={() => void handleCopy()}
-        >
-          <Copy width={14} height={14} />
-        </Button>
-      </Tooltip>
+      {actions && canUseRecipe(image?.config.recipeId) ? (
+        <Tooltip content={t('create.preview.variationHint')}>
+          <Button variant="secondary" type="button" onClick={actions.regenerate}>
+            <Variation width={15} height={15} aria-hidden="true" />
+            {t('create.preview.variation')}
+          </Button>
+        </Tooltip>
+      ) : null}
+      {image && actions?.edit && image.mimeType !== 'image/svg+xml' ? (
+        <Tooltip content={t('create.preview.editHint')}>
+          <Button
+            variant="ghost"
+            type="button"
+            aria-label={t('create.preview.edit')}
+            disabled={image.sourceExists === false}
+            onClick={actions.edit}
+          >
+            <Edit width={15} height={15} aria-hidden="true" />
+            <span className="result-action-name">{t('create.preview.edit')}</span>
+          </Button>
+        </Tooltip>
+      ) : null}
+      {onToggleFavorite && image ? (
+        <Tooltip content={favoriteLabel}>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label={favoriteLabel}
+            aria-pressed={Boolean(image.isFavorite)}
+            onClick={() => onToggleFavorite(image.id)}
+          >
+            {image.isFavorite ? (
+              <HeartSolid width={15} height={15} />
+            ) : (
+              <Heart width={15} height={15} />
+            )}
+          </Button>
+        </Tooltip>
+      ) : null}
       <Tooltip content={t('viewer.downloadImage')}>
         <Button
           variant="ghost"
@@ -962,75 +958,9 @@ function RecipeResultImageActions({
           aria-label={t('viewer.downloadImage')}
           onClick={() => void handleDownload()}
         >
-          <Download width={14} height={14} />
+          <Download width={15} height={15} />
         </Button>
       </Tooltip>
-      {openConversion && selected && !showReference && (
-        <Tooltip content={t('viewer.convertImage')}>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label={t('viewer.convertImage')}
-            onClick={() => openConversion([selected])}
-          >
-            <Photo width={14} height={14} />
-          </Button>
-        </Tooltip>
-      )}
-      {onToggleFavorite ? (
-        <Tooltip
-          content={selected?.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label={selected?.isFavorite ? t('viewer.removeFavorite') : t('viewer.addFavorite')}
-            aria-pressed={Boolean(selected?.isFavorite)}
-            onClick={() => selected && onToggleFavorite(selected.id)}
-          >
-            {selected?.isFavorite ? (
-              <HeartSolid width={14} height={14} />
-            ) : (
-              <Heart width={14} height={14} />
-            )}
-          </Button>
-        </Tooltip>
-      ) : null}
-      {onUseAsSource && selected ? (
-        <Tooltip content={t('recipe.result.useAsSource')}>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label={t('recipe.result.useAsSource')}
-            onClick={() => onUseAsSource(selected)}
-          >
-            <Paperclip width={14} height={14} />
-          </Button>
-        </Tooltip>
-      ) : null}
-      {onOpen && selected ? (
-        <Tooltip content={t('create.preview.openResult')}>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label={t('create.preview.openResult')}
-            onClick={() => onOpen(selected)}
-          >
-            <OpenFull width={14} height={14} />
-          </Button>
-        </Tooltip>
-      ) : null}
-      {selected ? (
-        <ExtensionActionButtons
-          className="size-(--control-height-sm)"
-          placement="image"
-          context={{ imageIds: [selected.id] }}
-        />
-      ) : null}
       {menu}
     </div>
   );
@@ -1127,22 +1057,22 @@ function RecipeResultStrip({
   );
 }
 
-function RecipeResultContext({
-  model,
-}: {
-  model: React.ComponentProps<typeof RecipeResultToolbar>['model'];
-}) {
+/** Says what the canvas shows when it is not simply the newest result, and compares it. */
+function RecipeResultContext({ model }: { model: RecipeResultPreviewViewModel }) {
   const { canCompare, showReference, setShowReference } = model;
   const context = describeResultContext(model);
+  if (!context && !canCompare) return null;
   return (
     <div
       className="result-context-controls"
       role="group"
       aria-label={t('create.preview.resultContext')}
     >
-      <span className="result-context-label" data-tooltip={context.description}>
-        {context.label}
-      </span>
+      {context ? (
+        <span className="result-context-label" data-tooltip={context.description}>
+          {context.label}
+        </span>
+      ) : null}
       {canCompare ? (
         <Tooltip
           content={
@@ -1158,7 +1088,6 @@ function RecipeResultContext({
               showReference ? t('create.preview.showResult') : t('create.preview.compareReference')
             }
             onClick={() => setShowReference((current) => !current)}
-            className="px-2.5 whitespace-nowrap"
           >
             {showReference ? t('create.preview.result') : t('create.preview.compare')}
           </Button>
@@ -1189,10 +1118,7 @@ function describeResultContext({
       label: t('create.preview.usedAsSource'),
       description: t('create.preview.usedAsSourceDescription'),
     };
-  return {
-    label: t('create.preview.result'),
-    description: t('create.preview.recentResultDescription'),
-  };
+  return null;
 }
 
 function RecipeResultImagePresentation({

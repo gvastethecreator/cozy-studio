@@ -22,7 +22,7 @@ import {
   IconPaperclip as Paperclip,
   IconPencilFilled as Brush,
   IconPhotoFilled as Photo,
-  IconRefresh as Refresh,
+  IconSparkles as Variation,
   IconSend as Send,
   IconSparklesFilled as Sparks,
   IconSun as Sun,
@@ -217,7 +217,7 @@ export function ImageActionsMenu({
     ) : null,
     regenerate ? (
       <MenuItem key="regenerate" disabled={promptPending} onSelect={() => run(regenerate)}>
-        <Refresh width={15} />
+        <Variation width={15} />
         {t('imageMenu.regenerate')}
       </MenuItem>
     ) : null,

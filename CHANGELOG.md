@@ -72,6 +72,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - While images are made, the canvas keeps a place for each one and fills it as they arrive. The line below **Generate** says how many are done and, when some fail, retries only those (Create).
 - Every image has the same short menu in Create, the Library and the viewer. It opens **Organize**, moves one image to another workspace with Undo, and groups **Copy**, **Send to** and **File**.
 - **Delete** moves the selected images to the Trash (Library).
+- The image toolbar in Create is shorter: **Variation**, **Edit**, favorite, download and a menu, with the zoom beside them. Its **View options** hold the background, the thumbnails and the prompt.
 
 ### Breaking changes and upgrade
 

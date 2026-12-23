@@ -21,7 +21,6 @@ import {
   IconChevronRight as ChevronRight,
   IconX as X,
   IconDownload as Download,
-  IconRefresh as RefreshCw,
   IconTrash as Trash2,
   IconArrowsMaximize as Maximize2,
   IconArrowsMinimize as Minimize2,
@@ -1417,7 +1416,7 @@ function KeepCreating({
         aria-describedby={waitingForPrompt ? 'viewer-prompt-text' : 'viewer-variation-note'}
         onClick={() => actions.regenerate(image.config)}
       >
-        <RefreshCw width={16} height={16} aria-hidden="true" />
+        <Sparks width={16} height={16} aria-hidden="true" />
         {t('viewer.generateVariation')}
       </Button>
       {waitingForPrompt ? null : blocked ? (

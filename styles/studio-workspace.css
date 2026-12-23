@@ -1903,87 +1903,29 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.recipe-result-toolbar .recipe-result-background,
-.recipe-result-toolbar .recipe-result-zoom {
-  position: static;
-  inset: auto;
-  z-index: auto;
-  flex-shrink: 0;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-inline-start: 0;
-}
 .studio-experience .recipe-result-toolbar-row button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  box-sizing: border-box;
   height: var(--studio-toolbar-control-height, 30px);
   min-height: var(--studio-toolbar-control-height, 30px);
   min-width: var(--studio-toolbar-control-height, 30px);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border-radius: var(--wb-radius);
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-  color: var(--wb-ink);
   font-size: 12px;
   line-height: 1;
   white-space: nowrap;
   flex-shrink: 0;
 }
-.studio-experience
-  .recipe-result-toolbar-row
-  :is(
-    .result-image-controls button,
-    .studio-icon-action,
-    .recipe-result-background button,
-    .recipe-result-zoom button:not(.recipe-result-scale):not([data-zoom-fit])
-  ) {
-  width: var(--studio-toolbar-control-height, 30px);
-  min-width: var(--studio-toolbar-control-height, 30px);
-  height: var(--studio-toolbar-control-height, 30px);
-  min-height: var(--studio-toolbar-control-height, 30px);
-  padding: 0;
-}
-.studio-experience
-  .recipe-result-toolbar-row
-  .recipe-result-zoom
-  button:is(.recipe-result-scale, [data-zoom-fit]) {
-  width: auto;
-  min-width: var(--studio-toolbar-control-height, 30px);
-  padding: 0 var(--space-2);
+.studio-experience .recipe-result-toolbar-row .recipe-result-scale {
+  min-width: 52px;
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
 }
 .recipe-result-prompt {
   min-width: 0;
-  text-align: start;
-}
-.recipe-result-prompt summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: fit-content;
-  min-height: 28px;
-  cursor: pointer;
-  list-style: none;
-  font-size: var(--type-xs);
-  font-weight: 600;
-  color: var(--wb-muted);
-}
-.recipe-result-prompt summary:hover,
-.recipe-result-prompt[open] summary {
-  color: var(--wb-ink);
-}
-.recipe-result-prompt:not([open]) summary svg {
-  transform: rotate(-90deg);
-}
-.recipe-result-prompt p {
   margin: 0;
+  padding-block: var(--space-1) var(--space-2);
   max-height: min(22vh, 12rem);
   overflow-y: auto;
+  text-align: start;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--wb-ink);
@@ -1991,15 +1933,10 @@
   line-height: 1.5;
   user-select: text;
 }
-.recipe-result-zoom button,
-.recipe-result-nav,
-.recipe-result-background button {
+.recipe-result-nav {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
   color: var(--wb-ink);
 }
 .recipe-result-nav {
@@ -2023,60 +1960,22 @@
 .recipe-result-nav[hidden] {
   display: none;
 }
-.recipe-result-background {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 4;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--wba-bg, #0a0a0a) 80%, transparent);
+/* What each background looks like, beside its name. */
+.result-background-swatch {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-ink) 32%, transparent);
 }
-.recipe-result-background button[data-viewer-background='dark'] {
+.result-background-swatch[data-viewer-background='dark'] {
   background: #111;
-  border: 1px solid #444;
 }
-.recipe-result-background button[data-viewer-background='light'] {
+.result-background-swatch[data-viewer-background='light'] {
   background: #f4f4f4;
-  border: 1px solid #bbb;
 }
-.recipe-result-background button[data-viewer-background='checkered'] {
-  background-color: #ccc;
-  background-image:
-    linear-gradient(45deg, #999 25%, transparent 25%),
-    linear-gradient(-45deg, #999 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #999 75%),
-    linear-gradient(-45deg, transparent 75%, #999 75%);
-  background-size: 10px 10px;
-  border: 1px solid #888;
-}
-.recipe-result-background button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 var(--border-size) var(--control-edge);
-  position: relative;
-}
-.recipe-result-background button[aria-pressed='true']::before {
-  content: '✓';
-  display: grid;
-  place-items: center;
-  background: var(--accent-tint);
-  color: var(--foreground);
-  border-radius: var(--radius-control-sm);
-  width: var(--space-4);
-  height: var(--space-4);
-  font-weight: 600;
-}
-.recipe-result-zoom {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 4;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--wba-bg, #0a0a0a) 80%, transparent);
+.result-background-swatch[data-viewer-background='checkered'] {
+  background: repeating-conic-gradient(#999 0% 25%, #ccc 0% 50%) 0 0 / 7px 7px;
 }
 .recipe-result-stage .recipe-result-strip {
   gap: var(--stack-2);
@@ -3055,18 +2954,15 @@ html[data-theme='paper'] .cozy-mark {
 }
 .result-context-controls,
 .result-image-controls,
+.recipe-result-zoom,
 .result-view-controls {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
 }
-.result-image-controls,
-.result-view-controls,
-.recipe-result-toolbar .recipe-result-zoom {
-  border-inline-start: 1px solid color-mix(in srgb, var(--wb-ink) 24%, transparent);
-  padding-inline-start: var(--space-2);
-  margin-inline-start: 2px;
+.result-view-controls {
+  margin-inline-start: auto;
 }
 .style-prompt-notice button {
   display: inline-flex;
@@ -3364,30 +3260,15 @@ html[data-theme='paper'] .cozy-mark {
   bottom: 4px;
   z-index: 1;
 }
-.result-view-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-shrink: 0;
-}
-/* The background and zoom buttons live in the view menu until the stage has room for them. */
-.studio-experience .recipe-result-toolbar-row .result-view-overflow {
-  display: none;
-}
-/* One row: the background and zoom buttons move into the view menu. */
-@container result-stage (max-width: 780px) {
-  .recipe-result-toolbar :is(.recipe-result-background, .recipe-result-zoom) {
+/* On a narrow stage the view menu holds the zoom, so the toolbar keeps one row. */
+@container result-stage (max-width: 620px) {
+  .recipe-result-toolbar .recipe-result-zoom {
     display: none;
   }
-  .studio-experience .recipe-result-toolbar-row .result-view-overflow {
-    display: inline-flex;
-  }
 }
-@container result-stage (max-width: 580px) {
-  .result-image-controls {
-    border-inline-start: 0;
-    padding-inline-start: 0;
-    margin-inline-start: 0;
+@container result-stage (max-width: 400px) {
+  .recipe-result-toolbar .result-action-name {
+    display: none;
   }
 }
 

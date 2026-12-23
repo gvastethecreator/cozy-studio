@@ -1049,12 +1049,12 @@ function queryCatalogInternal(
       throw new Error('Invalid catalog cursor');
     }
     const op = sort === 'asc' ? '>' : '<';
-    const pageWhere = `${where} AND (created_at ${op} ? OR (created_at = ? AND id ${op} ?))`;
+    const pageWhere = `${where} AND (created_at, id) ${op} (?, ?)`;
     const rows = database
       .query(
         `SELECT ${selectColumns} FROM catalog_images ${pageWhere} ORDER BY ${CATALOG_ORDER_BY[sort]} LIMIT ?`,
       )
-      .all(...params, cursor.createdAt, cursor.createdAt, cursor.id, limit + 1);
+      .all(...params, cursor.createdAt, cursor.id, limit + 1);
     hasMore = rows.length > limit;
     images = (hasMore ? rows.slice(0, limit) : rows).map((row) => mapCatalogImage(row, options));
   } else {

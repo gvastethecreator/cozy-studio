@@ -23,6 +23,10 @@ export type AnalysisOutcome =
 
 export interface ExtensionAnalysis {
   list(): Promise<AnalysisClient[]>;
+  /** API 1.42.0. Only within a write tool declaring textRequest. One text turn. */
+  requestText(
+    input: Omit<AnalysisInput, 'kind' | 'image' | 'referenceImage' | 'timeoutMs'>,
+  ): Promise<AnalysisOutcome>;
   /** Consume a one-use id. Progress events carry the id and phase only. */
   run(id: string): Promise<AnalysisOutcome>;
   cancel(id: string): Promise<void>;

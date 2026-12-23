@@ -107,11 +107,14 @@ function validate(raw: unknown): AnalysisInput {
   }
 }
 
-interface Grant {
+interface Turn {
   id: string;
   owner: string;
   current: () => boolean;
   request: VisualAnalysisRequest;
+  source: 'tool' | 'ui';
+}
+interface Grant extends Turn {
   needsConfirmation: boolean;
   timer: ReturnType<typeof setTimeout>;
 }
@@ -123,7 +126,7 @@ const denied = () =>
 export function createAnalysisJobIntake(clients: AnalysisClients) {
   const pending = new Map<string, Grant>();
   let active:
-    | { grant: Grant; controller: AbortController; done: Promise<AnalysisOutcome> }
+    | { grant: Turn; controller: AbortController; done: Promise<AnalysisOutcome> }
     | undefined;
   let inspection: Promise<AnalysisClient[]> | undefined;
 
@@ -142,7 +145,7 @@ export function createAnalysisJobIntake(clients: AnalysisClients) {
     const id = crypto.randomUUID();
     const timer = setTimeout(() => discard(owner), 60_000);
     timer.unref();
-    pending.set(owner, { id, owner, current, request, needsConfirmation, timer });
+    pending.set(owner, { id, owner, current, request, source: 'ui', needsConfirmation, timer });
     return { id };
   }
   function take(owner: string, id: string, confirmation: boolean) {
@@ -153,7 +156,7 @@ export function createAnalysisJobIntake(clients: AnalysisClients) {
     return grant;
   }
   async function execute(
-    grant: Grant,
+    grant: Turn,
     controller: AbortController,
     notify: (phase: AnalysisPhase) => void,
   ): Promise<AnalysisOutcome> {
@@ -187,6 +190,8 @@ export function createAnalysisJobIntake(clients: AnalysisClients) {
         error instanceof VisualProviderError &&
         error.code === 'CHATGPT_CREDITS_CONFIRMATION_REQUIRED'
       ) {
+        if (grant.source === 'tool')
+          return { ok: false, code: 'chatgpt_credits_confirmation_required' };
         const challenge = issue(owner, current, request, true);
         return {
           ok: false,
@@ -203,7 +208,34 @@ export function createAnalysisJobIntake(clients: AnalysisClients) {
       return { ok: false, code };
     }
   }
+  async function run(grant: Turn, notify: (phase: AnalysisPhase) => void) {
+    const controller = new AbortController();
+    const done = Promise.resolve().then(() => execute(grant, controller, notify));
+    active = { grant, controller, done };
+    try {
+      return await done;
+    } finally {
+      active = undefined;
+    }
+  }
   return {
+    async requestText(owner: string, current: () => boolean, input: unknown) {
+      if (
+        !current() ||
+        !input ||
+        typeof input !== 'object' ||
+        Array.isArray(input) ||
+        'timeoutMs' in input ||
+        'image' in input ||
+        'referenceImage' in input ||
+        'kind' in input
+      )
+        throw denied();
+      const request = validate({ ...input, kind: 'chat' });
+      if (active)
+        throw new ExtensionHostError('extension_unavailable', 'An analysis is running.', 409);
+      return run({ owner, current, request, id: crypto.randomUUID(), source: 'tool' }, () => {});
+    },
     async list() {
       inspection ??= clients
         .list(AbortSignal.timeout(PROVIDER_INSPECTION_MS))
@@ -236,15 +268,7 @@ export function createAnalysisJobIntake(clients: AnalysisClients) {
     async run(owner: string, id: string, notify: (phase: AnalysisPhase) => void) {
       if (active)
         throw new ExtensionHostError('extension_unavailable', 'An analysis is running.', 409);
-      const grant = take(owner, id, false);
-      const controller = new AbortController();
-      const done = Promise.resolve().then(() => execute(grant, controller, notify));
-      active = { grant, controller, done };
-      try {
-        return await done;
-      } finally {
-        active = undefined;
-      }
+      return run(take(owner, id, false), notify);
     },
     async cancel(owner: string, id?: string) {
       const grant = pending.get(owner);

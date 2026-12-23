@@ -44,6 +44,9 @@ import { createPromptHistory } from './promptHistory';
 import { registerPromptInsertTarget } from './promptInsertBridge';
 import type { WildcardMenuItem } from './WildcardMenu';
 
+const PromptActions = React.lazy(() =>
+  import('../extensions/ExtensionView').then((m) => ({ default: m.ExtensionPromptActions })),
+);
 const loadWildcardMenu = () => import('./WildcardMenu');
 const WildcardChipPopover = React.lazy(() =>
   import('./WildcardChipPopover').then((m) => ({ default: m.WildcardChipPopover })),
@@ -124,6 +127,7 @@ export interface PromptEditorProps {
   onTokensConverted?: (count: number) => void;
   /** Registers as the target of `page_insert_wildcard` (the main Create prompt). */
   insertTarget?: boolean;
+  actionContext?: { hasReference: boolean; workflow?: string; scope: string };
   /** The applied styles: their pack lists rank first in the `@` menu and the browser. */
   wildcardContext?: WildcardRankContext;
   id?: string;
@@ -148,6 +152,7 @@ export function PromptEditor({
   onDragOver,
   onTokensConverted,
   insertTarget = false,
+  actionContext,
   wildcardContext,
   id,
   label,
@@ -163,6 +168,9 @@ export function PromptEditor({
   const valueRef = useRef<string | null>(null);
   const caretRef = useRef(value.length);
   const composingRef = useRef(false);
+  const revision = useRef(0);
+  const [renderedRevision, setRenderedRevision] = useState(0);
+  const [replacement, setReplacement] = useState<number | null>(null);
   const [history] = useState(() => createPromptHistory());
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [results, setResults] = useState<{ query: string; found: WildcardSearchResult } | null>(
@@ -242,6 +250,7 @@ export function PromptEditor({
     const focused = root.ownerDocument.activeElement === root;
     valueRef.current = value;
     renderPrompt(root, value, describe);
+    setRenderedRevision(++revision.current);
     history.reset(value);
     caretRef.current = Math.min(caretRef.current, value.length);
     if (focused) placeCaret(root, value.length);
@@ -273,6 +282,7 @@ export function PromptEditor({
     (next: string, caret: number, kind: 'typing' | 'edit' | 'history', render: boolean) => {
       const root = editorRef.current;
       if (!root) return;
+      setRenderedRevision(++revision.current);
       valueRef.current = next;
       caretRef.current = caret;
       autoSpaceRef.current = null;
@@ -627,6 +637,11 @@ export function PromptEditor({
     replaceRange(chip.start, chip.end, text);
     setChip(null);
   };
+  const current = () =>
+    editorRef.current &&
+    !composingRef.current &&
+    valueRef.current === value &&
+    revision.current === renderedRevision;
   const activeId = menuOpen ? wildcardOptionId(menuId, activeIndex) : undefined;
 
   return (
@@ -678,6 +693,34 @@ export function PromptEditor({
         onDrop={onDrop}
         onDragOver={onDragOver}
       />
+      {actionContext && displayOverride === null && (
+        <React.Suspense fallback={null}>
+          <PromptActions
+            key={actionContext.scope}
+            prompt={value}
+            workflow={actionContext.workflow}
+            hasReference={actionContext.hasReference}
+            hasStyles={Boolean(wildcardContext?.presetIds?.length)}
+            replace={(next) => {
+              if (!current() || typeof next !== 'string' || !next.trim() || next === value)
+                return false;
+              editorRef.current?.focus();
+              commit(next, next.length, 'edit', true);
+              setReplacement(revision.current);
+              return true;
+            }}
+            undo={
+              replacement === renderedRevision
+                ? () => {
+                    if (!current()) return;
+                    editorRef.current?.focus();
+                    applyHistory(history.undo());
+                  }
+                : undefined
+            }
+          />
+        </React.Suspense>
+      )}
       {typeof document !== 'undefined' &&
         createPortal(
           <AnimatePresence>

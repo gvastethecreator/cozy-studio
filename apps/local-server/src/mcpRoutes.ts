@@ -1031,10 +1031,10 @@ export function createMcpRoutes({
         const value = await extensionHost.callTool(
           name,
           args as Record<string, unknown>,
-          extensionTool.runAction && extensionTool.access === 'write'
+          (extensionTool.runAction || extensionTool.textRequest) && extensionTool.access === 'write'
             ? {
                 extensionId: extensionTool.extensionId,
-                action: extensionTool.runAction,
+                action: extensionTool.runAction ?? 'analysis.requestText',
                 canWrite: () => hasStudioMcpAccess(readSettings().mcpAccess, 'write'),
               }
             : undefined,

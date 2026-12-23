@@ -2179,6 +2179,14 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
     <LivePromptTextarea
       editorRef={editorRef}
       insertTarget
+      actionContext={{
+        scope: JSON.stringify([model.activeWorkspaceId, model.activeRecipe]),
+        workflow:
+          model.activeRecipe && model.activeRecipe !== 'styles'
+            ? (storedWorkflowTitle(model.activeRecipe) ?? model.activeRecipe)
+            : undefined,
+        hasReference: model.generationConfig.attachments.length > 0,
+      }}
       wildcardContext={model.wildcardContext}
       onTokensConverted={(count) =>
         addToast(translate('wildcards.pasteConverted', { count }), 'info')

@@ -1,3 +1,4 @@
+import { ANALYSIS_AGENT_TIMEOUT_MS } from '../../../../../packages/analysis/limits';
 import type { Database } from 'bun:sqlite';
 import {
   serverText,
@@ -291,12 +292,17 @@ export interface ExtensionHost {
     access: CodeExtensionToolAccess;
     enabled: boolean;
     comfyStart?: boolean;
+    textRequest?: true;
     runAction?: RunAction;
   } | null>;
   callTool(
     name: string,
     args: Record<string, unknown>,
-    grant?: { extensionId: string; action: RunAction; canWrite: () => boolean },
+    grant?: {
+      extensionId: string;
+      action: RunAction | 'analysis.requestText';
+      canWrite: () => boolean;
+    },
   ): Promise<unknown>;
   /** Workflows of every installed code extension, from manifests: never starts a process. */
   listWorkflows(): Promise<ExtensionWorkflowListing[]>;
@@ -399,6 +405,7 @@ export function rewriteExtensionUiImports(source: string) {
 export function createExtensionHost(options: ExtensionHostOptions): ExtensionHost {
   const processImage = createExtensionImageProcessor(options.catalog);
   const runActions = createRunActions();
+  const textTurns = new Map<string, { owner: string; allowed: () => boolean }>();
   // Each official run workflow transfers independently. Its trust record remains tied to the
   // Library whose original runs were verified, even after disabling and re-enabling it.
   const transfers = (
@@ -849,6 +856,18 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       );
     const { catalog } = options;
     switch (method) {
+      case 'analysis.requestText': {
+        const key = asString(args[0], 'action');
+        const turn = textTurns.get(key);
+        if (!turn || turn.owner !== id || !turn.allowed() || !options.analysis || !isCurrent())
+          throw new ExtensionHostError(
+            'permission_denied',
+            'This tool needs a fresh text request.',
+            403,
+          );
+        textTurns.delete(key);
+        return options.analysis.requestText(id, () => isCurrent() && turn.allowed(), args[1]);
+      }
       case 'analysis.list':
       case 'analysis.run':
       case 'analysis.cancel': {
@@ -1245,6 +1264,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       hasServer: Boolean(manifest.code.server),
       hasRuntime: Boolean(manifest.code.runtime),
       comfyLauncher: manifest.code.contributes?.comfyLauncher === true,
+      ...(manifest.code.contributes?.promptAction ? { promptAction: true } : {}),
       ...(manifest.code.contributes?.settingsPanel ? { settingsPanel: true } : {}),
       ui: manifest.code.ui ? { entry: manifest.code.ui.entry } : null,
       rail: rail ? { icon: rail.icon, labels: rail.labels ?? {} } : null,
@@ -1289,6 +1309,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           title: item.installed.manifest.title,
           access: tool.access,
           enabled: item.state === 'enabled',
+          ...(tool.textRequest && { textRequest: true as const }),
           ...(tool.runAction && { runAction: tool.runAction }),
           ...(isComfyStart(item, name, tool.access) ? { comfyStart: true } : {}),
         };
@@ -2139,6 +2160,40 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       if (!found) throw new ExtensionHostError('extension_not_found', `Unknown tool ${name}.`, 404);
       const evaluated = await resolveActive(found.extensionId);
       const tool = evaluated.installed.manifest.code.tools?.find((item) => item.name === name);
+      if (tool?.textRequest) {
+        const owner = found.extensionId;
+        if (
+          !grant ||
+          grant.action !== 'analysis.requestText' ||
+          grant.extensionId !== owner ||
+          !grant.canWrite() ||
+          tool.access !== 'write' ||
+          !evaluated.granted.includes('analysis.run')
+        )
+          throw new ExtensionHostError('permission_denied', 'Full control required.', 403);
+        const key = crypto.randomUUID();
+        const supervisor = supervisorFor(evaluated);
+        let live = true;
+        textTurns.set(key, {
+          owner,
+          allowed: () =>
+            live &&
+            grant.canWrite() &&
+            supervisors.get(owner)?.supervisor === supervisor &&
+            options.trust.get(owner)?.enabled === true,
+        });
+        try {
+          return await supervisor.callTool(
+            name,
+            args,
+            Math.max(...Object.values(ANALYSIS_AGENT_TIMEOUT_MS)) + 30_000,
+            key,
+          );
+        } finally {
+          live = false;
+          textTurns.delete(key);
+        }
+      }
       if (grant || tool?.runAction) {
         const { extensionId: id } = found;
         const action = tool?.runAction;

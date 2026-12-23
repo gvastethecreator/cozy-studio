@@ -194,11 +194,17 @@ describe('extension host', () => {
     const file = path.join(dir, 'extension.json');
     const manifest = JSON.parse(readFileSync(file, 'utf8'));
     manifest.code.permissions = ['analysis.run'];
+    manifest.code.tools[0].access = 'write';
+    manifest.code.tools[0].textRequest = true;
     writeFileSync(file, JSON.stringify(manifest));
     writeFileSync(
       path.join(dir, 'server', 'index.js'),
       `
-      export default ctx=>({routes:{async fetch(req){
+      export default ctx=>({tools:{async fixture_echo(input){
+        const first=await ctx.analysis.requestText(input);
+        try { await ctx.analysis.requestText(input); return 'replayed'; }
+        catch { return first; }
+      }},routes:{async fetch(req){
         const {pathname}=new URL(req.url);
         const id=await req.text();
         try{
@@ -288,6 +294,25 @@ describe('extension host', () => {
     await host.reload(ID);
     expect(await post('run', unused.id)).toEqual({ code: 'permission_denied' });
     expect(calls).toEqual(['chatgpt', 'chatgpt', 'claude-code']);
+    const turn = {
+      providerId: 'chatgpt',
+      systemInstruction: 'original',
+      outputSchema: { type: 'object' },
+    };
+    const grant = {
+      extensionId: ID,
+      action: 'analysis.requestText' as const,
+      canWrite: () => true,
+    };
+    expect(await errorCode(host.callTool('fixture_echo', turn))).toBe('permission_denied');
+    expect(
+      await errorCode(host.callTool('fixture_echo', turn, { ...grant, canWrite: () => false })),
+    ).toBe('permission_denied');
+    expect(await host.callTool('fixture_echo', turn, grant)).toEqual({
+      ok: false,
+      code: 'chatgpt_credits_confirmation_required',
+    });
+    expect(reads).toBe(3);
   });
 
   test('a dev-source extension stays off until enabled, then proxies and refuses ungranted ctx', async () => {

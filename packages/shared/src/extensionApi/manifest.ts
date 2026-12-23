@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.41.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.42.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -111,6 +111,8 @@ export interface CodeExtensionTool {
   name: string;
   /** API 1.13.0. One specific run action, authorized separately for each MCP invocation. */
   runAction?: 'outputs.capture' | 'jobs.submit';
+  /** API 1.42.0. One text turn per Full control invocation. */
+  textRequest?: true;
   access: CodeExtensionToolAccess;
   description: string;
   /** Relative path of the tool's JSON Schema for its arguments. */
@@ -150,6 +152,8 @@ export interface CodeExtensionContributions {
   imageBadge?: { path: string; labels: ExtensionViewAction['labels'] };
   rail?: CodeExtensionRail;
   settingsPanel?: boolean;
+  /** API 1.42.0. An inline Create prompt action. */
+  promptAction?: boolean;
   libraryActions?: string[];
   /** API 1.39.0. The server answers Library ranking and status requests. */
   librarySearch?: boolean;
@@ -962,6 +966,17 @@ function parseTools(code: Record<string, unknown>, issues: string[]) {
       (tool.webMcp !== true || tool.access === 'write' || tool.runAction !== undefined)
     )
       issues.push(`code.tools[${index}].webMcp is only available to read and organize tools`);
+    if (
+      tool.textRequest !== undefined &&
+      (tool.textRequest !== true ||
+        tool.access !== 'write' ||
+        tool.runAction !== undefined ||
+        !Array.isArray(code.permissions) ||
+        !code.permissions.includes('analysis.run'))
+    )
+      issues.push(
+        `code.tools[${index}].textRequest needs write access and analysis.run without a run action`,
+      );
     if (tool.runAction !== undefined) {
       const workflows = isRecord(code.contributes) ? code.contributes.workflows : undefined;
       if (
@@ -1099,6 +1114,8 @@ function parseContributes(value: unknown, issues: string[]) {
     )
       issues.push('code.contributes.rail.labels maps en and es to strings');
   }
+  if (value.promptAction !== undefined && typeof value.promptAction !== 'boolean')
+    issues.push('code.contributes.promptAction must be a boolean');
   if (settingsPanel !== undefined && typeof settingsPanel !== 'boolean')
     issues.push('code.contributes.settingsPanel must be a boolean');
   if (
@@ -1182,6 +1199,8 @@ function parseCodeBlock(extensionId: string, code: unknown, issues: string[]) {
   parseTools(code, issues);
   parseContributes(code.contributes, issues);
   if (isRecord(code.contributes)) parseViewContributions(code.contributes, code, issues);
+  if (isRecord(code.contributes) && code.contributes.promptAction === true && !ui)
+    issues.push('code.contributes.promptAction needs a UI entry');
   if (isRecord(code.contributes) && code.contributes.settingsPanel === true && !ui)
     issues.push('code.contributes.settingsPanel needs a UI entry');
   if (

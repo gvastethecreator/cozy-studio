@@ -865,7 +865,21 @@ export interface ExtensionStyles {
   }): void;
 }
 
+/** API 1.42.0. Bound to one editor revision. No image bytes or style text. */
+export interface ExtensionPromptActionProps {
+  prompt: string;
+  hasStyles: boolean;
+  hasReference: boolean;
+  workflow?: string;
+  /** False if the draft changed or text composition is in progress. */
+  replace(next: string): boolean;
+  /** Available until the next edit. */
+  undo?: () => void;
+  openSettings(): void;
+}
+
 export interface ExtensionUiParts {
+  promptAction?: ExtensionComponent<ExtensionPromptActionProps>;
   /** `main` opens from the rail item. */
   views?: Record<string, ExtensionComponent<ExtensionViewProps>>;
   settingsPanel?: ExtensionComponent;
@@ -926,6 +940,7 @@ export interface CodeExtensionListItem {
   comfyLauncher: boolean;
   /** The enabled extension has a Settings contribution, independent of its rail view. */
   settingsPanel?: boolean;
+  promptAction?: boolean;
   ui: { entry: string } | null;
   rail: { icon: string; labels: Partial<Record<'en' | 'es', string>> } | null;
   /** Action ids that open the view from a Library selection or a workspace menu. */

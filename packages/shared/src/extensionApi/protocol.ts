@@ -38,6 +38,7 @@ export const EXTENSION_CTX_METHODS = {
   'images.process': 'images.process',
   'jobs.list': 'workflows.runs',
   'jobs.submit': 'jobs.submit',
+  'analysis.requestText': 'analysis.run',
   'analysis.list': 'analysis.run',
   'analysis.run': 'analysis.run',
   'analysis.cancel': 'analysis.run',

@@ -11,11 +11,12 @@ import {
   useCodeExtensions,
   useExtensionHandoff,
 } from '../../lib/codeExtensionState';
-import { openStudioSettings } from '../../lib/studioSettingsDomains';
+import { openStudioSettings, openStudioSettingsExtension } from '../../lib/studioSettingsDomains';
 import type {
   CodeExtensionListItem,
   ExtensionComponent,
   ExtensionUiParts,
+  ExtensionPromptActionProps,
   ExtensionViewProps,
 } from '../../packages/shared/src/extensionApi/api';
 import {
@@ -119,6 +120,25 @@ function useExtensionUi(extension: CodeExtensionListItem | undefined) {
     setAttempt((value) => value + 1);
   };
   return { loaded: loaded?.key === loadKey ? loaded : null, enabled, loadKey, retry };
+}
+
+type PromptProps = Omit<ExtensionPromptActionProps, 'openSettings'>;
+
+function PromptAction({ extension, ...props }: PromptProps & { extension: CodeExtensionListItem }) {
+  const { loaded, loadKey } = useExtensionUi(extension);
+  const Action = loaded?.parts?.promptAction as React.FC<ExtensionPromptActionProps> | undefined;
+  if (!Action) return null;
+  return (
+    <ExtensionErrorBoundary key={loadKey} renderError={() => null}>
+      <Action {...props} openSettings={() => openStudioSettingsExtension(extension.id)} />
+    </ExtensionErrorBoundary>
+  );
+}
+
+export function ExtensionPromptActions(props: PromptProps) {
+  return useCodeExtensions()
+    .filter((ext) => ext.state === 'enabled' && ext.promptAction && ext.ui)
+    .map((extension) => <PromptAction key={extension.id} extension={extension} {...props} />);
 }
 
 export function ExtensionSettingsPanel({ extension }: { extension: CodeExtensionListItem }) {

@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.42.0
+
+- Declare `code.contributes.promptAction: true` and supply `promptAction` in the UI parts to render inside Create. The component receives the current prompt, style and reference presence, the workflow name when available, and `openSettings()`. Call `replace(text)` from the original render. If it returns false, show the proposal and require a new action to apply it. The editor records a single edit and supplies `undo` until the next edit.
+- An MCP write tool with `textRequest: true` and `analysis.run` can call `ctx.analysis.requestText` once during a Full control invocation. This uses provider quota. Studio validates a text-only chat input, checks access again and applies credit policy. No image, timeout override or credit confirmation is accepted. UI turns still require a fresh user action.
+
 ## 1.41.0
 
 - Workflows can declare `runs.agent.captureTool` and implement `runs.operate` for free planning, durable steps, attachment, cancellation and export. A handoff goes through normal job intake. Run jobs can include a bounded error. Older participants remain valid.

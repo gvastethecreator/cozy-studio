@@ -1,5 +1,5 @@
 import { CozyMascot } from './CozyMascot';
-import { PromptEditor } from './prompt/PromptEditor';
+import { PromptEditor, type PromptEditorProps } from './prompt/PromptEditor';
 import type { WildcardRankContext } from '../packages/shared/src/wildcards/types';
 import { formatNumber, t } from '../lib/i18n';
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
@@ -33,6 +33,7 @@ export function LivePromptTextarea({
   onDragOver,
   onTokensConverted,
   insertTarget = false,
+  actionContext,
   wildcardContext,
   id,
   label,
@@ -52,6 +53,7 @@ export function LivePromptTextarea({
   onDragOver: React.DragEventHandler<HTMLDivElement>;
   onTokensConverted?: (count: number) => void;
   insertTarget?: boolean;
+  actionContext?: PromptEditorProps['actionContext'];
   wildcardContext?: WildcardRankContext;
   id?: string;
   label?: string;
@@ -109,6 +111,7 @@ export function LivePromptTextarea({
       onDragOver={onDragOver}
       onTokensConverted={onTokensConverted}
       insertTarget={insertTarget}
+      actionContext={actionContext}
       wildcardContext={wildcardContext}
       placeholder={
         placeholder ??

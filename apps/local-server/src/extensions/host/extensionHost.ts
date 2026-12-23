@@ -2124,6 +2124,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
             name: tool.name,
             ...(isComfyStart(item, tool.name, tool.access) ? { comfyStart: true } : {}),
             ...(tool.webMcp && { webMcp: true as const }),
+            ...(tool.runAction && { runAction: tool.runAction }),
             access: tool.access,
             description: tool.description,
             inputSchema,

@@ -357,6 +357,8 @@ export interface WorkflowSpecContribution {
 }
 
 export interface ExtensionRunParticipant {
+  /** API 1.41.0. Return a handoff, never submit a provider job from the child. */
+  operate?(input: import('./protocol').RunOperation): Promise<import('./protocol').RunSnapshot>;
   /** Read only. Return null to accept, or a short explanation for the user. */
   validateDispatch(input: ExtensionRunDispatch): string | null | Promise<string | null>;
   /** Idempotent by job id and attempt. Also receives open jobs during recovery. */

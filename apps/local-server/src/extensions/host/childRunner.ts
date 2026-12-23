@@ -300,6 +300,9 @@ process.on('message', (raw: unknown) => {
           )
             throw new Error('This workflow has no run participant.');
           switch (call.method) {
+            case 'operate':
+              if (!runs.operate) throw new Error('Update the workflow to use agent runs.');
+              return await runs.operate(call.input);
             case 'validateDispatch':
               return await runs.validateDispatch(call.input);
             case 'onJobsAccepted':

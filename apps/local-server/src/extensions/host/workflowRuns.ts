@@ -74,6 +74,7 @@ function project(job: Job, { workspaceId, recipeId, runId }: RunOwner): Extensio
   return {
     id: job.id,
     attempt: job.attempt ?? 1,
+    error: job.error?.slice(0, 500) ?? null,
     workspaceId,
     recipeId,
     runId,
@@ -173,6 +174,17 @@ export function createExtensionRuns(
   };
   return {
     validate,
+    async operate(
+      extensionId: string,
+      recipeId: string,
+      input: import('../../../../../packages/shared/src/extensionApi').RunOperation,
+    ) {
+      const active = await resolve(extensionId, recipeId);
+      if (!active?.isCurrent()) throw new Error('Workflow unavailable.');
+      const reply = await active.supervisor.runCallback(recipeId, { method: 'operate', input });
+      if (!active.isCurrent()) throw new Error('Workflow changed. Plan again.');
+      return reply;
+    },
     participant,
     retryGuard: async (job: Job) => {
       const owner = ownerOf(job);

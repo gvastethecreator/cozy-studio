@@ -2,6 +2,10 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.41.0
+
+- Workflows can declare `runs.agent.captureTool` and implement `runs.operate` for free planning, durable steps, attachment, cancellation and export. A handoff goes through normal job intake. Run jobs can include a bounded error. Older participants remain valid.
+
 ## 1.40.0
 
 - `rail.icon`, a workflow `icon` and the release `icon` accept `banner`, `box`, `eye`, `shapes`, `message` and `volume`, so similar extensions can look different. An older Studio shows its neutral icon, so a manifest can name one without raising `studioApi`.

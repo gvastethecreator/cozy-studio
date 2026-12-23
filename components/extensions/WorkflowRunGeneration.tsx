@@ -1,3 +1,4 @@
+import { runReferences, usableRunImage } from '../../packages/shared/src/workflowRunReferences';
 import { IconPhotoEdit } from '@tabler/icons-react';
 import { useWorkflowSteps } from './WorkflowSteps';
 import { checkWindow } from '../recipes/useWorkflowQueue';
@@ -71,6 +72,16 @@ type Review = {
   answer: (confirm: boolean) => void;
 };
 
+function attachmentsForStep(references: Attachment[], draft: Attachment[], max: number) {
+  return runReferences(references, draft, max, (a, b) =>
+    Boolean(
+      (a.catalogImageId && a.catalogImageId === b.catalogImageId) ||
+      (a.localPath && a.localPath === b.localPath) ||
+      (a.dataUrl && a.dataUrl === b.dataUrl) ||
+      (a.sourceUrl && a.sourceUrl === b.sourceUrl),
+    ),
+  );
+}
 async function readReferences(
   ids: string[],
   workspaceId: string,
@@ -81,20 +92,7 @@ async function readReferences(
   return Promise.all(
     ids.map(async (id) => {
       const image = await getCatalogImageDetail(id);
-      if (
-        image.id !== id ||
-        image.workspaceId !== workspaceId ||
-        image.isDeleted ||
-        !image.sourceExists ||
-        !image.publicUrl.startsWith('/library/') ||
-        (!['image/png', 'image/webp', 'image/jpeg'].includes(image.mimeType) &&
-          !(
-            provider === 'dry_run' &&
-            image.providerId === 'dry_run' &&
-            image.mimeType === 'image/svg+xml'
-          ))
-      )
-        throw new Error();
+      if (image.id !== id || !usableRunImage(image, workspaceId, provider)) throw new Error();
       const url = toStudioAssetUrl(image.publicUrl);
       if (approved && approved.get(id) !== url && (!image.jobId || !jobs?.has(image.jobId)))
         throw new Error();
@@ -632,7 +630,7 @@ export function useWorkflowRunGeneration({
                 recipeParams: params,
                 batchCount: variants,
                 wildcardMode: 'perImage',
-                attachments: [...references, ...scope.config.attachments].slice(0, max),
+                attachments: attachmentsForStep(references, scope.config.attachments, max),
                 ...(aspectRatio && { aspectRatio }),
                 ...(isCodexHttpImageSizeTier(params.imageSize) && { imageSize: params.imageSize }),
                 outputBackground: runBackground(
@@ -711,9 +709,11 @@ export function useWorkflowRunGeneration({
           throw new Error();
         const references = await readReferences(ids, scope.workspaceId, scope.provider);
         if (current.current !== scope) return false;
-        const attachments: Attachment[] = [...references, ...scope.config.attachments]
-          .filter((item, i, all) => all.findIndex((other) => other.dataUrl === item.dataUrl) === i)
-          .slice(0, max);
+        const attachments: Attachment[] = attachmentsForStep(
+          references,
+          scope.config.attachments,
+          max,
+        );
         if (
           !(await confirm({
             attachments,

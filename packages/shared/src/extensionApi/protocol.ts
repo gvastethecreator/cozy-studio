@@ -10,6 +10,7 @@ export interface ExtensionRunScope {
 export interface ExtensionRunJob extends ExtensionRunScope {
   id: string;
   attempt: number;
+  error?: string | null;
   status: import('../types').JobStatus;
   providerId: string | null;
   catalogId: string | null;
@@ -125,7 +126,65 @@ export interface StudioEventForExtension {
   createdAt: string;
 }
 
+/** API 1.41.0. The extension owns the plan, saved state and dispatch dependencies. */
+export interface RunSelection {
+  providerId: string;
+  model: string;
+  referenceIds: string[];
+  tags: string[];
+  collection: string | null;
+}
+export interface RunOperation {
+  workspaceId: string;
+  action:
+    | 'list'
+    | 'plan'
+    | 'start'
+    | 'status'
+    | 'attach'
+    | 'cancel'
+    | 'export'
+    | 'continue'
+    | 'retry';
+  runId?: string;
+  stepId?: string;
+  imageId?: string;
+  prompt?: string;
+  settings?: Record<string, unknown>;
+  selection?: RunSelection;
+  allowReduced?: boolean;
+  format?: string;
+}
+export interface RunStep {
+  id: string;
+  dependsOn: string[];
+  images: number;
+  state: 'pending' | 'running' | 'failed' | 'done' | 'review';
+  catalogId?: string | null;
+  error?: string;
+  jobIds?: string[];
+}
+export interface RunSnapshot {
+  runs?: { runId: string; updatedAt: string; status: string }[];
+  runId?: string;
+  selection?: RunSelection;
+  steps: RunStep[];
+  viewRequired?: string;
+  paused?: boolean;
+  resultId?: string;
+  output?: { file: string; jobId: string };
+  handoff?: {
+    prompt: string;
+    params: Record<string, unknown>;
+    referenceImageIds: string[];
+    aspectRatio: string;
+    imageSize?: string;
+    outputBackground?: string;
+  };
+}
+
 export type ExtensionRunCall =
+  | { method: 'operate'; input: RunOperation }
   | { method: 'validateDispatch'; input: ExtensionRunDispatch }
   | { method: 'onJobsAccepted'; input: ExtensionRunJob[] }
   | { method: 'onJobSettled'; input: ExtensionRunJob };

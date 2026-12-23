@@ -14,7 +14,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.40.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.41.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -252,6 +252,8 @@ export interface CodeExtensionWorkflow {
     singleDispatch?: true;
     /** Own batch status and request ordered, reviewed dispatch. */
     queue?: true;
+    /** API 1.41.0. Agent operations with a declared output capture tool. */
+    agent?: { captureTool: string };
   };
   /** At most this many catalog references per job. Default 0. */
   references?: { max: number };
@@ -627,17 +629,29 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       if (
         !isRecord(workflow.runs) ||
         workflow.runs.paramsKey !== 'runId' ||
+        (workflow.runs.agent !== undefined &&
+          (!isRecord(workflow.runs.agent) ||
+            Object.keys(workflow.runs.agent).length !== 1 ||
+            !Array.isArray(code.tools) ||
+            !code.tools.some(
+              (tool) =>
+                isRecord(tool) &&
+                tool.name ===
+                  (workflow.runs as CodeExtensionWorkflow['runs'])?.agent?.captureTool &&
+                tool.runAction === 'outputs.capture' &&
+                tool.access === 'write',
+            ))) ||
         (workflow.runs.singleDispatch !== undefined && workflow.runs.singleDispatch !== true) ||
         (workflow.runs.queue !== undefined &&
           (workflow.runs.queue !== true ||
             !isRecord(workflow.composer) ||
             workflow.composer.dock !== 'workflow')) ||
         Object.keys(workflow.runs).some(
-          (k) => k !== 'paramsKey' && k !== 'singleDispatch' && k !== 'queue',
+          (k) => k !== 'paramsKey' && k !== 'singleDispatch' && k !== 'queue' && k !== 'agent',
         )
       )
         issues.push(
-          `${at}.runs must declare paramsKey "runId" and optionally singleDispatch: true or queue: true with a workflow dock`,
+          `${at}.runs must declare paramsKey "runId" and optionally singleDispatch: true or queue: true with a workflow dock and a valid optional agent captureTool`,
         );
       if (
         !code.server ||

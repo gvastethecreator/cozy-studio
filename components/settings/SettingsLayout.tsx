@@ -213,10 +213,13 @@ function rowRepeatsGroup(t: (key: TranslationKey) => string, id: SettingsRowId) 
 export function SettingsGroup({
   id,
   action,
+  hideHeading = false,
   children,
 }: {
   id: SettingsGroupId;
   action?: ReactNode;
+  /** The one row inside says the same: the heading stays for screen readers. */
+  hideHeading?: boolean;
   children: ReactNode;
 }) {
   const { t } = useT();
@@ -227,9 +230,9 @@ export function SettingsGroup({
   const tip = repeatedRow && 'tooltipKey' in repeatedRow ? t(repeatedRow.tooltipKey) : null;
   return (
     <section className="settings-group" data-settings-group={id} aria-labelledby={headingId}>
-      <header className="settings-group-header">
+      <header className={hideHeading ? 'sr-only' : 'settings-group-header'}>
         <h3 id={headingId}>{label}</h3>
-        {tip ? <SettingsInfo text={tip} label={label} /> : null}
+        {tip && !hideHeading ? <SettingsInfo text={tip} label={label} /> : null}
         {action ? <div className="settings-group-action">{action}</div> : null}
       </header>
       <div className="settings-group-body">{children}</div>

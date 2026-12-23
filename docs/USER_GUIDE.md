@@ -20,7 +20,7 @@ An invalid or empty filename template blocks Save and stays visible in the foote
 | Wildcards           | Wildcard options and the list sources                                             |
 | Helpers             | Turn prompt guides on or off and pin them                                         |
 | Extensions          | Install and manage code extensions, workflow permissions and local models         |
-| Agents              | Agent access, allowed import folders and prompts that ask an agent for a check    |
+| Agents              | Connect an agent, its access, allowed import folders and prompts for a check      |
 | Maintenance         | Library health and size, thumbnails, copies, database, logs and repair            |
 | Updates             | Installed version, updates, update channel, notifications and managed restart     |
 | About               | Version, links, licences, support and the Cozy guide                              |
@@ -29,14 +29,16 @@ A direct workflow link takes priority over the startup workflow.
 
 ### Agent access
 
-**Agent access (MCP)** in Settings → **Agents** sets what a local agent can do:
+Settings → **Agents** connects an agent to Studio. Choose yours, copy the command or the lines for its settings file, and open a new session in the agent. When it calls Studio, its name and its last call show at the top of the section.
+
+**Agent access (MCP)** sets what a local agent can do:
 
 - **Off**
 - **Read only** (the default)
 - **Organize**: also changes tags and collection memberships, undoes organize changes and saves smart collections
 - **Full control**: also generation, imports, settings, style packs and updates
 
-To let an agent import local image references by path, set **Agent access (MCP)** to **Full control**. Enter one absolute path per line in **Allowed import folders**, then save. The permission includes subfolders. An empty list turns off import by path. Studio copies and optimizes the image and does not change the source. See [Studio MCP](agents/mcp.md#import-an-image-reference) for the limits and tool inputs.
+To let an agent import local image references by path, set **Agent access (MCP)** to **Full control**. Add its folder under **Allowed import folders**, then save. The permission includes subfolders. An empty list turns off import by path. Studio copies and optimizes the image and does not change the source. See [Studio MCP](agents/mcp.md#import-an-image-reference) for the limits and tool inputs.
 
 ## Find, select and compare images
 

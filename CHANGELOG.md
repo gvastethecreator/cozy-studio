@@ -113,6 +113,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Remove folder** takes an import folder off the list. Its files stay on your disk, the images you imported stay in your Library, and **Undo** brings the folder back (Settings → Library).
 - **Save to workspace** lets you choose where the images you import go (Settings → Library).
 - - Choose the images to import by looking at them: an import folder shows its newest pictures, Shift+click takes a whole stretch, and the button says how many will come in.
+- - Settings, Agents shows how to connect yours: choose Claude Code, Codex, Grok Build, Antigravity, Cursor, GitHub Copilot, OpenCode or Claude Desktop, and copy the command or the lines for its settings file. The last agent that called, and why Studio refused a call, show above.
+- - The four levels of agent access are in view with what each one adds, and the folders an agent may import from are added and removed one by one.
 
 ### Breaking changes and upgrade
 

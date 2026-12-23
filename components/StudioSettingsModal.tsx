@@ -632,6 +632,7 @@ function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | 
     // A row to read, such as the guide, starts at its beginning and not at its first link.
     row?.querySelector<HTMLElement>('[data-settings-start]') ??
     row?.querySelector<HTMLElement>('.settings-organization-tab[aria-pressed="true"]') ??
+    row?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
     row?.querySelector<HTMLElement>(
       ':is(button, input, select, textarea, [role="switch"], [role="combobox"], [role="radio"][tabindex="0"], [role="slider"]):not(.settings-info):not(:disabled)',
     );

@@ -8,7 +8,20 @@ This page is the tool contract: registration, access levels, tools, errors and t
 
 The checkout registers `cozy-studio-mcp` in `.mcp.json`, `.cursor/mcp.json`, and `.grok/config.toml`. Open the checkout as a workspace and reload MCP connections. Each entry starts the local stdio bridge with Bun. Start Studio before calling tools that use the backend.
 
-For a different workspace, point the same server name at this checkout:
+To use Studio from any folder, open Settings > Agents and choose your agent: Studio shows the command or the file entry with this installation's paths. `GET /api/agents/connect` returns the same data. These are the forms, with `<bun>` and `<script>` for the absolute paths of Bun and `scripts/studio-mcp.ts`:
+
+| Agent          | How to add the server                                                             | Its documentation                                                                                       |
+| -------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Claude Code    | `claude mcp add --scope user cozy-studio-mcp -- <bun> <script>`                   | [MCP](https://code.claude.com/docs/en/mcp)                                                              |
+| Codex          | the TOML entry below, in `~/.codex/config.toml`                                   | [MCP](https://learn.chatgpt.com/docs/extend/mcp)                                                        |
+| Grok Build     | `grok mcp add cozy-studio-mcp -- <bun> <script>`                                  | [Terminal UI MCP](https://docs.grok.com/build/features/mcp-servers)                                     |
+| Antigravity    | `agy mcp add cozy-studio-mcp <bun> <script>`                                      | [MCP](https://antigravity.google/docs/mcp)                                                              |
+| Cursor         | the JSON entry below, in `~/.cursor/mcp.json`                                     | [Agents Window MCP](https://docs.grok.com/build/agents-window/mcp)                                      |
+| GitHub Copilot | the JSON entry below plus `"tools": ["*"]`, in `~/.copilot/mcp-config.json`       | [MCP servers](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) |
+| OpenCode       | `opencode mcp add cozy-studio-mcp --global -- <bun> <script>`                     | [MCP servers](https://opencode.ai/docs/mcp-servers)                                                     |
+| Claude Desktop | the JSON entry below, in `claude_desktop_config.json`; then quit and open the app | [Local servers](https://modelcontextprotocol.io/docs/develop/connect-local-servers)                     |
+
+For a different workspace or another client, point the same server name at this checkout:
 
 ```json
 {
@@ -83,7 +96,7 @@ The bridge answers `studio_guide` itself from `skills/cozy-studio-mcp/` and this
 
 The setting controls the MCP gateway, not the app's own UI and API. Local MCP clients share this setting; there are no per-client credentials. The loopback host and browser-origin checks still apply. No tool returns provider secrets or transcripts. No tool can change `mcpAccess` or `mcpAllowedImportRoots`.
 
-**Allowed import folders**, in the same Settings section, controls which local folders agents can read through `studio_import_reference_file`. Enter one absolute folder path per line and save. The default is empty, which turns off import by path. This permission includes subfolders. Remove a folder or clear the list to revoke access on the next call.
+**Allowed import folders**, in the same Settings section, controls which local folders agents can read through `studio_import_reference_file`. Add or remove a folder and save. The default is empty, which turns off import by path. This permission includes subfolders. Remove a folder or clear the list to revoke access on the next call.
 
 ### Workflow run actions
 

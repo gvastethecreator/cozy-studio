@@ -534,9 +534,7 @@ describe('StudioSettingsModal provider defaults', () => {
     expect(screen.getByRole('button', { name: 'Agents' }).getAttribute('aria-current')).toBe(
       'page',
     );
-    expect(document.activeElement).toBe(
-      screen.getByRole('combobox', { name: 'Agent access (MCP)' }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: /^Read only/ }));
     expect(document.querySelectorAll('[data-diagnostic-prompt]').length).toBe(6);
 
     fireEvent.click(

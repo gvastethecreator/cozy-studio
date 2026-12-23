@@ -1,18 +1,20 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { IconCheck as Check, IconCopy as Copy } from '@tabler/icons-react';
-import { useT } from '../../lib/i18n';
+  IconBug as Diagnose,
+  IconCheck as Check,
+  IconCopy as Copy,
+  IconX as Remove,
+} from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { useMcpStatus } from '../../hooks/useMcpStatus';
+import { formatDateTime, useT } from '../../lib/i18n';
+import { resolveMcpStatusSummary } from '../../lib/statusBarProjection';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
-import { SettingsGroup, SettingsRow } from './SettingsLayout';
+import { AgentConnect, AgentGlyph, connectedAgent } from '../AgentConnect';
+import { FolderPicker } from '../FolderPicker';
+import { RowMark, RowState, UnfoldingRow, type RowTone } from './RowDetails';
+import { SettingsGroup, SettingsListRow, SettingsRow } from './SettingsLayout';
 
 const MCP_ACCESS_LEVELS = ['off', 'read', 'organize', 'write'] as const;
 
@@ -88,6 +90,55 @@ function DiagnosticPrompts() {
   );
 }
 
+/** Which agent called last and how it went. The server counts from the moment Studio opened. */
+function AgentStatus() {
+  const { t } = useT();
+  const status = useMcpStatus();
+  const summary = resolveMcpStatusSummary(status);
+  const agent = status?.client ? connectedAgent(status.client) : null;
+  const called = status?.lastCallAt ? new Date(status.lastCallAt) : null;
+  const today = called?.toDateString() === new Date().toDateString();
+  const [name, detail, tone]: [string, string, RowTone | null] = !status
+    ? [t('settings.agents.checking'), '', null]
+    : status.access === 'off'
+      ? [t('settings.agents.off'), t('settings.agents.offHint'), 'muted']
+      : !called
+        ? [t('settings.agents.none'), t('settings.agents.noneHint'), null]
+        : [
+            agent?.name ?? t('statusBar.mcp.title'),
+            summary.problem ??
+              t('settings.agents.lastCall', {
+                time: formatDateTime(called, {
+                  ...(today ? {} : { day: 'numeric', month: 'short' }),
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
+                tool: status.lastTool ?? t('statusBar.mcp.callFallback'),
+              }),
+            summary.problem ? 'warning' : summary.tone === 'active' ? 'ready' : 'muted',
+          ];
+  return (
+    <ul className="settings-list">
+      <SettingsListRow
+        mark={
+          <RowMark>
+            <AgentGlyph client={agent?.id ?? null} size={20} />
+          </RowMark>
+        }
+        name={name}
+        detail={
+          <span role="status">{detail ? <RowState tone={tone}>{detail}</RowState> : null}</span>
+        }
+      />
+    </ul>
+  );
+}
+
+const sameFolder = (left: string, right: string) => {
+  const plain = (value: string) => value.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
+  return plain(left) === plain(right);
+};
+
 export function SettingsAgentsPanel({
   formState,
   setFormState,
@@ -98,57 +149,100 @@ export function SettingsAgentsPanel({
   disabled: boolean;
 }) {
   const { t } = useT();
+  const accessName = useId();
+  const foldersRef = useRef<HTMLDivElement>(null);
+  const folders = formState.mcpAllowedImportRoots.split('\n').filter(Boolean);
+  const setFolders = (next: string[]) =>
+    setFormState((current) => ({ ...current, mcpAllowedImportRoots: next.join('\n') }));
   return (
     <div className="settings-form-stack">
-      <fieldset disabled={disabled} className="min-w-0">
-        <legend className="sr-only">{t('settings.agents.heading')}</legend>
-        <SettingsGroup id="agents.access">
-          <SettingsRow id="agentAccess">
-            <Select<string>
-              modal={false}
-              value={formState.mcpAccess}
-              onValueChange={(value: string | null) =>
-                setFormState((current) => ({
-                  ...current,
-                  mcpAccess: (value ?? '') as StudioSettingsFormState['mcpAccess'],
-                }))
-              }
-              items={MCP_ACCESS_LEVELS.map((level) => ({
-                value: level,
-                label: t(`settings.agents.access.${level}`),
-              }))}
-            >
-              <SelectTrigger aria-label={t('settings.agents.access')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MCP_ACCESS_LEVELS.map((level) => (
-                  <SelectItem key={level} value={level}>
-                    {t(`settings.agents.access.${level}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </SettingsRow>
-          <SettingsRow id="importFolders" layout="stack">
-            <Textarea
-              aria-label={t('settings.agents.importFolders')}
-              placeholder={t('settings.agents.importFoldersPlaceholder')}
-              rows={3}
-              value={formState.mcpAllowedImportRoots}
-              onChange={(event) =>
-                setFormState((current) => ({
-                  ...current,
-                  mcpAllowedImportRoots: event.target.value,
-                }))
-              }
-            />
-          </SettingsRow>
-        </SettingsGroup>
-      </fieldset>
-      <SettingsGroup id="agents.prompts">
+      <SettingsGroup id="agents.connect">
+        <SettingsRow id="agentConnect" layout="stack">
+          <AgentStatus />
+          <AgentConnect />
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup id="agents.access">
+        <SettingsRow id="agentAccess" layout="stack">
+          <fieldset disabled={disabled} className="settings-agent-levels">
+            <legend className="sr-only">{t('settings.agents.access')}</legend>
+            {MCP_ACCESS_LEVELS.map((level) => (
+              <label key={level}>
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name={accessName}
+                  value={level}
+                  checked={formState.mcpAccess === level}
+                  onChange={() => setFormState((current) => ({ ...current, mcpAccess: level }))}
+                />
+                <strong>{t(`settings.agents.access.${level}`)}</strong>
+                <span>{t(`settings.agents.level.${level}`)}</span>
+              </label>
+            ))}
+          </fieldset>
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup
+        id="agents.folders"
+        action={
+          <FolderPicker
+            purpose="images"
+            value=""
+            disabled={disabled}
+            addLabel={t('settings.importSources.addFolder')}
+            dialogTitle={t('settings.agents.folderTitle')}
+            onPick={(path) => {
+              if (!folders.some((folder) => sameFolder(folder, path)))
+                setFolders([...folders, path]);
+            }}
+          />
+        }
+      >
+        <SettingsRow id="importFolders" layout="stack">
+          {folders.length > 0 ? (
+            <div ref={foldersRef} tabIndex={-1} className="settings-folder-chips">
+              {folders.map((folder) => (
+                <span key={folder} className="settings-folder-chip">
+                  <span>{folder}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={disabled}
+                    aria-label={t('settings.agents.removeFolder', { path: folder })}
+                    data-tooltip={t('settings.agents.removeFolder', { path: folder })}
+                    onClick={() => {
+                      // The button goes away with the focus in it: the list takes it.
+                      foldersRef.current?.focus();
+                      setFolders(folders.filter((entry) => entry !== folder));
+                    }}
+                  >
+                    <Remove aria-hidden="true" />
+                  </Button>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="settings-empty-line">{t('settings.agents.noFolders')}</p>
+          )}
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup id="agents.prompts" hideHeading>
         <SettingsRow id="agentDiagnostics" layout="stack">
-          <DiagnosticPrompts />
+          <ul className="settings-list">
+            <UnfoldingRow
+              mark={
+                <RowMark>
+                  <Diagnose width={20} height={20} />
+                </RowMark>
+              }
+              name={t('settings.row.agentDiagnostics')}
+              state={t('settings.agents.promptsReady', { count: DIAGNOSTIC_PROMPTS.length })}
+            >
+              <DiagnosticPrompts />
+            </UnfoldingRow>
+          </ul>
         </SettingsRow>
       </SettingsGroup>
     </div>

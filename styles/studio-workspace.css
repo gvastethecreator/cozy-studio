@@ -2983,6 +2983,21 @@ html[data-theme='paper'] .cozy-mark {
 .provider-mark-comfy {
   --provider-glyph: url('../assets/providers/comfy.svg?inline');
 }
+.provider-mark-claude {
+  --provider-glyph: url('../assets/providers/claude.svg?inline');
+}
+.provider-mark-claude-code {
+  --provider-glyph: url('../assets/providers/claude-code.svg?inline');
+}
+.provider-mark-cursor {
+  --provider-glyph: url('../assets/providers/cursor.svg?inline');
+}
+.provider-mark-copilot {
+  --provider-glyph: url('../assets/providers/copilot.svg?inline');
+}
+.provider-mark-opencode {
+  --provider-glyph: url('../assets/providers/opencode.svg?inline');
+}
 .provider-mark-google,
 .provider-mark-antigravity,
 .provider-mark-neon {

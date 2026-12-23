@@ -1,7 +1,9 @@
-import type { ReactNode, Ref } from 'react';
+import { useId, useState, type ReactNode, type Ref } from 'react';
 import { IconChevronDown as Chevron } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useT } from '../../lib/i18n';
+import { SettingsListRow } from './SettingsLayout';
 
 // The unfolding part of a list row, the same for extensions and providers.
 
@@ -69,6 +71,66 @@ export function RowDetails({
         </div>
       </div>
     </div>
+  );
+}
+
+export function RowMark({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="settings-provider-row-icon">
+      {children}
+    </span>
+  );
+}
+
+/** A list row with more behind its arrow. */
+export function UnfoldingRow({
+  mark,
+  name,
+  badge,
+  state,
+  action,
+  startOpen = false,
+  children,
+}: {
+  mark: ReactNode;
+  name: string;
+  badge?: ReactNode;
+  state: ReactNode;
+  action?: ReactNode;
+  startOpen?: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useT();
+  const nameId = useId();
+  const detailsId = useId();
+  const [open, setOpen] = useState(startOpen);
+  const [wasStartOpen, setWasStartOpen] = useState(startOpen);
+  if (wasStartOpen !== startOpen) {
+    setWasStartOpen(startOpen);
+    if (startOpen) setOpen(true);
+  }
+  return (
+    <SettingsListRow
+      mark={mark}
+      name={<span id={nameId}>{name}</span>}
+      badge={badge}
+      detail={state}
+      action={
+        <>
+          {action}
+          <RowDetailsButton
+            open={open}
+            onOpenChange={setOpen}
+            controls={detailsId}
+            label={t('extensions.row.details', { name })}
+          />
+        </>
+      }
+    >
+      <RowDetails id={detailsId} labelledBy={nameId} open={open}>
+        {children}
+      </RowDetails>
+    </SettingsListRow>
   );
 }
 

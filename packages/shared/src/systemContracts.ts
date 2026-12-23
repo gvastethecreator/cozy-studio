@@ -18,7 +18,17 @@ export type PickFolderResponse =
   | { cancelled: true }
   | { unavailable: true; reason: string; reasonText?: ServerText };
 
-export const AGENT_CLIENT_IDS = ['claude', 'codex', 'cursor', 'antigravity'] as const;
+export const AGENT_CLIENT_IDS = [
+  'claude',
+  'codex',
+  'grok',
+  'antigravity',
+  'cursor',
+  'copilot',
+  'opencode',
+  'claude-desktop',
+  'other',
+] as const;
 
 export type AgentClientId = (typeof AGENT_CLIENT_IDS)[number];
 
@@ -26,5 +36,8 @@ export type AgentClientId = (typeof AGENT_CLIENT_IDS)[number];
 export interface AgentConnectResponse {
   scriptPath: string;
   bunPath: string;
+  /** A terminal command, or the entry for the settings file that `files` names. */
   snippets: Record<AgentClientId, string>;
+  /** The user's settings file of a client without a command; null when only the client knows it. */
+  files: Partial<Record<AgentClientId, string | null>>;
 }

@@ -28,7 +28,7 @@ import { FolderPicker } from '../FolderPicker';
 import { ProviderGlyph } from '../ProviderBrandMark';
 import { ComfyConnection, useComfyConnectionState } from './ComfyConnection';
 import { ImportFolderImages } from './ImportFolderImages';
-import { RowDetails, RowDetailsButton, RowState, type RowTone } from './RowDetails';
+import { RowMark, RowState, UnfoldingRow, type RowTone } from './RowDetails';
 import { SettingsGroup, SettingsListRow, SettingsProblem, SettingsRow } from './SettingsLayout';
 
 interface ImportFoldersProps {
@@ -354,14 +354,6 @@ export function ImportFolders({
   );
 }
 
-function RowMark({ children }: { children: ReactNode }) {
-  return (
-    <span aria-hidden="true" className="settings-provider-row-icon">
-      {children}
-    </span>
-  );
-}
-
 function FolderMark() {
   return (
     <RowMark>
@@ -391,58 +383,6 @@ function AddButton({
     >
       {t('settings.importSources.add')}
     </Button>
-  );
-}
-
-/** A list row with more behind its arrow. */
-function UnfoldingRow({
-  mark,
-  name,
-  badge,
-  state,
-  action,
-  startOpen = false,
-  children,
-}: {
-  mark: ReactNode;
-  name: string;
-  badge?: ReactNode;
-  state: ReactNode;
-  action?: ReactNode;
-  startOpen?: boolean;
-  children: ReactNode;
-}) {
-  const { t } = useT();
-  const nameId = useId();
-  const detailsId = useId();
-  const [open, setOpen] = useState(startOpen);
-  const [wasStartOpen, setWasStartOpen] = useState(startOpen);
-  if (wasStartOpen !== startOpen) {
-    setWasStartOpen(startOpen);
-    if (startOpen) setOpen(true);
-  }
-  return (
-    <SettingsListRow
-      mark={mark}
-      name={<span id={nameId}>{name}</span>}
-      badge={badge}
-      detail={state}
-      action={
-        <>
-          {action}
-          <RowDetailsButton
-            open={open}
-            onOpenChange={setOpen}
-            controls={detailsId}
-            label={t('extensions.row.details', { name })}
-          />
-        </>
-      }
-    >
-      <RowDetails id={detailsId} labelledBy={nameId} open={open}>
-        {children}
-      </RowDetails>
-    </SettingsListRow>
   );
 }
 

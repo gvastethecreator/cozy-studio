@@ -14,6 +14,7 @@ Rules:
 - Before a task, compare `mcpAccessLabel` with the level the task needs. Ask the user for the lowest level that works: Organize to organize images; Full control to generate, import, move images between workspaces, change settings, manage packs or update Studio.
 - A 403 returns `access` (the current level) and `required`. Tell the user to set `required` at Settings > Agents > Agent access (MCP).
 - No tool changes Agent access or Allowed import folders.
+- To connect another agent, send the user to Settings > Agents: it shows the command, or the lines for the settings file, of each common agent with this installation's paths. The user runs it.
 
 ## Workflow access
 

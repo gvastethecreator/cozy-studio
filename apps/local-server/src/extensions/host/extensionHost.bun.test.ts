@@ -1245,6 +1245,7 @@ describe('workflow extensions', () => {
         status: 'queued',
         providerId: 'dry_run',
         catalogId: null,
+        error: null,
       };
       expect(await read()).toEqual({
         accepted: [summary],

@@ -40,7 +40,7 @@ Pass `styles` to `studio_generate` or `studio_plan_generation`:
 | `reinterpret` | Restages the references. No effect without references.            | Restages the references.                                         |
 | `generate`    | Runs as `preserve`.                                               | Ignores the references. Use it when there are no `referenceIds`. |
 
-Preview every styled call with `studio_plan_generation`. Its `styles` field gives `compiler`, `mode` and `issues`, and `providerPrompt` shows the compiled prompt.
+For open choices or paid credits preview the styled call with `studio_plan_generation`. Its `styles` field gives `compiler`, `mode` and `issues`, and `providerPrompt` shows the compiled prompt.
 
 | Error                                                                               | Action                                                                                                                                                                      |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,7 +69,7 @@ Preview every styled call with `studio_plan_generation`. Its `styles` field give
 These tools need Full control access.
 
 1. List published packs.
-   - Call `studio_available_extensions`. Each source has `id`, `label`, `extensions` and `error`. Each extension has `id`, `version`, `installedVersion`, `installedLayers` and `updateAvailable`.
+   - Call `studio_available_extensions`. Each source has `id`, `label`, `extensions` and `error`. Check `bytes`, `id`, `version`, `installedVersion`, `installedLayers` and `updateAvailable`. Skip `kind: "code"` for pack installation. Only the user installs code.
    - A private source needs a GitHub token or a hub password. The user sets these secrets.
    - Done when you have the `sourceId` (the source `id`) and `extensionId` (the extension `id`) of each pack the user wants.
 

@@ -6,10 +6,10 @@ The product calls these Workflows. The MCP tool and field names remain `studio_r
 
 ## Saved workflow runs
 
-Use studio_recipes to check runOperations. The ui-only flag still excludes direct studio_generate and studio_plan_generation. When there are no run operations, open the workflow in Create.
+For help choosing, read [recommend](recommend.md). Use studio_recipes to check runOperations. The ui-only flag still excludes direct studio_generate and studio_plan_generation. When there are no run operations, open the workflow in Create.
 
 1. Call studio_plan_run with workspaceId, recipeId, prompt, settings and selection {providerId, model, referenceIds, tags, collection}. Use Library IDs. Review steps, dependencies, total image count and warnings. The plan is free. Repeat that input with studio_run, action start and the returned planId. Save the runId.
-2. To find a run from Create, call studio_plan_run with only workspaceId and recipeId. After a reconnect use studio_plan_run with workspaceId, recipeId and runId. For a run from Create supply selection if missing. Check currentStep, error, allowed, usage and jobCount. Correct blockers first. Never dispatch a running step. A failed step needs a fresh review and retry. Ask before spending, including separate consent for credits. With approval send studio_run with the same scope, action continue or retry, stepId equal to currentStep, planId and confirmed true. The page also asks in Studio. After a timeout read status before doing anything else.
+2. To find a run from Create, call studio_plan_run with only workspaceId and recipeId. After a reconnect use studio_plan_run with workspaceId, recipeId and runId. For a run from Create supply selection if missing. Check currentStep, error, allowed, usage and jobCount. Correct blockers first. Never dispatch a running step. A failed step needs a fresh review and retry. An exact request for this step or retry is consent. Ask only for open choices or separate paid credit approval. With approval send studio_run with the same scope, action continue or retry, stepId equal to currentStep, planId and confirmed true. The page also asks in Studio. After a timeout read status before doing anything else.
 3. Use attach with stepId and imageId for a user-selected replacement. Use cancel to stop active work. Resume by reviewing the saved run again. Use export on a complete run. Return resultId from the Library. If viewRequired is present stop and explain which view to open. Never synthesize a substitute export.
 
 ## Extension tools
@@ -45,8 +45,8 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
    - Set `recipeId` to the canonical `id` from step 2. For a view such as `character-poses`, inspect `character-lab` and pass its schema’s mode and action controls. An alias only selects a view in the UI.
    - Start with `defaultParams` and supply all required values from the schema. Defaults can be empty when a required control has no default.
    - Leave `task` out to use the workflow default. For an edit, set `task: "image_edit"` and pass the source image in `referenceIds`.
-   - Call the free `studio_plan_generation` with the exact input, without `requestId`. It can start the extension to build a spec but creates no job and calls no provider. Check the returned workflow, task, workspace, count, model and cost before following **Plan before you spend**.
-   - Done when the plan returns `ready: true`, or you have a blocker to report.
+   - For open choices or paid credits call the free `studio_plan_generation` with the exact input, without `requestId`. It can start the extension to build a spec but creates no job and calls no provider. Check the returned workflow, task, workspace, count, model and cost before following **Plan before you spend**.
+   - Done when the request is exact and authorized, a required plan is ready or you have a blocker to report.
 
 ## Current workflows
 
@@ -76,7 +76,7 @@ Open these workflows in Create when the requested operation needs the editor. Ch
 | Animation Sequence WebM export            | The browser renders video. Open the saved run in Create.        |
 | Component Studio (pack component layouts) | It composes and exports a PNG in the UI. No MCP tool drives it. |
 
-For a UI-only workflow direct studio_plan_generation and studio_generate return HTTP 400 with “Open this workflow in Create. It does not support studio_plan_generation or studio_generate.”
+Direct generation for a UI-only workflow returns HTTP 400. Follow the saved-run hint when runOperations are available. Otherwise open the workflow in Create.
 
 Check `imageInputs.maxInputImages` and `imageInputs.mask` on the plan. For OpenAI edits pass the base first in `referenceIds`, then any references (16 total). For a selection add a matching black and white PNG as `maskReferenceId` with `preservePng: true` at import. White marks the edit. Replicate and fal depend on model fields. Replicate checks the schema before prediction, so a plan alone cannot confirm a field.
 

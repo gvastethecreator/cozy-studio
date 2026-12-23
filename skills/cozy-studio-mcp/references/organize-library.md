@@ -63,7 +63,7 @@ Every `studio_generate` call files its outputs. `studio_plan_generation` takes t
    - `tags`: 2-5 hashtags from the filing scheme.
    - `collection`: the set name.
    - **Organize while generating** says when to send `tags: []` or `collection: null`.
-4. Check `workspace` (with `willCreate`) and `filing` in the `studio_plan_generation` result.
+4. When previewing, check `workspace` (with `willCreate`) and `filing` in the `studio_plan_generation` result.
 5. When the batch completes, tell the user the workspace, the tags and the collection. `studio_catalog` with `workspace_id` and `batch_id` lists the images.
 
 Studio applies the filing to each image when it saves the image. `studio_retry_batch` uses the original filing again. `studio_job` with `detail: true` shows the filing as `libraryOrganization`.
@@ -72,7 +72,7 @@ Done when every output has the planned tags and collection, or the user chose to
 
 ## Organize existing images
 
-Start here when `studio_status` returns `organizeNotice`, or when the user asks you to organize, sort, tag or clean up images. Steps 1-4 need only Read only access. Step 5 needs Organize or Full control.
+Offer once after the task when `studio_status` returns `organizeNotice`. Start here when the user wants to organize, sort, tag or clean up images. Steps 1-4 need only Read only access. Step 5 needs Organize or Full control.
 
 ### 1. Choose the scope
 

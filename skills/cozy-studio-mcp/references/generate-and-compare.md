@@ -21,7 +21,7 @@ This file runs a generation from plan to report, and compares styles, providers,
    - References are Library image ids in `referenceIds`. To use a local file, import it with `studio_import_reference_file`: an absolute `path` inside Allowed import folders and a stable `requestId` such as `reference-character-sheet-1`. Put the returned `catalogImageId` in `referenceIds`, with `task: "image_edit"` for an edit. Imports land in the Default workspace.
    - Done when the input has `prompt`, one of `workspaceId` or `workspaceName`, `tags` and `collection`.
 
-2. Plan.
+2. Preview only for open choices or paid credits. For an exact request without paid credits, go to step 4 unless the provider requires a plan ID.
    - Call `studio_plan_generation` with the same input and no `requestId`. It creates no job, batch or workspace and calls no provider.
    - Omit `outputBackground` to use checked workflow controls. If the plan returns it, show that background and keep it for generation. An explicit `auto`, `opaque` or `transparent` overrides the workflow.
    - Read `providerId`, `model`, `jobCount`, `workspace` (`willCreate: true` means Studio will create it), `filing`, `providerPrompt` (cut to 4,000 characters) and `styles.issues`.
@@ -30,13 +30,13 @@ This file runs a generation from plan to report, and compares styles, providers,
    - Done when the plan returns `ready: true`.
 
 3. Confirm.
-   - When the user asked for exactly these images, skip this step (**Plan before you spend**).
+   - When the user asked for exactly these images and no paid credits are needed, skip this step (**Plan before you spend**).
    - Otherwise tell the user the provider, model, image count, workspace, tags and collection.
-   - Done when the user agreed, or the request was direct.
+   - Done when the user agreed, including separate approval for any paid credits.
 
 4. Generate.
-   - Call `studio_generate` with the planned input and a new `requestId` that matches `batch-[a-zA-Z0-9-]+` (8 to 128 characters), for example `batch-neon-city-cover-1`.
-   - The result is the batch. Its `id` is the `batchId`. After a timeout, a repeat with the same `requestId` returns the accepted batch.
+   - Call `studio_generate` with the authorized input and a new `requestId` that matches `batch-[a-zA-Z0-9-]+` (8 to 128 characters), for example `batch-neon-city-cover-1`.
+   - The result is the batch. Its `id` is the `batchId`. After a timeout, repeat with the same `requestId` and identical input to retrieve the accepted batch.
    - Done when you have the `batchId`.
 
 5. Poll.
@@ -88,7 +88,7 @@ A provider whose `studio_providers` `features` list `model_output` makes a 3D mo
 2. Map it to a plan.
    - `recipeId` and `controls` become `recipeId` and `recipeParams`. `styles` keep `packId` and `presetId`. `provider` becomes `providerId`, and `model` the one-call `model`. Keep `prompt` (the user's prompt, not `providerPrompt`), `aspectRatio` and `imageSize`. `workspace`, `tags` and `collections` suggest the filing. Compare `recipe.workflow` (`extensionId`, `version`, `paramsVersion`) with `studio_recipes {id: recipe.recipeId}`. If the owner is missing, off or different, stop and explain. Only offer a plain prompt plan without workflow controls if the user agrees. A stored run ID cannot authorize a dispatch.
    - Each reference with `catalogImage` becomes a `referenceIds` entry. A reference without `catalogImage` is no longer in the Library: tell the user, or import it first.
-   - Call `studio_plan_generation` and confirm it (**Plan before you spend**).
+   - Follow **Plan before you spend**. A direct request for this exact edit is consent unless paid credits need approval.
    - Done when the user confirmed the plan.
 
 3. Generate with the generation loop above.
@@ -104,10 +104,10 @@ A comparison changes one variable and keeps everything else the same. Each varia
    - Tags use only letters, numbers, `_` and `-`, up to 64 characters. Replace dots, colons and spaces with `-`: `gpt-image-2.5-flare` becomes `gpt-image-2-5-flare`.
    - Done when each variant input differs from the others only in the variable and the variant tag.
 
-2. Plan every variant.
+2. Preview variants if choices remain open or paid credits are needed. For exact requests without paid credits proceed to step 3.
    - Call `studio_plan_generation` for each variant.
    - Compare the `providerPrompt` values. Only the variable must change them.
-   - Unless the user named every variant, confirm once with the user: the variants, the total image count (the sum of each `count`) and the collection.
+   - Confirm open choices and any paid credits once. Include the variants, the total image count (the sum of each `count`) and the collection.
    - Done when every plan returns `ready: true` and the user agreed.
 
 3. Run every variant.

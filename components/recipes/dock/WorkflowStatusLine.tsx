@@ -78,9 +78,3 @@ export function WorkflowStatusLine({ line, id }: { line: RunLine; id?: string })
     </div>
   );
 }
-
-/** The provider block line, or nothing while the provider is ready. */
-export function ProviderNeedLine() {
-  const need = useProviderRunNeed();
-  return need ? <WorkflowStatusLine line={needLine(need)} /> : null;
-}

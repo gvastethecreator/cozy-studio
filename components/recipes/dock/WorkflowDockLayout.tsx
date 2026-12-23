@@ -4,14 +4,12 @@ import React, { useCallback, useContext, useEffect, useRef, useState } from 'rea
 import { IconPhotoFilled as ResultsIcon } from '@tabler/icons-react';
 import { FileUpload } from '@/components/ui/file-upload';
 import '../../../styles/workflow-dock.css';
-import { WorkflowCardArt } from '../../create/WorkflowCardArt';
 import { useT } from '../../../lib/i18n';
 import { RecipeResults } from '../RecipeWorkbenchContext';
 import {
   RecipeWorkbenchContext,
   RecipeWorkbenchResultsContext,
 } from '../recipeWorkbenchContextState';
-import { focusFramePrompt } from '../useFrameSequence';
 import { IconChoice } from './dockControls';
 
 export function WorkflowDockLayout({
@@ -159,45 +157,6 @@ export function DockGroup({
         </span>
       ) : null}
       {children}
-    </div>
-  );
-}
-
-/** The one card of an empty stage: what the workflow does, and how to give it a picture. */
-export function StageEmpty({
-  art,
-  title,
-  onFiles,
-  allowPrompt = false,
-}: {
-  art: string;
-  title: string;
-  onFiles: (files: File[]) => void;
-  allowPrompt?: boolean;
-}) {
-  const { t } = useT();
-  return (
-    <div className="workflow-empty">
-      <div className="workflow-empty-art">
-        <WorkflowCardArt src={art} />
-      </div>
-      <StageUpload title={title} onFiles={onFiles} />
-      <div className="workflow-empty-actions">
-        {allowPrompt ? (
-          <button type="button" className="workflow-empty-action" onClick={focusFramePrompt}>
-            {t('dock.empty.prompt')}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className="workflow-empty-action"
-          onClick={() => {
-            window.location.hash = 'library';
-          }}
-        >
-          {t('dock.empty.library')}
-        </button>
-      </div>
     </div>
   );
 }

@@ -35,6 +35,7 @@ interface UseStudioNavigationProps {
   };
   editor: {
     image: Attachment | null;
+    viewer: GeneratedImageWithConfig | null;
     isOpen: boolean;
     setIsOpen: Dispatch<SetStateAction<boolean>>;
     closeState: () => void;
@@ -101,6 +102,7 @@ export function useStudioNavigation({
 
   const activeRecipeRef = useLatestRef(activeRecipe);
   const imageToEditRef = useLatestRef(imageToEdit);
+  const editorViewerRef = useLatestRef(editor.viewer);
   const isEditorOpenRef = useLatestRef(isEditorOpen);
   // react-doctor-disable-next-line react-doctor/no-event-handler
   const isModalOpenRef = useLatestRef(isModalOpen);
@@ -125,6 +127,14 @@ export function useStudioNavigation({
     }
 
     if (route.overlay === 'modal') {
+      if (isEditorOpenRef.current) {
+        const viewer = editorViewerRef.current;
+        closeEditorState();
+        if (viewer) {
+          openModal(viewer);
+          return;
+        }
+      }
       // A reload or the Back button can bring this address without an image to show.
       if (!isModalOpenRef.current) closeOverlay();
       return;
@@ -144,6 +154,8 @@ export function useStudioNavigation({
     closeEditorState,
     closeModal,
     closeOverlay,
+    editorViewerRef,
+    openModal,
     activeRecipeRef,
     imageToEditRef,
     isEditorOpenRef,

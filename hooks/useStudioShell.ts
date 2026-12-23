@@ -466,6 +466,7 @@ export function useStudioShell(): StudioShellController {
     },
     editor: {
       image: viewState.editor.image,
+      viewer: viewState.editor.viewer,
       isOpen: viewState.editor.isOpen,
       setIsOpen: viewState.editor.setIsOpen,
       closeState: viewState.editor.closeState,
@@ -796,10 +797,11 @@ export function useStudioShell(): StudioShellController {
   const handleEditCatalogImage = useCallback(
     (image: GeneratedImageWithConfig) => {
       const attachment = buildGeneratedImageContextAttachment(image);
-      handleCloseModal();
+      // Leave the viewer in browser history while the editor takes its place.
+      modal.closeModal();
       viewState.editor.open(attachment, openEditorRoute, modal.isModalOpen ? image : null);
     },
-    [handleCloseModal, modal.isModalOpen, viewState.editor.open, openEditorRoute],
+    [modal.closeModal, modal.isModalOpen, viewState.editor.open, openEditorRoute],
   );
   const closeEditor = useCallback(() => {
     const from = viewState.editor.viewer;

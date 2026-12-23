@@ -118,6 +118,7 @@ function renderSettingsModal(
       onUpdate: vi.fn(),
       onExportLegacyWorkspaceSnapshot: vi.fn(),
       onRegisterOutputSource: vi.fn(),
+      onRemoveOutputSource: vi.fn(),
       onLoadOutputSourceFiles: vi.fn(),
       onImportOutputSourceFiles: vi.fn(),
       maintenance: {
@@ -303,11 +304,6 @@ describe('StudioSettingsModal provider defaults', () => {
   });
 
   it('keeps imports in the shown workspace and adopts an archive workspace without creating it again', async () => {
-    expect(t('settings.library.externalScanPath')).toBe('External folder to scan');
-    expect(t('settings.tip.externalFolder')).toContain('import');
-    expect(t('settings.tip.externalFolder')).toContain('without changing the output folder');
-    expect(t('settings.library.externalScanPath').toLowerCase()).not.toContain('preferred output');
-
     workspaceState.activeWorkspaceId = 'current';
     workspaceState.workspaces.push({ id: 'current', name: 'Current workspace' });
     const importFiles = vi.fn();
@@ -331,15 +327,20 @@ describe('StudioSettingsModal provider defaults', () => {
         candidates: [],
       },
       outputSourceFiles: {
-        source: [
-          {
-            relativePath: 'image.png',
-            fileName: 'image.png',
-            sizeBytes: 1,
-            modifiedAt: null,
-            mimeType: 'image/png',
-          },
-        ],
+        source: {
+          files: [
+            {
+              relativePath: 'image.png',
+              fileName: 'image.png',
+              sizeBytes: 1,
+              modifiedAt: null,
+              mimeType: 'image/png',
+            },
+          ],
+          importedCount: 0,
+          hasMore: false,
+          error: null,
+        },
       },
       onImportOutputSourceFiles: importFiles,
     });
@@ -361,14 +362,13 @@ describe('StudioSettingsModal provider defaults', () => {
     }
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     expect(screen.getByRole('button', { name: /^Tags\b/, pressed: true })).toBeTruthy();
-    expect(screen.getByLabelText(t('settings.library.externalScanPath'))).toBeTruthy();
-    expect(screen.getByText(t('settings.tip.externalFolder'))).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Import workspace ZIP' })).toBeTruthy();
     expect(
-      screen.getByText('Selected images will be imported into "Current workspace".'),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select image.png' }));
+      screen.getByRole('combobox', { name: t('settings.row.importWorkspace') }).textContent,
+    ).toContain('Current workspace');
+    fireEvent.click(screen.getByRole('button', { name: 'Details of External' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Choose image.png' }));
     fireEvent.click(screen.getByRole('button', { name: 'Import 1' }));
     expect(importFiles).toHaveBeenCalledWith('source', ['image.png'], 'current');
     vi.mocked(importLibraryArchive).mockResolvedValueOnce({

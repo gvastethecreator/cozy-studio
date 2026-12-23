@@ -124,6 +124,7 @@
     "GET /api/mcp/extension-tools": "internal: the stdio bridge lists enabled code extension tools from it",
     "GET /api/mcp/status": "ui: MCP health for the status bar. Agents know their own calls.",
     "GET /api/onboarding/probe": "tool:studio_onboarding, agent-http",
+    "DELETE /api/output-sources/:id": "user: Forgets a folder the user registered. Its files stay on disk; the user chooses the folders.",
     "GET /api/output-sources": "tool:studio_output_sources",
     "GET /api/output-sources/:id/files": "tool:studio_output_sources",
     "GET /api/output-sources/:id/files/thumbnail": "ui: small preview image for the Settings import list; agents read the file list with studio_output_sources",
@@ -258,7 +259,7 @@
     "outputDirectory": "user: the output folder is a path the user chooses",
     "outputDirectoryId": "user: the output folder is a path the user chooses",
     "preferredLibraryId": "user: the Studio data folder is user configuration",
-    "preferredOutputPath": "user: external scan folder is a path the user chooses",
+    "preferredOutputPath": "user: an import folder set in an earlier version, still offered in Settings > Library > Bring in images; the user chooses the folders",
     "providerDefaults": "user: provider settings stay with the user (D4); studio_generate takes model per call",
     "showWorkspaceHistoryInCarousel": "ui: carousel display preference",
     "toolsPanelSide": "ui: panel layout preference"

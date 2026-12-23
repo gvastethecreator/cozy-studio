@@ -862,7 +862,7 @@ export type StudioEvent =
       revision?: number;
     }
   | {
-      type: 'output-source.registered' | 'output-source.imported';
+      type: 'output-source.registered' | 'output-source.removed' | 'output-source.imported';
       payload: unknown;
       createdAt: string;
       revision?: number;

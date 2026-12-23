@@ -1,5 +1,9 @@
-import { IconFolderOpen as FolderIcon } from '@tabler/icons-react';
-import { useId, useState } from 'react';
+import {
+  IconFolderOpen as FolderIcon,
+  IconFolderPlus as FolderPlus,
+  IconPencil as TypeIcon,
+} from '@tabler/icons-react';
+import { useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +31,8 @@ export function FolderPicker({
   onPick,
   disabled = false,
   allowTyping = true,
+  addLabel,
+  dialogTitle,
 }: {
   purpose: PickFolderPurpose;
   value: string;
@@ -34,9 +40,14 @@ export function FolderPicker({
   disabled?: boolean;
   /** False where a path input is already on screen. */
   allowTyping?: boolean;
+  /** Adds one more folder to a list, from its heading: this names the button. */
+  addLabel?: string;
+  /** The title of the system's dialog, when the purpose alone does not say it. */
+  dialogTitle?: string;
 }) {
   const { t } = useT();
   const inputId = useId();
+  const actionsRef = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(dialogUnavailable);
   const [isPicking, setPicking] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -49,7 +60,7 @@ export function FolderPicker({
       const result = await pickFolder({
         purpose,
         initialPath: value || undefined,
-        title: t(PICKER_TITLES[purpose]),
+        title: dialogTitle ?? t(PICKER_TITLES[purpose]),
       });
       if ('path' in result) {
         setDraft(null);
@@ -72,6 +83,14 @@ export function FolderPicker({
     }
   };
 
+  /** The field goes away with the focus in it: the button that opened it takes the focus back. */
+  const closeDraft = () => {
+    setDraft(null);
+    requestAnimationFrame(() =>
+      actionsRef.current?.querySelector<HTMLElement>('button:last-of-type')?.focus(),
+    );
+  };
+
   const applyDraft = () => {
     const path = draft?.trim() ?? '';
     if (!/^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(path)) {
@@ -79,26 +98,39 @@ export function FolderPicker({
       return;
     }
     setMessage(null);
-    setDraft(null);
+    closeDraft();
     onPick(path);
   };
 
   return (
-    <div className="studio-folder-picker">
-      <div className="studio-folder-picker-actions">
-        {unavailable ? null : (
+    <div className="studio-folder-picker" data-add={addLabel ? '' : undefined}>
+      <div ref={actionsRef} className="studio-folder-picker-actions">
+        {addLabel && allowTyping && !unavailable && draft === null ? (
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
+            size="icon-sm"
+            disabled={disabled}
+            aria-label={t('onboarding.library.typePath')}
+            data-tooltip={t('onboarding.library.typePath')}
+            onClick={() => setDraft(value)}
+          >
+            <TypeIcon aria-hidden="true" />
+          </Button>
+        ) : null}
+        {unavailable && !addLabel ? null : (
+          <Button
+            type="button"
+            variant={addLabel ? 'secondary' : 'outline'}
             size="sm"
             disabled={disabled || isPicking}
-            onClick={() => void choose()}
+            onClick={() => (unavailable ? setDraft(value) : void choose())}
           >
-            <FolderIcon aria-hidden="true" />
-            {t('onboarding.library.choose')}
+            {addLabel ? <FolderPlus aria-hidden="true" /> : <FolderIcon aria-hidden="true" />}
+            {addLabel ?? t('onboarding.library.choose')}
           </Button>
         )}
-        {allowTyping && draft === null ? (
+        {allowTyping && draft === null && !addLabel ? (
           <Button
             type="button"
             variant="link"
@@ -110,7 +142,7 @@ export function FolderPicker({
           </Button>
         ) : null}
       </div>
-      {unavailable ? (
+      {unavailable && (!addLabel || draft !== null) ? (
         <p className="studio-folder-picker-note">{t('onboarding.library.pickerUnavailable')}</p>
       ) : null}
       {draft !== null ? (
@@ -138,7 +170,7 @@ export function FolderPicker({
             variant="ghost"
             size="sm"
             onClick={() => {
-              setDraft(null);
+              closeDraft();
               setMessage(null);
             }}
           >

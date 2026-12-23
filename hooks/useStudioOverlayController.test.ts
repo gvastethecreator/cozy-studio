@@ -111,6 +111,9 @@ describe('buildStudioOverlayController', () => {
           registerOutputSource: () => {
             calls.push('registerOutputSource');
           },
+          removeOutputSource: () => {
+            calls.push('removeOutputSource');
+          },
           loadOutputSourceFiles: () => {
             calls.push('loadOutputSourceFiles');
           },
@@ -281,6 +284,9 @@ describe('buildStudioOverlayController', () => {
           importingOutputSources: {},
           registerOutputSource: () => {
             calls.push('registerOutputSource');
+          },
+          removeOutputSource: () => {
+            calls.push('removeOutputSource');
           },
           loadOutputSourceFiles: () => {
             calls.push('loadOutputSourceFiles');

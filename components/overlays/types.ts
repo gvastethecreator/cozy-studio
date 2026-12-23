@@ -2,15 +2,16 @@ import type {
   EditableStudioSettings,
   EditableStudioSettingsPatch,
   ExternalOutputSourcesResponse,
-  ExternalOutputSourceFile,
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
   JobDetailResponse,
+  RegisteredExternalOutputSource,
   RegisterExternalOutputSourceInput,
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
   StorageMaintenanceThumbnailBackfillResult,
 } from '../../packages/shared/src';
+import type { OutputSourceListing } from '../../lib/importOperation';
 import type { StudioOnboardingController } from '../../hooks/useStudioOnboarding';
 import type { ChatgptUsageCopy } from '../../packages/shared/src/chatgptUsage';
 import type {
@@ -110,12 +111,13 @@ export interface StudioSystemOverlaysProps {
     };
     outputSourcesDomain: {
       outputSources: ExternalOutputSourcesResponse | null;
-      outputSourceFiles: Record<string, ExternalOutputSourceFile[]>;
+      outputSourceFiles: Record<string, OutputSourceListing>;
       isLoadingOutputSources: boolean;
       loadingOutputSourceFiles: Record<string, boolean>;
       isRegisteringOutputSource: boolean;
       importingOutputSources: Record<string, boolean>;
       registerOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
+      removeOutputSource: (source: RegisteredExternalOutputSource) => void | Promise<void>;
       refreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
       loadOutputSourceFiles: (sourceId: string) => void | Promise<void>;
       importOutputSourceFiles: (

@@ -1,4 +1,3 @@
-import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { SettingsAppearancePanel } from './SettingsAppearancePanel';
 import { SettingsOutputPanel } from './SettingsOutputPanel';
@@ -57,16 +56,6 @@ export function SettingsFormPanel({
             <output className="settings-path" data-tooltip={libraryDir ?? undefined}>
               {libraryDir ?? t('settings.library.loadingDataFolder')}
             </output>
-          </SettingsRow>
-          <SettingsRow id="externalFolder">
-            <Input
-              value={formState.preferredOutputPath}
-              aria-label={t('settings.library.externalScanPath')}
-              placeholder="D:/images"
-              onChange={(event) =>
-                setFormState((prev) => ({ ...prev, preferredOutputPath: event.target.value }))
-              }
-            />
           </SettingsRow>
           <SettingsRow id="discoverImages">
             <Switch

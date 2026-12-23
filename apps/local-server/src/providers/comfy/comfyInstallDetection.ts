@@ -67,7 +67,7 @@ function defaultReadDir(dirPath: string) {
 }
 
 // A locked or unreadable Comfy file or folder counts as absent, so one bad path never fails
-// the whole Import sources panel.
+// the whole import list.
 function safely<T>(read: (candidatePath: string) => T, fallback: T) {
   return (candidatePath: string) => {
     try {

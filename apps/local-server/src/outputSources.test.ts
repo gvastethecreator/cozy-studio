@@ -31,6 +31,7 @@ import {
   listExternalOutputSourceFiles,
   readExternalOutputSourceRegistry,
   registerExternalOutputSource,
+  removeExternalOutputSource,
 } from './outputSources';
 import { embedMetadata } from './metadataEmbedder';
 import type { StudioSettingsStorage } from './studioSettingsStore';
@@ -212,7 +213,7 @@ describe('outputSources', () => {
     ).toEqual({ ok: false, reason: 'inside_studio_library' });
   });
 
-  it('lists image files from a registered source without exposing non-images', async () => {
+  it('lists only the images of a registered source and forgets it without touching a file', async () => {
     const root = path.join(process.cwd(), 'tmp', `output-source-list-${Date.now()}`);
     const sourceDir = path.join(root, 'source');
     try {
@@ -242,7 +243,23 @@ describe('outputSources', () => {
             mimeType: 'image/png',
           },
         ],
+        hasMore: false,
       });
+
+      // Removing the folder forgets it: its files stay, and adding it again gives the same source.
+      const sourceId = registration.source.id;
+      expect(removeExternalOutputSource({ storage, sourceId }).ok).toBe(true);
+      expect(readExternalOutputSourceRegistry(storage).sources).toEqual([]);
+      expect(readFileSync(path.join(sourceDir, 'one.png'), 'utf8')).toBe('png');
+      expect(readFileSync(path.join(sourceDir, 'notes.txt'), 'utf8')).toBe('text');
+      expect(removeExternalOutputSource({ storage, sourceId }).ok).toBe(false);
+      expect(
+        registerExternalOutputSource({
+          storage,
+          libraryDir: path.join(root, 'library'),
+          input: { path: sourceDir },
+        }),
+      ).toMatchObject({ ok: true, source: { id: sourceId } });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

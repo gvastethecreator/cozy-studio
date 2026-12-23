@@ -1,19 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 import { useT } from '../../lib/i18n';
 import { useComfyServer } from '../../hooks/useComfyServer';
 import { getProviderManifest } from '../../packages/shared/src/providers/registry';
 import { ProviderGlyph } from '../ProviderBrandMark';
-import { RowDetails, RowDetailsButton } from './RowDetails';
+import { RowDetails, RowDetailsButton, RowState, type RowTone } from './RowDetails';
 
-export type ProviderRowTone = 'ready' | 'busy' | 'warning' | 'muted';
-
-const DOTS: Record<ProviderRowTone, string> = {
-  ready: 'bg-[color:var(--wb-success)]',
-  busy: 'bg-[color:var(--wb-warning)] animate-pulse motion-reduce:animate-none',
-  warning: 'bg-[color:var(--wb-warning)]',
-  muted: 'bg-[color:var(--wb-muted)] opacity-75',
-};
+export type ProviderRowTone = RowTone;
 
 export interface ProviderRowState {
   tone: ProviderRowTone;
@@ -99,17 +91,10 @@ export function ProviderRow({
             <span id={nameId}>{name}</span>
             {badge}
           </span>
-          <span className="settings-provider-row-state">
-            {state.spoken ? (
-              <span className="sr-only">{state.spoken}. </span>
-            ) : (
-              <span
-                aria-hidden="true"
-                className={cn('mt-[0.4375rem] size-1.5 shrink-0 rounded-full', DOTS[state.tone])}
-              />
-            )}
-            <span className="min-w-0 [overflow-wrap:anywhere]">{state.text}</span>
-          </span>
+          <RowState tone={state.spoken ? null : state.tone}>
+            {state.spoken ? <span className="sr-only">{state.spoken}. </span> : null}
+            {state.text}
+          </RowState>
         </span>
         <span className="settings-provider-row-action">
           {typeof action === 'function' ? action({ open, reveal }) : action}

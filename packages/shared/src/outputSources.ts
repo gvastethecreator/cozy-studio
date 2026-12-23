@@ -119,6 +119,8 @@ export interface ListExternalOutputSourceFilesResponse {
   files: ExternalOutputSourceFile[];
   skippedNonImageCount?: number;
   alreadyImportedCount?: number;
+  /** The folder holds more images than the listing's limit. */
+  hasMore?: boolean;
 }
 
 export interface RegisterExternalOutputSourceInput {

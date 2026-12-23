@@ -32,8 +32,19 @@ export async function updateComfyManualSettings(input: UpdateComfyManualSettings
   });
 }
 
-export async function listExternalOutputSourceFiles(sourceId: string, limit = 500) {
-  const search = new URLSearchParams({ limit: String(limit) });
+/** Forgets a registered folder. Its files and the images already imported stay. */
+export async function removeExternalOutputSource(sourceId: string) {
+  return request<RegisteredExternalOutputSource>(
+    `/api/output-sources/${encodeURIComponent(sourceId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export async function listExternalOutputSourceFiles(
+  sourceId: string,
+  { limit = 500, onlyNew = false }: { limit?: number; onlyNew?: boolean } = {},
+) {
+  const search = new URLSearchParams({ limit: String(limit), ...(onlyNew && { onlyNew: '1' }) });
   return request<ListExternalOutputSourceFilesResponse>(
     `/api/output-sources/${sourceId}/files?${search.toString()}`,
   );

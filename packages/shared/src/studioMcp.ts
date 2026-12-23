@@ -892,7 +892,7 @@ export const studioMcpTools = {
   studio_output_sources: {
     access: 'read',
     description:
-      'Read External Output Sources: folders another tool writes images to, such as ComfyUI. Without sourceId: registered sources (id, label, providerId, path), detected folders the user has not registered, and detected ComfyUI installs (flavor, outputDir, outputSourceId, status). With sourceId: up to limit (1-500, default 100) image files of that registered source with relativePath, size, modifiedAt and alreadyImported, plus alreadyImportedCount. Registering a folder and the ComfyUI folder and URL are user actions in Settings > Library > Import sources. Changes nothing.',
+      'Read External Output Sources: folders another tool writes images to, such as ComfyUI. Without sourceId: registered sources (id, label, providerId, path), detected folders the user has not registered, and detected ComfyUI installs (flavor, outputDir, outputSourceId, status). With sourceId: up to limit (1-500, default 100) image files of that registered source with relativePath, size, modifiedAt and alreadyImported, plus alreadyImportedCount. Registering a folder and the ComfyUI folder and URL are user actions in Settings > Library > Bring in images. Changes nothing.',
     schema: z.strictObject({
       sourceId: id.optional(),
       limit: z.number().int().min(1).max(500).optional(),

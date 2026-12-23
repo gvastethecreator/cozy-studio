@@ -261,7 +261,24 @@
   color: var(--wb-ink);
 }
 .settings-group-action {
+  min-width: 0;
   margin-left: auto;
+}
+/* The button stays beside the heading; a typed path and its problem take the line below. */
+.settings-group-header:has(.studio-folder-picker[data-add]) {
+  flex-wrap: wrap;
+}
+.settings-group-action > .studio-folder-picker[data-add],
+.settings-group-action:has(> .studio-folder-picker[data-add]) {
+  display: contents;
+}
+.settings-group-action > .studio-folder-picker[data-add] > .studio-folder-picker-actions {
+  margin-left: auto;
+}
+.settings-group-action
+  > .studio-folder-picker[data-add]
+  > :is(.studio-folder-picker-typed, .studio-folder-picker-note, .studio-folder-picker-error) {
+  flex-basis: 100%;
 }
 .settings-group-body {
   display: grid;
@@ -662,7 +679,12 @@
     flex: auto;
   }
   .studio-settings-content [role='combobox'],
-  :is([data-settings-row='duplicates'], [data-settings-row='workspaceFolderLayout']) button,
+  :is(
+      [data-settings-row='duplicates'],
+      [data-settings-row='workspaceFolderLayout'],
+      [data-settings-row='importDuplicates']
+    )
+    button,
   .studio-settings-dialog .settings-google-actions button {
     height: auto;
     min-height: var(--control-height);

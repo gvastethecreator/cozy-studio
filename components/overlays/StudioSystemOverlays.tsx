@@ -81,6 +81,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
       importingOutputSources,
       refreshOutputSources,
       registerOutputSource,
+      removeOutputSource,
       loadOutputSourceFiles,
       importOutputSourceFiles,
       importAllNewOutputSourceFiles,
@@ -171,6 +172,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               onRefresh={refreshSettings}
               onUpdate={updateSettings}
               onRegisterOutputSource={registerOutputSource}
+              onRemoveOutputSource={removeOutputSource}
               onRefreshOutputSources={refreshOutputSources}
               onLoadOutputSourceFiles={loadOutputSourceFiles}
               onImportOutputSourceFiles={importOutputSourceFiles}

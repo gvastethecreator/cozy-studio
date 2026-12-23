@@ -35,8 +35,8 @@ import {
   getProviderManifest,
 } from '../packages/shared/src/providers/registry';
 import type {
-  ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,
+  RegisteredExternalOutputSource,
   RegisterExternalOutputSourceInput,
 } from '../packages/shared/src/outputSources';
 import type {
@@ -78,7 +78,8 @@ import {
 } from './settings/SettingsLayout';
 import { useT } from '../lib/i18n';
 import { EmptyState } from './EmptyState';
-import { SettingsOutputSourcesPanel } from './settings/SettingsOutputSourcesPanel';
+import type { OutputSourceListing } from '../lib/importOperation';
+import { ImportFolders } from './settings/ImportFolders';
 import { SettingsExtensionsPanel } from './settings/SettingsExtensionsPanel';
 import { CodeExtensionsPanel } from './extensions/CodeExtensionsPanel';
 import {
@@ -138,7 +139,7 @@ interface StudioSettingsModalProps {
   providerCapabilities: GenerationProviderCapabilitiesResponse | null;
   providerRuntimePreflight: GenerationProviderRuntimePreflightResponse | null;
   outputSources: ExternalOutputSourcesResponse | null;
-  outputSourceFiles: Record<string, ExternalOutputSourceFile[]>;
+  outputSourceFiles: Record<string, OutputSourceListing>;
   isLoadingOutputSources: boolean;
   loadingOutputSourceFiles: Record<string, boolean>;
   isRegisteringOutputSource: boolean;
@@ -150,6 +151,7 @@ interface StudioSettingsModalProps {
   onRefreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
   onUpdate: (patch: EditableStudioSettingsPatch) => void | Promise<void | boolean>;
   onRegisterOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
+  onRemoveOutputSource: (source: RegisteredExternalOutputSource) => void | Promise<void>;
   onLoadOutputSourceFiles: (sourceId: string) => void | Promise<void>;
   onImportOutputSourceFiles: (
     sourceId: string,
@@ -204,6 +206,7 @@ function SettingsDomainContent({
     onImportAllNewOutputSourceFiles,
     onRefreshOutputSources,
     onRegisterOutputSource,
+    onRemoveOutputSource,
     onExportLegacyWorkspaceSnapshot,
     maintenance,
     isResettingStudio,
@@ -247,25 +250,22 @@ function SettingsDomainContent({
       return (
         <div className="settings-form-stack">
           {formPanel('library')}
-          <SettingsGroup id="library.sources">
-            <SettingsRow id="importSources" layout="stack">
-              <SettingsOutputSourcesPanel
-                outputSources={outputSources}
-                outputSourceFiles={outputSourceFiles}
-                loadingOutputSourceFiles={loadingOutputSourceFiles}
-                importingOutputSources={importingOutputSources}
-                isLoadingOutputSources={isLoadingOutputSources}
-                isRegisteringOutputSource={isRegisteringOutputSource}
-                onLoadOutputSourceFiles={onLoadOutputSourceFiles}
-                onImportOutputSourceFiles={onImportOutputSourceFiles}
-                onImportAllNewOutputSourceFiles={onImportAllNewOutputSourceFiles}
-                onRefreshOutputSources={onRefreshOutputSources}
-                onRegisterOutputSource={onRegisterOutputSource}
-                loadFailed={sourcesFailed(modal)}
-                onRetryLoad={() => void onRefresh()}
-              />
-            </SettingsRow>
-          </SettingsGroup>
+          <ImportFolders
+            outputSources={outputSources}
+            outputSourceFiles={outputSourceFiles}
+            loadingOutputSourceFiles={loadingOutputSourceFiles}
+            importingOutputSources={importingOutputSources}
+            isLoadingOutputSources={isLoadingOutputSources}
+            isRegisteringOutputSource={isRegisteringOutputSource}
+            onLoadOutputSourceFiles={onLoadOutputSourceFiles}
+            onImportOutputSourceFiles={onImportOutputSourceFiles}
+            onImportAllNewOutputSourceFiles={onImportAllNewOutputSourceFiles}
+            onRefreshOutputSources={onRefreshOutputSources}
+            onRegisterOutputSource={onRegisterOutputSource}
+            onRemoveOutputSource={onRemoveOutputSource}
+            loadFailed={sourcesFailed(modal)}
+            onRetryLoad={() => void onRefresh()}
+          />
           <SettingsGroup id="library.organization">
             <SettingsRow id="tagsCollections" layout="stack">
               <SettingsOrganizationPanel key={destination.tab} initialTab={destination.tab} />

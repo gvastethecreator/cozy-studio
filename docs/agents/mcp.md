@@ -433,7 +433,7 @@ Use `catalogImageId` in `studio_generate` `referenceIds` with `task: "image_edit
 
 ### Import from External Output Sources
 
-An External Output Source is a folder another tool writes images to, such as a ComfyUI output folder. The user registers it, or sets the ComfyUI folder and URL, in Settings > Library > Import sources; no tool registers a folder or reads an unregistered path.
+An External Output Source is a folder another tool writes images to, such as a ComfyUI output folder. The user registers it, or sets the ComfyUI folder and URL, in Settings > Library > Bring in images; no tool registers a folder or reads an unregistered path.
 
 `studio_output_sources` without arguments returns `{sources: [{id, label, providerId, path}], detected: [{id, label, path, status, reason}], comfyInstalls: [{flavor, label, outputDir, outputSourceId, status}]}`. `detected` lists folders Studio found that the user has not registered. With `{sourceId, limit?}` (`limit` 1 to 500, default 100) it returns `{source, files: [{relativePath, fileName, sizeBytes, modifiedAt, mimeType, alreadyImported?}], skippedNonImageCount, alreadyImportedCount}` (`GET /api/output-sources/:id/files`).
 

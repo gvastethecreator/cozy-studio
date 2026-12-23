@@ -40,7 +40,7 @@ describe('onboarding docs contract', () => {
     expect(troubleshooting).toContain('STUDIO_LIBRARY_DIR');
     expect(troubleshooting).toContain('Cozy Studio');
     expect(troubleshooting).toContain(
-      'External folder to scan is an import source, not the generation destination',
+      'A folder in Bring in images is an import source, not the generation destination',
     );
     expect(troubleshooting).toContain(
       'Generate writes to the images folder chosen in onboarding or Settings → Generation & output',

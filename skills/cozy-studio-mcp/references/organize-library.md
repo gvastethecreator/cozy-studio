@@ -190,7 +190,7 @@ A row with `hasModel: true` keeps a GLB model beside its picture; `has_model: tr
 
 ## Images from ComfyUI and other tools
 
-An External Output Source is a folder another tool writes images to, such as ComfyUI. The user registers it, or sets the ComfyUI folder and URL, in Settings > Library > Import sources (**Leave user-only actions to the user**).
+An External Output Source is a folder another tool writes images to, such as ComfyUI. The user registers it, or sets the ComfyUI folder and URL, in Settings > Library > Bring in images (**Leave user-only actions to the user**).
 
 1. Find the source.
    - Call `studio_output_sources`. Use an id from `sources`. A folder under `detected` or a ComfyUI install whose `status` is not `registered` needs the user to register it first.

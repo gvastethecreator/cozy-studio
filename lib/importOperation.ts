@@ -89,6 +89,16 @@ export function describeImportSkipReason(reason: string) {
     : reason;
 }
 
+/** What Settings shows of an import folder: its images, or why Studio could not open it. */
+export interface OutputSourceListing {
+  files: ExternalOutputSourceFile[];
+  /** Images imported before that are not among `files`. */
+  importedCount: number;
+  /** The folder holds more images than Studio lists at once. */
+  hasMore: boolean;
+  error: string | null;
+}
+
 /** The files are still in their folder after an import: the list keeps them, marked as imported. */
 export function markImportedOutputSourceFiles(
   files: ExternalOutputSourceFile[],

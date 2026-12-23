@@ -109,6 +109,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Settings no longer repeats a group title in the row below it. Language and startup share one group.
 - Spanish texts say "espacio" and "Crear" where some said "workspace" and "Create".
 - **Reset everything** also clears the providers you added from the list at once. Before, they stayed until Studio restarted (Settings → Maintenance).
+- **Bring in images** lists every import folder in one place, ComfyUI included. **Add folder…** opens your system's folder dialog, and each row says how many new images it holds (Settings → Library).
+- **Remove folder** takes an import folder off the list. Its files stay on your disk, the images you imported stay in your Library, and **Undo** brings the folder back (Settings → Library).
+- **Save to workspace** lets you choose where the images you import go (Settings → Library).
 
 ### Breaking changes and upgrade
 

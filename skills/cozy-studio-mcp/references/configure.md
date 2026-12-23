@@ -104,7 +104,7 @@ Agents cannot do these. Tell the user where to do them.
 | Sign in or out (ChatGPT, xAI, Google)                             | Settings > Providers                                                                      |
 | Default provider, model defaults, execution settings              | Settings > Providers                                                                      |
 | Output directory                                                  | Settings > Generation & output > Output folder                                            |
-| Data folder, import sources, Library ZIP backup and export        | Settings > Library                                                                        |
+| Data folder, import folders, Library ZIP backup and export        | Settings > Library                                                                        |
 | Rename or recolor tags and collections                            | Settings > Library > Tags & collections                                                   |
 | Rename or delete a workspace                                      | Settings > Workspaces. The default workspace cannot be deleted.                           |
 | Agent access, Allowed import folders                              | Settings > Agents                                                                         |

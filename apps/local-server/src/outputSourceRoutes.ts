@@ -10,6 +10,7 @@ import {
   listExternalOutputSourceFiles,
   readExternalOutputSourceRegistry,
   registerExternalOutputSource,
+  removeExternalOutputSource,
   resolveExternalOutputSourceFile,
 } from './outputSources';
 import { encodeResizedWebpFromBytes } from './imagePipeline';
@@ -229,12 +230,27 @@ export function createOutputSourceRoutes({
     return c.json(result.source, 201);
   });
 
+  routes.delete('/:id', (c) => {
+    const result = removeExternalOutputSource({
+      storage: settingsStorage,
+      sourceId: c.req.param('id'),
+    });
+    if (!result.ok)
+      return c.json(
+        { error: result.reason, errorText: serverText(`source.${result.reason}`) },
+        404,
+      );
+    publishEvent('output-source.removed', result.source);
+    return c.json(result.source);
+  });
+
   routes.get('/:id/files', async (c) => {
     const url = new URL(c.req.url);
     const result = await listExternalOutputSourceFiles({
       storage: settingsStorage,
       sourceId: c.req.param('id'),
       limit: Number(url.searchParams.get('limit') || 500),
+      onlyNew: url.searchParams.get('onlyNew') === '1',
       database: readDatabase?.(),
     });
     if (!result.ok)
@@ -247,6 +263,7 @@ export function createOutputSourceRoutes({
       files: result.files,
       skippedNonImageCount: result.skippedNonImageCount,
       alreadyImportedCount: result.alreadyImportedCount,
+      hasMore: result.hasMore,
     });
   });
 

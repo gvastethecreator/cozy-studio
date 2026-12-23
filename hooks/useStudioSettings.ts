@@ -3,10 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   EditableStudioSettings,
   EditableStudioSettingsPatch,
-  ExternalOutputSourceFile,
   ExternalOutputSourcesResponse,
   GenerationProviderCapabilitiesResponse,
   GenerationProviderRuntimePreflightResponse,
+  RegisteredExternalOutputSource,
   RegisterExternalOutputSourceInput,
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
@@ -27,6 +27,7 @@ import {
   importExternalOutputSourceFiles,
   listExternalOutputSourceFiles,
   registerExternalOutputSource,
+  removeExternalOutputSource,
 } from '../services/studio-api/outputSources';
 import {
   getStorageMaintenanceAudit,
@@ -36,7 +37,7 @@ import {
 } from '../services/studio-api/maintenance';
 import { createStudioEventStream } from '../services/studioEventSource';
 
-import type { Toast } from '../types';
+import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import {
   markImportedOutputSourceFiles,
   summarizeImportOperationResult,
@@ -44,6 +45,7 @@ import {
   countImportDuplicates,
   countNewImports,
   describeImportDuplicates,
+  type OutputSourceListing,
 } from '../lib/importOperation';
 import { setLanguage, t } from '../lib/i18n';
 import {
@@ -57,7 +59,7 @@ import { useComfyServer } from './useComfyServer';
 import { withComfyServerState } from '../packages/shared/src/providerCapabilities';
 
 interface UseStudioSettingsOptions {
-  addToast?: (message: string, type?: Toast['type']) => void;
+  addToast?: ToastUiActionsValue['addToast'];
 }
 
 export interface StudioSettingsController {
@@ -78,13 +80,15 @@ export interface StudioSettingsController {
     };
     outputSourcesDomain: {
       outputSources: ExternalOutputSourcesResponse | null;
-      outputSourceFiles: Record<string, ExternalOutputSourceFile[]>;
+      outputSourceFiles: Record<string, OutputSourceListing>;
       isLoadingOutputSources: boolean;
       loadingOutputSourceFiles: Record<string, boolean>;
       isRegisteringOutputSource: boolean;
       importingOutputSources: Record<string, boolean>;
       refreshOutputSources: (options?: { probe?: boolean }) => Promise<void>;
       registerOutputSource: (input: RegisterExternalOutputSourceInput) => Promise<void>;
+      /** Forgets the folder; its files and the imported images stay. The toast can undo it. */
+      removeOutputSource: (source: RegisteredExternalOutputSource) => Promise<void>;
       loadOutputSourceFiles: (sourceId: string) => Promise<void>;
       importOutputSourceFiles: (
         sourceId: string,
@@ -140,9 +144,9 @@ export function useStudioSettings({
   );
   const [providerRuntimePreflight, setProviderRuntimePreflight] =
     useState<GenerationProviderRuntimePreflightResponse | null>(getBootstrapRuntimePreflight);
-  const [outputSourceFiles, setOutputSourceFiles] = useState<
-    Record<string, ExternalOutputSourceFile[]>
-  >({});
+  const [outputSourceFiles, setOutputSourceFiles] = useState<Record<string, OutputSourceListing>>(
+    {},
+  );
   const [isLoadingOutputSources, setIsLoadingOutputSources] = useState(false);
   const [loadingOutputSourceFiles, setLoadingOutputSourceFiles] = useState<Record<string, boolean>>(
     {},
@@ -415,31 +419,61 @@ export function useStudioSettings({
     [addToast, setDomainError],
   );
 
-  const loadOutputSourceFiles = useCallback(
-    async (sourceId: string) => {
-      setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: true }));
+  const removeOutputSource = useCallback(
+    async (source: RegisteredExternalOutputSource) => {
       setDomainError('outputSources', null);
-
       try {
-        const response = await listExternalOutputSourceFiles(sourceId, 100);
-        if (isMountedRef.current) {
-          setOutputSourceFiles((current) => ({ ...current, [sourceId]: response.files }));
-        }
-      } catch (loadError) {
+        await removeExternalOutputSource(source.id);
+        const nextOutputSources = await getExternalOutputSources();
+        if (!isMountedRef.current) return;
+        setOutputSources(nextOutputSources);
+        setOutputSourceFiles(({ [source.id]: _removed, ...rest }) => rest);
+        addToast?.(
+          t('settings.importSources.removed', { folder: source.label }),
+          'success',
+          undefined,
+          {
+            label: t('settings.importSources.undo'),
+            run: () =>
+              registerOutputSource({
+                label: source.label,
+                path: source.path,
+                providerId: source.providerId,
+              }),
+          },
+        );
+      } catch (cause) {
         const message =
-          loadError instanceof Error ? loadError.message : t('settings.importSources.loadFailed');
+          cause instanceof Error ? cause.message : t('settings.importSources.removeFailed');
         if (isMountedRef.current) {
           setDomainError('outputSources', message);
           addToast?.(message, 'error');
         }
-      } finally {
-        if (isMountedRef.current) {
-          setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: false }));
-        }
       }
     },
-    [addToast, setDomainError],
+    [addToast, registerOutputSource, setDomainError],
   );
+
+  /** A folder that cannot be opened says so in its own row, not as an error of all Settings. */
+  const loadOutputSourceFiles = useCallback(async (sourceId: string) => {
+    setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: true }));
+    let listing: OutputSourceListing;
+    try {
+      const response = await listExternalOutputSourceFiles(sourceId, { onlyNew: true });
+      listing = {
+        files: response.files,
+        importedCount: response.alreadyImportedCount ?? 0,
+        hasMore: Boolean(response.hasMore),
+        error: null,
+      };
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : String(cause);
+      listing = { files: [], importedCount: 0, hasMore: false, error };
+    }
+    if (!isMountedRef.current) return;
+    setOutputSourceFiles((current) => ({ ...current, [sourceId]: listing }));
+    setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: false }));
+  }, []);
 
   const importOutputSourceFiles = useCallback(
     async (sourceId: string, files: string[], workspaceId?: string | null) => {
@@ -451,10 +485,12 @@ export function useStudioSettings({
         const result = await importExternalOutputSourceFiles(sourceId, { files, workspaceId });
         if (isMountedRef.current) {
           const summary = summarizeImportOperationResult(result);
-          setOutputSourceFiles((current) => ({
-            ...current,
-            [sourceId]: markImportedOutputSourceFiles(current[sourceId] ?? [], summary),
-          }));
+          setOutputSourceFiles((current) => {
+            const listing = current[sourceId];
+            if (!listing) return current;
+            const files = markImportedOutputSourceFiles(listing.files, summary);
+            return { ...current, [sourceId]: { ...listing, files } };
+          });
           if (summary.skippedCount > 0) {
             const message = `${summary.toast.message}; ${t('settings.importSources.skippedCount', {
               count: String(summary.skippedCount),
@@ -516,11 +552,8 @@ export function useStudioSettings({
           importedCount += countNewImports(result);
           countImportDuplicates(result, duplicates);
         }
-        const refreshed = await listExternalOutputSourceFiles(sourceId, 500).catch(() => null);
+        await loadOutputSourceFiles(sourceId);
         if (isMountedRef.current) {
-          if (refreshed) {
-            setOutputSourceFiles((current) => ({ ...current, [sourceId]: refreshed.files }));
-          }
           const already = result.alreadyImportedCount ?? 0;
           const base =
             importedCount > 0
@@ -551,7 +584,7 @@ export function useStudioSettings({
         }
       }
     },
-    [addToast, setDomainError],
+    [addToast, loadOutputSourceFiles, setDomainError],
   );
 
   const refreshMaintenanceAudit = useCallback(async () => {
@@ -751,6 +784,7 @@ export function useStudioSettings({
           importingOutputSources,
           refreshOutputSources,
           registerOutputSource,
+          removeOutputSource,
           loadOutputSourceFiles,
           importOutputSourceFiles,
           importAllNewOutputSourceFiles,
@@ -792,6 +826,7 @@ export function useStudioSettings({
       refreshOutputSources,
       refreshSettings,
       registerOutputSource,
+      removeOutputSource,
       runningMaintenanceAction,
       settings,
       thumbnailBackfillResult,

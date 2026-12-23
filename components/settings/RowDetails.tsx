@@ -72,6 +72,30 @@ export function RowDetails({
   );
 }
 
+export type RowTone = 'ready' | 'busy' | 'warning' | 'muted';
+
+const DOTS: Record<RowTone, string> = {
+  ready: 'bg-[color:var(--wb-success)]',
+  busy: 'bg-[color:var(--wb-warning)] animate-pulse motion-reduce:animate-none',
+  warning: 'bg-[color:var(--wb-warning)]',
+  muted: 'bg-[color:var(--wb-muted)] opacity-75',
+};
+
+/** The state of a list row: a dot and the words that say the same. */
+export function RowState({ tone, children }: { tone: RowTone | null; children: ReactNode }) {
+  return (
+    <span className="settings-provider-row-state">
+      {tone ? (
+        <span
+          aria-hidden="true"
+          className={cn('mt-[0.4375rem] size-1.5 shrink-0 rounded-full', DOTS[tone])}
+        />
+      ) : null}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
+    </span>
+  );
+}
+
 /** Label and value rows inside the details; each row is a `WidgetRow`. */
 export function DetailFacts({ children }: { children: ReactNode }) {
   return (

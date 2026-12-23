@@ -315,6 +315,27 @@ export function registerExternalOutputSource({
   return { ok: true as const, registry: nextRegistry, source };
 }
 
+/**
+ * Forgets a registered folder. Only the registry changes: the folder, its files, the copies already
+ * in the Library and the import records stay, so adding the folder again finds them as imported.
+ */
+export function removeExternalOutputSource({
+  storage,
+  sourceId,
+  now = new Date().toISOString(),
+}: {
+  storage: StudioSettingsStorage;
+  sourceId: string;
+  now?: string;
+}) {
+  const registry = readExternalOutputSourceRegistry(storage);
+  const source = registry.sources.find((item) => item.id === sourceId);
+  if (!source) return { ok: false as const, reason: 'source_not_found' as const };
+  const sources = registry.sources.filter((item) => item !== source);
+  writeExternalOutputSourceRegistry(storage, { ...registry, sources }, now);
+  return { ok: true as const, source };
+}
+
 async function findImportedFile(
   database: Database | undefined,
   sourceId: string,
@@ -421,15 +442,19 @@ export async function listExternalOutputSourceFiles({
   const files: ExternalOutputSourceFile[] = [];
   let skippedNonImageCount = 0;
   let alreadyImportedCount = 0;
+  let hasMore = false;
+  let visited = 0;
   const maxFiles = clampLimit(limit, 100, 2000);
 
   async function walk(currentPath: string) {
-    if (files.length >= maxFiles) return;
     for (const entry of readDir(currentPath, { withFileTypes: true })) {
+      // Settings lists every folder when it opens: a large one lets other requests through.
+      visited += 1;
+      if (visited % 250 === 0) await new Promise((resolve) => setImmediate(resolve));
       const entryPath = path.join(currentPath, entry.name);
       if (entry.isDirectory()) {
         await walk(entryPath);
-        if (files.length >= maxFiles) return;
+        if (hasMore) return;
         continue;
       }
       if (!entry.isFile()) continue;
@@ -453,6 +478,10 @@ export async function listExternalOutputSourceFiles({
         // In onlyNew mode imported files do not use up the limit, so new files past them are found.
         if (onlyNew) continue;
       }
+      if (files.length >= maxFiles) {
+        hasMore = true;
+        return;
+      }
       files.push({
         relativePath,
         fileName: entry.name,
@@ -461,7 +490,6 @@ export async function listExternalOutputSourceFiles({
         mimeType: mimeForPath(entryPath),
         ...(alreadyImported ? { alreadyImported: true } : {}),
       });
-      if (files.length >= maxFiles) return;
     }
   }
 
@@ -477,6 +505,7 @@ export async function listExternalOutputSourceFiles({
     files,
     skippedNonImageCount,
     alreadyImportedCount,
+    hasMore,
   };
 }
 

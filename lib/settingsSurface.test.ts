@@ -32,6 +32,7 @@ function createSettingsSurfaceArgs() {
       isRegisteringOutputSource: false,
       importingOutputSources: {},
       registerOutputSource: noopAsync,
+      removeOutputSource: noopAsync,
       loadOutputSourceFiles: noopAsync,
       importOutputSourceFiles: noopAsync,
     },

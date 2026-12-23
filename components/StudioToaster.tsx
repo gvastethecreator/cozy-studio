@@ -20,9 +20,10 @@ const DIALOG_ACTIONS = '.studio-dialog-actions, [data-slot$="-footer"], footer';
 
 /**
  * How far above the viewport's bottom edge the stack sits so it clears the dialog's action row, or
- * null when there is no such row. It is measured again when the messages or the window change.
+ * null when there is no such row. While a message shows, a row can come in under it, such as Save
+ * after a second change, so the dialog is watched until the last message leaves.
  */
-function useActionsClearance(overlay: Element | null, messages: unknown) {
+function useActionsClearance(overlay: Element | null, messages: readonly unknown[]) {
   const [bottom, setBottom] = useState<number | null>(null);
   useEffect(() => {
     if (!overlay) {
@@ -39,7 +40,15 @@ function useActionsClearance(overlay: Element | null, messages: unknown) {
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // The row slides in: its place is final when the animation ends.
+    overlay.addEventListener('animationend', measure);
+    const rows = messages.length > 0 ? new MutationObserver(measure) : null;
+    rows?.observe(overlay, { childList: true, subtree: true });
+    return () => {
+      window.removeEventListener('resize', measure);
+      overlay.removeEventListener('animationend', measure);
+      rows?.disconnect();
+    };
   }, [overlay, messages]);
   return bottom;
 }

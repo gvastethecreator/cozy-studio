@@ -100,16 +100,6 @@
       }
     },
     {
-      "label": "🏗️ Landing build",
-      "detail": "Build the separate landing site for /cozy-studio/ and sync its vendor assets.",
-      "type": "process",
-      "command": "bun",
-      "args": ["run", "build"],
-      "options": { "cwd": "${workspaceFolder}/landing" },
-      "problemMatcher": [],
-      "group": "build"
-    },
-    {
       "label": "✅ Validate",
       "detail": "Run the full local gate for broad product changes: architecture, checks, types, tests and build.",
       "type": "process",

@@ -287,10 +287,6 @@ Studio computes `catalog_images.dhash` (256 bits) when saving a new Catalog Entr
 
 Compaction and backfill stay plans until a write request carries its confirm token. The browser cannot run shell commands. The `storage:*` scripts are the automation equivalent.
 
-## Public site
-
-`landing/` builds the public project site as a separate package. [landing/README.md](../landing/README.md) owns its build and deploy.
-
 ## Open-source goals
 
 - Keep setup local-first, with independent ChatGPT HTTP and Codex app-server readiness.

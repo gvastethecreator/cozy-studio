@@ -6,7 +6,7 @@ Cozy Studio uses Bun as its package manager and backend runtime. `bun:sqlite` an
 
 - `package.json` declares dependency ranges, overrides, and the Bun baseline.
 - `bun.lock` records resolved packages.
-- `.github/workflows/ci.yml`, `pages.yml` and `release.yml` read the Bun version from `packageManager` (`bun-version-file: package.json`).
+- `.github/workflows/ci.yml` and `release.yml` read the Bun version from `packageManager` (`bun-version-file: package.json`).
 - `vitest.config.ts` owns tests. Tests import `vitest` directly; Vite+ supplies the build and check commands.
 
 Read these files for current versions. A local run on another Bun release does not prove compatibility with the CI baseline.
@@ -24,13 +24,9 @@ Effect is pinned to `4.2.1`. Keep domain cancellation separate from fiber interr
 
 JSDOM 31 uses `@napi-rs/canvas` for optional native canvas support; the old `canvas` package no longer enables it. Studio does not install either backend. Keep pixel and layout proof in a real browser; the DOM suite must also account for JSDOM's updated CSS handling, focus behavior and asynchronous document parsing. See the [JSDOM 31 release notes](https://github.com/jsdom/jsdom/releases/tag/v31.0.0).
 
-Studio and the landing use Pretext `1.0.0`. The landing bundles its public entry instead of copying private implementation files. Its VGPU `0.6.0` shaders are prepared during the build with the matching `@vgpu/wgsl` version. Rebuild the tracked vendor output when updating these packages; do not retain stale output after a failed build. See the [Pretext release notes](https://github.com/chenglou/pretext/releases/tag/v1.0.0) and [VGPU migration guide](https://github.com/vercel-labs/vgpu/blob/v0.6.0/docs/migrations/0.6.0.docs.md).
-
-The landing overrides `@modelcontextprotocol/server` to `2.4.0` because VGPU pins the vulnerable `2.0.0` release in its optional MCP CLI. The landing uses VGPU's browser entry and does not run that service. Remove the override when VGPU selects a patched version itself; review the CLI contract before using that optional service.
+Studio uses Pretext `1.0.0`. See the [Pretext release notes](https://github.com/chenglou/pretext/releases/tag/v1.0.0).
 
 Vite+ stays on `1.10.0`. Vite+ `1.11.0` brings Rolldown `1.5`, which splits the page differently: the start page preloads about twice as many script files, and `bun run ui:chunks:verify` fails on the number of tiny chunks and on the size of the generation dock. Rolldown's `inlineChunks` option does not fix both, and merging the small chunks by hand breaks module execution order: the shell's import graph has circular dependencies (`packages/shared`, the icon catalog, the recipe routes), so the chunks cannot be repacked safely, and `strictExecutionOrder` wraps so much that it costs more bytes than the merge saves. Update the group when those circular imports are untangled and `bun run build` passes with the same budgets.
-
-`bun audit` in `landing/` reports three moderate advisories for `css-what` 7, reached through `astro`, `svgo` and `css-select`. The fixed release is outside the range that `svgo` `4.1.0` accepts. It only runs during the build, on the repository's own files. Remove this note when a new `svgo` or `astro` brings the fix.
 
 ## Runtime and page packages
 
@@ -41,7 +37,7 @@ An install from a checkout takes both groups, so `bun run studio` and the in-app
 ## Update workflow
 
 1. Run `bun outdated` and `bun audit`. Review official release notes for the affected packages.
-2. Identify the compatibility issue or feature that justifies each update. For an explicit full refresh, check both root and `landing/package.json` against the latest stable releases and review breaking changes. Otherwise keep unrelated versions unchanged.
+2. Identify the compatibility issue or feature that justifies each update. For an explicit full refresh, check the root `package.json` against the latest stable releases and review breaking changes. Otherwise keep unrelated versions unchanged.
 3. Use `bun update` or explicit `bun add` commands. Do not edit `bun.lock` manually.
 4. Run `bun install --frozen-lockfile`, then the affected migration check and `bun run validate` once at integration.
 5. Record unresolved advisories and incompatible updates with their failing command. An outdated package is not, by itself, a failed gate.

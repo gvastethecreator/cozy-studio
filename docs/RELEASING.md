@@ -155,7 +155,7 @@ If the run fails for a network error, rerun the job. If the tagged commit is wro
 
 ### 7. After the release
 
-- Update the landing page when it describes features or versions.
+- Check that the [project site](https://cozystudio.dev/) describes the public release.
 - Publish the `cozy-extensions` and `cozy-styles` releases that the new version needs, and add them to their `index.json`. Check that each extension and pack declares an API version that the release supports.
 - Close the issues the release fixed, with a link to the release.
 - Announce the release.
@@ -205,7 +205,7 @@ This is the only planned force push to `public`. It needs the owner's explicit a
 
 4. **Old tags and releases.** The public `v0.1.1`, `v0.2.0` and `v0.3.0` tags still point to the old commits and keep them reachable. Replace them with the local tags of the same names, which point to the rewritten commits. Each tag push needs approval; a tag push can start `release.yml`, and that run fails harmlessly because the release already exists. Check the existing GitHub releases still show their tags and assets. Old commits can stay reachable by hash on GitHub for a while; removing them completely needs a request to GitHub Support.
 5. **Push the new tag** as in [Publish](#5-publish), approval 2.
-6. **Verify the workflows.** Check that CI, `release.yml` and `pages.yml` run on `public` as expected, that the draft release is complete, and that the landing page still deploys.
+6. **Verify the workflows.** Check that CI and the release workflow run on the public repository and that the draft release is complete.
 7. **Tell contributors.** Existing clones and forks need a fresh clone or `git reset --hard public/main`. Open pull requests on `public` must be recreated.
 
 After this push, rule 9 no longer applies: tags match on both sides, and every later release is a normal fast-forward push of the full history, gated by the audit.

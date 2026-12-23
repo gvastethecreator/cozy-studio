@@ -69,7 +69,7 @@ Import order is a contract. Workbench and workspace component rules are unlayere
 
 `!important` declarations reverse that layer priority. The toolbar and global keyboard-focus rules in the foundation's utilities layer can win over unlayered Workbench rules. Change those rules at their owner. Keep the third-party notice and license for retained Ambient code.
 
-The landing site owns its styles under `landing/`. The Studio entry point does not import them. Generated reports and embedded HTML previews are separate documents, not Studio themes.
+Generated reports and embedded HTML previews are separate documents, not Studio themes.
 
 `lib/workbenchAmbient.ts` applies the theme, density, appearance and ambient attributes to the root. Registry overlays use UI SDK top-layer presentation and inherit the Studio theme. The compact style picker carries the same ambient attributes into its portal. `lib/providerBrand.ts` owns the provider glyph wells and the readiness and auth pill classes. Brand tint must not replace semantic text and status colors.
 

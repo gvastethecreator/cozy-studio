@@ -81,7 +81,6 @@ export function accentOnColor(rgb: string): string {
   return luminance > 0.179 ? '#000000' : '#ffffff';
 }
 
-// Violet first: its 500 is the landing page accent, so a new Studio matches the site.
 export const ACCENT_PALETTES: AccentPalette[] = [
   {
     name: 'Violet',

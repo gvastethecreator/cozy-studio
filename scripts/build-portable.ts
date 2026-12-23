@@ -221,7 +221,7 @@ export async function buildPortable(targetName: string) {
   ];
   for (const file of files) {
     if (
-      /^(?:landing\/|\.github\/)/.test(file) ||
+      file.startsWith('.github/') ||
       /^scripts\/portable-root\./.test(file) ||
       file === 'PORTABLE.txt' ||
       (/^\.env(?:\.|$)/.test(file) && file !== '.env.example') ||

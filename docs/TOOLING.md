@@ -23,7 +23,7 @@ Each ZIP has a `Cozy Studio/` root with a launcher and `app/`. The version in `a
 
 Release preparation builds and verifies the target ZIPs before creating the version tag. With owner approval, push that tag to run `.github/workflows/release.yml`; it builds all six targets and creates a draft release. Inspect the assets and checksums, then publish the draft only with separate owner approval. The ZIPs are unsigned; include the [first-run steps](PLATFORMS.md#releases-and-updates) and native verification limits in the notes. GitHub must expose a `sha256:` asset digest for portable auto-update; an asset without it is rejected.
 
-The Studio application is one Bun package. The separate `landing/` site has its own package and lockfile. Nested `apps/*` and `packages/*` folders are source boundaries, not separate package manifests, until real `package.json` files exist.
+The Studio application is one Bun package. Nested `apps/*` and `packages/*` folders are source boundaries, not separate package manifests, until real `package.json` files exist.
 
 `tsconfig.json` is the aggregate compatibility config that `vp check` uses. Environment truth lives in `tsconfig.web.json`, `apps/local-server/tsconfig.json`, `packages/shared/tsconfig.json`, `tsconfig.scripts.json`, and `tsconfig.browser-scripts.json`.
 

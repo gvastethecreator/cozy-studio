@@ -157,8 +157,8 @@ skill:
   kicker: Agent-ready
   title: Already using a coding agent?
   accent: coding agent?
-  lede: Paste this. It installs Cozy Studio and makes your first picture.
-  prompt: Set up Cozy Studio from github.com/gvastethecreator/cozy-studio, then make me an owl on a crescent moon as a stained glass window.
+  lede: Install with an agent. Sign in, then send from Create or give MCP Full control.
+  prompt: Set up Cozy Studio from github.com/gvastethecreator/cozy-studio, then plan an owl on a crescent moon as a stained glass window. Pause for sign-in. Show usage before sending. If MCP is read-only, let me send in Create or choose Full control in Settings → Agents.
   agents: [Codex, Claude Code, Cursor]
   steps:
     - { kind: read, text: Reads AGENTS.md and the setup skill, note: The repo tells the agent how to set it up, output: "setup plan: 4 commands" }
@@ -166,7 +166,8 @@ skill:
     - { kind: run, text: "bun run studio:onboard --setup", note: Checks your setup and asks before changing anything, output: "✓ ready to set up" }
     - { kind: run, text: bun run studio:init, note: Creates your library and settings, output: "✓ library created" }
     - { kind: run, text: bun run dev, note: Starts Cozy Studio, output: "➜ running at localhost:17222" }
-    - { kind: you, text: Sign in to ChatGPT in Settings, note: The one step that stays with you, output: "✓ signed in" }
+    - { kind: you, text: Sign in to ChatGPT in Settings, note: Only you can sign in, output: "✓ signed in" }
+    - { kind: you, text: Review provider usage, note: "Send in Create or connect MCP and choose Full control in Settings → Agents", output: "✓ ready to send" }
     - { kind: make, text: Makes the picture with ChatGPT, note: Uses the style and the prompt you gave it, output: "✓ 1 picture · stained glass" }
   result:
     src: assets/deck/stained-glass.webp

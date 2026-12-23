@@ -1,3 +1,4 @@
+export const ORGANIZE_HISTORY_LIMIT = 100;
 import { serverText, withServerText } from './serverMessages';
 import {
   MAX_CATALOG_TAGS,

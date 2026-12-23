@@ -3,6 +3,7 @@
  * Fail when versionable Markdown entrypoints link to missing or ignored local paths, or when the
  * agent surface (docs/agents/agent-surface.json) falls behind the routes, settings and tools.
  */
+import { ORGANIZE_HISTORY_LIMIT } from '../packages/shared/src/catalogCollections';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -93,6 +94,17 @@ if (import.meta.main) {
     ...findAgentSurfaceProblems({ cwd }).problems,
   ];
 
+  for (const file of [
+    'docs/agents/mcp.md',
+    'skills/cozy-studio-mcp/references/organize-library.md',
+  ]) {
+    if (
+      !readFileSync(path.resolve(cwd, file), 'utf8').includes(
+        `keeps ${ORGANIZE_HISTORY_LIMIT} changes per workspace`,
+      )
+    )
+      errors.push(file + ' must match organize history retention.');
+  }
   if (errors.length > 0) {
     console.error('docs:check failed:');
     for (const error of errors) console.error(`- ${error}`);

@@ -106,7 +106,8 @@ flow; load only its needed components and hooks.
 2. Initialize local bootstrap.
    - Run `bun install` only when dependencies are missing or stale enough to
      block scripts. Never silent-install Bun or Codex CLI.
-   - Prefer `bun run studio:onboard --setup` (or in-app Setup) when the probe says
+   - In a non-interactive shell with setup already authorized, use `bun run studio:onboard --setup --yes`. Without consent stop before setup.
+   - In a terminal prefer `bun run studio:onboard --setup` (or in-app Setup) when the probe says
      the Studio data folder or Bootstrap Configuration is missing and setup is authorized.
    - Run `bun run studio:init` when `.env.local`, Studio data folders,
      SQLite state or the Default workspace are missing after that.

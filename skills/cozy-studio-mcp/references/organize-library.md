@@ -158,7 +158,7 @@ Call `studio_undo_organize` with the `operationId` returned by `studio_organize_
 
 - Undo only your own calls unless the user asks. The newest active change in that workspace must be undone first. A 409 `newer_change` names the newer `operationId`. Stop and report it.
 - After a timeout, find the last five changes in `studio_workspaces` with `workspaceId`, under `recentChanges`. Each entry has `operationId`, `source`, `createdAt`, `undoneAt` and counts. Repeating an undo is safe and returns `alreadyUndone: true`.
-- Studio keeps 20 changes per workspace. A missing or expired change returns 404. Do not reconstruct an inverse call from current membership.
+- Studio keeps 100 changes per workspace. A missing or expired change returns 404. Do not reconstruct an inverse call from current membership.
 - Undo restores only the changed pairs. It reports `skippedImageIds` for missing or moved images and tags that no longer fit the 32-tag limit. Images in the Trash can still be updated. Renamed tags and deleted collections are left alone.
 - A collection created by the call stays, empty. No image is deleted, moved to the Trash or moved to another workspace.
 

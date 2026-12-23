@@ -8,6 +8,10 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- Choose a provider for this draft in Create. Change the default separately in Settings.
+- Agents can plan, resume and export supported workflows on the page or over MCP. Review each paid step before sending. The page also supports filing, undo and batch retries.
+- Library searches wait for current results. Missing edit inputs now explain what to replace before retrying.
+
 - **Default and Styles** are the two built-in workflows. Choose the others you want (Create → Workflow → Add workflows).
 - Enable Animation Sequence or Sprite Atlas to bring your finished GIFs, atlases and manifests into the extension.
 - **Keep your workflows** offers extensions for the workflows you had on. Review their permissions before you enable them. You can decide later and keep your images, jobs and recipes.

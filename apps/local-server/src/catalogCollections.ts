@@ -1,3 +1,4 @@
+import { ORGANIZE_HISTORY_LIMIT } from '../../../packages/shared/src/catalogCollections';
 import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
@@ -616,7 +617,7 @@ export function organizeCatalogImages(
         );
       database
         .query(`DELETE FROM catalog_organize_history WHERE workspace_id = ? AND rowid NOT IN
-        (SELECT rowid FROM catalog_organize_history WHERE workspace_id = ? ORDER BY rowid DESC LIMIT 100)`)
+        (SELECT rowid FROM catalog_organize_history WHERE workspace_id = ? ORDER BY rowid DESC LIMIT ${ORGANIZE_HISTORY_LIMIT})`)
         .run(workspaceId, workspaceId);
     }
     return result;

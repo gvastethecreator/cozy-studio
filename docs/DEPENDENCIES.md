@@ -24,8 +24,6 @@ Effect is pinned to `4.2.2`. Keep domain cancellation separate from fiber interr
 
 JSDOM 31 uses `@napi-rs/canvas` for optional native canvas support; the old `canvas` package no longer enables it. Studio does not install either backend. Keep pixel and layout proof in a real browser; the DOM suite must also account for JSDOM's updated CSS handling, focus behavior and asynchronous document parsing. See the [JSDOM 31 release notes](https://github.com/jsdom/jsdom/releases/tag/v31.0.0).
 
-Studio uses Pretext `1.0.0`. See the [Pretext release notes](https://github.com/chenglou/pretext/releases/tag/v1.0.0).
-
 A new Vite+ release can split the page differently, so `bun run build` must pass with the same budgets. Do not repack small chunks by hand to meet them: the shell's import graph has circular dependencies (`packages/shared`, the icon catalog, the recipe routes), and merging breaks module execution order.
 
 ## Runtime and page packages

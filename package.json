@@ -95,7 +95,6 @@
   },
   "devDependencies": {
     "@babel/parser": "8.1.9",
-    "@chenglou/pretext": "^1.0.0",
     "@fontsource-variable/inter-tight": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@gsap/react": "^2.1.2",

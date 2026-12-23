@@ -89,9 +89,12 @@ export function describeImportSkipReason(reason: string) {
     : reason;
 }
 
-export function removeImportedOutputSourceFiles(
+/** The files are still in their folder after an import: the list keeps them, marked as imported. */
+export function markImportedOutputSourceFiles(
   files: ExternalOutputSourceFile[],
   summary: Pick<ImportOperationSummary, 'importedSourceFiles'>,
-) {
-  return files.filter((file) => !summary.importedSourceFiles.has(file.relativePath));
+): ExternalOutputSourceFile[] {
+  return files.map((file) =>
+    summary.importedSourceFiles.has(file.relativePath) ? { ...file, alreadyImported: true } : file,
+  );
 }

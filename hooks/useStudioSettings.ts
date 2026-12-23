@@ -38,7 +38,7 @@ import { createStudioEventStream } from '../services/studioEventSource';
 
 import type { Toast } from '../types';
 import {
-  removeImportedOutputSourceFiles,
+  markImportedOutputSourceFiles,
   summarizeImportOperationResult,
   describeImportSkipReason,
   countImportDuplicates,
@@ -453,7 +453,7 @@ export function useStudioSettings({
           const summary = summarizeImportOperationResult(result);
           setOutputSourceFiles((current) => ({
             ...current,
-            [sourceId]: removeImportedOutputSourceFiles(current[sourceId] ?? [], summary),
+            [sourceId]: markImportedOutputSourceFiles(current[sourceId] ?? [], summary),
           }));
           if (summary.skippedCount > 0) {
             const message = `${summary.toast.message}; ${t('settings.importSources.skippedCount', {

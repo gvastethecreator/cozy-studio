@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { removeImportedOutputSourceFiles, summarizeImportOperationResult } from './importOperation';
+import { markImportedOutputSourceFiles, summarizeImportOperationResult } from './importOperation';
 
 describe('importOperation', () => {
-  it('summarizes import results and removes imported files from the pending list', () => {
+  it('summarizes import results and keeps imported files listed as imported', () => {
     const summary = summarizeImportOperationResult({
       sourceId: 'source-1',
       imported: [
@@ -22,7 +22,7 @@ describe('importOperation', () => {
       type: 'info',
     });
     expect(
-      removeImportedOutputSourceFiles(
+      markImportedOutputSourceFiles(
         [
           {
             relativePath: 'a.webp',
@@ -40,7 +40,10 @@ describe('importOperation', () => {
           },
         ],
         summary,
-      ).map((file) => file.relativePath),
-    ).toEqual(['b.txt']);
+      ).map((file) => [file.relativePath, Boolean(file.alreadyImported)]),
+    ).toEqual([
+      ['a.webp', true],
+      ['b.txt', false],
+    ]);
   });
 });

@@ -101,7 +101,17 @@ export function SettingsOutputSourcesPanel({
       for (const [sourceId, selected] of Object.entries(current)) {
         const files = outputSourceFiles[sourceId];
         if (!files) continue;
-        const available = new Set(files.map((file) => file.relativePath));
+        // A file leaves the selection when it is gone or when this import just brought it in.
+        const wasNew = new Set(
+          (previousFiles[sourceId] ?? [])
+            .filter((file) => !file.alreadyImported)
+            .map((file) => file.relativePath),
+        );
+        const available = new Set(
+          files
+            .filter((file) => !(file.alreadyImported && wasNew.has(file.relativePath)))
+            .map((file) => file.relativePath),
+        );
         const remaining = selected.filter((file) => available.has(file));
         if (remaining.length !== selected.length) {
           next[sourceId] = remaining;

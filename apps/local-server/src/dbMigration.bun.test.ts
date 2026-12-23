@@ -60,6 +60,11 @@ import { LATEST_DATABASE_SCHEMA_VERSION, migrateDatabase } from './db/migrations
 import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import { inferCatalogOrigin } from '../../../packages/shared/src/catalogOrigin';
 import { resolveLibraryPath } from './library';
+import { validateCustomProviderDescriptor } from '../../../packages/shared/src/customProviders';
+import {
+  listCustomProviderRecords,
+  saveCustomProvider,
+} from './providers/custom/customProviderStore';
 import { resetStudioData } from './reset';
 import { closeRotatingLogs } from './rotatingLog';
 import { moveLegacyInputs, readInputStoreStatus, resolveMovedInputPath } from './inputStore';
@@ -1437,6 +1442,19 @@ describe('Studio reset', () => {
       expect(readFileSync(old)).toEqual(bytes);
       const other = path.join(folder, 'other.sqlite');
       writeFileSync(other, bytes);
+      const added = validateCustomProviderDescriptor({
+        schemaVersion: 1,
+        id: 'custom.example',
+        kind: 'openai-images',
+        label: 'Example',
+        baseUrl: 'http://127.0.0.1:9/v1',
+        model: 'example',
+        auth: { type: 'bearer' },
+        tasks: ['image_generation'],
+      });
+      if (!added.ok) throw new Error(JSON.stringify(added.issues));
+      migrateDatabase(getDb());
+      saveCustomProvider(added.descriptor);
       await resetStudioData(
         { resetWorkerState: async () => undefined },
         {
@@ -1452,6 +1470,7 @@ describe('Studio reset', () => {
       expect(existsSync(image)).toBe(false);
       expect(existsSync(resolveLibraryPath('library.sqlite') + '.semantic.sqlite')).toBe(false);
       expect(getDb().query('SELECT COUNT(*) AS n FROM workspaces').get()).toEqual({ n: 1 });
+      expect(listCustomProviderRecords()).toEqual([]);
     } finally {
       closeDb();
       closeRotatingLogs();

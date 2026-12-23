@@ -108,6 +108,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Style packs** in Settings has one header. A pack with a new version has its update button in its row, and the search shows from seven packs up.
 - Settings no longer repeats a group title in the row below it. Language and startup share one group.
 - Spanish texts say "espacio" and "Crear" where some said "workspace" and "Create".
+- **Reset everything** also clears the providers you added from the list at once. Before, they stayed until Studio restarted (Settings → Maintenance).
 
 ### Breaking changes and upgrade
 

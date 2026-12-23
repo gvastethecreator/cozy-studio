@@ -9,6 +9,7 @@ import { ensureDefaultWorkspace } from './db/workspaces';
 import { LIBRARY_FOLDERS, ensureLibrary, resolveLibraryPath } from './library';
 import { ensureDefaultLibrary } from './libraries';
 import { log } from './logger';
+import { loadCustomProviders } from './providers/custom/customProviderStore';
 import { closeRotatingLogs } from './rotatingLog';
 import { claimMaintenance } from './storageMaintenance';
 
@@ -60,6 +61,8 @@ async function wipeStudioData(worker: { resetWorkerState(): Promise<void> }, sea
 
   ensureLibrary();
   migrateDb();
+  // The new database has no added providers; without this the server lists them until it restarts.
+  loadCustomProviders();
   ensureDefaultLibrary();
   const defaultWorkspace = ensureDefaultWorkspace();
   const settings = getSettings();

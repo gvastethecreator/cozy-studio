@@ -28,7 +28,6 @@ import {
   IconTagFilled as Label,
   IconTerminal2 as Terminal,
   IconTypography as TextSquare,
-  IconArrowBackUp as UndoCircle,
   IconVolume as SoundHigh,
   IconWandFilled as Wand,
   IconAt as At,
@@ -108,7 +107,6 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   storage: Database,
   diagnostics: Terminal,
   duplicates: CopyFilled,
-  repair: UndoCircle,
   updates: Bell,
   guide: HelpCircle,
 };

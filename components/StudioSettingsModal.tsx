@@ -1,3 +1,10 @@
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +15,6 @@ import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
 import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
 import { SettingsAgentsPanel } from './settings/SettingsAgentsPanel';
-import { SettingsDuplicatesPanel } from './settings/SettingsDuplicatesPanel';
 import { SettingsLibraryArchivePanel } from './settings/SettingsLibraryArchivePanel';
 import { StudioHelpGuide } from './StudioHelpGuide';
 import { SettingsAboutPanel } from './settings/SettingsAboutPanel';
@@ -321,65 +327,50 @@ function SettingsDomainContent({
     case 'maintenance':
       return (
         <div className="settings-form-stack">
-          <SettingsGroup id="maintenance.storage">
-            <SettingsRow id="storage" layout="stack">
-              <SettingsMaintenancePanel
-                maintenance={maintenance}
-                providerCapabilities={providerCapabilities}
-              />
-            </SettingsRow>
-          </SettingsGroup>
+          <SettingsMaintenancePanel
+            maintenance={maintenance}
+            onRebuild={() => void onResetStudio()}
+            isRebuilding={isResettingStudio}
+            disabled={isSaving}
+          />
           <SettingsGroup id="maintenance.duplicates">
             <fieldset disabled={formDisabled} className="min-w-0">
               <legend className="sr-only">{t('settings.duplicates.policyHeading')}</legend>
-              {DUPLICATE_POLICY_ROWS.map(({ row, key, choices }) => (
-                <SettingsRow key={row} id={row}>
-                  <div
-                    className="settings-segmented"
-                    role="radiogroup"
-                    aria-label={t(`settings.row.${row}`)}
-                  >
-                    {choices.map(({ value, label }) => (
-                      <Button
-                        key={value}
-                        variant="ghost"
-                        type="button"
-                        role="radio"
-                        aria-checked={formState.duplicateImports[key] === value}
-                        className="studio-segment"
-                        data-tooltip={t(`${label}.tip`)}
-                        onClick={() =>
-                          setFormState((current) => ({
-                            ...current,
-                            duplicateImports: { ...current.duplicateImports, [key]: value },
-                          }))
-                        }
+              {DUPLICATE_POLICY_ROWS.map(({ row, key, choices }) => {
+                const chosen = choices.find(
+                  ({ value }) => value === formState.duplicateImports[key],
+                );
+                return (
+                  <SettingsRow key={row} id={row}>
+                    <Select<string>
+                      modal={false}
+                      value={formState.duplicateImports[key]}
+                      onValueChange={(value: string | null) =>
+                        setFormState((current) => ({
+                          ...current,
+                          duplicateImports: { ...current.duplicateImports, [key]: value },
+                        }))
+                      }
+                      items={choices.map(({ value, label }) => ({ value, label: t(label) }))}
+                    >
+                      <SelectTrigger
+                        aria-label={t(`settings.row.${row}`)}
+                        data-tooltip={chosen && t(`${chosen.label}.tip`)}
                       >
-                        {t(label)}
-                      </Button>
-                    ))}
-                  </div>
-                </SettingsRow>
-              ))}
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {choices.map(({ value, label }) => (
+                          <SelectItem key={value} value={value}>
+                            {t(label)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </SettingsRow>
+                );
+              })}
             </fieldset>
-            <SettingsRow id="duplicates" layout="stack">
-              <SettingsDuplicatesPanel />
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="maintenance.repair">
-            <SettingsRow id="rebuild">
-              <Button
-                variant="secondary"
-                type="button"
-                aria-label={t('settings.maintenance.rebuild')}
-                disabled={isResettingStudio || isSaving}
-                onClick={() => void onResetStudio()}
-              >
-                {isResettingStudio
-                  ? t('settings.maintenance.rebuilding')
-                  : t('settings.maintenance.rebuildAction')}
-              </Button>
-            </SettingsRow>
           </SettingsGroup>
         </div>
       );

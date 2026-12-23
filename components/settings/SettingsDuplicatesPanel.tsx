@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { localizedServerText } from '../../lib/serverText';
 import { useT } from '../../lib/i18n';
@@ -58,12 +58,15 @@ function WorkspaceDuplicatesPanel({
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState(false);
   const requestId = useRef(0);
-  useEffect(
-    () => () => {
+
+  // Opening the review starts it; closing it stops the scan.
+  const start = useEffectEvent(() => void scan());
+  useEffect(() => {
+    start();
+    return () => {
       requestId.current += 1;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const busy = phase === 'scanning' || phase === 'archiving';
   // Same-file groups first, then look-alike groups; one selection and one keeper rule for both.
@@ -125,15 +128,6 @@ function WorkspaceDuplicatesPanel({
 
   return (
     <section className="grid gap-(--space-2)" aria-label={t('settings.duplicates.heading')}>
-      <Button
-        variant="secondary"
-        type="button"
-        disabled={busy}
-        onClick={() => void scan()}
-        className="justify-self-start px-(--space-3)"
-      >
-        {t('settings.duplicates.scan', { workspace: workspaceName })}
-      </Button>
       <div role="status" aria-live="polite" className="studio-muted text-sm">
         {phase === 'scanning' && !result && t('settings.duplicates.starting')}
         {result &&

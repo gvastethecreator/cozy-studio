@@ -11,7 +11,6 @@ import type {
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
   StorageMaintenanceThumbnailBackfillResult,
-  ToolingLogsPruneResult,
 } from '../packages/shared/src';
 import { ALREADY_IN_LIBRARY } from '../packages/shared/src';
 import {
@@ -99,9 +98,7 @@ export interface StudioSettingsController {
     };
     maintenanceDomain: {
       audit: StorageMaintenanceAuditReport | null;
-      compactResult: StorageMaintenanceCompactResult | null;
       thumbnailBackfillResult: StorageMaintenanceThumbnailBackfillResult | null;
-      toolingLogsPruneResult: ToolingLogsPruneResult | null;
       isLoadingAudit: boolean;
       runningAction: 'compact' | 'thumbnails' | 'tooling-logs' | null;
       refreshAudit: () => Promise<void>;
@@ -109,12 +106,12 @@ export interface StudioSettingsController {
         write?: boolean;
         vacuum?: boolean;
         confirm?: string | null;
-      }) => Promise<void>;
+      }) => Promise<StorageMaintenanceCompactResult | null>;
       backfillThumbnails: (input?: {
         write?: boolean;
         confirm?: string | null;
         limit?: number;
-      }) => Promise<void>;
+      }) => Promise<StorageMaintenanceThumbnailBackfillResult | null>;
       pruneToolingLogs: (input?: { retainPerTask?: number }) => Promise<void>;
     };
   };
@@ -155,11 +152,8 @@ export function useStudioSettings({
   const [maintenanceAudit, setMaintenanceAudit] = useState<StorageMaintenanceAuditReport | null>(
     null,
   );
-  const [compactResult, setCompactResult] = useState<StorageMaintenanceCompactResult | null>(null);
   const [thumbnailBackfillResult, setThumbnailBackfillResult] =
     useState<StorageMaintenanceThumbnailBackfillResult | null>(null);
-  const [toolingLogsPruneResult, setToolingLogsPruneResult] =
-    useState<ToolingLogsPruneResult | null>(null);
   const [isLoadingMaintenanceAudit, setIsLoadingMaintenanceAudit] = useState(false);
   const [runningMaintenanceAction, setRunningMaintenanceAction] = useState<
     'compact' | 'thumbnails' | 'tooling-logs' | null
@@ -587,23 +581,17 @@ export function useStudioSettings({
 
   const compactStorage = useCallback(
     async (input: { write?: boolean; vacuum?: boolean; confirm?: string | null } = {}) => {
-      if (maintenanceRunningRef.current) return;
+      if (maintenanceRunningRef.current) return null;
       maintenanceRunningRef.current = true;
       setRunningMaintenanceAction('compact');
       setDomainError('maintenance', null);
 
       try {
         const result = await runStorageCompactMaintenance(input);
-        if (isMountedRef.current) {
-          setCompactResult(result);
-          addToast?.(
-            result.mode === 'write'
-              ? t('maintenance.compactDone')
-              : t('maintenance.compactPlanned'),
-            result.mode === 'write' ? 'success' : 'info',
-          );
-        }
+        if (isMountedRef.current && result.mode === 'write')
+          addToast?.(t('maintenance.compactDone'), 'success');
         await refreshMaintenanceAudit();
+        return result;
       } catch (compactError) {
         const message =
           compactError instanceof Error ? compactError.message : t('settings.err.compact');
@@ -611,6 +599,7 @@ export function useStudioSettings({
           setDomainError('maintenance', message);
           addToast?.(message, 'error');
         }
+        return null;
       } finally {
         maintenanceRunningRef.current = false;
         if (isMountedRef.current) {
@@ -623,7 +612,7 @@ export function useStudioSettings({
 
   const backfillThumbnails = useCallback(
     async (input: { write?: boolean; confirm?: string | null; limit?: number } = {}) => {
-      if (maintenanceRunningRef.current) return;
+      if (maintenanceRunningRef.current) return null;
       maintenanceRunningRef.current = true;
       setRunningMaintenanceAction('thumbnails');
       setDomainError('maintenance', null);
@@ -632,14 +621,14 @@ export function useStudioSettings({
         const result = await runThumbnailBackfillMaintenance(input);
         if (isMountedRef.current) {
           setThumbnailBackfillResult(result);
-          addToast?.(
-            result.mode === 'write'
-              ? t('maintenance.thumbnailsBackfilled', { count: result.wroteRows })
-              : t('maintenance.thumbnailsPlanned', { count: result.plannedRows }),
-            result.errors > 0 ? 'info' : result.mode === 'write' ? 'success' : 'info',
-          );
+          if (result.mode === 'write')
+            addToast?.(
+              t('maintenance.thumbnailsBackfilled', { count: result.wroteRows }),
+              result.errors > 0 ? 'info' : 'success',
+            );
         }
         await refreshMaintenanceAudit();
+        return result;
       } catch (thumbnailError) {
         const message =
           thumbnailError instanceof Error ? thumbnailError.message : t('settings.err.backfill');
@@ -647,6 +636,7 @@ export function useStudioSettings({
           setDomainError('maintenance', message);
           addToast?.(message, 'error');
         }
+        return null;
       } finally {
         maintenanceRunningRef.current = false;
         if (isMountedRef.current) {
@@ -667,7 +657,6 @@ export function useStudioSettings({
       try {
         const result = await pruneToolingLogsMaintenance(input);
         if (isMountedRef.current) {
-          setToolingLogsPruneResult(result);
           addToast?.(t('maintenance.logsPruned', { count: result.pruned }), 'success');
         }
         await refreshMaintenanceAudit();
@@ -756,9 +745,7 @@ export function useStudioSettings({
         },
         maintenanceDomain: {
           audit: maintenanceAudit,
-          compactResult,
           thumbnailBackfillResult,
-          toolingLogsPruneResult,
           isLoadingAudit: isLoadingMaintenanceAudit,
           runningAction: runningMaintenanceAction,
           refreshAudit: refreshMaintenanceAudit,
@@ -778,7 +765,6 @@ export function useStudioSettings({
       isRegisteringOutputSource,
       isSaving,
       backfillThumbnails,
-      compactResult,
       compactStorage,
       loadOutputSourceFiles,
       loadingOutputSourceFiles,
@@ -796,7 +782,6 @@ export function useStudioSettings({
       runningMaintenanceAction,
       settings,
       thumbnailBackfillResult,
-      toolingLogsPruneResult,
       updateSettings,
       patchSettings,
     ],

@@ -1,21 +1,16 @@
 import { Button } from '@/components/ui/button';
 import { CozyLoader as LoaderCircle } from '../CozyMascot';
 import {
-  IconAlertCircleFilled as AlertCircle,
-  IconAlertTriangleFilled as AlertTriangle,
-  IconCircleCheckFilled as CircleCheck,
-  IconCircleMinus as CircleMinus,
-  IconDatabaseFilled as Database,
-  IconFileTextFilled as FileText,
-  IconFolderFilled as Folder,
-  IconHelpCircle as HelpCircle,
-  IconInboxFilled as Inbox,
-  IconPhotoFilled as FileImage,
-  IconPlugConnected as Plug,
-  IconPuzzleFilled as Puzzle,
-  IconRefresh as RefreshCw,
+  IconAlertTriangle as AlertTriangle,
+  IconCheck as Check,
+  IconCopy as Copy,
+  IconDatabase as Database,
+  IconFileText as FileText,
+  IconPhoto as Photo,
+  IconRefresh as Refresh,
+  IconTool as Tool,
 } from '@tabler/icons-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ConfirmationModal } from '../ConfirmationModal';
 import type {
   CatalogWorkspaceSummary,
@@ -25,44 +20,32 @@ import type {
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
   StorageMaintenanceThumbnailBackfillResult,
-  ToolingLogsPruneResult,
 } from '../../packages/shared/src';
-import type { InstalledExtensionsResponse } from '../../packages/shared/src/extensions';
-import type { GenerationProviderCapabilitiesResponse } from '../../packages/shared/src/providerCapabilities';
-import { queryCatalogWorkspaceSummaries } from '../../services/studio-api/catalog';
-import { listInstalledExtensions } from '../../services/studio-api/extensions';
+import {
+  getCatalogTrashFacets,
+  queryCatalogWorkspaceSummaries,
+} from '../../services/studio-api/catalog';
 import {
   getInputStoreStatus,
   getLibraryGrowth,
   moveInputsIntoStore,
 } from '../../services/studio-api/maintenance';
+import { getStudioHealth } from '../../services/studio-api/runtime';
 import { formatErrorMessage } from '../../utils/runtimeLogger';
 import { InputStoreNotice } from './InputStoreNotice';
+import { SettingsDuplicatesPanel } from './SettingsDuplicatesPanel';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useT } from '../../lib/i18n';
-import type { MessageKey } from '../../lib/i18n/en';
-import {
-  LibraryGrowthChart,
-  RecentThumbnailStrip,
-  StorageByKindChart,
-  ThumbnailCoverageChart,
-  WorkspaceImagesChart,
-} from './LibraryHealthCharts';
+import { BarChart, GrowthChart, TickChart, type ChartPart } from './LibraryHealthCharts';
 
-const MAINTENANCE_MODE_LABELS = {
-  'dry-run': 'settings.maintenance.modePreview',
-  write: 'settings.maintenance.modeWrite',
-} as const satisfies Record<StorageMaintenanceCompactResult['mode'], MessageKey>;
-
-/** Tooling logs above this size make the Logs tile ask for attention. */
+/** Tooling logs above this size ask for attention. */
 const LOGS_ATTENTION_BYTES = 500 * 1024 * 1024;
+const TONES = ['first', 'second', 'fourth', 'third'] as const;
 
 export interface SettingsMaintenancePanelProps {
   maintenance: {
     audit: StorageMaintenanceAuditReport | null;
-    compactResult: StorageMaintenanceCompactResult | null;
     thumbnailBackfillResult: StorageMaintenanceThumbnailBackfillResult | null;
-    toolingLogsPruneResult: ToolingLogsPruneResult | null;
     isLoadingAudit: boolean;
     runningAction: 'compact' | 'thumbnails' | 'tooling-logs' | null;
     refreshAudit: () => void | Promise<void>;
@@ -70,78 +53,45 @@ export interface SettingsMaintenancePanelProps {
       write?: boolean;
       vacuum?: boolean;
       confirm?: string | null;
-    }) => void | Promise<void>;
+    }) => Promise<StorageMaintenanceCompactResult | null>;
     backfillThumbnails: (input?: {
       write?: boolean;
       confirm?: string | null;
       limit?: number;
-    }) => void | Promise<void>;
+    }) => Promise<StorageMaintenanceThumbnailBackfillResult | null>;
     pruneToolingLogs: (input?: { retainPerTask?: number }) => void | Promise<void>;
   };
-  providerCapabilities?: GenerationProviderCapabilitiesResponse | null;
+  onRebuild: () => void;
+  isRebuilding: boolean;
+  /** While Settings saves. */
+  disabled: boolean;
 }
 
-type HealthStatus = 'ok' | 'attention' | 'problem' | 'off' | 'unknown';
-
-const STATUS_PRESENTATION: Record<
-  HealthStatus,
-  { labelKey: MessageKey; icon: typeof CircleCheck; className: string }
-> = {
-  ok: {
-    labelKey: 'settings.health.status.ok',
-    icon: CircleCheck,
-    className: 'text-[color:var(--wb-success)]',
-  },
-  attention: {
-    labelKey: 'settings.health.status.attention',
-    icon: AlertTriangle,
-    className: 'text-[color:var(--wb-warning)]',
-  },
-  problem: {
-    labelKey: 'settings.health.status.problem',
-    icon: AlertCircle,
-    className: 'text-[color:var(--wb-danger)]',
-  },
-  off: {
-    labelKey: 'settings.health.status.off',
-    icon: CircleMinus,
-    className: 'text-[color:var(--wb-muted)]',
-  },
-  unknown: {
-    labelKey: 'settings.health.status.unknown',
-    icon: HelpCircle,
-    className: 'text-[color:var(--wb-muted)]',
-  },
-};
-
-function getCompactOmittedBytes(result: StorageMaintenanceCompactResult | null) {
-  return result?.results.reduce((total, item) => total + item.omittedBytes, 0) ?? 0;
-}
-
-function getCompactChangedRows(result: StorageMaintenanceCompactResult | null) {
-  return result?.results.reduce((total, item) => total + item.changedRows, 0) ?? 0;
-}
-
-/** Workspace counts, weekly growth and installed extensions: read-only, loaded together. */
+/** What the charts need besides the storage audit: read-only, loaded together. */
 function useLibraryHealthData() {
-  const [summaries, setSummaries] = useState<CatalogWorkspaceSummary[] | null>(null);
-  const [growth, setGrowth] = useState<LibraryGrowthReport | null>(null);
-  const [extensions, setExtensions] = useState<InstalledExtensionsResponse | null>(null);
-  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [data, setData] = useState<{
+    summaries: CatalogWorkspaceSummary[] | null;
+    growth: LibraryGrowthReport | null;
+    trashBytes: number;
+    freeBytes: number | null;
+  }>({ summaries: null, growth: null, trashBytes: 0, freeBytes: null });
   const [loading, setLoading] = useState(false);
   const mounted = useRef(true);
   const load = useCallback(async () => {
     setLoading(true);
-    const [nextSummaries, nextGrowth, nextExtensions] = await Promise.allSettled([
-      (async () => queryCatalogWorkspaceSummaries())(),
-      (async () => getLibraryGrowth())(),
-      (async () => listInstalledExtensions())(),
+    const [summaries, growth, trash, health] = await Promise.all([
+      queryCatalogWorkspaceSummaries().catch(() => null),
+      getLibraryGrowth().catch(() => null),
+      getCatalogTrashFacets().catch(() => null),
+      getStudioHealth().catch(() => null),
     ]);
     if (!mounted.current) return;
-    setSummaries(nextSummaries.status === 'fulfilled' ? nextSummaries.value : null);
-    setGrowth(nextGrowth.status === 'fulfilled' ? nextGrowth.value : null);
-    setExtensions(nextExtensions.status === 'fulfilled' ? nextExtensions.value : null);
-    setCheckedAt(Date.now());
+    setData({
+      summaries,
+      growth,
+      trashBytes: trash?.trash?.totalFileSizeBytes ?? 0,
+      freeBytes: health?.storage?.libraryFreeBytes ?? null,
+    });
     setLoading(false);
   }, []);
   useEffect(() => {
@@ -151,136 +101,98 @@ function useLibraryHealthData() {
       mounted.current = false;
     };
   }, [load]);
-  return { summaries, growth, extensions, checkedAt, loading, reload: load };
+  return { ...data, loading, reload: load };
 }
 
-/** The time a value last arrived, for a tile's "Last check". */
-function useArrivedAt(value: unknown) {
-  const [arrivedAt, setArrivedAt] = useState<number | null>(null);
+function useInputStore() {
+  const [status, setStatus] = useState<InputStoreStatus | null>(null);
+  const [result, setResult] = useState<InputStoreMoveResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'reading' | 'moving' | null>(null);
+  const load = useCallback(async () => {
+    setBusy('reading');
+    try {
+      setStatus(await getInputStoreStatus());
+      setError(null);
+    } catch (cause) {
+      setError(formatErrorMessage(cause));
+    } finally {
+      setBusy(null);
+    }
+  }, []);
   useEffect(() => {
-    if (value) setArrivedAt(Date.now());
-  }, [value]);
-  return arrivedAt;
+    void load();
+  }, [load]);
+  const move = async () => {
+    setBusy('moving');
+    setError(null);
+    try {
+      const moved = await moveInputsIntoStore();
+      setResult(moved);
+      setStatus(moved.status);
+    } catch (cause) {
+      setError(formatErrorMessage(cause));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return { status, result, error, busy, load, move, dismiss: () => setResult(null) };
 }
 
-function MaintenanceToolGuide({
-  checksKey,
-  whenKey,
-  safetyKey,
-}: {
-  checksKey: MessageKey;
-  whenKey: MessageKey;
-  safetyKey: MessageKey;
-}) {
-  const { t } = useT();
-  return (
-    <dl className="settings-maintenance-guide">
-      <div>
-        <dt>{t('settings.maintenance.labelChecks')}</dt>
-        <dd>{t(checksKey)}</dd>
-      </div>
-      <div>
-        <dt>{t('settings.maintenance.labelWhen')}</dt>
-        <dd>{t(whenKey)}</dd>
-      </div>
-      <div>
-        <dt>{t('settings.maintenance.labelSafety')}</dt>
-        <dd>{t(safetyKey)}</dd>
-      </div>
-    </dl>
-  );
-}
-
-function HealthTile({
+function HealthRow({
   id,
   icon,
-  title,
-  status,
+  name,
+  tip,
+  chart,
   value,
-  detail,
-  checkedAt,
-  about,
+  note,
+  warning = false,
+  action,
   children,
 }: {
-  id: string;
+  /** The settings row that search and links open. */
+  id?: string;
   icon: ReactNode;
-  title: string;
-  status: HealthStatus;
+  name: string;
+  tip: string;
+  chart: ReactNode;
   value: string;
-  detail?: ReactNode;
-  checkedAt: number | null;
-  about?: { checksKey: MessageKey; whenKey: MessageKey; safetyKey: MessageKey };
+  note: string;
+  warning?: boolean;
+  action: ReactNode;
   children?: ReactNode;
 }) {
-  const { t, formatTime } = useT();
-  const presentation = STATUS_PRESENTATION[status];
-  const StatusIcon = presentation.icon;
-  const needsHelp = status === 'attention' || status === 'problem';
   return (
-    <article
-      className="settings-health-tile"
-      data-health-tile={id}
-      data-status={status}
-      aria-label={title}
-    >
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-(--space-2)">
-        <span className="flex min-w-0 items-center gap-(--space-2) text-xs font-semibold text-[color:var(--wb-ink)]">
-          <span className="shrink-0 text-[color:var(--wb-muted)]">{icon}</span>
-          <span className="[overflow-wrap:anywhere]">{title}</span>
-        </span>
-        <span className={`settings-health-chip ${presentation.className}`}>
-          <StatusIcon width={13} height={13} aria-hidden="true" />
-          {t(presentation.labelKey)}
-        </span>
-      </header>
-      <div className="text-lg font-semibold text-[color:var(--wb-ink)] tabular-nums">{value}</div>
-      {detail ? (
-        <div className="text-[11px] leading-snug text-[color:var(--wb-muted)]">{detail}</div>
-      ) : null}
-      <div className="text-[10px] text-[color:var(--wb-muted)]">
-        {checkedAt
-          ? t('settings.health.lastCheck', { time: formatTime(checkedAt) })
-          : t('settings.health.notChecked')}
-      </div>
-      {children ? (
-        <details
-          key={needsHelp ? 'open' : 'closed'}
-          open={needsHelp}
-          className="settings-health-tile-section"
-        >
-          <summary>{t('settings.health.troubleshoot')}</summary>
-          <div className="grid min-w-0 gap-(--space-3) pt-(--space-2)">{children}</div>
-        </details>
-      ) : null}
-      {about ? (
-        <details className="settings-health-tile-section">
-          <summary>{t('settings.health.about')}</summary>
-          <MaintenanceToolGuide {...about} />
-        </details>
-      ) : null}
-    </article>
-  );
-}
-
-function ResultLine({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div role="status" className="text-[11px] text-[color:var(--wb-muted)]">
-      <span className="font-medium text-[color:var(--wb-ink)]">{title}</span>{' '}
-      <span className="font-mono">{children}</span>
-    </div>
+    <li className="health-row" data-settings-row={id}>
+      <span className="health-row-icon">{icon}</span>
+      <span className="health-row-name">
+        <span data-tooltip={tip}>{name}</span>
+      </span>
+      <span className="health-row-chart">{chart}</span>
+      <span className="health-row-value">
+        {value}
+        <small data-warning={warning ? '' : undefined}>
+          {warning ? <AlertTriangle aria-hidden="true" /> : null}
+          {note}
+        </small>
+      </span>
+      <span className="health-row-action">{action}</span>
+      {children}
+    </li>
   );
 }
 
 export function SettingsMaintenancePanel({
   maintenance,
-  providerCapabilities = null,
+  onRebuild,
+  isRebuilding,
+  disabled,
 }: SettingsMaintenancePanelProps) {
-  const { t, formatBytes, formatNumber, formatTime } = useT();
+  const { t, formatBytes, formatNumber, formatPercent, formatTime } = useT();
   const {
     audit,
-    compactResult,
     thumbnailBackfillResult,
-    toolingLogsPruneResult,
     isLoadingAudit,
     runningAction,
     refreshAudit,
@@ -288,497 +200,536 @@ export function SettingsMaintenancePanel({
     backfillThumbnails,
     pruneToolingLogs,
   } = maintenance;
-  const { workspaces } = useWorkspaceState();
+  const { workspaces, activeWorkspaceId } = useWorkspaceState();
   const health = useLibraryHealthData();
-  const auditAt = useArrivedAt(audit);
-  const providersAt = useArrivedAt(providerCapabilities);
-  const isCompactRunning = runningAction === 'compact';
-  const isThumbnailRunning = runningAction === 'thumbnails';
-  const isPruneRunning = runningAction === 'tooling-logs';
-  const compactRows = getCompactChangedRows(compactResult);
-  const compactBytes = getCompactOmittedBytes(compactResult);
+  const inputs = useInputStore();
+  const busy = runningAction !== null || inputs.busy === 'moving' || disabled || isRebuilding;
+  const checking = isLoadingAudit || health.loading || inputs.busy === 'reading';
 
-  // The dashboard reads the audit once when it opens; Check all reads everything again.
-  const auditRequested = useRef(false);
+  // The panel reads the audit once when it opens; Check reads everything again.
+  const [requested, setRequested] = useState(Boolean(audit));
   useEffect(() => {
-    if (auditRequested.current || audit || isLoadingAudit) return;
-    auditRequested.current = true;
-    void refreshAudit();
-  }, [audit, isLoadingAudit, refreshAudit]);
-  // The Input Store tile: legacy input files wait for the user's move (ADR 0022).
-  const [inputStore, setInputStore] = useState<InputStoreStatus | null>(null);
-  const [inputsAt, setInputsAt] = useState<number | null>(null);
-  const [inputMove, setInputMove] = useState<InputStoreMoveResult | null>(null);
-  const [inputError, setInputError] = useState<string | null>(null);
-  const [movingInputs, setMovingInputs] = useState(false);
-  const [readingInputs, setReadingInputs] = useState(false);
-  const maintenanceBusy = runningAction !== null || movingInputs;
-  const loadInputStore = useCallback(async () => {
-    setReadingInputs(true);
-    try {
-      setInputStore(await getInputStoreStatus());
-      setInputsAt(Date.now());
-      setInputError(null);
-    } catch (error) {
-      setInputError(formatErrorMessage(error));
-    } finally {
-      setReadingInputs(false);
-    }
-  }, []);
+    if (requested) return;
+    setRequested(true);
+    if (!audit && !isLoadingAudit) void refreshAudit();
+  }, [audit, isLoadingAudit, refreshAudit, requested]);
+  const [auditAt, setAuditAt] = useState<number | null>(null);
   useEffect(() => {
-    void loadInputStore();
-  }, [loadInputStore]);
-  const moveInputs = async () => {
-    setMovingInputs(true);
-    setInputError(null);
-    try {
-      const result = await moveInputsIntoStore();
-      setInputMove(result);
-      setInputStore(result.status);
-      setInputsAt(Date.now());
-    } catch (error) {
-      setInputError(formatErrorMessage(error));
-    } finally {
-      setMovingInputs(false);
-    }
-  };
-
+    if (audit) setAuditAt(Date.now());
+  }, [audit]);
   const checkAll = () => {
     void refreshAudit();
     void health.reload();
-    void loadInputStore();
+    void inputs.load();
   };
-  const checking = isLoadingAudit || health.loading || readingInputs;
-  const lastFullCheck = auditAt && health.checkedAt ? Math.min(auditAt, health.checkedAt) : null;
 
-  const workspaceNames = useMemo(
-    () =>
-      new Map(
-        workspaces.map((workspace) => [
-          workspace.id,
-          workspace.name ??
-            (workspace.id === 'default' ? t('settings.health.defaultWorkspace') : workspace.id),
-        ]),
-      ),
-    [t, workspaces],
-  );
-
+  // A write always shows its plan first: the dry run answers, then Studio asks.
   const [confirmation, setConfirmation] = useState<{ message: string; action: () => void } | null>(
     null,
   );
-  const handleWriteCompact = () =>
+  const planCompact = async () => {
+    const results = (await compactStorage())?.results ?? [];
+    const count = results.reduce((total, item) => total + item.changedRows, 0);
+    const bytes = results.reduce((total, item) => total + item.omittedBytes, 0);
+    if (!count) return;
     setConfirmation({
-      message: t('settings.maintenance.confirmCompact', {
-        count: String(compactRows),
-        bytes: formatBytes(compactBytes),
-      }),
-      action: () => {
-        void compactStorage({ write: true, confirm: 'compact-inline-payloads' });
-      },
+      message: t('settings.maintenance.confirmCompact', { count, bytes: formatBytes(bytes) }),
+      action: () => void compactStorage({ write: true, confirm: 'compact-inline-payloads' }),
     });
-  const handleWriteThumbnails = () =>
+  };
+  const planThumbnails = async () => {
+    const count = (await backfillThumbnails({ limit: 1000 }))?.plannedRows ?? 0;
+    if (!count) return;
     setConfirmation({
-      message: t('settings.maintenance.confirmThumbnails', {
-        count: String(thumbnailBackfillResult?.plannedRows ?? 0),
-      }),
-      action: () => {
-        void backfillThumbnails({ write: true, confirm: 'backfill-thumbnails', limit: 1000 });
-      },
+      message: t('settings.maintenance.confirmThumbnails', { count }),
+      action: () =>
+        void backfillThumbnails({ write: true, confirm: 'backfill-thumbnails', limit: 1000 }),
     });
+  };
 
-  // Tile states from real data; no data yet reads as "Not checked".
-  const inlineRows =
-    audit?.payloadFields.reduce((total, field) => total + field.inlineRows, 0) ?? 0;
+  const rows = audit?.catalog.rows ?? 0;
+  const missing = audit?.catalog.missingThumbnails ?? 0;
+  const copies = audit?.catalog.knownExactDuplicates ?? 0;
+  // Files that the last run could not find or read: another try would not help.
+  const lostFiles =
+    missing && thumbnailBackfillResult
+      ? thumbnailBackfillResult.missingSourceFiles + thumbnailBackfillResult.errors
+      : 0;
   const inlineBytes =
     audit?.payloadFields.reduce((total, field) => total + field.inlineBytes, 0) ?? 0;
-  const catalogRows = audit?.catalog.rows ?? 0;
-  const missingThumbnails = audit?.catalog.missingThumbnails ?? 0;
-  const coverage =
-    catalogRows > 0 ? Math.floor(((catalogRows - missingThumbnails) / catalogRows) * 100) : 100;
-  const databaseBytes = audit
-    ? audit.database.bytes + audit.database.walBytes + audit.database.shmBytes
-    : 0;
-  const folderBytes = audit
-    ? Object.values(audit.directories).reduce((total, item) => total + item.bytes, 0)
-    : 0;
-  const logBytes =
-    (audit?.directories.logs?.bytes ?? 0) + (audit?.directories.toolingLogs?.bytes ?? 0);
-  const logFiles =
-    (audit?.directories.logs?.files ?? 0) + (audit?.directories.toolingLogs?.files ?? 0);
-  const providers = providerCapabilities?.providers ?? [];
-  const readyProviders = providers.filter((provider) => provider.canExecute);
-  const defaultProvider = providers.find((provider) => provider.isDefault);
-  const extensionCount = health.extensions?.extensions.length ?? 0;
-  const invalidExtensions = health.extensions?.invalid ?? [];
+  const temporaryBytes = audit ? audit.database.walBytes + audit.database.shmBytes : 0;
+  const databaseBytes = (audit?.database.bytes ?? 0) + temporaryBytes;
+  const folder = (key: string) => audit?.directories[key]?.bytes ?? 0;
+  const toolingBytes = folder('toolingLogs');
+  const logBytes = folder('logs') + toolingBytes;
+  const logsFull = toolingBytes > LOGS_ATTENTION_BYTES;
 
-  const libraryStatus: HealthStatus = !audit ? 'unknown' : inlineRows > 0 ? 'attention' : 'ok';
-  const thumbnailStatus: HealthStatus = !audit
-    ? 'unknown'
-    : missingThumbnails === 0
-      ? 'ok'
-      : coverage < 50
-        ? 'problem'
-        : 'attention';
-  const storageStatus: HealthStatus = audit ? 'ok' : 'unknown';
-  const providerStatus: HealthStatus = !providerCapabilities
-    ? 'unknown'
-    : readyProviders.length === 0 && defaultProvider?.status !== 'off'
-      ? 'problem'
-      : defaultProvider && !defaultProvider.canExecute
-        ? 'attention'
-        : 'ok';
-  const extensionStatus: HealthStatus = !health.extensions
-    ? 'unknown'
-    : invalidExtensions.length > 0
-      ? 'attention'
-      : 'ok';
-  const inputReview = audit?.inputStoreReview;
-  const inputStatus: HealthStatus = !inputStore
-    ? 'unknown'
-    : inputStore.moveRecommended
-      ? 'attention'
-      : inputReview
-        ? 'ok'
-        : 'unknown';
-  const logStatus: HealthStatus = !audit
-    ? 'unknown'
-    : (audit.directories.toolingLogs?.bytes ?? 0) > LOGS_ATTENTION_BYTES
-      ? 'attention'
-      : 'ok';
+  const spaces = [...(health.summaries ?? [])].sort((a, b) => b.imageCount - a.imageCount);
+  const spaceImages = spaces.reduce((total, space) => total + space.imageCount, 0);
+  const imageBytes = health.summaries
+    ? spaces.reduce((total, space) => total + space.totalFileSizeBytes, 0)
+    : folder('outputs');
+  const spaceName = (id: string) =>
+    workspaces.find((workspace) => workspace.id === id)?.name ??
+    (id === 'default' ? t('settings.health.defaultWorkspace') : id);
+
+  // Everything that is not an image, a thumbnail or the database, named one by one on hover.
+  const other = [
+    { label: t('settings.health.storage.logs'), bytes: logBytes },
+    { label: t('settings.health.storage.trash'), bytes: health.trashBytes },
+    {
+      label: t('settings.health.storage.references'),
+      bytes: folder('references') + (inputs.status?.store.bytes ?? 0),
+    },
+    { label: t('settings.health.storage.models'), bytes: folder('models') },
+    { label: t('settings.health.storage.transcripts'), bytes: folder('transcripts') },
+  ].filter((item) => item.bytes > 0);
+  const kinds = [
+    { key: 'images', label: t('settings.health.storage.images'), bytes: imageBytes },
+    {
+      key: 'thumbnails',
+      label: t('settings.health.storage.thumbnails'),
+      bytes: folder('thumbnails'),
+    },
+    { key: 'database', label: t('settings.health.storage.database'), bytes: databaseBytes },
+    {
+      key: 'other',
+      label: t(
+        other.some((item) => item.bytes !== logBytes)
+          ? 'settings.health.storage.other'
+          : 'settings.health.storage.logs',
+      ),
+      bytes: other.reduce((total, item) => total + item.bytes, 0),
+      tip: other.map((item) => `${item.label} ${formatBytes(item.bytes)}`).join(' · '),
+    },
+  ];
+  const totalBytes = kinds.reduce((total, kind) => total + kind.bytes, 0);
+  const storageParts = kinds.map((kind, index): ChartPart => ({
+    key: kind.key,
+    value: kind.bytes,
+    tone: (['first', 'second', 'third', 'fourth'] as const)[index]!,
+    tip:
+      kind.tip ||
+      t('settings.health.share', {
+        name: kind.label,
+        size: formatBytes(kind.bytes),
+        percent: formatPercent(totalBytes ? (kind.bytes / totalBytes) * 100 : 0, {
+          maximumFractionDigits: 0,
+        }),
+      }),
+  }));
+  const weeks = health.growth?.weeks ?? [];
+  const newImages = weeks.reduce((total, week) => total + week.count, 0);
+
+  const actionButton = (
+    label: string,
+    tip: string,
+    onClick: () => void,
+    { running = false, off = false, name = '' } = {},
+  ) => (
+    <Button
+      variant="ghost"
+      size="sm"
+      type="button"
+      aria-label={name || undefined}
+      data-tooltip={off && !audit ? t('settings.health.notChecked') : tip}
+      disabled={busy || off}
+      onClick={onClick}
+    >
+      {running ? <LoaderCircle size={13} className="animate-spin" /> : null}
+      {label}
+    </Button>
+  );
+  const confirmLogs = () =>
+    setConfirmation({
+      message: t('settings.maintenance.confirmLogs'),
+      action: () => void pruneToolingLogs({ retainPerTask: 20 }),
+    });
+  const canMakeThumbnails = missing > lostFiles;
+
+  // The first problem and its fix go to the header; the rows show all of them.
+  const problems = [
+    missing > 0 && {
+      title: t('settings.health.problem.thumbnails', { count: missing }),
+      fix: canMakeThumbnails
+        ? {
+            label: t('settings.health.fix.thumbnails', { count: missing - lostFiles }),
+            run: () => void planThumbnails(),
+          }
+        : null,
+    },
+    inlineBytes > 0 && {
+      title: t('settings.health.problem.database', { size: formatBytes(inlineBytes) }),
+      fix: { label: t('settings.health.fix.database'), run: () => void planCompact() },
+    },
+    logsFull && {
+      title: t('settings.health.problem.logs', { size: formatBytes(toolingBytes) }),
+      fix: { label: t('settings.health.fix.logs'), run: confirmLogs },
+    },
+  ].filter((problem) => problem !== false);
+  const problem = problems[0];
+  const failed = !audit && requested && !isLoadingAudit;
+  const title = problem
+    ? problem.title
+    : audit
+      ? t('settings.health.fine')
+      : t(failed ? 'settings.health.failed' : 'settings.health.checking');
+  const facts = [
+    audit ? t('settings.health.images', { count: rows }) : null,
+    health.freeBytes !== null
+      ? t('settings.health.free', { size: formatBytes(health.freeBytes) })
+      : null,
+    auditAt
+      ? t('settings.health.checkedAt', {
+          time: formatTime(auditAt, { hour: '2-digit', minute: '2-digit' }),
+        })
+      : null,
+    problems.length > 1 ? t('settings.health.more', { count: problems.length - 1 }) : null,
+  ].filter(Boolean);
+  const none = t('settings.health.noImages');
+  const unknown = { value: '—', note: t('settings.health.notChecked') };
+
+  const [findingCopies, setFindingCopies] = useState(false);
+  const activeName = spaceName(activeWorkspaceId);
 
   return (
-    <div className="grid min-w-0 gap-(--space-4)">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-(--space-3)">
-        <p className="min-w-0 text-xs text-[color:var(--wb-muted)]">
-          {lastFullCheck
-            ? t('settings.health.lastFullCheck', { time: formatTime(lastFullCheck) })
-            : t('settings.health.notChecked')}
-        </p>
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={checkAll}
-          disabled={checking || maintenanceBusy}
-          className="w-auto shrink-0 gap-(--space-2) px-(--space-4)"
-        >
-          {checking ? (
-            <LoaderCircle size={13} className="animate-spin" />
-          ) : (
-            <RefreshCw width={13} height={13} aria-hidden="true" />
-          )}
-          {t('settings.health.checkAll')}
-        </Button>
-      </div>
+    <div className="library-health" aria-busy={checking}>
+      <section className="health-card" data-settings-row="storage" aria-label={title}>
+        <header className="health-header">
+          <span
+            className="health-state"
+            data-state={problem || failed ? 'warning' : audit ? 'ok' : 'checking'}
+          >
+            {problem || failed ? (
+              <AlertTriangle width={22} height={22} aria-hidden="true" />
+            ) : audit ? (
+              <Check width={22} height={22} strokeWidth={2.4} aria-hidden="true" />
+            ) : (
+              <LoaderCircle size={20} className="animate-spin" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <h3 aria-live="polite">{title}</h3>
+            <p>{facts.join(' · ')}</p>
+          </div>
+          <div className="health-header-actions">
+            {problem?.fix ? (
+              <Button type="button" disabled={busy || checking} onClick={problem.fix.run}>
+                {problem.fix.label}
+              </Button>
+            ) : null}
+            <Button
+              variant={failed ? 'default' : 'secondary'}
+              size={problem?.fix ? 'icon' : 'default'}
+              data-icon-only={problem?.fix ? '' : undefined}
+              type="button"
+              aria-label={t('settings.health.checkAll')}
+              data-tooltip={t('settings.health.checkTip')}
+              disabled={checking || busy}
+              onClick={checkAll}
+            >
+              {checking && audit ? (
+                <LoaderCircle size={14} className="animate-spin" />
+              ) : (
+                <Refresh width={15} height={15} aria-hidden="true" />
+              )}
+              {problem?.fix ? null : t('settings.health.checkAll')}
+            </Button>
+          </div>
+        </header>
+        <div className="health-halves">
+          <div>
+            <p className="health-total">
+              <strong>{audit ? formatBytes(totalBytes) : '—'}</strong>
+              {t('settings.health.total')}
+            </p>
+            <BarChart
+              label={t('settings.health.storage')}
+              parts={audit ? storageParts : []}
+              size="md"
+            />
+            <ul className="health-legend">
+              {storageParts.map((part, index) => (
+                <li key={part.key} data-tooltip={part.tip}>
+                  <i data-tone={part.tone} aria-hidden="true" />
+                  {kinds[index]!.label}
+                  <span>{audit ? formatBytes(part.value) : '—'}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="health-total">
+              <strong>{health.growth ? formatNumber(newImages) : '—'}</strong>
+              {t('settings.health.newImages', { count: newImages, weeks: weeks.length || 12 })}
+            </p>
+            <GrowthChart weeks={weeks} />
+          </div>
+        </div>
+      </section>
 
       <InputStoreNotice
-        status={inputStore}
-        moving={movingInputs}
-        result={inputMove}
-        error={inputError}
-        disabled={maintenanceBusy || readingInputs}
-        onRetry={() => void loadInputStore()}
-        onMove={() => void moveInputs()}
-        onDismissResult={() => setInputMove(null)}
+        status={inputs.status}
+        moving={inputs.busy === 'moving'}
+        result={inputs.result}
+        error={inputs.error}
+        disabled={busy || inputs.busy !== null}
+        onRetry={() => void inputs.load()}
+        onMove={() => void inputs.move()}
+        onDismissResult={inputs.dismiss}
       />
 
-      <section className="grid min-w-0 gap-(--space-2)" aria-label={t('settings.health.glance')}>
-        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-(--space-2)">
-          <WorkspaceImagesChart summaries={health.summaries} workspaceNames={workspaceNames} />
-          <StorageByKindChart audit={audit} />
-          <LibraryGrowthChart growth={health.growth} />
-          <ThumbnailCoverageChart audit={audit} />
-        </div>
-        <RecentThumbnailStrip summaries={health.summaries} workspaceNames={workspaceNames} />
-      </section>
-
-      <section className="grid min-w-0 gap-(--space-2)" aria-label={t('settings.health.checks')}>
-        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] items-start gap-(--space-2)">
-          <HealthTile
-            id="library"
-            icon={<Database width={14} height={14} />}
-            title={t('settings.health.tile.library')}
-            status={libraryStatus}
-            value={audit ? t('settings.health.value.images', { count: catalogRows }) : '—'}
-            detail={
-              audit
-                ? inlineRows > 0
-                  ? t('settings.health.detail.inline', {
-                      count: inlineRows,
-                      size: formatBytes(inlineBytes),
+      <ul className="health-card health-rows" aria-label={t('settings.health.checks')}>
+        <HealthRow
+          icon={<Photo aria-hidden="true" />}
+          name={t('settings.health.row.thumbnails')}
+          tip={t('settings.health.tip.thumbnails')}
+          chart={
+            <TickChart
+              label={t('settings.health.thumbnailsLabel', { ready: rows - missing, count: rows })}
+              parts={[
+                {
+                  key: 'ready',
+                  value: rows - missing,
+                  tone: 'first',
+                  tip: t('settings.health.withThumbnail', { count: rows - missing }),
+                },
+                {
+                  key: 'missing',
+                  value: missing,
+                  tone: 'warning',
+                  tip: t('settings.health.withoutThumbnail', { count: missing }),
+                },
+              ]}
+            />
+          }
+          {...(!audit
+            ? unknown
+            : {
+                value: rows
+                  ? t('settings.health.of', {
+                      part: formatNumber(rows - missing),
+                      total: formatNumber(rows),
                     })
-                  : t('settings.health.detail.database', { size: formatBytes(databaseBytes) })
-                : null
-            }
-            checkedAt={auditAt}
-            about={{
-              checksKey: 'settings.maintenance.compactChecks',
-              whenKey: 'settings.maintenance.compactWhen',
-              safetyKey: 'settings.maintenance.compactSafety',
-            }}
-          >
-            <div className="flex flex-wrap gap-(--space-2)">
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                aria-label={t('settings.maintenance.planCleanup')}
-                onClick={() => void compactStorage()}
-                disabled={maintenanceBusy}
-              >
-                {isCompactRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
-                {t('settings.maintenance.previewCleanup')}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                onClick={handleWriteCompact}
-                disabled={maintenanceBusy || compactResult?.mode !== 'dry-run' || compactRows === 0}
-                className="text-[color:var(--wb-warning)]"
-              >
-                {t('settings.maintenance.applyPlan')}
-              </Button>
+                  : '0',
+                note: missing
+                  ? t('settings.health.missing', { count: missing })
+                  : rows
+                    ? t('settings.health.complete')
+                    : none,
+                warning: missing > 0,
+              })}
+          action={actionButton(
+            t('settings.health.do.thumbnails'),
+            t(missing ? 'settings.health.doTip.thumbnails' : 'settings.health.doTip.thumbnailsOff'),
+            () => void planThumbnails(),
+            { running: runningAction === 'thumbnails', off: !canMakeThumbnails },
+          )}
+        >
+          {lostFiles > 0 ? (
+            <p className="health-row-detail">
+              {t('settings.health.lostFiles', { count: lostFiles })}
+            </p>
+          ) : null}
+        </HealthRow>
+
+        <HealthRow
+          id="duplicates"
+          icon={<Copy aria-hidden="true" />}
+          name={t('settings.health.row.copies')}
+          tip={t('settings.health.tip.copies')}
+          chart={
+            <TickChart
+              label={t('settings.health.copiesLabel', { copies, count: rows })}
+              parts={[
+                {
+                  key: 'copies',
+                  value: copies,
+                  tone: 'first',
+                  tip: t('settings.health.extraCopies', { count: copies }),
+                },
+                {
+                  key: 'single',
+                  value: rows - copies,
+                  tone: 'empty',
+                  tip: t('settings.health.singleImages', { count: rows - copies }),
+                },
+              ]}
+            />
+          }
+          {...(!audit
+            ? unknown
+            : {
+                value: rows
+                  ? t('settings.health.of', {
+                      part: formatNumber(copies),
+                      total: formatNumber(rows),
+                    })
+                  : '0',
+                note: copies
+                  ? t('settings.health.extra', { count: copies })
+                  : rows
+                    ? t('settings.health.noCopies')
+                    : none,
+              })}
+          action={actionButton(
+            t(findingCopies ? 'settings.health.do.close' : 'settings.health.do.copies'),
+            t('settings.health.doTip.copies', { workspace: activeName }),
+            () => setFindingCopies((open) => !open),
+            {
+              off: Boolean(audit) && !rows && !findingCopies,
+              name: findingCopies ? '' : t('settings.duplicates.scan', { workspace: activeName }),
+            },
+          )}
+        >
+          {findingCopies ? (
+            <div className="health-row-detail">
+              <SettingsDuplicatesPanel />
             </div>
-            {compactResult ? (
-              <ResultLine
-                title={t('settings.maintenance.compactResult', {
-                  mode: t(MAINTENANCE_MODE_LABELS[compactResult.mode]),
-                })}
-              >
-                {t('settings.maintenance.compactSummary', {
-                  count: String(compactRows),
-                  bytes: formatBytes(compactBytes),
-                })}
-              </ResultLine>
-            ) : null}
-          </HealthTile>
+          ) : null}
+        </HealthRow>
 
-          <HealthTile
-            id="thumbnails"
-            icon={<FileImage width={14} height={14} />}
-            title={t('settings.health.tile.thumbnails')}
-            status={thumbnailStatus}
-            value={audit ? t('settings.health.value.coverage', { percent: coverage }) : '—'}
-            detail={
-              audit
-                ? missingThumbnails > 0
-                  ? t('settings.health.chart.coverageMissing', { count: missingThumbnails })
-                  : t('settings.health.detail.allThumbnails')
-                : null
-            }
-            checkedAt={auditAt}
-            about={{
-              checksKey: 'settings.maintenance.thumbnailsChecks',
-              whenKey: 'settings.maintenance.thumbnailsWhen',
-              safetyKey: 'settings.maintenance.thumbnailsSafety',
-            }}
-          >
-            <div className="flex flex-wrap gap-(--space-2)">
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                aria-label={t('settings.maintenance.planThumbnails')}
-                onClick={() => void backfillThumbnails({ limit: 1000 })}
-                disabled={maintenanceBusy}
-              >
-                {isThumbnailRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
-                {t('settings.maintenance.previewRepair')}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                onClick={handleWriteThumbnails}
-                disabled={
-                  maintenanceBusy ||
-                  thumbnailBackfillResult?.mode !== 'dry-run' ||
-                  thumbnailBackfillResult.plannedRows === 0
-                }
-              >
-                {t('settings.maintenance.applyPlan')}
-              </Button>
-            </div>
-            {thumbnailBackfillResult ? (
-              <ResultLine
-                title={t('settings.maintenance.thumbnailResult', {
-                  mode: t(MAINTENANCE_MODE_LABELS[thumbnailBackfillResult.mode]),
-                })}
-              >
-                {t('settings.maintenance.thumbnailSummary', {
-                  wrote: String(thumbnailBackfillResult.wroteRows),
-                  planned: String(thumbnailBackfillResult.plannedRows),
-                  missing: String(thumbnailBackfillResult.missingSourceFiles),
-                })}
-              </ResultLine>
-            ) : null}
-          </HealthTile>
+        <HealthRow
+          icon={<Database aria-hidden="true" />}
+          name={t('settings.health.row.database')}
+          tip={t('settings.health.tip.database')}
+          chart={
+            <BarChart
+              label={t('settings.health.row.database')}
+              parts={[
+                {
+                  key: 'used',
+                  value: databaseBytes - temporaryBytes,
+                  tone: 'first',
+                  tip: t('settings.health.inUse', {
+                    size: formatBytes(databaseBytes - temporaryBytes),
+                  }),
+                },
+                {
+                  key: 'temporary',
+                  value: temporaryBytes,
+                  tone: 'fourth',
+                  tip: t('settings.health.temporary', { size: formatBytes(temporaryBytes) }),
+                },
+              ]}
+            />
+          }
+          {...(!audit
+            ? unknown
+            : {
+                value: formatBytes(databaseBytes),
+                note: inlineBytes
+                  ? t('settings.health.canFree', { size: formatBytes(inlineBytes) })
+                  : t('settings.health.usedPercent', {
+                      percent: formatPercent(
+                        databaseBytes ? (1 - temporaryBytes / databaseBytes) * 100 : 100,
+                        { maximumFractionDigits: 0 },
+                      ),
+                    }),
+                warning: inlineBytes > 0,
+              })}
+          action={actionButton(
+            t('settings.health.fix.database'),
+            t(inlineBytes ? 'settings.health.doTip.database' : 'settings.health.doTip.databaseOff'),
+            () => void planCompact(),
+            { running: runningAction === 'compact', off: !inlineBytes },
+          )}
+        />
 
-          <HealthTile
-            id="storage"
-            icon={<Folder width={14} height={14} />}
-            title={t('settings.health.tile.storage')}
-            status={storageStatus}
-            value={
-              audit
-                ? t('settings.health.value.used', {
-                    size: formatBytes(folderBytes + databaseBytes),
-                  })
-                : '—'
-            }
-            detail={
-              audit && (
-                <>
-                  {audit.references.duplicateFiles > 0 && (
-                    <div>
-                      {t('settings.health.detail.duplicates', {
-                        count: audit.references.duplicateFiles,
-                        size: audit.references.formattedDuplicateBytes,
-                      })}
-                    </div>
-                  )}
-                  {t('settings.health.detail.knownExactDuplicates', {
-                    count: audit.catalog.knownExactDuplicates,
-                  })}
-                </>
-              )
-            }
-            checkedAt={auditAt}
-            about={{
-              checksKey: 'settings.maintenance.auditChecks',
-              whenKey: 'settings.maintenance.auditWhen',
-              safetyKey: 'settings.maintenance.auditSafety',
-            }}
-          />
+        <HealthRow
+          icon={<FileText aria-hidden="true" />}
+          name={t('settings.health.row.logs')}
+          tip={t('settings.health.tip.logs')}
+          chart={
+            <BarChart
+              label={t('settings.health.row.logs')}
+              limit={LOGS_ATTENTION_BYTES}
+              parts={[
+                {
+                  key: 'logs',
+                  value: logBytes,
+                  tone: logsFull ? 'warning' : 'first',
+                  tip: t('settings.health.ofLimit', {
+                    size: formatBytes(logBytes),
+                    limit: formatBytes(LOGS_ATTENTION_BYTES),
+                  }),
+                },
+              ]}
+            />
+          }
+          {...(!audit
+            ? unknown
+            : {
+                value: formatBytes(logBytes),
+                note: t(logsFull ? 'settings.health.overLimit' : 'settings.health.limit', {
+                  size: formatBytes(LOGS_ATTENTION_BYTES),
+                }),
+                warning: logsFull,
+              })}
+          action={actionButton(
+            t('settings.health.fix.logs'),
+            t(toolingBytes ? 'settings.health.doTip.logs' : 'settings.health.doTip.logsOff'),
+            confirmLogs,
+            { running: runningAction === 'tooling-logs', off: !toolingBytes },
+          )}
+        />
 
-          <HealthTile
-            id="inputs"
-            icon={<Inbox width={14} height={14} />}
-            title={t('settings.health.tile.inputs')}
-            status={inputStatus}
-            value={
-              inputStore
-                ? t('settings.health.value.images', {
-                    count: inputStore.store.files + inputStore.legacy.files,
-                  })
-                : '—'
-            }
-            detail={
-              <>
-                {inputStore
-                  ? inputStore.moveRecommended
-                    ? t('settings.health.detail.inputsLegacy', { count: inputStore.legacy.files })
-                    : t('settings.health.detail.inputsStored', {
-                        size: formatBytes(inputStore.store.bytes),
-                      })
-                  : null}
-                {!!inputReview?.withoutKnownServerReference.files && (
-                  <div>
-                    {t('settings.health.detail.inputsReview', {
-                      count: inputReview.withoutKnownServerReference.files,
-                      size: formatBytes(inputReview.withoutKnownServerReference.bytes),
-                      days: inputReview.olderThanDays,
-                    })}
-                  </div>
-                )}
-                {inputReview === null && <div>{t('settings.health.detail.inputsUnavailable')}</div>}
-              </>
-            }
-            checkedAt={inputsAt}
-            about={{
-              checksKey: 'settings.maintenance.inputsChecks',
-              whenKey: 'settings.maintenance.inputsWhen',
-              safetyKey: 'settings.maintenance.inputsSafety',
-            }}
-          />
-
-          <HealthTile
-            id="providers"
-            icon={<Plug width={14} height={14} />}
-            title={t('settings.health.tile.providers')}
-            status={providerStatus}
-            value={
-              providerCapabilities
-                ? t('settings.health.value.ready', {
-                    ready: formatNumber(readyProviders.length),
-                    count: providers.length,
-                  })
-                : '—'
-            }
-            detail={
-              defaultProvider
-                ? t('settings.health.detail.defaultProvider', { name: defaultProvider.label })
-                : null
-            }
-            checkedAt={providersAt}
-          />
-
-          <HealthTile
-            id="extensions"
-            icon={<Puzzle width={14} height={14} />}
-            title={t('settings.health.tile.extensions')}
-            status={extensionStatus}
-            value={
-              health.extensions
-                ? t('settings.health.value.installed', { count: extensionCount })
-                : '—'
-            }
-            detail={
-              invalidExtensions.length > 0
-                ? t('settings.health.detail.invalidExtensions', {
-                    count: invalidExtensions.length,
-                    folders: invalidExtensions.map((item) => item.folder).join(', '),
-                  })
-                : null
-            }
-            checkedAt={health.extensions ? health.checkedAt : null}
-          />
-
-          <HealthTile
-            id="logs"
-            icon={<FileText width={14} height={14} />}
-            title={t('settings.health.tile.logs')}
-            status={logStatus}
-            value={audit ? t('settings.health.value.used', { size: formatBytes(logBytes) }) : '—'}
-            detail={audit ? t('settings.health.detail.logFiles', { count: logFiles }) : null}
-            checkedAt={auditAt}
-            about={{
-              checksKey: 'settings.maintenance.logsChecks',
-              whenKey: 'settings.maintenance.logsWhen',
-              safetyKey: 'settings.maintenance.logsSafety',
-            }}
-          >
-            <div className="flex flex-wrap gap-(--space-2)">
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                onClick={() =>
-                  setConfirmation({
-                    message: t('settings.maintenance.confirmLogs'),
-                    action: () => {
-                      void pruneToolingLogs({ retainPerTask: 20 });
-                    },
-                  })
-                }
-                aria-label={t('settings.maintenance.pruneLogs')}
-                disabled={maintenanceBusy}
-              >
-                {isPruneRunning ? <LoaderCircle size={13} className="animate-spin" /> : null}
-                {t('settings.maintenance.removeOldLogs')}
-              </Button>
-            </div>
-            {toolingLogsPruneResult ? (
-              <ResultLine title={t('settings.maintenance.logsPruned')}>
-                {t('settings.maintenance.logsSummary', {
-                  count: String(toolingLogsPruneResult.pruned),
-                  retain: String(toolingLogsPruneResult.retainPerTask),
-                })}
-              </ResultLine>
-            ) : null}
-          </HealthTile>
-        </div>
-      </section>
+        <HealthRow
+          id="rebuild"
+          icon={<Tool aria-hidden="true" />}
+          name={t('settings.health.row.data')}
+          tip={t('settings.health.tip.data')}
+          chart={
+            <TickChart
+              label={t('settings.health.row.data')}
+              parts={[
+                ...spaces.slice(0, spaces.length > 4 ? 3 : 4).map((space, index): ChartPart => ({
+                  key: space.workspaceId,
+                  value: space.imageCount,
+                  tone: TONES[index]!,
+                  tip: t('settings.health.spaceTip', {
+                    name: spaceName(space.workspaceId),
+                    count: space.imageCount,
+                  }),
+                })),
+                ...(spaces.length > 4
+                  ? [
+                      {
+                        key: 'rest',
+                        value: spaces
+                          .slice(3)
+                          .reduce((total, space) => total + space.imageCount, 0),
+                        tone: TONES[3],
+                        tip: t('settings.health.otherSpaces', { count: spaces.length - 3 }),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          }
+          {...(!health.summaries
+            ? unknown
+            : {
+                value: t('settings.health.spaces', { count: workspaces.length }),
+                note: spaceImages ? t('settings.health.images', { count: spaceImages }) : none,
+              })}
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              aria-label={t('settings.maintenance.rebuild')}
+              data-tooltip={t('settings.health.doTip.data')}
+              disabled={busy}
+              onClick={onRebuild}
+            >
+              {isRebuilding
+                ? t('settings.maintenance.rebuilding')
+                : t('settings.maintenance.rebuildAction')}
+            </Button>
+          }
+        />
+      </ul>
 
       <ConfirmationModal
         isOpen={Boolean(confirmation)}

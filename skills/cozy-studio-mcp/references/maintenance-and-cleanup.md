@@ -20,7 +20,7 @@ If the user wants images out of the Library, they move them to the Trash in Stud
    - Done when the user has every group.
 
 3. Hand over.
-   - The user resolves the groups in Settings > Maintenance > **Duplicate images**: they keep at least one image and confirm which copies move to the Trash. This does not delete them permanently. No tool moves the copies (**Never delete, trash or move images**).
+   - The user resolves the groups in Settings > Maintenance > **Exact copies** > **Find**: they keep at least one image and confirm which copies move to the Trash. This does not delete them permanently. No tool moves the copies (**Never delete, trash or move images**).
 
 ## Check Studio state
 
@@ -51,7 +51,7 @@ Call `studio_library_health` first: its `storage` is the same audit. With a shel
 | `bun run storage:compact`                            | A dry run of the inline-payload compaction.                                                                                                                                             |
 | `bun run storage:thumbnails:backfill`                | A dry run of the missing-thumbnail backfill.                                                                                                                                            |
 
-Without a shell, the dry runs are in Settings > Maintenance > Storage maintenance: ask the user to plan the fix there and share the result.
+Without a shell, the dry runs are in Settings > Maintenance. **Compact** in the Database row and **Rebuild** in the Thumbnails row first show what they would do and ask. Ask the user to open one, share the text and press **Cancel**.
 
 Done when you have the audit and, for each fix, its dry-run result.
 
@@ -61,13 +61,13 @@ Show the dry-run result. Then give the user the control or the command. The conf
 
 | Change                     | In Studio                                                                                                                                                                                    | From a shell                                                                                 |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Compact inline payloads    | Storage maintenance > **Plan database cleanup**, then **Apply plan**.                                                                                                                        | Stop Studio, then `bun run storage:compact -- --write --confirm=compact-inline-payloads`.    |
-| Create missing thumbnails  | Storage maintenance > **Plan missing thumbnails**, then **Apply plan**.                                                                                                                      | `bun run storage:thumbnails:backfill -- --limit=1000 --write --confirm=backfill-thumbnails`. |
-| Prune diagnostic logs      | Storage maintenance > **Prune diagnostic logs**.                                                                                                                                             | `bun run tooling:logs:prune`                                                                 |
+| Compact inline payloads    | Settings > Maintenance > Database > **Compact**. It shows the plan and asks.                                                                                                                 | Stop Studio, then `bun run storage:compact -- --write --confirm=compact-inline-payloads`.    |
+| Create missing thumbnails  | Settings > Maintenance > Thumbnails > **Rebuild**. It shows the plan and asks.                                                                                                               | `bun run storage:thumbnails:backfill -- --limit=1000 --write --confirm=backfill-thumbnails`. |
+| Prune diagnostic logs      | Settings > Maintenance > Logs > **Clean up**. It asks first.                                                                                                                                 | `bun run tooling:logs:prune`                                                                 |
 | Move inputs into the store | Input Store notice > **Move N images**. It moves the old reference files into `.studio/inputs/` and updates every entry and job that uses them; no image is lost and old links keep working. |                                                                                              |
 | Hide finished jobs         | **Clear** in the Jobs header. It keeps the images and the job records.                                                                                                                       |                                                                                              |
 | Empty the Trash            | **Trash** in the navigation rail, select the images, then **Delete permanently**. This cannot be undone.                                                                                     |                                                                                              |
-| Rebuild Studio data        | Settings > Maintenance > **Rebuild Studio data**. It deletes and recreates the Studio data folder for all workspaces: assets, references, thumbnails, the Trash and the database.            |                                                                                              |
+| Rebuild Studio data        | Settings > Maintenance > Studio data > **Rebuild…**. It deletes and recreates the Studio data folder for all workspaces: assets, references, thumbnails, the Trash and the database.         |                                                                                              |
 
 **Leave user-only actions to the user** says when to mention permanent deletion or **Rebuild Studio data**. For a stuck Studio, start with the audit and [troubleshooting.md](troubleshooting.md).
 

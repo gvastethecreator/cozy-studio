@@ -115,11 +115,15 @@ Open Settings → **Library** → **Backup & export**. **Export this workspace**
 
 **Import a Library archive** accepts a Studio Library ZIP up to 1 GiB and opens a new workspace. The source workspace stays as it was. Invalid images and images above 64 MiB are skipped with a reason. Imported files get new IDs; references to local files, jobs and provider credentials are not restored. The metadata-only legacy workspace export remains export-only.
 
+### Check the health of your Library
+
+Settings → **Maintenance** starts with one sentence that says if everything is fine, and with the fix beside it when something is not. Below it you see how much space Studio uses and how many images you made in each of the last 12 weeks. Then there is one row for thumbnails, exact copies, the database, the logs and the images of each workspace. Point at a chart to read its numbers. **Rebuild**, **Compact** and **Clean up** say what they will do and ask before they change anything. Your original images are not touched.
+
 ### Review duplicate images
 
-In Settings → **Maintenance**, use **Duplicate images** to scan the current workspace. **Same file** groups come first: those images have exactly the same bytes. **Looks alike** groups compare visual similarity, so review each one before moving images. Older images get their same-file check during the scan, a few at a time. Later scans reuse successful results and retry files that were previously missing or unreadable.
+In Settings → **Maintenance**, use **Find** in the **Exact copies** row to scan the current workspace. **Same file** groups come first: those images have exactly the same bytes. **Looks alike** groups compare visual similarity, so review each one before moving images. Older images get their same-file check during the scan, a few at a time. Later scans reuse successful results and retry files that were previously missing or unreadable.
 
-The same card sets what a folder import does when the file is already in the Library: link to the image this workspace has or import a copy, import a copy with a note or leave it out when another workspace has it, and restore the copy in the Trash or import a new one. The defaults are link, import with a note, and restore.
+**When you import a repeated file**, below, sets what a folder import does when the file is already in the Library: link to the image this workspace has or import a copy, import a copy with a note or leave it out when another workspace has it, and restore the copy in the Trash or import a new one. The defaults are link, import with a note, and restore.
 
 Studio prefers keeping a favorite, then an organized image, then the oldest. Other favorites are not selected automatically. Keep at least one image in every group. **Move to Trash** asks for confirmation, and those images can be restored from the Trash.
 
@@ -134,7 +138,7 @@ Cozy Studio keeps its own data apart from your images. [Platform support](PLATFO
 | Sign-in tokens for ChatGPT, xAI and Google                                                 | A private file for the current user, never in SQLite                                                            |
 | Generated images                                                                           | `Cozy Studio` in your Pictures folder, or the folder you choose in onboarding or Settings → Generation & output |
 
-Input images (Create references, masks, images you or an agent import) are kept once each in the Input Store, `.studio/inputs/` in the Studio data folder. Studio uses the same file for every job that needs that image, also when you upload it in Create and an agent imports it. If you used Studio before the Input Store, a notice above the health checks in Settings → **Maintenance** recommends moving the older input images there. **Move N images** moves them and updates every image and job that uses them; no image is lost and old links keep working. **Not now** hides the notice until Studio starts again or the count changes. Studio moves them only when you click it, and you can run it again safely.
+Input images (Create references, masks, images you or an agent import) are kept once each in the Input Store, `.studio/inputs/` in the Studio data folder. Studio uses the same file for every job that needs that image, also when you upload it in Create and an agent imports it. If you used Studio before the Input Store, a notice in Settings → **Maintenance** recommends moving the older input images there. **Move N images** moves them and updates every image and job that uses them; no image is lost and old links keep working. **Not now** hides the notice until Studio starts again or the count changes. Studio moves them only when you click it, and you can run it again safely.
 
 A portable ZIP has a launcher in its main folder and the application inside `app/`. Start Studio with that outer launcher. It keeps the default Studio data folder, `Cozy Studio Library`, beside `app/`, unless you set `STUDIO_LIBRARY_DIR`.
 

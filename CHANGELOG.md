@@ -77,6 +77,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - A **style** opens on its images: three large examples, one sentence and **Use this style**. The whole recipe waits under **Full prompt** (Styles → a style).
 - Settings → Maintenance counts the space of the thumbnails; it always showed 0 B.
 - Agents have their own section in Settings: access, import folders and ready-made prompts for a check. Links to the old place still open them.
+- **Maintenance** opens with one sentence: everything is fine, or what to fix with its button beside it. Small charts show the space in use, the images of each week and the state of thumbnails, copies, database and logs. Every fix says what it will do and asks first (Settings → Maintenance).
 
 ### Breaking changes and upgrade
 

@@ -970,6 +970,8 @@ export interface HealthResponse {
     onboardingReady: boolean;
   };
   worker: import('./workerContracts').WorkerStatus;
+  /** Null when Studio could not read the disk. */
+  storage?: { libraryFreeBytes: number } | null;
 }
 
 export interface StudioResetResponse {

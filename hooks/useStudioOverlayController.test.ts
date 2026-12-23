@@ -119,9 +119,7 @@ describe('buildStudioOverlayController', () => {
         },
         maintenanceDomain: {
           audit: null,
-          compactResult: null,
           thumbnailBackfillResult: null,
-          toolingLogsPruneResult: null,
           isLoadingAudit: false,
           runningAction: null,
           refreshAudit: () => {
@@ -129,9 +127,11 @@ describe('buildStudioOverlayController', () => {
           },
           compactStorage: () => {
             calls.push('compactStorage');
+            return Promise.resolve(null);
           },
           backfillThumbnails: () => {
             calls.push('backfillThumbnails');
+            return Promise.resolve(null);
           },
           pruneToolingLogs: () => {
             calls.push('pruneToolingLogs');
@@ -289,9 +289,7 @@ describe('buildStudioOverlayController', () => {
         },
         maintenanceDomain: {
           audit: null,
-          compactResult: null,
           thumbnailBackfillResult: null,
-          toolingLogsPruneResult: null,
           isLoadingAudit: false,
           runningAction: null,
           refreshAudit: () => {
@@ -299,9 +297,11 @@ describe('buildStudioOverlayController', () => {
           },
           compactStorage: () => {
             calls.push('compactStorage');
+            return Promise.resolve(null);
           },
           backfillThumbnails: () => {
             calls.push('backfillThumbnails');
+            return Promise.resolve(null);
           },
           pruneToolingLogs: () => {
             calls.push('pruneToolingLogs');

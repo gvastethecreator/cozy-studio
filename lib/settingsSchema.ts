@@ -43,7 +43,6 @@ export type SettingsIconName =
   | 'storage'
   | 'diagnostics'
   | 'duplicates'
-  | 'repair'
   | 'updates'
   | 'guide';
 
@@ -257,14 +256,8 @@ export const SETTINGS_GROUPS = [
   {
     id: 'maintenance.duplicates',
     section: 'maintenance',
-    labelKey: 'settings.duplicates.heading',
+    labelKey: 'settings.duplicates.policyHeading',
     icon: 'duplicates',
-  },
-  {
-    id: 'maintenance.repair',
-    section: 'maintenance',
-    labelKey: 'settings.maintenance.repairData',
-    icon: 'repair',
   },
   {
     id: 'updates.studio',
@@ -737,6 +730,20 @@ export const SETTINGS_ROWS = [
     keywords: ['audit', 'cleanup', 'thumbnails', 'logs', 'database'],
   },
   {
+    id: 'duplicates',
+    group: 'maintenance.storage',
+    labelKey: 'settings.duplicates.heading',
+    tooltipKey: 'settings.duplicates.hint',
+    keywords: ['same image', 'archive'],
+  },
+  {
+    id: 'rebuild',
+    group: 'maintenance.storage',
+    labelKey: 'settings.maintenance.rebuild',
+    tooltipKey: 'settings.maintenance.rebuildHint',
+    keywords: ['reset', 'repair'],
+  },
+  {
     id: 'duplicateSameWorkspace',
     group: 'maintenance.duplicates',
     labelKey: 'settings.row.duplicateSameWorkspace',
@@ -756,20 +763,6 @@ export const SETTINGS_ROWS = [
     labelKey: 'settings.row.duplicateTrash',
     tooltipKey: 'settings.tip.duplicateTrash',
     keywords: ['import', 'same file', 'trash', 'restore'],
-  },
-  {
-    id: 'duplicates',
-    group: 'maintenance.duplicates',
-    labelKey: 'settings.duplicates.heading',
-    tooltipKey: 'settings.duplicates.hint',
-    keywords: ['same image', 'archive'],
-  },
-  {
-    id: 'rebuild',
-    group: 'maintenance.repair',
-    labelKey: 'settings.maintenance.rebuild',
-    tooltipKey: 'settings.maintenance.rebuildHint',
-    keywords: ['reset', 'repair'],
   },
   {
     id: 'studioUpdates',

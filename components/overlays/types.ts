@@ -10,7 +10,6 @@ import type {
   StorageMaintenanceAuditReport,
   StorageMaintenanceCompactResult,
   StorageMaintenanceThumbnailBackfillResult,
-  ToolingLogsPruneResult,
 } from '../../packages/shared/src';
 import type { StudioOnboardingController } from '../../hooks/useStudioOnboarding';
 import type { ChatgptUsageCopy } from '../../packages/shared/src/chatgptUsage';
@@ -126,9 +125,7 @@ export interface StudioSystemOverlaysProps {
     };
     maintenanceDomain: {
       audit: StorageMaintenanceAuditReport | null;
-      compactResult: StorageMaintenanceCompactResult | null;
       thumbnailBackfillResult: StorageMaintenanceThumbnailBackfillResult | null;
-      toolingLogsPruneResult: ToolingLogsPruneResult | null;
       isLoadingAudit: boolean;
       runningAction: 'compact' | 'thumbnails' | 'tooling-logs' | null;
       refreshAudit: () => void | Promise<void>;
@@ -136,12 +133,12 @@ export interface StudioSystemOverlaysProps {
         write?: boolean;
         vacuum?: boolean;
         confirm?: string | null;
-      }) => void | Promise<void>;
+      }) => Promise<StorageMaintenanceCompactResult | null>;
       backfillThumbnails: (input?: {
         write?: boolean;
         confirm?: string | null;
         limit?: number;
-      }) => void | Promise<void>;
+      }) => Promise<StorageMaintenanceThumbnailBackfillResult | null>;
       pruneToolingLogs: (input?: { retainPerTask?: number }) => void | Promise<void>;
     };
     libraryDir: string | null;

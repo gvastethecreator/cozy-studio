@@ -53,7 +53,10 @@ vi.mock('../lib/installedStylePacks', async (importOriginal) => ({
   }),
 }));
 vi.mock('../contexts/WorkspaceContext', () => ({ useWorkspaceState: () => workspaceState }));
-vi.mock('../services/studio-api/maintenance', () => ({ findCatalogDuplicates: vi.fn() }));
+vi.mock('../services/studio-api/maintenance', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  findCatalogDuplicates: vi.fn(),
+}));
 vi.mock('../services/studio-api/catalog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   archiveCatalogByFilter: vi.fn(),
@@ -92,8 +95,9 @@ afterEach(() => {
 
 function renderSettingsModal(
   overrides: Partial<React.ComponentProps<typeof StudioSettingsModal>> = {},
+  view: (element: React.ReactElement) => unknown = render,
 ) {
-  render(
+  view(
     React.createElement(StudioSettingsModal, {
       isOpen: true,
       settings: createDefaultEditableStudioSettings(),
@@ -118,9 +122,7 @@ function renderSettingsModal(
       onImportOutputSourceFiles: vi.fn(),
       maintenance: {
         audit: null,
-        compactResult: null,
         thumbnailBackfillResult: null,
-        toolingLogsPruneResult: null,
         isLoadingAudit: false,
         runningAction: null,
         refreshAudit: vi.fn(),
@@ -437,7 +439,8 @@ describe('StudioSettingsModal provider defaults', () => {
       { id: 'default', name: 'Outputs' },
       { id: 'ws-art', name: 'Concept Art' },
     ];
-    renderSettingsModal();
+    let rerender: ReturnType<typeof render>['rerender'] = () => undefined;
+    renderSettingsModal({}, (element) => ({ rerender } = render(element)));
 
     // 1. Workspaces section: list, rename, appearance trigger, default badge, folder link
     fireEvent.click(screen.getByRole('button', { name: 'Workspaces' }));
@@ -469,11 +472,62 @@ describe('StudioSettingsModal provider defaults', () => {
     expect(document.querySelector('[data-settings-row="codeExtensions"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="stylePacks"]')).toBeNull();
 
-    // 3. Didactic Maintenance explanations
+    // 3. Maintenance names the problem and writes only after its plan and a confirmation
     fireEvent.click(screen.getByRole('button', { name: 'Maintenance' }));
-    expect(screen.getAllByText('Checks').length).toBeGreaterThanOrEqual(4);
-    expect(screen.getAllByText('When to use').length).toBeGreaterThanOrEqual(4);
-    expect(screen.getAllByText('Safety').length).toBeGreaterThanOrEqual(4);
+    const backfillThumbnails = vi.fn(() =>
+      Promise.resolve({
+        libraryDir: 'D:/Library',
+        dbPath: 'D:/Library/studio.sqlite',
+        backup: null,
+        mode: 'dry-run' as const,
+        limit: 1000,
+        scannedRows: 6,
+        plannedRows: 6,
+        missingSourceFiles: 0,
+        wroteRows: 0,
+        errors: 0,
+      }),
+    );
+    const maintenance = {
+      audit: {
+        libraryDir: 'D:/Library',
+        dbPath: 'D:/Library/studio.sqlite',
+        database: { bytes: 1000, formattedBytes: '1000 B', walBytes: 0, shmBytes: 0 },
+        counts: {},
+        payloadFields: [],
+        catalog: { rows: 80, missingThumbnails: 6, knownExactDuplicates: 0 },
+        inputStoreReview: null,
+        modelStoreUnnamed: 0,
+        references: {
+          files: 0,
+          bytes: 0,
+          uniqueHashes: 0,
+          duplicateFiles: 0,
+          duplicateBytes: 0,
+          formattedDuplicateBytes: '0 B',
+        },
+        directories: {},
+      },
+      thumbnailBackfillResult: null,
+      isLoadingAudit: false,
+      runningAction: null,
+      refreshAudit: vi.fn(),
+      compactStorage: vi.fn(),
+      backfillThumbnails,
+      pruneToolingLogs: vi.fn(),
+    };
+    renderSettingsModal({ maintenance }, rerender);
+    expect(screen.getByRole('heading', { name: '6 thumbnails are missing' })).toBeTruthy();
+    const rebuild = screen.getByRole('button', { name: 'Rebuild 6' }) as HTMLButtonElement;
+    await waitFor(() => expect(rebuild.disabled).toBe(false));
+    fireEvent.click(rebuild);
+    expect(backfillThumbnails.mock.calls).toEqual([[{ limit: 1000 }]]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(backfillThumbnails).toHaveBeenLastCalledWith({
+      write: true,
+      confirm: 'backfill-thumbnails',
+      limit: 1000,
+    });
 
     // 4. A link from before Agents had a section still finds its row, with all 6 read-only prompts
     act(() => openStudioSettings('maintenance', 'agentAccess'));

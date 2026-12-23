@@ -34,9 +34,9 @@ Read `studio_recipes` for installed owners. Only the user can get, trust, enable
 - `notifyOnUpdates`: `true` or `false`. When true, Studio checks for updates every hour while it is visible. [Updates]
 - `updateChannel`: `commits` or `releases`. A Git checkout defaults to Commits; portable installs always use Releases. Read `studio_updates.channel` for the effective channel. [Updates]
 - `autoTagGenerated`: `true` or `false`. When true, new images without filing get tags from their workflow, styles, literal picks from wildcard lists with `tags: true` and the workspace tags their prompt names. Studio keeps up to eight distinct tags. No model call. [Library > Data folder & discovery]
-- `duplicateImports.sameWorkspace`: `link` (default, skip the file and link to the image the workspace has) or `import` (copy it anyway; Trash restores then also go ahead next to a live copy). [Maintenance > Duplicate images]
-- `duplicateImports.otherWorkspace`: `import` (default, copy it and name the other image) or `skip` (leave the file out). [Maintenance > Duplicate images]
-- `duplicateImports.trash`: `restore` (default, bring the archived image back) or `import` (copy the file again). [Maintenance > Duplicate images]
+- `duplicateImports.sameWorkspace`: `link` (default, skip the file and link to the image the workspace has) or `import` (copy it anyway; Trash restores then also go ahead next to a live copy). [Maintenance > When you import a repeated file]
+- `duplicateImports.otherWorkspace`: `import` (default, copy it and name the other image) or `skip` (leave the file out). [Maintenance > When you import a repeated file]
+- `duplicateImports.trash`: `restore` (default, bring the archived image back) or `import` (copy the file again). [Maintenance > When you import a repeated file]
 - `wildcards.enabled`: `true` or `false`. Shows the `@` menu in prompts; tokens resolve either way. [Wildcards > Prompts]
 - `wildcards.disabledSources`: wildcard source ids from `studio_wildcards` to leave out of menus and prompts. The list replaces the saved list. [Wildcards > Sources]
 - `wildcards.batchMode`: `perImage` (default, one pick per image) or `perBatch` (one pick for the whole batch), for jobs that do not name a mode. [Wildcards > Prompts]
@@ -110,7 +110,7 @@ Agents cannot do these. Tell the user where to do them.
 | Agent access, Allowed import folders                                | Settings > Agents                                                                         |
 | Add a ComfyUI provider from a preset, add ComfyUI model files       | Create > provider menu > ComfyUI models, or Settings > Providers                          |
 | Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data | Settings > Maintenance                                                                    |
-| Review duplicates and move selected copies to the Trash             | Settings > Maintenance > Duplicate images                                                 |
+| Review duplicates and move selected copies to the Trash             | Settings > Maintenance > Exact copies > Find                                              |
 | Move images to the Trash                                            | Select them in the Library, then **Move to Trash**, or **Move to Trash** in an image menu |
 | Delete images permanently                                           | **Trash** in the navigation rail, select images, then **Delete permanently**              |
 | Private pack hub password                                           | Settings > Extensions > Style packs                                                       |

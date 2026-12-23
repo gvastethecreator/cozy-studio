@@ -227,11 +227,6 @@
   background-color: var(--popover);
 }
 
-/* Dark controls have no edge, so an off switch needs a track that holds 3:1 on the panel. */
-.dark .group\/switch:not([data-checked]) {
-  background-color: color-mix(in oklab, var(--foreground) 42%, var(--well));
-}
-
 /* The viewer sits at the same level as the composer: one elevation for both panels. */
 .wb-ambient[data-ambient-enabled='true'] .create-stage {
   background: var(--wb-panel);
@@ -706,21 +701,6 @@
     .style-detail-dialog[open]::backdrop {
       opacity: 0;
     }
-  }
-
-  input[type='range']::-webkit-slider-thumb {
-    transition:
-      scale var(--dropdown-close-dur) var(--dropdown-ease),
-      box-shadow var(--dropdown-close-dur) ease;
-  }
-  input[type='range']:active::-webkit-slider-thumb {
-    scale: 1.12;
-  }
-  input[type='range']::-moz-range-thumb {
-    transition: scale var(--dropdown-close-dur) var(--dropdown-ease);
-  }
-  input[type='range']:active::-moz-range-thumb {
-    scale: 1.12;
   }
 }
 

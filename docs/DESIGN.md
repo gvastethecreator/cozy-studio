@@ -42,7 +42,7 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 - The top bar, the rail and the status bar have no border on any side, at any width. The status bar is 30px high: a 24px item, with 2px of padding above and below.
 - The work area (`.studio-work-area`) lies on the frame and curves by `--frame-radius` where two bars meet: the radius of a card plus the gutter (22px, or 18px under 1024px), so it is concentric with the cards inside it. The right side has no bar and stays straight, because the scrollbars run along it. Without the rail (under 640px), only the two corners under the header curve.
 - A border is `var(--border-size)` wide (2px) in `var(--border)` (1% of the text color), and there is no other width or color. It only softens an edge, so the tone must say "field", "card" or "selected". Part two groups with space, not with a line. Floating surfaces get their border from `--shadow-overlay`.
-- Three outlines are not app borders and keep their own token: `--control-edge` (3:1, check box, radio, switch and slider thumb), `--swatch-edge` (a color sample) and the focus ring. An invalid field keeps its red edge.
+- Three outlines are not app borders and keep their own token: `--control-edge` (3:1, check box and radio), `--swatch-edge` (a color sample) and the focus ring. An invalid field keeps its red edge.
 - Do not write a literal color or a new mix as a ground. The accent tint (`--accent-tint`) means state or selection only.
 - `--card`, `--popover`, `--secondary`, `--well`, `--wb-panel`, `--wb-well` and the other names in that file point to a rung. Extensions read the `--wb-*` names, so keep them.
 
@@ -74,6 +74,16 @@ Two tokens in `styles/studio-foundation.css` set every distance. Both are 12px, 
 - A control that sets its own `transition` starts the list with `var(--state-transition)`.
 - `data-state-layer="none"` is for a control whose ground is a picture, for example a checkered swatch. Give it another visible answer.
 - Focus is a ring (`--focus-ring-color`), only for the keyboard. It does not depend on the ground or on the border.
+
+### Sliders and switches
+
+`components/ui/Slider.tsx` and `components/ui/switch.tsx` draw one family from flat, solid shapes: no outline, inner mark, shadow or glow.
+
+- The rail and the track that is off use `--control-rail`, a layer of the text color. The filled part, the handle and the track that is on use `--control-fill`, the accent at 3:1 or more on every surface.
+- A slider has a 4px rail and a 12px round handle. The handle grows a little under the pointer and again while it is dragged. It is the only control that changes size.
+- A switch is 36 by 20px, or 28 by 16px (`sm`) in a dense row. The knob is gray at the start when off, and in the tone of the panel at the end when on, so the position tells the state too.
+- The area to grab or press is at least 24px. High contrast mode uses the system colors.
+- There is one look, without variants. Extensions draw the same shapes from the same two tokens.
 
 ## Typography and icons
 

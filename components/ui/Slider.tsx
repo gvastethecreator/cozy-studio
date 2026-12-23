@@ -18,12 +18,12 @@ import { withMotionStyle } from '@/lib/animation/motion-style';
 import { t } from '../../lib/i18n';
 
 const trackVariants = cva(
-  'relative grow overflow-visible rounded-full bg-(--track) shadow-(--well-shadow) transition-[box-shadow,background-color] duration-(--motion-duration) ease-(--motion-ease-out) motion-reduce:transition-none',
+  'relative grow overflow-visible rounded-full bg-(--control-rail) forced-colors:bg-[ButtonText] forced-colors:forced-color-adjust-none',
   {
     variants: {
       trackSize: {
         theme:
-          'data-[orientation=horizontal]:h-[var(--slider-track-size,0.75rem)] data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-[var(--slider-track-size,0.75rem)]',
+          'data-[orientation=horizontal]:h-[var(--slider-track-size)] data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-[var(--slider-track-size)]',
         sm: 'data-[orientation=horizontal]:h-2 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-2',
         md: 'data-[orientation=horizontal]:h-3 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-3',
         lg: 'data-[orientation=horizontal]:h-4 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-4',
@@ -35,135 +35,20 @@ const trackVariants = cva(
   },
 );
 
-const thumbVariants = cva(
-  'group relative block shrink-0 cursor-grab border-[length:var(--control-edge-size)] border-control-edge bg-background text-signal outline-hidden transition-[filter,border-color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) disabled:pointer-events-none disabled:opacity-(--disabled-opacity) has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid data-dragging:cursor-grabbing data-dragging:shadow-xs motion-reduce:transition-none',
-  {
-    variants: {
-      thumbVariant: {
-        theme: '',
-        square: 'size-5 rounded-sm border',
-        pill: 'h-8 w-4.5 rounded-full border',
-        circular: 'size-6 rounded-full border-[length:calc(var(--control-edge-size)*1.5)]',
-        rectangular: 'h-6 w-9 rounded-md border',
-        diamond: 'size-5 rotate-45 rounded-sm border',
-        notch: 'h-7 w-2.5 rounded-full border',
-        capsule: 'h-5 w-10 rounded-full border',
-        solid: 'size-6 rounded-full border border-primary bg-primary text-primary-foreground',
-        ring: 'size-6 rounded-full border-[3px] border-primary bg-transparent',
-        glass:
-          'h-6 w-9 rounded-md border-[length:var(--control-edge-size)] border-control-edge bg-background/85 backdrop-blur-md',
-      },
-    },
-    defaultVariants: {
-      thumbVariant: 'theme',
-    },
-  },
-);
-
-type SliderThumbVariant =
-  | 'square'
-  | 'pill'
-  | 'circular'
-  | 'rectangular'
-  | 'solid'
-  | 'ring'
-  | 'glass'
-  | 'diamond'
-  | 'notch'
-  | 'capsule';
+/**
+ * The handle: one flat dot in the tone of the filled part, with no outline or inner mark. It grows a
+ * little under the pointer and again while it is dragged. `before` widens the area to grab to 24 px.
+ */
+const handleClassName =
+  "relative block size-(--slider-thumb-size) shrink-0 cursor-grab rounded-full bg-(--control-fill) outline-hidden transition-[scale] duration-(--state-time) ease-out before:absolute before:-inset-1.5 before:content-[''] has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid motion-reduce:transition-none forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none";
+const handleHoverClassName = 'group-hover/slider:not-data-disabled:scale-117';
+const handleDragClassName = 'cursor-grabbing scale-134!';
 
 // Studio has no theme editor, so the slider keeps one fixed look.
 const SLIDER_THEME = {
-  sliderHandlerStyle: 'default',
   sliderControlSize: 16,
   sliderElasticity: true,
 } as const;
-
-type ResolvedSliderThumbVariant = 'theme' | SliderThumbVariant;
-
-function normalizeThumbVariant(thumbVariant?: SliderThumbVariant): ResolvedSliderThumbVariant {
-  switch (thumbVariant) {
-    case undefined:
-      return 'theme';
-    default:
-      return thumbVariant;
-  }
-}
-
-function renderThumbAdornment(thumbVariant: ResolvedSliderThumbVariant) {
-  if (thumbVariant === 'ring') return null;
-  if (thumbVariant === 'solid')
-    return <span className="size-1.5 rounded-full bg-primary-foreground" />;
-  // The grip's grooves are texture, not edges: they keep 1 px at every Border width.
-  if (thumbVariant === 'glass') return <span className="h-2.5 w-3 border-x-1 border-current/60" />;
-  if (thumbVariant === 'theme') {
-    return (
-      <span
-        data-slot="slider-thumb-adornment"
-        data-thumb-variant="theme"
-        className="pointer-events-none block"
-        style={{
-          width: 'var(--slider-thumb-adornment-width, 0.625rem)',
-          height: 'var(--slider-thumb-adornment-height, 0.625rem)',
-          borderRadius: 'var(--slider-thumb-adornment-radius, 9999px)',
-          background: 'var(--slider-thumb-adornment-bg, var(--primary))',
-          boxShadow:
-            'var(--slider-thumb-adornment-shadow, 0 0 10px color-mix(in oklab, var(--primary) 28%, transparent))',
-        }}
-      />
-    );
-  }
-
-  if (thumbVariant === 'pill') {
-    return <span className="pointer-events-none block h-3.5 w-1 rounded-full bg-primary/85" />;
-  }
-
-  if (thumbVariant === 'rectangular') {
-    return (
-      <span className="pointer-events-none block h-2.5 w-4 rounded-full bg-primary/80 shadow-[0_0_12px_color-mix(in_oklab,var(--primary)_28%,transparent)]" />
-    );
-  }
-
-  if (thumbVariant === 'diamond') {
-    return (
-      <span className="pointer-events-none block size-2 rotate-45 rounded-[1px] bg-primary shadow-[0_0_8px_color-mix(in_oklab,var(--primary)_30%,transparent)]" />
-    );
-  }
-
-  if (thumbVariant === 'notch') {
-    return <span className="pointer-events-none block h-3.5 w-0.75 rounded-full bg-primary/85" />;
-  }
-
-  if (thumbVariant === 'capsule') {
-    return (
-      <span className="pointer-events-none block h-1.5 w-6 rounded-full bg-primary shadow-[0_0_8px_color-mix(in_oklab,var(--primary)_25%,transparent)]" />
-    );
-  }
-
-  return <span className="pointer-events-none block size-1.5 rounded-full border border-primary" />;
-}
-
-function renderMotionThumbAdornment(variant: string) {
-  if (variant === 'solid' || variant === 'glass') return renderThumbAdornment(variant);
-  switch (variant) {
-    case 'pill':
-      return <span className="pointer-events-none block h-3.5 w-1 rounded-full bg-primary/85" />;
-    case 'square':
-      return (
-        <span className="pointer-events-none block h-2.5 w-2.5 rounded-[1px] bg-primary/80 shadow-[0_0_12px_color-mix(in_oklab,var(--primary)_28%,transparent)]" />
-      );
-    case 'ring':
-      return null;
-    case 'notch':
-      return <span className="pointer-events-none block h-2.5 w-0.5 rounded-full bg-primary/70" />;
-    case 'capsule':
-      return <span className="pointer-events-none block h-1.5 w-6 rounded-full bg-primary/60" />;
-    default:
-      return (
-        <span className="pointer-events-none block size-1.5 rounded-full border border-primary" />
-      );
-  }
-}
 
 type SliderTrackVariant = 'solid' | 'gradient' | 'segmented' | 'rail';
 type SliderTrackOptions = { trackVariant?: SliderTrackVariant; segmentCount?: number };
@@ -181,11 +66,6 @@ function rangeClipStyle(
 }
 
 function rangeTreatment(variant: SliderTrackVariant, vertical = false): React.CSSProperties {
-  if (variant === 'solid')
-    return {
-      backgroundImage: `linear-gradient(${vertical ? 'to top' : 'to right'}, color-mix(in oklab, var(--signal) 32%, transparent), var(--signal))`,
-      boxShadow: '0 0 10px -2px var(--signal-glow)',
-    };
   if (variant === 'gradient')
     return {
       // The second stop is the theme's border accent, a neutral by default: one accent per page.
@@ -210,7 +90,6 @@ type SdkSliderRootProps = Omit<
 type SdkSliderProps = Omit<SdkSliderRootProps, 'style'> &
   SliderTrackOptions &
   VariantProps<typeof trackVariants> & {
-    thumbVariant?: SliderThumbVariant;
     fillThickness?: number;
     style?: React.CSSProperties;
     /** Applies a stable accessible name to the rendered thumb inputs. */
@@ -351,7 +230,6 @@ function SdkSlider({
   trackSize,
   trackVariant = 'solid',
   segmentCount = 12,
-  thumbVariant,
   fillThickness,
   className,
   style,
@@ -572,7 +450,6 @@ function SdkSlider({
       });
   }
 
-  const normalizedThumbVariant = normalizeThumbVariant(thumbVariant);
   const resolvedTrackSize = trackSize ?? 'theme';
   const resolvedAriaLabel = ariaLabel ?? nativeAriaLabel ?? 'Slider';
   // A visible label (`aria-labelledby`) names the one handle, the element with role="slider". A
@@ -580,19 +457,6 @@ function SdkSlider({
   const handleLabelledBy =
     nativeAriaLabelledBy && ariaLabel == null && nativeAriaLabel == null
       ? nativeAriaLabelledBy
-      : undefined;
-  const thumbVariantClass =
-    normalizedThumbVariant === 'theme'
-      ? thumbVariants({ thumbVariant: 'theme' })
-      : thumbVariants({ thumbVariant: normalizedThumbVariant });
-  const thumbStyle =
-    normalizedThumbVariant === 'theme'
-      ? {
-          width: 'var(--slider-thumb-width, 1.5rem)',
-          height: 'var(--slider-thumb-height, 1.5rem)',
-          borderRadius: 'var(--slider-thumb-radius, 9999px)',
-          borderWidth: 'var(--slider-thumb-border-width, 1.5px)',
-        }
       : undefined;
   const { className: trackSlotClassName, ...trackSlotProps } = slotProps?.track ?? {};
   const {
@@ -726,7 +590,8 @@ function SdkSlider({
         onPointerUpCapture={endRange}
         onPointerCancelCapture={endRange}
         onLostPointerCapture={endRange}
-        className="relative flex grow cursor-pointer items-center data-[orientation=vertical]:h-full"
+        // `before` makes the strip that takes the pointer 24 px wide around the thin rail.
+        className="group/slider relative flex grow cursor-pointer items-center before:absolute before:inset-x-0 before:top-1/2 before:h-6 before:-translate-y-1/2 before:content-[''] data-disabled:cursor-default data-[orientation=vertical]:h-full data-[orientation=vertical]:before:inset-x-auto data-[orientation=vertical]:before:inset-y-0 data-[orientation=vertical]:before:left-1/2 data-[orientation=vertical]:before:h-auto data-[orientation=vertical]:before:w-6 data-[orientation=vertical]:before:-translate-x-1/2 data-[orientation=vertical]:before:translate-y-0"
       >
         <SliderPrimitive.SliderTrack
           {...trackSlotProps}
@@ -755,7 +620,7 @@ function SdkSlider({
                 ...rangeSlotStyle,
               }}
               className={cn(
-                'absolute rounded-[inherit] bg-signal data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full',
+                'absolute rounded-[inherit] bg-(--control-fill) data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full forced-colors:bg-[Highlight]',
                 rangeSlotClassName,
                 deferEdge && 'invisible',
               )}
@@ -774,7 +639,6 @@ function SdkSlider({
           {Array.from({ length: values.length }, (_, index) => (
             <SliderPrimitive.SliderThumb
               data-slot="slider-thumb"
-              data-thumb-variant={normalizedThumbVariant}
               key={index}
               index={index}
               {...thumbSlotProps}
@@ -801,32 +665,33 @@ function SdkSlider({
               aria-describedby={nativeAriaDescribedBy}
               aria-invalid={nativeAriaInvalid}
               className={cn(
-                thumbVariantClass,
+                handleClassName,
+                handleHoverClassName,
+                'data-dragging:scale-134! data-dragging:cursor-grabbing',
                 sliderThumbClassName,
                 thumbSlotClassName,
-                dragIndex === index && 'cursor-grabbing shadow-xs',
+                dragIndex === index && handleDragClassName,
                 deferEdge && 'invisible',
               )}
-              style={{ ...thumbStyle, ...thumbSlotStyle }}
+              style={thumbSlotStyle}
               render={(thumbProps, state) => {
                 const current = state.thumbValue;
                 const formattedValue = valueFormat?.(current) ?? String(current);
                 return (
                   <div {...thumbProps} style={thumbProps.style}>
                     {thumbProps.children}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none relative flex h-full w-full items-center justify-center"
-                    >
-                      {renderThumb
-                        ? renderThumb({
-                            value: current,
-                            isDragging: state.dragging || dragIndex === index,
-                            variant: normalizedThumbVariant,
-                            formattedValue,
-                          })
-                        : renderThumbAdornment(normalizedThumbVariant)}
-                    </span>
+                    {renderThumb && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none relative flex h-full w-full items-center justify-center"
+                      >
+                        {renderThumb({
+                          value: current,
+                          isDragging: state.dragging || dragIndex === index,
+                          formattedValue,
+                        })}
+                      </span>
+                    )}
                     {showValue && (
                       <span
                         {...valueSlotProps}
@@ -863,18 +728,6 @@ type MotionSliderSlotProps = {
   value?: React.ComponentProps<'span'>;
 };
 
-const MOTION_SLIDER_THUMB_WIDTH: Record<string, number> = {
-  default: 24,
-  square: 20,
-  pill: 18,
-  ring: 24,
-  notch: 10,
-  diamond: 20,
-  capsule: 40,
-  solid: 24,
-  glass: 36,
-};
-
 export interface MotionSliderProps
   extends
     SliderTrackOptions,
@@ -891,16 +744,6 @@ export interface MotionSliderProps
   width?: number | string;
   elastic?: boolean;
   fillThickness?: number;
-  thumbVariant?:
-    | 'default'
-    | 'square'
-    | 'pill'
-    | 'ring'
-    | 'notch'
-    | 'diamond'
-    | 'capsule'
-    | 'solid'
-    | 'glass';
   showValue?: boolean;
   valueFormat?: (value: number) => string;
   ariaLabel?: string;
@@ -911,11 +754,10 @@ export interface MotionSliderProps
   /** Configures the internal track, thumb, and value slots. */
   slotProps?: MotionSliderSlotProps;
   marks?: readonly SliderMark[];
-  /** Replaces the default thumb adornment. */
+  /** Draws content inside the handle. */
   renderThumb?: (context: {
     value: number;
     isDragging: boolean;
-    variant: string;
     formattedValue: string;
   }) => React.ReactNode;
 }
@@ -937,7 +779,6 @@ function MotionSlider({
   width = '100%',
   elastic,
   fillThickness,
-  thumbVariant,
   showValue = false,
   valueFormat,
   ariaLabel,
@@ -1107,9 +948,6 @@ function MotionSlider({
     [runtimes],
   );
 
-  const effectiveVariant = (thumbVariant ?? theme.sliderHandlerStyle) || 'default';
-  const thumbWidth = MOTION_SLIDER_THUMB_WIDTH[effectiveVariant] ?? 24;
-
   const bind = useDrag(
     ({ movement: [movementX], first, last, memo, event }) => {
       const startPosition = typeof memo === 'number' ? memo : positionRef.current;
@@ -1239,21 +1077,6 @@ function MotionSlider({
   else if (controlSize <= 28) trackHeight = 'h-3';
   else trackHeight = 'h-4';
 
-  const defaultHandlerClasses =
-    'size-6 rounded-full border-[length:calc(var(--control-edge-size)*1.5)]';
-  const handlerClasses =
-    {
-      default: defaultHandlerClasses,
-      square: 'size-5 rounded-[0.25rem] border',
-      pill: 'h-8 w-4.5 rounded-full border',
-      ring: 'size-6 rounded-full border-[3px] border-primary bg-transparent backdrop-blur-none shadow-sm',
-      notch: 'h-7 w-2.5 rounded-full border',
-      diamond: 'size-5 rotate-45 rounded-sm border',
-      capsule: 'h-5 w-10 rounded-full border',
-      solid: 'size-6 rounded-full border border-primary bg-primary text-primary-foreground',
-      glass:
-        'h-6 w-9 rounded-md border-[length:var(--control-edge-size)] border-control-edge bg-background/85 backdrop-blur-md',
-    }[effectiveVariant] || defaultHandlerClasses;
   const formattedValue = valueFormat ? valueFormat(currentValue) : String(currentValue);
 
   return (
@@ -1263,7 +1086,7 @@ function MotionSlider({
       data-engine="motion"
       data-animation-engine={effectiveAnimationEngine}
       className={cn(
-        'group relative flex touch-none items-center py-4 select-none',
+        'group/slider relative flex touch-none items-center py-4 select-none',
         marks.length > 0 && 'mb-6',
         disabled && 'pointer-events-none opacity-(--disabled-opacity)',
         className,
@@ -1302,7 +1125,7 @@ function MotionSlider({
         )}
         style={trackSlotStyle}
       >
-        <div className="absolute inset-0 rounded-[inherit] bg-muted ring-(length:--border-size) ring-border" />
+        <div className="absolute inset-0 rounded-[inherit] bg-(--control-rail) forced-colors:bg-[ButtonText] forced-colors:forced-color-adjust-none" />
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
           data-slot="slider-range-clip"
@@ -1315,7 +1138,7 @@ function MotionSlider({
             data-slot="slider-range"
             data-animation-engine={effectiveAnimationEngine}
             className={cn(
-              'absolute inset-y-0 left-0 w-full origin-left rounded-[inherit] bg-primary forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none',
+              'absolute inset-y-0 left-0 w-full origin-left rounded-[inherit] bg-(--control-fill) forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none',
               rangeSlotClassName,
             )}
             style={{ ...rangeTreatment(trackVariant), transform: 'scaleX(0)', ...rangeSlotStyle }}
@@ -1337,13 +1160,12 @@ function MotionSlider({
           }}
           style={
             {
-              '--thumb-width': `${thumbWidth}px`,
               transform: 'translate3d(0, 0, 0)',
               ...thumbSlotStyle,
             } as React.CSSProperties
           }
           className={cn(
-            'pointer-events-auto absolute left-[calc(-1*var(--thumb-width,24px)/2)] flex cursor-grab touch-none items-center justify-center shadow-sm active:cursor-grabbing',
+            'pointer-events-auto absolute left-[calc(var(--slider-thumb-size)/-2)] touch-none',
             thumbSlotClassName,
           )}
         >
@@ -1369,20 +1191,17 @@ function MotionSlider({
           )}
           <div
             className={cn(
-              'flex h-full w-full items-center justify-center border-control-edge bg-background text-primary backdrop-blur-sm transition-[transform,translate,scale,rotate,box-shadow,border-color,background-color] duration-(--motion-duration) hover:[box-shadow:0_12px_28px_-16px_color-mix(in_oklab,var(--primary)_42%,transparent)] focus-visible:ring-0 focus-visible:outline-hidden motion-reduce:transition-none',
-              handlerClasses,
-              theme.sliderElasticity && isDragging
-                ? 'scale-[0.85] border-primary/60 bg-primary/20 backdrop-blur-md'
-                : 'scale-100',
+              handleClassName,
+              handleHoverClassName,
+              isDragging && handleDragClassName,
               thumbClassName,
             )}
           >
             {renderThumb?.({
               value: currentValue,
               isDragging,
-              variant: effectiveVariant,
               formattedValue,
-            }) ?? renderMotionThumbAdornment(effectiveVariant)}
+            })}
           </div>
         </div>
       </div>
@@ -1745,7 +1564,7 @@ function PanelSlider({
               style={
                 startPercentage < 34
                   ? {
-                      left: `calc(${startPercentage}% + ${1 - startPercentage / 100} * var(--slider-thumb-width, 1.5rem) + 0.5rem)`,
+                      left: `calc(${startPercentage}% + ${1 - startPercentage / 100} * var(--slider-thumb-size) + 0.5rem)`,
                       ...labelStyle,
                     }
                   : labelStyle
@@ -1768,7 +1587,7 @@ function PanelSlider({
               style={
                 endPercentage > 66
                   ? {
-                      right: `calc(${100 - endPercentage}% + ${endPercentage / 100} * var(--slider-thumb-width, 1.5rem) + 0.5rem)`,
+                      right: `calc(${100 - endPercentage}% + ${endPercentage / 100} * var(--slider-thumb-size) + 0.5rem)`,
                       ...valueStyle,
                     }
                   : valueStyle
@@ -1841,7 +1660,6 @@ export type SliderProps<T extends SliderValue = SliderValue> = SliderTrackOption
     step?: number;
     onValueChange?: (value: T) => void;
     trackSize?: VariantProps<typeof trackVariants>['trackSize'];
-    thumbVariant?: SliderThumbVariant;
     fillThickness?: number;
     elastic?: boolean;
     showValue?: boolean;
@@ -1870,15 +1688,6 @@ function toNumberValue(val: number | number[] | undefined): number | undefined {
   return Array.isArray(val) ? val[0] : val;
 }
 
-function mapThumbVariantToMotion(tv?: SliderThumbVariant): MotionSliderProps['thumbVariant'] {
-  if (!tv) return undefined;
-  const normalized = normalizeThumbVariant(tv);
-  if (normalized === 'theme') return 'default';
-  if (normalized === 'circular') return 'ring';
-  if (normalized === 'rectangular') return 'square';
-  return (normalized as MotionSliderProps['thumbVariant']) ?? 'default';
-}
-
 function Slider<T extends SliderValue = SliderValue>({
   engine = 'ui-sdk',
   appearance = 'default',
@@ -1901,7 +1710,6 @@ function Slider<T extends SliderValue = SliderValue>({
   trackSize,
   trackVariant,
   segmentCount,
-  thumbVariant,
   fillThickness,
   // Motion-specific
   elastic,
@@ -1948,7 +1756,6 @@ function Slider<T extends SliderValue = SliderValue>({
         trackSize={trackSize}
         trackVariant={trackVariant}
         segmentCount={segmentCount}
-        thumbVariant={thumbVariant}
         fillThickness={fillThickness}
         trackClassName={trackClassName}
         sliderThumbClassName={sliderThumbClassName}
@@ -1996,7 +1803,6 @@ function Slider<T extends SliderValue = SliderValue>({
         width={width}
         elastic={elastic}
         fillThickness={fillThickness}
-        thumbVariant={mapThumbVariantToMotion(thumbVariant)}
         showValue={showValue}
         valueFormat={valueFormat}
         ariaLabel={ariaLabel}
@@ -2019,7 +1825,6 @@ function Slider<T extends SliderValue = SliderValue>({
       trackSize={trackSize}
       trackVariant={trackVariant}
       segmentCount={segmentCount}
-      thumbVariant={thumbVariant}
       fillThickness={fillThickness}
       disabled={disabled}
       className={className}
@@ -2054,4 +1859,4 @@ function Slider<T extends SliderValue = SliderValue>({
 }
 
 export { Slider, MotionSlider };
-export type { SliderThumbVariant, SliderSlotProps };
+export type { SliderSlotProps };

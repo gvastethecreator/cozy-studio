@@ -255,7 +255,7 @@ export type ResolvedSurfaceTheme = {
   colors: Record<SurfaceRole, Oklab> & {
     foreground: Oklab;
     mutedForeground: Oklab;
-    /** The outline of a check box, radio or switch: it is the control, not a border around it. */
+    /** The outline of a check box or radio: it is the control, not a border around it. */
     controlEdge: Oklab;
     accent: Oklab;
     accentTint: Oklab;

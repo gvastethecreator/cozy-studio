@@ -253,18 +253,19 @@
   --pattern-bg-position: 0 0;
   --pattern-bg-repeat: repeat;
   --pattern-opacity: 0.2;
-  --slider-track-size: 6px;
-  --slider-thumb-width: 0.875rem;
-  --slider-thumb-height: 1.5rem;
-  --slider-thumb-radius: calc(var(--radius) * 0.5);
-  --slider-thumb-border-width: var(--control-edge-size);
-  --slider-thumb-adornment-width: 1px;
-  --slider-thumb-adornment-height: 0.875rem;
-  --slider-thumb-adornment-radius: 1px;
-  --slider-thumb-adornment-bg: var(--signal);
+  --slider-track-size: 4px;
+  --slider-thumb-size: 12px;
+  /* Studio does not use the names below. Installed extensions read them to draw their slider handles,
+     so they describe the same flat handle: one full dot in the control fill, with no border. */
+  --slider-thumb-width: var(--slider-thumb-size);
+  --slider-thumb-height: var(--slider-thumb-size);
+  --slider-thumb-radius: 999px;
+  --slider-thumb-border-width: 0px;
+  --slider-thumb-adornment-width: 100%;
+  --slider-thumb-adornment-height: 100%;
+  --slider-thumb-adornment-radius: 999px;
+  --slider-thumb-adornment-bg: var(--control-fill);
   --slider-thumb-adornment-shadow: none;
-  --slider-elasticity: 1;
-  --slider-handler-style: default;
   --overlay-color: color-mix(in oklab, oklch(0.145 0 0) 46%, transparent);
   --overlay-nested-color: color-mix(in oklab, oklch(0.145 0 0) 18%, transparent);
   --overlay-blur: 2px;

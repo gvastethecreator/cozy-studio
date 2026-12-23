@@ -21,41 +21,23 @@ import { withMotionStyle } from '@/lib/animation/motion-style';
 import { useMotion } from '@/lib/animation/runtime';
 
 /**
- * Instrument switch: a recessed well with a machined thumb. Turning it on slides the thumb on the
- * shared spring and lights the track with the signal, so the state reads from light at 3:1 or more
- * against off (WCAG 1.4.11), not from position alone. The edge is `--control-edge` (3:1 on every
- * page surface) at the theme's border width, never under 1 px.
- *
- * One signal says "on" (Instrument §2): the fill. The LED joins it where the theme's State
- * light is "Fill and LED" (`--state-led`), or where `indicator` asks for it.
+ * A flat switch in two solid tones: no outline, light or shadow. Off, a gray knob rests at the start
+ * of a quiet track. On, the track takes `--control-fill` and the knob, in the tone of the panel,
+ * slides to the end, so the state reads from the position as well as from the tone. Both knobs keep
+ * 3:1 against what lies under them (WCAG 1.4.11).
  */
 const switchVariants = cva(
-  // The visible SDK button and its form input share the disabled state.
-  // The thumb's side inset equals its top and bottom gap at every border width: each size's track
-  // is 4 px taller than its thumb, so the gap is 2 px less the border (at a 2 px border the
-  // thumb touched the top and bottom and stopped 2 px short of the end).
-  'peer group/switch relative inline-flex shrink-0 touch-manipulation items-center rounded-md border-[length:var(--control-edge-size)] border-control-edge px-[max(0px,calc(2px-var(--border-size)))] outline-hidden transition-[background-color,box-shadow,border-color] duration-(--motion-duration) ease-(--motion-ease-out) focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) motion-reduce:transition-none',
+  // `before` makes the area to press at least 24 px high.
+  "peer group/switch relative inline-flex shrink-0 touch-manipulation items-center rounded-full bg-(--control-rail) px-[3px] outline-hidden before:absolute before:-inset-1 before:content-[''] focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-checked:bg-(--control-fill) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) motion-reduce:transition-none forced-colors:bg-[ButtonText] forced-colors:forced-color-adjust-none forced-colors:data-checked:bg-[Highlight]",
   {
     variants: {
-      variant: {
-        // On: the track fills with the signal.
-        default:
-          'bg-(--track) shadow-(--well-shadow) data-checked:bg-signal data-checked:shadow-[inset_0_1px_2px_color-mix(in_oklab,var(--shadow-color)_30%,transparent),0_0_12px_-4px_var(--signal-glow)]',
-        // On: the track takes a subtle accent tint while the neutral edge remains.
-        outline:
-          'bg-transparent data-checked:bg-accent-tint data-checked:shadow-[0_0_12px_-4px_var(--signal-glow)]',
-        // On: a signal tint over the well (`--signal-soft`: 52 % or more, so it keeps 3:1, or
-        // 4.5:1 at high contrast, on every page surface in every theme), no LED.
-        soft: 'bg-(--track) shadow-(--well-shadow) data-checked:bg-(--signal-soft)',
-      },
       size: {
-        sm: 'h-5 w-9 [--switch-led-inset:0.4375rem] [--switch-thumb-size:1rem]',
-        default: 'h-6 w-[2.875rem] [--switch-led-inset:0.5rem] [--switch-thumb-size:1.25rem]',
-        lg: 'h-8 w-15 [--switch-led-inset:0.6875rem] [--switch-thumb-size:1.75rem]',
+        sm: 'h-4 w-7 [--switch-thumb-size:0.625rem]',
+        default: 'h-5 w-9 [--switch-thumb-size:0.875rem]',
+        lg: 'h-6 w-11 [--switch-thumb-size:1.125rem]',
       },
     },
     defaultVariants: {
-      variant: 'default',
       size: 'default',
     },
   },
@@ -137,15 +119,6 @@ function SwitchThumb({
   return <span {...props} ref={setRef} data-animation-engine={effectiveAnimationEngine} />;
 }
 
-/**
- * What says "on". `fill`: the track fills (the outline variant: its edge takes the signal).
- * `led`: the signal LED lights and the track keeps its well. `both`: the fill and the LED.
- * Unset, the default and soft variants follow the nearest theme's State light (`--state-led`: the
- * fill, or the fill and the LED), and the outline variant, which has no fill, lights its LED.
- * The soft variant draws no LED: its tint says "on".
- */
-export type SwitchIndicator = 'fill' | 'led' | 'both';
-
 /** The ids that name the `Switch` inside a `SwitchLabel`, so it names itself in the first markup. */
 const SwitchLabelContext = React.createContext<string | undefined>(undefined);
 
@@ -205,8 +178,6 @@ function SwitchLabel({ id, children, ...props }: React.ComponentProps<'label'>) 
 function Switch({
   className,
   size = 'default',
-  variant = 'default',
-  indicator,
   animationEngine,
   motion,
   thumbClassName,
@@ -221,8 +192,6 @@ function Switch({
   size?: 'sm' | 'default' | 'lg';
   uncheckedValue?: string;
   inputRef?: React.Ref<HTMLInputElement>;
-  /** What says "on": the fill, the LED, or both. Unset, the theme's State light decides. */
-  indicator?: SwitchIndicator;
   animationEngine?: AnimationEngine;
   /** This instance's motion: a preset name, a partial config, or `false` for none. */
   motion?: MotionPreference;
@@ -243,29 +212,12 @@ function Switch({
     [],
   );
   const labelId = React.useContext(SwitchLabelContext);
-  const resolvedVariant = variant ?? 'default';
-  // `theme`: the nearest theme's State light, read in CSS so a stage keeps its own choice.
-  const mode =
-    indicator ??
-    (resolvedVariant === 'outline' ? 'led' : resolvedVariant === 'soft' ? 'fill' : 'theme');
-  const showLed = resolvedVariant !== 'soft' && mode !== 'fill';
-  // The LED prints in the signal's foreground on a filled track, and glows in the signal on a well.
-  const ledOnFill = resolvedVariant === 'default' && mode !== 'led';
   return (
     <SwitchPrimitive
       ref={composedRef}
       data-size={size}
-      data-variant={resolvedVariant}
-      data-indicator={mode}
       aria-labelledby={props['aria-label'] ? undefined : labelId}
-      className={cn(
-        switchVariants({ variant: resolvedVariant, size }),
-        // The LED alone says "on": the default track keeps its well and its edge.
-        resolvedVariant === 'default' &&
-          mode === 'led' &&
-          'data-checked:border-control-edge data-checked:bg-(--track) data-checked:shadow-(--well-shadow)',
-        className,
-      )}
+      className={cn(switchVariants({ size }), className)}
       {...props}
       style={withMotionStyle(motionStyle, props.style)}
     >
@@ -278,24 +230,6 @@ function Switch({
               form={props.form}
               value={uncheckedValue}
               disabled={state.disabled}
-            />
-          )}
-          {showLed && (
-            // No dim LED at rest on a filled variant: off, the clear track says it. The outline
-            // variant keeps a faint LED, its only light.
-            <span
-              aria-hidden="true"
-              data-slot="switch-led"
-              className={cn(
-                'pointer-events-none absolute start-(--switch-led-inset) top-1/2 size-1 -translate-y-1/2 rounded-full bg-signal transition-[opacity,box-shadow] duration-(--motion-duration) ease-(--motion-ease-out) motion-reduce:transition-none',
-                resolvedVariant === 'outline' ? 'opacity-15' : 'opacity-0',
-                mode === 'theme'
-                  ? 'group-data-checked/switch:opacity-(--state-led,0)'
-                  : 'group-data-checked/switch:opacity-100',
-                ledOnFill
-                  ? 'group-data-checked/switch:bg-signal-foreground'
-                  : 'group-data-checked/switch:shadow-[0_0_8px_var(--signal-glow)]',
-              )}
             />
           )}
           {trackContent != null && (
@@ -315,25 +249,19 @@ function Switch({
                 animationEngine={animationEngine}
                 motion={motion}
               >
-                <span
-                  aria-hidden="true"
-                  data-slot="switch-thumb-content"
-                  className="flex size-full items-center justify-center [&_svg]:size-3.5"
-                >
-                  {thumbContent == null ? (
-                    <span data-slot="switch-thumb-grip" className="h-[38%] w-px bg-control-edge" />
-                  ) : typeof thumbContent === 'function' ? (
-                    thumbContent(state)
-                  ) : (
-                    thumbContent
-                  )}
-                </span>
+                {thumbContent != null && (
+                  <span
+                    aria-hidden="true"
+                    data-slot="switch-thumb-content"
+                    className="flex size-full items-center justify-center [&_svg]:size-3"
+                  >
+                    {typeof thumbContent === 'function' ? thumbContent(state) : thumbContent}
+                  </span>
+                )}
               </SwitchThumb>
             )}
             className={cn(
-              'pointer-events-none relative z-(--layer-raised) block size-(--switch-thumb-size) shrink-0 rounded-[calc(var(--radius)*0.6)] bg-background text-foreground inset-ring-1 inset-ring-control-edge group-[:hover:not([data-disabled])]/switch:shadow-xs motion-reduce:transition-none',
-              // Forced colours drop its fill and shadow: a system-colour edge keeps the thumb in view.
-              'forced-colors:border forced-colors:border-solid',
+              'pointer-events-none relative z-(--layer-raised) block size-(--switch-thumb-size) shrink-0 rounded-full bg-muted-foreground transition-[background-color] duration-(--state-time) ease-out group-data-checked/switch:bg-(--surface-panel) motion-reduce:transition-none forced-colors:bg-[Canvas] forced-colors:group-data-checked/switch:bg-[HighlightText]',
               thumbClassName,
             )}
             style={thumbStyle}

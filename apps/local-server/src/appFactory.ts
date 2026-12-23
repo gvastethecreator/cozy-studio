@@ -1154,9 +1154,11 @@ export async function createStudioApp(
     readEditableSettings: () => readEditableStudioSettings(settingsStorage),
     readWorkspaceTagNames: (workspaceId) => listCatalogTagNames(workspaceId),
     resolveBootstrapExecution: (providerId) =>
-      resolveBootstrapProviderExecutionOptions(providerId, process.env, {
-        grokRuntime: readGrokRuntimeDoctorFn(),
-      }),
+      resolveBootstrapProviderExecutionOptions(
+        providerId,
+        process.env,
+        providerId === 'grok' ? { grokRuntime: readGrokRuntimeDoctorFn() } : {},
+      ),
     readGrokAvailableModels: () => readGrokRuntimeDoctorFn().availableModels,
     readChatgptUsageStatus,
     readCodexTransportAvailability: () => ({

@@ -181,7 +181,13 @@ export function StyleExampleModal({
             )}
             <dl>
               {Object.entries(example.metadata)
-                .filter(([key, value]) => key !== 'prompt' && value != null && value !== '')
+                .filter(
+                  ([key, value]) =>
+                    key !== 'prompt' &&
+                    value != null &&
+                    value !== '' &&
+                    (typeof value !== 'object' || Object.keys(value).length > 0),
+                )
                 .map(([key, value]) => (
                   <div key={key}>
                     <dt>{key.replace(/([A-Z])/g, ' $1').replaceAll('_', ' ')}</dt>

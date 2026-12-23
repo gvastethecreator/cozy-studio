@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { GeneratedImageWithConfig } from '../../types';
 import type { StyleRuntimePreset } from './styles/runtimeTypes';
 import { StylePresetCard } from './StylePresetCardSurface';
 import StyleDetailPreview from './StyleDetailPreview';
@@ -96,6 +97,41 @@ describe('StylePresetCard', () => {
       />,
     );
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([
+    [2, 3],
+    [5, 6],
+  ])('shows a style with %i extra cards and one result as %i examples', async (extra, shown) => {
+    render(
+      <StyleDetailPreview
+        packId="fixture_i"
+        preset={PRESET}
+        selected={false}
+        selectionDisabled={false}
+        copied={false}
+        favorite={false}
+        onToggleFavorite={vi.fn()}
+        onApply={vi.fn()}
+        onCopy={vi.fn()}
+        onUsePrompt={vi.fn()}
+        onClone={vi.fn()}
+        onClose={vi.fn()}
+        visualState={{
+          presetPackName: 'Materials',
+          defaultImage: '/style.webp',
+          defaultImageVariants: Array.from({ length: extra }, (_, index) => ({
+            src: `/style-0${index + 1}.webp`,
+            label: `Variant ${index + 1}`,
+          })),
+          resultImages: [{ id: 'result', src: '/result.webp' } as GeneratedImageWithConfig],
+          previewImage: undefined,
+          exampleImageSrc: null,
+        }}
+      />,
+    );
+    const examples = await screen.findAllByRole('button', { name: /at full size$/ });
+    expect(examples).toHaveLength(shown);
   });
 
   it('opens actions in a contextual menu without changing the mix and supports hover corner favorite', async () => {

@@ -54,12 +54,15 @@ interface StyleDetailPreviewProps {
 export default function StyleDetailPreview(props: StyleDetailPreviewProps) {
   const { visualState } = props;
   const seen = new Set<string>();
+  const cards: StyleExampleSource[] = [
+    ...(visualState?.defaultImage
+      ? [{ src: visualState.defaultImage, label: t('styleDetail.mainCard') }]
+      : []),
+    ...(visualState?.defaultImageVariants ?? []),
+  ];
   const sourcesKey = JSON.stringify(
     [
-      ...(visualState?.defaultImage
-        ? [{ src: visualState.defaultImage, label: t('styleDetail.mainCard') }]
-        : []),
-      ...(visualState?.defaultImageVariants ?? []),
+      ...cards,
       ...(visualState?.resultImages ?? []).map((image) => ({
         src: image.sourceUrl ?? image.src,
         label: t('styleDetail.generatedImage'),
@@ -71,7 +74,8 @@ export default function StyleDetailPreview(props: StyleDetailPreviewProps) {
         seen.add(entry.src);
         return true;
       })
-      .slice(0, 3),
+      // A style can ship up to six cards. The user's own results only fill the first three places.
+      .slice(0, Math.min(6, Math.max(3, cards.length))),
   );
   return (
     <StyleDetailPreviewContent

@@ -79,6 +79,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Agents have their own section in Settings: access, import folders and ready-made prompts for a check. Links to the old place still open them.
 - **Maintenance** opens with one sentence: everything is fine, or what to fix with its button beside it. Small charts show the space in use, the images of each week and the state of thumbnails, copies, database and logs. Every fix says what it will do and asks first (Settings → Maintenance).
 - A message such as “Studio Settings saved” no longer covers the Save button (Settings).
+- A file that is not a provider says so in one sentence, and the problems of a provider file show in your language (Settings → Providers → Add another provider).
 
 ### Breaking changes and upgrade
 

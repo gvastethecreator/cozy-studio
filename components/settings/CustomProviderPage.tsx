@@ -26,6 +26,7 @@ import {
   CUSTOM_PROVIDER_FEATURES,
   CUSTOM_PROVIDER_IMAGE_SIZES,
   checkComfyWorkflow,
+  comfyWorkflowProblemText,
   comfyControlFromRef,
   listComfyOutputNodes,
   listComfyWorkflowInputs,
@@ -349,12 +350,16 @@ export function downloadProviderFile(file: CustomProviderDescriptor & { workflow
   URL.revokeObjectURL(url);
 }
 
+/** The problem in the language of the UI. */
+export const issueText = ({ text, message }: CustomProviderIssue) =>
+  localizedServerText(text, message);
+
 export function IssueList({ issues }: { issues: CustomProviderIssue[] }) {
   return (
     <ul role="alert" className="settings-custom-provider-issues">
       {issues.map((issue, index) => (
         <li key={`${issue.field}-${index}`} className="settings-field-error">
-          {issue.message}
+          {issueText(issue)}
         </li>
       ))}
     </ul>
@@ -518,7 +523,10 @@ export function CustomProviderPage({
         [key]: list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value],
       };
     });
-  const issueFor = (field: string) => issues.find((issue) => issue.field === field)?.message;
+  const issueFor = (field: string) => {
+    const issue = issues.find((entry) => entry.field === field);
+    return issue && issueText(issue);
+  };
 
   // The page opens at its top, where the back button is.
   useEffect(() => {
@@ -592,7 +600,7 @@ export function CustomProviderPage({
         ),
       );
     const problem = checkComfyWorkflow(result.workflow);
-    if (problem) return fail(problem);
+    if (problem) return fail(localizedServerText(comfyWorkflowProblemText(problem), problem));
     setIssues([]);
     // A new file gets a new first guess; the user can change each choice below.
     const nodeMap = suggestComfyNodeMap(result.workflow, result.app);

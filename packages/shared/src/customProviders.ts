@@ -15,7 +15,7 @@ import {
   type ProviderFeature,
   type ProviderManifest,
 } from './providers/manifest';
-import { serverText } from './serverMessages';
+import { serverText, type ServerMessageCode, type ServerText } from './serverMessages';
 
 export type CustomProviderFeature = Exclude<ProviderFeature, 'model_output'>;
 
@@ -228,13 +228,10 @@ const NODE_CLASS_PATTERN = /^[A-Za-z0-9_+. -]{1,100}$/;
 const EXTENSION_ID_PATTERN = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
 export const PROVIDER_PRESET_ID_PATTERN = /^[a-z][a-z0-9-]{0,62}$/;
 
-function readRequirements(
-  raw: unknown,
-  issue: (field: string, message: string) => void,
-): ComfyWorkflowRequirements | undefined {
+function readRequirements(raw: unknown, issue: AddIssue): ComfyWorkflowRequirements | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!isRecord(raw)) {
-    issue('requires', 'requires must be an object.');
+    issue('requires', 'requires must be an object.', 'requires');
     return undefined;
   }
   const requirements: ComfyWorkflowRequirements = {};
@@ -244,7 +241,7 @@ function readRequirements(
       raw.customNodes.length > 16 ||
       !raw.customNodes.every((name) => typeof name === 'string' && NODE_CLASS_PATTERN.test(name))
     )
-      issue('requires.customNodes', 'List up to 16 node class names.');
+      issue('requires.customNodes', 'List up to 16 node class names.', 'requiresNodes');
     else if (raw.customNodes.length) requirements.customNodes = [...new Set(raw.customNodes)];
   }
   if (raw.files !== undefined) {
@@ -261,21 +258,19 @@ function readRequirements(
       issue(
         'requires.files',
         'List up to 64 relative model paths starting with a ComfyUI folder name.',
+        'requiresFiles',
       );
     else requirements.files = [...new Set<string>(raw.files)];
   }
   if (raw.comfyMin !== undefined) {
     if (typeof raw.comfyMin !== 'string' || !/^\d+\.\d+\.\d+$/.test(raw.comfyMin))
-      issue('requires.comfyMin', 'Use a ComfyUI version such as 0.3.75.');
+      issue('requires.comfyMin', 'Use a ComfyUI version such as 0.3.75.', 'requiresVersion');
     else requirements.comfyMin = raw.comfyMin;
   }
   return Object.keys(requirements).length ? requirements : undefined;
 }
 
-function readOrigin(
-  raw: unknown,
-  issue: (field: string, message: string) => void,
-): CustomProviderOrigin | undefined {
+function readOrigin(raw: unknown, issue: AddIssue): CustomProviderOrigin | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (
     !isRecord(raw) ||
@@ -285,7 +280,7 @@ function readOrigin(
     !PROVIDER_PRESET_ID_PATTERN.test(raw.presetId) ||
     intIn(raw.presetVersion, 1, 1_000_000) === null
   ) {
-    issue('origin', 'origin needs extensionId, presetId and a whole presetVersion.');
+    issue('origin', 'origin needs extensionId, presetId and a whole presetVersion.', 'origin');
     return undefined;
   }
   return {
@@ -302,7 +297,24 @@ export type CustomProviderDescriptor =
 export interface CustomProviderIssue {
   field: string;
   message: string;
+  /** The same problem for the client, in the language of the UI. */
+  text?: ServerText;
 }
+
+type IssueCode = ServerMessageCode extends infer Code
+  ? Code extends `custom.issue.${infer Name}`
+    ? Name
+    : never
+  : never;
+type AddIssue = (
+  field: string,
+  message: string,
+  code: IssueCode,
+  params?: ServerText['params'],
+) => void;
+
+const providerIssue = (...[field, message, code, params]: Parameters<AddIssue>) =>
+  ({ field, message, text: serverText(`custom.issue.${code}`, params) }) as CustomProviderIssue;
 
 export type CustomProviderValidation =
   | { ok: true; descriptor: CustomProviderDescriptor; warnings: CustomProviderIssue[] }
@@ -362,28 +374,38 @@ export function checkCustomProviderUrl(
   raw: unknown,
   field: string,
 ): { url: string | null; issue: CustomProviderIssue | null; warning: CustomProviderIssue | null } {
-  const fail = (message: string) => ({ url: null, issue: { field, message }, warning: null });
-  if (typeof raw !== 'string' || !raw.trim()) return fail('Enter the server address.');
+  const fail = (message: string, code: IssueCode) => ({
+    url: null,
+    issue: providerIssue(field, message, code),
+    warning: null,
+  });
+  if (typeof raw !== 'string' || !raw.trim()) return fail('Enter the server address.', 'address');
   let url: ParsedUrl;
   try {
     url = parseUrl(raw.trim());
   } catch {
-    return fail('Enter a full address such as https://api.example.com/v1.');
+    return fail('Enter a full address such as https://api.example.com/v1.', 'addressFull');
   }
-  if (url.username || url.password) return fail('The address cannot hold a user name or key.');
-  if (url.search || url.hash) return fail('The address cannot have a query or a # part.');
+  if (url.username || url.password)
+    return fail('The address cannot hold a user name or key.', 'addressUser');
+  if (url.search || url.hash)
+    return fail('The address cannot have a query or a # part.', 'addressQuery');
   let warning: CustomProviderIssue | null = null;
   if (url.protocol === 'http:') {
     if (isPrivateLanHost(url.hostname)) {
-      warning = {
+      warning = providerIssue(
         field,
-        message: 'This address is on your local network and is not encrypted.',
-      };
+        'This address is on your local network and is not encrypted.',
+        'addressLan',
+      );
     } else if (!isLoopbackHost(url.hostname)) {
-      return fail('Use https://, or http:// only for this computer or your local network.');
+      return fail(
+        'Use https://, or http:// only for this computer or your local network.',
+        'addressHttps',
+      );
     }
   } else if (url.protocol !== 'https:') {
-    return fail('Use an https:// or http:// address.');
+    return fail('Use an https:// or http:// address.', 'addressScheme');
   }
   return { url: url.toString().replace(/\/+$/, ''), issue: null, warning };
 }
@@ -422,6 +444,15 @@ export function checkComfyWorkflow(workflow: unknown): string | null {
       return 'Every node needs class_type and inputs. Export the workflow with Export (API).';
   }
   return null;
+}
+
+/** The text of a problem from `checkComfyWorkflow` for the client. */
+export function comfyWorkflowProblemText(problem: string): ServerText | undefined {
+  if (problem.startsWith('Choose a workflow file')) return serverText('custom.workflowNotExport');
+  if (problem.startsWith('This is a ComfyUI editor'))
+    return serverText('custom.workflowEditorFile');
+  if (problem.startsWith('Every node needs')) return serverText('custom.workflowNodes');
+  return undefined;
 }
 
 function comfyNodes(workflow: unknown): [string, ComfyApiNode][] {
@@ -490,6 +521,7 @@ export function checkComfyNodeMap(
   nodeMap: Partial<Record<ComfyNodeMapField, string>>,
 ): CustomProviderIssue[] {
   const issues: CustomProviderIssue[] = [];
+  const issue: AddIssue = (...args) => void issues.push(providerIssue(...args));
   const nodes = isRecord(workflow) ? workflow : {};
   const seen = new Map<string, ComfyNodeMapField>();
   for (const field of COMFY_NODE_MAP_FIELDS) {
@@ -499,21 +531,28 @@ export function checkComfyNodeMap(
     const parsed = parseComfyInputRef(ref);
     const node = parsed ? nodes[parsed.nodeId] : null;
     if (!parsed || !isRecord(node) || !isRecord(node.inputs)) {
-      issues.push({ field: key, message: `The workflow has no node ${parsed?.nodeId ?? ref}.` });
+      issue(key, `The workflow has no node ${parsed?.nodeId ?? ref}.`, 'noNode', {
+        node: parsed?.nodeId ?? ref,
+      });
       continue;
     }
     const value = node.inputs[parsed.input];
     const wantsNumber = COMFY_NUMBER_FIELDS.has(field);
-    if (seen.has(ref)) issues.push({ field: key, message: `${ref} is already used.` });
+    if (seen.has(ref)) issue(key, `${ref} is already used.`, 'refUsed', { ref });
     else if (value === undefined)
-      issues.push({ field: key, message: `Node ${parsed.nodeId} has no input ${parsed.input}.` });
-    else if (Array.isArray(value))
-      issues.push({ field: key, message: `${ref} comes from another node. Choose a value.` });
-    else if (wantsNumber ? typeof value !== 'number' : typeof value !== 'string')
-      issues.push({
-        field: key,
-        message: `${ref} holds ${typeof value}; this needs ${wantsNumber ? 'a number' : 'text'}.`,
+      issue(key, `Node ${parsed.nodeId} has no input ${parsed.input}.`, 'noInput', {
+        node: parsed.nodeId,
+        input: parsed.input,
       });
+    else if (Array.isArray(value))
+      issue(key, `${ref} comes from another node. Choose a value.`, 'refLinked', { ref });
+    else if (wantsNumber ? typeof value !== 'number' : typeof value !== 'string')
+      issue(
+        key,
+        `${ref} holds ${typeof value}; this needs ${wantsNumber ? 'a number' : 'text'}.`,
+        wantsNumber ? 'needsNumber' : 'needsText',
+        { ref },
+      );
     seen.set(ref, field);
   }
   return issues;
@@ -693,11 +732,13 @@ function readControls(
   raw: unknown,
   workflow: unknown,
   nodeMap: Partial<ComfyNodeMap>,
-  issue: (field: string, message: string) => void,
+  issue: AddIssue,
 ): ComfyWorkflowControl[] {
   if (raw === undefined || raw === null) return [];
   if (!Array.isArray(raw) || raw.length > COMFY_MAX_CONTROLS) {
-    issue('controls', `Show up to ${COMFY_MAX_CONTROLS} inputs in Create.`);
+    issue('controls', `Show up to ${COMFY_MAX_CONTROLS} inputs in Create.`, 'controls', {
+      max: COMFY_MAX_CONTROLS,
+    });
     return [];
   }
   const mapped = new Set(Object.values(nodeMap));
@@ -713,26 +754,43 @@ function readControls(
     const type = control.type;
     const parsed = parseComfyInputRef(ref);
     if (!COMFY_CONTROL_KEY_PATTERN.test(key) || keys.has(key))
-      return issue(field, 'Each input needs its own key of lowercase letters, digits and _.');
-    if (!parsed) return issue(field, 'Use node.input, such as 3.steps.');
+      return issue(
+        field,
+        'Each input needs its own key of lowercase letters, digits and _.',
+        'controlKey',
+      );
+    if (!parsed)
+      return issue(field, 'Use node.input, such as 3.steps.', 'ref', { example: '3.steps' });
     if (mapped.has(ref) || refs.has(ref))
-      return issue(field, `${ref} is already set by Studio or another input.`);
+      return issue(field, `${ref} is already set by Studio or another input.`, 'refTaken', { ref });
     if (isSecretInputName(parsed.input))
-      return issue(field, `${parsed.input} looks like a key and cannot be shown in Create.`);
-    if (!label || label.length > 40) return issue(field, 'Enter a label of up to 40 characters.');
+      return issue(
+        field,
+        `${parsed.input} looks like a key and cannot be shown in Create.`,
+        'controlSecret',
+        { input: parsed.input },
+      );
+    if (!label || label.length > 40)
+      return issue(field, 'Enter a label of up to 40 characters.', 'controlLabel');
     if (type !== 'number' && type !== 'text' && type !== 'boolean' && type !== 'choice')
-      return issue(field, 'Choose number, text, choice or true/false.');
+      return issue(field, 'Choose number, text, choice or true/false.', 'controlType');
     let value = control.default;
     if (workflow !== undefined) {
       // The saved workflow is the source of the type and the default.
       const fromWorkflow = comfyControlFromRef(workflow, ref);
-      if (!fromWorkflow) return issue(field, `${ref} is not a value input of the workflow.`);
+      if (!fromWorkflow)
+        return issue(field, `${ref} is not a value input of the workflow.`, 'controlInput', {
+          ref,
+        });
       if (fromWorkflow.type !== (type === 'choice' ? 'text' : type))
-        return issue(field, `${ref} holds ${fromWorkflow.type}, not ${type}.`);
+        return issue(field, `${ref} holds ${fromWorkflow.type}, not ${type}.`, 'controlMismatch', {
+          ref,
+        });
       value = fromWorkflow.default;
     }
     const checked = checkControlValue({ type } as ComfyWorkflowControl, value);
-    if (checked === undefined) return issue(field, 'The default does not match the type.');
+    if (checked === undefined)
+      return issue(field, 'The default does not match the type.', 'controlDefault');
     keys.add(key);
     refs.add(ref);
     controls.push({ key, ref, label, type, default: checked });
@@ -787,23 +845,23 @@ export function checkComfyControlValues(
   return { ok: true, values: checked };
 }
 
-function readNodeMap(raw: unknown, issue: (field: string, message: string) => void) {
+function readNodeMap(raw: unknown, issue: AddIssue) {
   const nodeMap: Partial<ComfyNodeMap> = {};
   if (!isRecord(raw)) {
-    issue('nodeMap.prompt', 'Choose the input that gets the prompt.');
+    issue('nodeMap.prompt', 'Choose the input that gets the prompt.', 'prompt');
     return nodeMap;
   }
   for (const [field, ref] of Object.entries(raw)) {
     if (!(COMFY_NODE_MAP_FIELDS as readonly string[]).includes(field))
-      issue('nodeMap', `Studio does not set "${field}".`);
+      issue('nodeMap', `Studio does not set "${field}".`, 'field', { field });
     else if (ref === undefined || ref === null || ref === '') continue;
     else if (typeof ref !== 'string' || !parseComfyInputRef(ref))
-      issue(`nodeMap.${field}`, 'Use node.input, such as 6.text.');
+      issue(`nodeMap.${field}`, 'Use node.input, such as 6.text.', 'ref', { example: '6.text' });
     else nodeMap[field as ComfyNodeMapField] = ref;
   }
 
   if (Boolean(nodeMap.width) !== Boolean(nodeMap.height))
-    issue('nodeMap.height', 'Choose both width and height, or neither.');
+    issue('nodeMap.height', 'Choose both width and height, or neither.', 'size');
   return nodeMap;
 }
 
@@ -817,19 +875,23 @@ export function validateCustomProviderDescriptor(
 ): CustomProviderValidation {
   const issues: CustomProviderIssue[] = [];
   const warnings: CustomProviderIssue[] = [];
-  const issue = (field: string, message: string) => issues.push({ field, message });
-  if (!isRecord(input)) return { ok: false, issues: [{ field: '', message: 'Invalid provider.' }] };
+  const issue: AddIssue = (...args) => void issues.push(providerIssue(...args));
+  // Another JSON file gets one sentence, not a line for each field that it lacks.
+  if (!isRecord(input) || (input.schemaVersion === undefined && input.kind === undefined)) {
+    issue('', 'This file is not a provider file.', 'notFile');
+    return { ok: false, issues };
+  }
 
   if (input.schemaVersion !== CUSTOM_PROVIDER_SCHEMA_VERSION)
-    issue('schemaVersion', 'This provider file needs a newer Studio.');
+    issue('schemaVersion', 'This provider file needs a newer Studio.', 'newer');
   const id = typeof input.id === 'string' ? input.id : '';
   if (!isCustomProviderId(id))
-    issue('id', 'The id must be custom.<name> with lowercase letters, digits and dashes.');
+    issue('id', 'The id must be custom.<name> with lowercase letters, digits and dashes.', 'id');
   const kind = input.kind as CustomProviderKind;
-  if (!CUSTOM_PROVIDER_KINDS.includes(kind)) issue('kind', 'Choose a supported kind.');
+  if (!CUSTOM_PROVIDER_KINDS.includes(kind)) issue('kind', 'Choose a supported kind.', 'kind');
   const comfy = kind === 'comfy-workflow';
   const label = typeof input.label === 'string' ? input.label.trim() : '';
-  if (!label || label.length > 60) issue('label', 'Enter a name of up to 60 characters.');
+  if (!label || label.length > 60) issue('label', 'Enter a name of up to 60 characters.', 'name');
 
   const base = checkCustomProviderUrl(input.baseUrl, 'baseUrl');
   if (base.issue) issues.push(base.issue);
@@ -841,7 +903,7 @@ export function validateCustomProviderDescriptor(
     : typeof input.model === 'string'
       ? input.model.trim()
       : '';
-  if (!model || model.length > 200) issue('model', 'Enter the model name.');
+  if (!model || model.length > 200) issue('model', 'Enter the model name.', 'model');
   const rawModels = !comfy && Array.isArray(input.models) ? input.models : [];
   const models = [
     ...new Set(
@@ -852,7 +914,7 @@ export function validateCustomProviderDescriptor(
     ),
   ];
   if (models.length > 20 || models.some((entry) => entry.length > 200))
-    issue('models', 'List up to 20 models.');
+    issue('models', 'List up to 20 models.', 'models');
 
   let auth: CustomProviderAuth = { type: 'none' };
   const rawAuth = isRecord(input.auth) ? input.auth : {};
@@ -860,19 +922,25 @@ export function validateCustomProviderDescriptor(
   else if (rawAuth.type === 'header' && !comfy) {
     const headerName = typeof rawAuth.headerName === 'string' ? rawAuth.headerName.trim() : '';
     if (!HEADER_NAME_PATTERN.test(headerName) || RESERVED_HEADERS.has(headerName.toLowerCase()))
-      issue('auth.headerName', 'Enter a header name such as X-API-Key.');
+      issue('auth.headerName', 'Enter a header name such as X-API-Key.', 'header');
     auth = { type: 'header', headerName };
   } else if (rawAuth.type !== 'none')
     issue(
       'auth.type',
       comfy ? 'ComfyUI takes a bearer key or none.' : 'Choose how the key is sent.',
+      comfy ? 'authComfy' : 'auth',
     );
 
   const nodeMap = comfy ? readNodeMap(input.nodeMap, issue) : {};
   let workflowOk = false;
   if (comfy && options.workflow !== undefined) {
     const workflowIssue = checkComfyWorkflow(options.workflow);
-    if (workflowIssue) issue('workflow', workflowIssue);
+    if (workflowIssue)
+      issues.push({
+        field: 'workflow',
+        message: workflowIssue,
+        text: comfyWorkflowProblemText(workflowIssue),
+      });
     else {
       workflowOk = true;
       issues.push(...checkComfyNodeMap(options.workflow, nodeMap));
@@ -887,9 +955,9 @@ export function validateCustomProviderDescriptor(
   ) {
     const raw = input.outputNode;
     if (typeof raw !== 'string' || !/^[A-Za-z0-9:_-]{1,64}$/.test(raw))
-      issue('outputNode', 'Choose the node whose image Studio keeps.');
+      issue('outputNode', 'Choose the node whose image Studio keeps.', 'outputNode');
     else if (workflowOk && !isRecord((options.workflow as Record<string, unknown>)[raw]))
-      issue('outputNode', `The workflow has no node ${raw}.`);
+      issue('outputNode', `The workflow has no node ${raw}.`, 'noNode', { node: raw });
     else outputNode = raw;
   }
   const modelOutputNode = input.modelOutputNode;
@@ -905,10 +973,12 @@ export function validateCustomProviderDescriptor(
       issue(
         'modelOutputNode',
         'Choose distinct preview and GLB output nodes in the ComfyUI workflow.',
+        'modelOutput',
       );
-    if (!nodeMap.inputImage) issue('nodeMap.inputImage', 'Map one image to generate a model.');
+    if (!nodeMap.inputImage)
+      issue('nodeMap.inputImage', 'Map one image to generate a model.', 'modelImage');
   } else if (comfy && isRecord(input.nodeMap) && !nodeMap.prompt)
-    issue('nodeMap.prompt', 'Choose the input that gets the prompt.');
+    issue('nodeMap.prompt', 'Choose the input that gets the prompt.', 'prompt');
   const controls = comfy
     ? readControls(input.controls, workflowOk ? options.workflow : undefined, nodeMap, issue)
     : [];
@@ -922,7 +992,12 @@ export function validateCustomProviderDescriptor(
         ]),
       })
     : { requirements: [], issues: [] };
-  issues.push(...modelFiles.issues);
+  for (const { field, message } of modelFiles.issues)
+    // The detail names fields of the file, so it stays as it is.
+    issue(field, message, 'modelFile', {
+      file: Number(field.split('.')[1] ?? 0) + 1,
+      detailStart: 0,
+    });
   const requires = comfy ? readRequirements(input.requires, issue) : undefined;
   const origin = comfy ? readOrigin(input.origin, issue) : undefined;
   const sized = !comfy || Boolean(nodeMap.width && nodeMap.height);
@@ -939,61 +1014,78 @@ export function validateCustomProviderDescriptor(
     tasks.length === 0 ||
     tasks.length !== new Set(rawTasks).size
   )
-    issue('tasks', 'Choose image generation, image editing or both.');
+    issue('tasks', 'Choose image generation, image editing or both.', 'tasks');
 
   const caps = isRecord(input.capabilities) ? input.capabilities : {};
   const maxOutputCount = intIn(caps.maxOutputCount ?? 1, 1, 10);
   if (modelOutputNode && maxOutputCount !== 1)
-    issue('capabilities.maxOutputCount', 'A model has one preview.');
-  if (maxOutputCount === null) issue('capabilities.maxOutputCount', 'Use 1 to 10 images.');
+    issue('capabilities.maxOutputCount', 'A model has one preview.', 'onePreview');
+  if (maxOutputCount === null)
+    issue('capabilities.maxOutputCount', 'Use 1 to 10 images.', 'outputCount');
   const maxInputImages = comfy
     ? nodeMap.inputImage
       ? 1
       : 0
     : intIn(caps.maxInputImages ?? 0, 0, 16);
-  if (maxInputImages === null) issue('capabilities.maxInputImages', 'Use 0 to 16 images.');
+  if (maxInputImages === null)
+    issue('capabilities.maxInputImages', 'Use 0 to 16 images.', 'inputCount');
   if (tasks.includes('image_edit') && maxInputImages === 0)
-    issue('capabilities.maxInputImages', 'Image editing needs at least one input image.');
+    issue(
+      'capabilities.maxInputImages',
+      'Image editing needs at least one input image.',
+      'editInput',
+    );
   // Without a mapped width and height the workflow keeps its own size.
   const rawSizes = sized && Array.isArray(caps.imageSizes) ? caps.imageSizes : ['1K'];
   const imageSizes = CUSTOM_PROVIDER_IMAGE_SIZES.filter((size) => rawSizes.includes(size));
   if (imageSizes.length === 0 || imageSizes.length !== new Set(rawSizes).size)
-    issue('capabilities.imageSizes', 'Choose sizes from 512px, 1K, 2K and 4K.');
+    issue('capabilities.imageSizes', 'Choose sizes from 512px, 1K, 2K and 4K.', 'sizes');
   const rawRatios = sized && Array.isArray(caps.aspectRatios) ? caps.aspectRatios : ['1:1'];
   const aspectRatios = CUSTOM_PROVIDER_ASPECT_RATIOS.filter((ratio) => rawRatios.includes(ratio));
   if (aspectRatios.length === 0 || aspectRatios.length !== new Set(rawRatios).size)
-    issue('capabilities.aspectRatios', 'Choose supported aspect ratios.');
+    issue('capabilities.aspectRatios', 'Choose supported aspect ratios.', 'ratios');
   const rawFeatures = caps.features ?? [];
   const features = CUSTOM_PROVIDER_FEATURES.filter(
     (feature) => Array.isArray(rawFeatures) && rawFeatures.includes(feature),
   );
   if (!Array.isArray(rawFeatures) || features.length !== new Set(rawFeatures).size)
-    issue('capabilities.features', `Choose features from ${CUSTOM_PROVIDER_FEATURES.join(', ')}.`);
+    issue(
+      'capabilities.features',
+      `Choose features from ${CUSTOM_PROVIDER_FEATURES.join(', ')}.`,
+      'features',
+      { list: CUSTOM_PROVIDER_FEATURES.join(', ') },
+    );
 
   const request = isRecord(input.request) ? input.request : {};
   const sizeMode = request.sizeMode ?? 'pixels';
   if (sizeMode !== 'pixels' && sizeMode !== 'none')
-    issue('request.sizeMode', 'Send the size in pixels or not at all.');
+    issue('request.sizeMode', 'Send the size in pixels or not at all.', 'sizeMode');
   const responseFormat = request.responseFormat ?? 'b64_json';
   if (responseFormat !== 'b64_json' && responseFormat !== 'url')
-    issue('request.responseFormat', 'Ask for b64_json or url images.');
+    issue('request.responseFormat', 'Ask for b64_json or url images.', 'responseFormat');
   const extraInput: Record<string, string | number | boolean> = {};
   const rawExtra = comfy ? {} : (request.extraInput ?? {});
-  if (!isRecord(rawExtra)) issue('request.extraInput', 'Extra input must be an object.');
+  if (!isRecord(rawExtra)) issue('request.extraInput', 'Extra input must be an object.', 'extra');
   else {
     for (const [key, value] of Object.entries(rawExtra)) {
       if ((OPENAI_IMAGES_RESERVED_INPUT as readonly string[]).includes(key))
-        issue('request.extraInput', `Studio sets "${key}" itself.`);
+        issue('request.extraInput', `Studio sets "${key}" itself.`, 'extraReserved', { key });
       else if (
         typeof value === 'string' ||
         typeof value === 'boolean' ||
         (typeof value === 'number' && Number.isFinite(value))
       )
         extraInput[key] = value;
-      else issue('request.extraInput', `"${key}" must be text, a number or true/false.`);
+      else
+        issue(
+          'request.extraInput',
+          `"${key}" must be text, a number or true/false.`,
+          'extraValue',
+          { key },
+        );
     }
     if (utf8Length(JSON.stringify(extraInput)) > MAX_EXTRA_INPUT_BYTES)
-      issue('request.extraInput', 'Extra input is limited to 4 KB.');
+      issue('request.extraInput', 'Extra input is limited to 4 KB.', 'extraSize');
   }
 
   let cost: CustomProviderDescriptor['cost'];
@@ -1002,16 +1094,18 @@ export function validateCustomProviderDescriptor(
     const perImage = rawCost.perImage;
     const currency = typeof rawCost.currency === 'string' ? rawCost.currency.trim() : '';
     if (typeof perImage !== 'number' || !(perImage >= 0 && perImage <= 1000))
-      issue('cost.perImage', 'Enter a price per image from 0 to 1000.');
-    if (!/^[A-Z]{3}$/.test(currency)) issue('cost.currency', 'Use a currency code such as USD.');
+      issue('cost.perImage', 'Enter a price per image from 0 to 1000.', 'price');
+    if (!/^[A-Z]{3}$/.test(currency))
+      issue('cost.currency', 'Use a currency code such as USD.', 'currency');
     cost = { perImage: Number(perImage), currency };
   }
 
   const limits = isRecord(input.limits) ? input.limits : {};
   const concurrency = intIn(limits.concurrency ?? 1, 1, 4);
-  if (concurrency === null) issue('limits.concurrency', 'Run 1 to 4 jobs at a time.');
+  if (concurrency === null)
+    issue('limits.concurrency', 'Run 1 to 4 jobs at a time.', 'concurrency');
   const timeoutSeconds = intIn(limits.timeoutSeconds ?? 180, 10, 1800);
-  if (timeoutSeconds === null) issue('limits.timeoutSeconds', 'Use 10 to 1800 seconds.');
+  if (timeoutSeconds === null) issue('limits.timeoutSeconds', 'Use 10 to 1800 seconds.', 'timeout');
 
   if (issues.length > 0) return { ok: false, issues };
   const common = {

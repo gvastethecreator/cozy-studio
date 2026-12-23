@@ -28,6 +28,7 @@ import {
   IssueList,
   NODE_MAP_LABELS,
   RemoveConfirm,
+  issueText,
   downloadProviderFile,
   issuesFromError,
 } from './CustomProviderPage';
@@ -321,7 +322,7 @@ function ImportPreview({
       </dl>
       {preview.warnings.map((warning) => (
         <p key={warning.field} className="settings-provider-attention">
-          {warning.message}
+          {issueText(warning)}
         </p>
       ))}
       {preview.exists ? (

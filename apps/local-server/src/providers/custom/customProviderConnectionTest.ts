@@ -2,6 +2,7 @@ import { Effect, Result } from 'effect';
 import {
   checkComfyNodeMap,
   checkComfyWorkflow,
+  comfyWorkflowProblemText,
   type ComfyWorkflowProviderDescriptor,
   type CustomProviderDescriptor,
 } from '../../../../../packages/shared/src/customProviders';
@@ -42,19 +43,6 @@ export interface CustomProviderConnectionTest {
   models?: string[];
   /** A ComfyUI provider with model files: each file, present or missing. */
   modelFiles?: ComfyModelCheckEntry[];
-}
-
-/** The fixed workflow file problems; a node map problem keeps the server text. */
-function workflowProblemText(problem: string) {
-  if (problem.startsWith('The workflow file is missing.'))
-    return serverText('custom.workflowMissing');
-  if (problem.startsWith('Choose a workflow file exported from ComfyUI'))
-    return serverText('custom.workflowNotExport');
-  if (problem.startsWith('This is a ComfyUI editor file.'))
-    return serverText('custom.workflowEditorFile');
-  if (problem.startsWith('Every node needs class_type and inputs.'))
-    return serverText('custom.workflowNodes');
-  return undefined;
 }
 
 /**
@@ -168,16 +156,21 @@ export async function testCustomComfyWorkflow(
       messageText: serverText('custom.missingKey'),
       code: 'missing_key',
     };
+  const format = workflow === null ? null : checkComfyWorkflow(workflow);
   const problem =
     workflow === null
-      ? 'The workflow file is missing. Edit the provider and choose it again.'
-      : (checkComfyWorkflow(workflow) ??
-        checkComfyNodeMap(workflow, descriptor.nodeMap)[0]?.message);
+      ? {
+          message: 'The workflow file is missing. Edit the provider and choose it again.',
+          text: serverText('custom.workflowMissing'),
+        }
+      : format
+        ? { message: format, text: comfyWorkflowProblemText(format) }
+        : checkComfyNodeMap(workflow, descriptor.nodeMap)[0];
   if (problem)
     return {
       ok: false,
-      message: problem,
-      messageText: workflowProblemText(problem),
+      message: problem.message,
+      messageText: problem.text,
       code: 'workflow_problem',
     };
   const signal = AbortSignal.timeout(TEST_TIMEOUT_MS);

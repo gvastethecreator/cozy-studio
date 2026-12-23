@@ -36,7 +36,7 @@ import {
 import { ProviderAccountRow, UseProviderButton } from './ProviderAccountRow';
 import { ProviderRow, type ProviderInUse } from './ProviderRow';
 import { AddProvider, CustomProviderRow, useCustomProviders } from './CustomProvidersSection';
-import { CustomProviderPage } from './CustomProviderPage';
+import { CustomProviderPage, issueText } from './CustomProviderPage';
 
 interface SettingsProvidersPanelProps {
   formState: StudioSettingsFormState;
@@ -236,7 +236,7 @@ export function SettingsProvidersPanel({
     />
   );
   const withWarnings = (message: string, warnings: CustomProviderIssue[]) =>
-    [message, ...warnings.map((warning) => warning.message)].join(' ');
+    [message, ...warnings.map(issueText)].join(' ');
 
   if (customPage === 'new' || customRecord) {
     const providerId = customRecord?.descriptor.id;

@@ -74,6 +74,10 @@ describe('custom provider descriptor', () => {
     expect(issuesFor({ baseUrl: 'https://images.example.com/v1?key=1' })).toEqual(['baseUrl']);
     const lan = validateCustomProviderDescriptor({ ...base, baseUrl: 'http://192.168.1.20:8080' });
     expect(lan.ok && lan.warnings.map((warning) => warning.field)).toEqual(['baseUrl']);
+    // Another JSON file gets one sentence, with a code for the language of the UI.
+    expect(validateCustomProviderDescriptor({ name: 'package' })).toMatchObject({
+      issues: [{ text: { code: 'custom.issue.notFile' } }],
+    });
   });
 
   it('rejects mapping-owned input, executor headers and bad ids', () => {

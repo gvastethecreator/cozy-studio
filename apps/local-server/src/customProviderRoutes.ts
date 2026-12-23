@@ -75,14 +75,26 @@ const workflowTooLarge = {
   error: 'The workflow file is larger than 1 MB.',
   errorText: serverText('custom.workflowTooLarge'),
   code: 'invalid_custom_provider',
-  issues: [{ field: 'workflow', message: 'The workflow file is larger than 1 MB.' }],
+  issues: [
+    {
+      field: 'workflow',
+      message: 'The workflow file is larger than 1 MB.',
+      text: serverText('custom.workflowTooLarge'),
+    },
+  ],
 };
 
 const workflowMissing = {
   error: 'Choose the workflow file.',
   errorText: serverText('custom.chooseWorkflow'),
   code: 'invalid_custom_provider',
-  issues: [{ field: 'workflow', message: 'Choose the workflow file.' }],
+  issues: [
+    {
+      field: 'workflow',
+      message: 'Choose the workflow file.',
+      text: serverText('custom.chooseWorkflow'),
+    },
+  ],
 };
 
 const notFound = {
@@ -215,8 +227,7 @@ export function createCustomProviderRoutes({
         },
         400,
       );
-    if (!isPlainObject(parsed.body))
-      return c.json({ ok: false, issues: [{ field: '', message: 'Invalid provider.' }] });
+    if (!isPlainObject(parsed.body)) return c.json(validateCustomProviderDescriptor(parsed.body));
     const { descriptor: raw, workflow, tooLarge } = splitWorkflow(parsed.body);
     if (tooLarge) return c.json({ ok: false, issues: workflowTooLarge.issues });
     if (raw.id === undefined && typeof raw.label === 'string')

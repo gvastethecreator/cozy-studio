@@ -88,10 +88,17 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_clear_recent_styles' },
   { name: 'studio_workspaces' },
   // Includes workspace similarity status and queries. Only the local Library manages the index.
+  { name: 'studio_image', untrusted: true },
   { name: 'studio_catalog', untrusted: true },
   { name: 'studio_library_health', untrusted: true },
   { name: 'studio_find_duplicates', untrusted: true },
   { name: 'studio_suggest_groups', untrusted: true },
+  { name: 'studio_plan_run', untrusted: true },
+  { name: 'studio_run', untrusted: true },
+  { name: 'studio_batch', untrusted: true },
+  { name: 'studio_retry_batch', untrusted: true },
+  { name: 'studio_organize_images', untrusted: true },
+  { name: 'studio_undo_organize' },
   { name: 'studio_jobs', untrusted: true },
   { name: 'studio_job', untrusted: true },
   { name: 'studio_providers', untrusted: true },
@@ -152,6 +159,23 @@ export const PAGE_TOOLS = [
     run: (page: StudioWebMcpPage, input: Parameters<StudioWebMcpPage['showLibrary']>[0]) => {
       const error = page.showLibrary(input);
       return error ? { error } : undefined;
+    },
+    settled: (
+      state: Record<string, unknown>,
+      input: Parameters<StudioWebMcpPage['showLibrary']>[0],
+    ) => {
+      const library = state.library as Record<string, unknown> | undefined;
+      return (
+        state.view === 'library' &&
+        !!library &&
+        !library.pending &&
+        !library.ranked &&
+        Object.entries(input).every(([key, value]) =>
+          key === 'workspaceId'
+            ? (state.activeWorkspace as { id?: string })?.id === value
+            : library[key] === value,
+        )
+      );
     },
   },
   {
@@ -222,6 +246,8 @@ async function settledState(
     await afterRender();
     state = readPage().readState();
   }
+  if (settled && !settled(state))
+    return { pending: true, message: 'Check page_state again after the view finishes loading.' };
   return state;
 }
 
@@ -245,6 +271,94 @@ interface GenerationPlan {
   wildcards?: { seed: number; mode: WildcardMode; confirmJobs?: number };
   providerPrompt?: string;
   promptChars?: number;
+}
+
+async function reviewedAgentAction(
+  name: 'studio_run' | 'studio_retry_batch' | 'studio_organize_images' | 'studio_undo_organize',
+  input: Record<string, unknown>,
+  page: StudioWebMcpPage,
+  signal?: AbortSignal,
+) {
+  const parsed = studioMcpTools[name].schema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const args = parsed.data as Record<string, unknown>;
+  const details: string[] = [];
+  let review: StudioPageConfirmation['review'];
+  let title = t('agentConfirm.filing'),
+    confirmLabel = t('agentConfirm.apply');
+  if (name === 'studio_run') {
+    if (args.action !== 'continue' && args.action !== 'retry')
+      return callStudioMcpTool(name, args, signal);
+    const { workspaceId, recipeId, runId, selection } = args;
+    const plan = (await callStudioMcpTool(
+      'studio_plan_run',
+      { workspaceId, recipeId, runId, selection },
+      signal,
+    )) as GenerationPlan & {
+      planId: string;
+      currentStep: string;
+      prompt?: string;
+      blocker?: { code?: string };
+    };
+    if (
+      plan.planId !== args.planId ||
+      plan.currentStep !== args.stepId ||
+      (!plan.ready && plan.blocker?.code !== 'chatgpt_credits_confirmation_required')
+    )
+      return plan;
+    title = t('agentConfirm.generateTitle');
+    confirmLabel = t('agentConfirm.generate');
+    details.push(
+      String(recipeId) + ' · ' + String(runId) + ' · ' + plan.currentStep,
+      t('agentConfirm.workspace', { workspace: String(workspaceId) }),
+      t('agentConfirm.provider', { provider: plan.providerId ?? '—', model: plan.model ?? '—' }),
+      t('agentConfirm.images', { count: plan.jobCount ?? '—' }),
+    );
+    if (plan.creditEstimate?.credits != null)
+      details.push(t('agentConfirm.credits', { credits: String(plan.creditEstimate.credits) }));
+    if (plan.prompt)
+      review = {
+        preview: t('agentConfirm.prompt', {
+          prompt: plan.prompt.length > 280 ? plan.prompt.slice(0, 280) + '…' : plan.prompt,
+        }),
+        full: t('agentConfirm.prompt', { prompt: plan.prompt }),
+      };
+    args.confirmed = true;
+  } else if (name === 'studio_retry_batch') {
+    const batch = (await callStudioMcpTool('studio_batch', { batchId: args.batchId }, signal)) as {
+      retryable?: { jobId: string; attempt: number }[];
+      jobs?: { id: string; providerId: string }[];
+    };
+    if (!batch.retryable?.length) return batch;
+    args.expectedAttempts = batch.retryable;
+    title = t('inspector.header.retryBatch');
+    confirmLabel = title;
+    details.push(
+      String(args.batchId),
+      t('agentConfirm.images', { count: batch.retryable.length }),
+      ...batch.retryable.map(
+        (item) =>
+          (batch.jobs?.find((job) => job.id === item.jobId)?.providerId ?? '') + ' · ' + item.jobId,
+      ),
+    );
+  } else details.push(JSON.stringify(args));
+  if (args.confirmCreditSpend) details.push(t('agentConfirm.creditSpend'));
+  if (
+    signal?.aborted ||
+    !(await page.confirm({
+      title,
+      description:
+        name === 'studio_run' || name === 'studio_retry_batch'
+          ? t('agentConfirm.generateBody')
+          : t('agentConfirm.checkFiling'),
+      confirmLabel,
+      details,
+      review,
+    })) ||
+    signal?.aborted
+  )
+    return { cancelled: true };
+  return callStudioMcpTool(name, args, signal);
 }
 
 /** studio_generate in the page: plan, ask the user in Studio, and send only after they confirm. */
@@ -468,7 +582,11 @@ export async function registerStudioWebMcp(
       annotations: {
         readOnlyHint: tool.access === 'read',
         untrustedContentHint: untrusted === true,
-        consequentialHint: tool.access === 'write' || savesList,
+        consequentialHint:
+          tool.access === 'write' ||
+          savesList ||
+          name === 'studio_organize_images' ||
+          name === 'studio_undo_organize',
       },
       execute: (input, client) => {
         const callSignal = (client as { signal?: AbortSignal } | undefined)?.signal;
@@ -488,6 +606,13 @@ export async function registerStudioWebMcp(
               return result;
             });
         }
+        if (
+          name === 'studio_run' ||
+          name === 'studio_retry_batch' ||
+          name === 'studio_organize_images' ||
+          name === 'studio_undo_organize'
+        )
+          return reviewedAgentAction(name, input ?? {}, readPage(), callSignal);
         if (name === 'studio_generate')
           return generateWithConfirmation(input, readPage(), callSignal);
         if (renames) return renameWithConfirmation(input, readPage(), callSignal);

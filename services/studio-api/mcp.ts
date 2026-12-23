@@ -31,10 +31,15 @@ interface PageExtensionTool {
   inputSchema: object;
   access: 'read' | 'organize' | 'write';
   webMcp?: true;
+  runAction?: string;
 }
 export async function listPageExtensionTools(signal: AbortSignal) {
   const { tools } = await request<{ tools: PageExtensionTool[] }>('/api/mcp/extension-tools', {
     signal,
   });
-  return tools.filter((tool) => tool.webMcp === true && tool.access !== 'write');
+  return tools.filter(
+    (tool) =>
+      (tool.webMcp === true && tool.access !== 'write') ||
+      (tool.runAction === 'outputs.capture' && tool.access === 'write'),
+  );
 }

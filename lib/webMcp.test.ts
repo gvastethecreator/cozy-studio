@@ -145,6 +145,9 @@ describe('WebMCP page tools', () => {
     expect(await open.execute({ intent: 'send' })).toHaveProperty('error');
     expect(await open.execute({ intent: 'ask', imageIds: ['ref'] })).not.toHaveProperty('error');
     expect(callStudioMcpTool).not.toHaveBeenCalled();
+    expect(modelContext.tools.has('studio_plan_run')).toBe(true);
+    expect(modelContext.tools.has('studio_run')).toBe(false);
+    expect(modelContext.tools.has('studio_retry_batch')).toBe(false);
     expect(modelContext.tools.has('studio_generate')).toBe(false);
     expect(modelContext.tools.has('studio_save_wildcards')).toBe(false);
     read.abort();
@@ -183,6 +186,23 @@ describe('WebMCP page tools', () => {
     const clearRecent = modelContext.tools.get('studio_clear_recent_styles')!;
     expect(await clearRecent.execute({ workspaceId: 'default' })).toEqual({ cancelled: true });
     expect(callStudioMcpTool).not.toHaveBeenCalled();
+    page = fakePage(false);
+    const step = {
+      workspaceId: 'default',
+      recipeId: 'example',
+      runId: 'run-one',
+      action: 'continue',
+      stepId: 'first',
+      planId: 'a'.repeat(64),
+    };
+    callStudioMcpTool.mockResolvedValueOnce({
+      ready: true,
+      currentStep: 'first',
+      planId: step.planId,
+    });
+    expect(await modelContext.tools.get('studio_run')!.execute(step)).toEqual({ cancelled: true });
+    expect(callStudioMcpTool.mock.calls.map(([name]) => name)).toEqual(['studio_plan_run']);
+    callStudioMcpTool.mockClear();
     page = fakePage(false);
     const generate = modelContext.tools.get('studio_generate')!;
     expect(generate.annotations).toMatchObject({ readOnlyHint: false, consequentialHint: true });

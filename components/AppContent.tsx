@@ -462,21 +462,23 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
               )}
               <SupportProjectPage isOpen={shell.support.isOpen} onClose={shell.support.close} />
 
-              {isWorkspace && (
-                <WorkspaceTabs
-                  isRecipe={isRecipe}
-                  isNarrowWorkbench={isNarrowWorkbench}
-                  workspaceTab={workspaceTab}
-                  setWorkspaceTab={setWorkspaceTab}
-                />
-              )}
-              <AppWorkbench model={model} />
+              <div className="studio-work-area">
+                {isWorkspace && (
+                  <WorkspaceTabs
+                    isRecipe={isRecipe}
+                    isNarrowWorkbench={isNarrowWorkbench}
+                    workspaceTab={workspaceTab}
+                    setWorkspaceTab={setWorkspaceTab}
+                  />
+                )}
+                <AppWorkbench model={model} />
 
-              {hasGenerationDock && !isRecipe && !isCreate ? (
-                <Suspense fallback={<StudioGenerationDockFallback />}>
-                  <StudioGenerationDock {...shell.generationDock} />
-                </Suspense>
-              ) : null}
+                {hasGenerationDock && !isRecipe && !isCreate ? (
+                  <Suspense fallback={<StudioGenerationDockFallback />}>
+                    <StudioGenerationDock {...shell.generationDock} />
+                  </Suspense>
+                ) : null}
+              </div>
 
               {shell.headerToolbar.isVisible ? (
                 <StudioStatusBar

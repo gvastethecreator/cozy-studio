@@ -89,6 +89,37 @@
   --accent-tint: var(--bar-tint);
   --surface-control: color-mix(in oklab, var(--foreground) 5%, var(--surface-bar));
 }
+/* The work area lies on the frame and curves where two bars meet, so each corner asks for its bars:
+   the ComfyUI view has no top bar, and the image viewer has none. The right side has no bar, and the
+   scrollbar of a view runs along it, so it stays straight. */
+.studio-shell-layout {
+  background: var(--surface-bar);
+}
+.studio-work-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-page);
+}
+.studio-frame-bar ~ .studio-work-area {
+  border-top-left-radius: var(--frame-radius);
+}
+.studio-work-area:has(~ .studio-frame-bar) {
+  border-bottom-left-radius: var(--frame-radius);
+}
+/* No rail: the work area is a sheet under the header. */
+@media (max-width: 639px) {
+  .studio-frame-bar ~ .studio-work-area {
+    border-radius: var(--frame-radius) var(--frame-radius) 0 0;
+  }
+}
+/* A view change paints this part on its own for a moment, outside the clip of its parent. */
+.studio-work-area > .studio-workbench {
+  border-radius: inherit;
+}
 /* Quiet text on a bar turns to full ink under the pointer; the status items do it in their own rule. */
 .studio-frame-bar .studio-rail-item:is(:hover, :active) {
   color: var(--foreground);
@@ -106,8 +137,10 @@
 }
 
 /* Extensions paint their stages, their picture frames and their fields with one token. On the
-   view it is a group; inside a control it is the control tone, so both land on the right rung. */
+   view it is a group; inside a control it is the control tone, so both land on the right rung.
+   A toolbar inside the view belongs to the page: in the bar tone it would hide the curve. */
 [data-extension-view] {
+  --wb-bar: var(--surface-page);
   --wb-well: var(--surface-group);
 }
 [data-extension-view] :is(button, input, textarea, select, label, summary, [role]) {

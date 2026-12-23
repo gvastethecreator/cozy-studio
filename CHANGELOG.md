@@ -25,7 +25,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
-- The top bar, the left bar and the status bar share one tone, with no lines, and frame your work in every theme. The status bar has more room above and below its text.
+- The top bar, the left bar and the status bar share one tone, with no lines, and frame your work in every theme. The frame curves where the bars meet, in line with the panels inside it. The status bar has more room above and below its text.
 - **Even spacing:** the gap between the bars, the panels and your images is the same on every side and in every view, and smaller than before. The result in Create is larger, and the panels in Library, Activity and Jobs are cards like those in Create.
 - **Every control answers:** buttons, tabs, menus, switches and cards change color when you point at them and again when you press them. Selected items do too (everywhere).
 - **Softer edges:** borders are 2px wide and almost invisible. Fields, cards and selected items stand out by their tone (everywhere).

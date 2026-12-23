@@ -67,14 +67,14 @@
 
 .studio-experience .create-tools {
   border: var(--border-size) solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--wb-radius);
   background: var(--wb-panel);
   box-shadow: var(--shadow-raised);
 }
 
 .studio-experience .create-stage {
   border: var(--border-size) solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--wb-radius);
   background: var(--wb-panel);
 }
 

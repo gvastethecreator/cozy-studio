@@ -259,6 +259,8 @@ react-scan-overlay,
        inset inside a panel; and a 4/8/12/16/24 stack. A narrow window makes both smaller. */
     --gutter: 12px;
     --panel-inset: 12px;
+    /* The curve of the work area where two bars meet: the curve of a card, one gutter further out. */
+    --frame-radius: calc(var(--radius-control) + var(--gutter));
     /* A scroller keeps its scrollbar inside the gutter, so both sides of its content match. */
     --scrollbar-size: 10px;
     --gutter-scroll: max(0px, calc(var(--gutter) - var(--scrollbar-size)));

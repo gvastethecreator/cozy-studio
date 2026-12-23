@@ -3353,6 +3353,7 @@ export const en = {
   'activity.retryHint': 'Asks the provider for them again. It uses your quota or credits.',
   'activity.edit': 'Edit',
   'activity.editHint': 'Brings this request back to Create to change it.',
+  'activity.editMissing': 'This request is no longer saved, so it cannot go back to Create.',
   'activity.openProvider': 'Open the provider',
   'activity.openImage': 'Open the image',
   'activity.tile.failed': 'Failed. Open its details',

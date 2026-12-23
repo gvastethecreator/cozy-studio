@@ -5,6 +5,8 @@ import { t } from '../lib/i18n';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
+import { getStudioJobDetail } from '../services/studio-api/jobs';
+import { buildGenerationConfigFromJob } from '../utils/catalogImageGenerationConfig';
 import type { GeneratedImageWithConfig, ImageGenerationConfig } from '../types';
 import {
   readSelectedStyleDraft,
@@ -257,32 +259,43 @@ export function useExtensionOpenRequests({
 }
 
 /**
- * An extension variation opens in Create as the original image's settings (style, size, recipe
- * and its own references) with only the prompt swapped, through the shell's "Load settings".
+ * Requests that open Create with saved settings, through the shell's "Load settings". An extension
+ * variation is the original image's settings (style, size, recipe and its own references) with only
+ * the prompt swapped; a job is what it asked for, so the user can change it and send it again.
  */
-export function useExtensionVariationRequests(
+export function useSavedSettingsRequests(
   loadSettings: (
     config: ImageGenerationConfig,
     options?: { restoreOriginalReferences?: boolean },
   ) => Promise<boolean>,
   addToast: ToastUiActionsValue['addToast'],
 ) {
-  const variationRequest = useRef(0);
-  useStudioOpenRequest('variation', ({ sourceImageId, prompt }) => {
-    const request = ++variationRequest.current;
-    void getCatalogImageDetail(sourceImageId).then(
-      (detail) => {
-        if (request !== variationRequest.current) return;
-        const original = materializeCatalogEntryImageWithConfig(detail).config;
-        void loadSettings(
-          { ...original, prompt },
-          { restoreOriginalReferences: original.attachments.length > 0 },
-        );
+  const newest = useRef(0);
+  const load = (settings: Promise<ImageGenerationConfig>, missing: () => string) => {
+    const request = ++newest.current;
+    void settings.then(
+      (config) => {
+        if (request !== newest.current) return;
+        void loadSettings(config, { restoreOriginalReferences: config.attachments.length > 0 });
       },
       () => {
-        if (request === variationRequest.current)
-          addToast(t('extensions.open.imageMissing'), 'warning');
+        if (request === newest.current) addToast(missing(), 'warning');
       },
     );
-  });
+  };
+  useStudioOpenRequest('variation', ({ sourceImageId, prompt }) =>
+    load(
+      getCatalogImageDetail(sourceImageId).then((detail) => ({
+        ...materializeCatalogEntryImageWithConfig(detail).config,
+        prompt,
+      })),
+      () => t('extensions.open.imageMissing'),
+    ),
+  );
+  useStudioOpenRequest('job', ({ jobId }) =>
+    load(
+      getStudioJobDetail(jobId).then(({ job }) => buildGenerationConfigFromJob(job)),
+      () => t('activity.editMissing'),
+    ),
+  );
 }

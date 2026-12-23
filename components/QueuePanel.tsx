@@ -14,6 +14,7 @@ import { groupActivityRequests, isActiveJob } from './activity/activityRequests'
 import { ProviderBadge } from './ProviderBadge';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
 import { useLatestRef } from '../hooks/useLatestRef';
+import { requestStudioOpen } from '../hooks/useStudioOpenRequest';
 import { useJobHistory } from '../hooks/useJobHistory';
 import { useConfirmedJobCounts } from '../hooks/useConfirmedJobCounts';
 import { useStudioJobsListClearedAt } from '../hooks/useStudioJobsListClearedAt';
@@ -499,10 +500,11 @@ function QueueReviewList({
 function QueueJobList({
   data,
   link,
+  onClose,
   ...actions
 }: Pick<
   QueuePanelProps,
-  'selectedJobId' | 'onInspectJob' | 'onRetryServerJob' | 'onCancelServerJobs' | 'link'
+  'selectedJobId' | 'onInspectJob' | 'onRetryServerJob' | 'onCancelServerJobs' | 'link' | 'onClose'
 > & { data: QueuePanelData }) {
   const { t } = useT();
   const { view, setView, jobs, jobHistory, visibleCount, waitReasons, olderFailures } = data;
@@ -531,6 +533,11 @@ function QueueJobList({
                 onRetryJob={actions.onRetryServerJob}
                 onCancelJobs={actions.onCancelServerJobs}
                 onReview={() => setView('review')}
+                onEdit={(jobId) => {
+                  requestStudioOpen({ kind: 'job', jobId });
+                  // Below `sm` the panel lies over Create and would hide what it just filled.
+                  if (window.matchMedia?.('(max-width: 639px)').matches) onClose?.();
+                }}
               />
             );
           })}
@@ -674,6 +681,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
           <QueueJobList
             data={data}
             link={link}
+            onClose={onClose}
             selectedJobId={selectedJobId}
             onInspectJob={onInspectJob}
             onRetryServerJob={onRetryServerJob}

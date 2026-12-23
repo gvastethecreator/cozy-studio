@@ -3439,6 +3439,7 @@ export const es: Dictionary = {
   'activity.retryHint': 'Las pide otra vez al proveedor. Usa tu cuota o tus créditos.',
   'activity.edit': 'Editar',
   'activity.editHint': 'Lleva esta solicitud a Crear para cambiarla.',
+  'activity.editMissing': 'Esta solicitud ya no está guardada, así que no puede volver a Crear.',
   'activity.openProvider': 'Abrir el proveedor',
   'activity.openImage': 'Abrir la imagen',
   'activity.tile.failed': 'Falló. Abrir los detalles',

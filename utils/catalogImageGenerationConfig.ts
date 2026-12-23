@@ -1,4 +1,4 @@
-import type { CatalogImage } from '../packages/shared/src/types';
+import type { CatalogImage, Job } from '../packages/shared/src/types';
 import { parsePromptTransport } from '../packages/shared/src/promptTransport';
 import { getGenerationRequirement } from '../packages/shared/src/generationRequirements';
 import { isCodexHttpImageModel } from '../packages/shared/src/codexExecutionContract';
@@ -125,7 +125,24 @@ export function getCatalogRegenerateIssue(config: ImageGenerationConfig) {
     : null;
 }
 
-export function buildGenerationConfigFromCatalogImage(asset: CatalogImage): ImageGenerationConfig {
+type GenerationSource = Pick<CatalogImage, 'id' | 'jobId' | 'prompt'> &
+  Partial<
+    Pick<
+      CatalogImage,
+      | 'generationConfig'
+      | 'recipeId'
+      | 'origin'
+      | 'negativePrompt'
+      | 'providerId'
+      | 'aspectRatio'
+      | 'imageSize'
+      | 'mimeType'
+    >
+  >;
+
+export function buildGenerationConfigFromCatalogImage(
+  asset: GenerationSource,
+): ImageGenerationConfig {
   const storedConfig = isRecord(asset.generationConfig) ? asset.generationConfig : null;
   const parsedPrompt = parsePromptTransport(asset.prompt);
   const recipeIdCandidate =
@@ -205,4 +222,31 @@ export function buildGenerationConfigFromCatalogImage(asset: CatalogImage): Imag
     batchCount,
     useThinkingAndSearch,
   };
+}
+
+/** What a job asked for, as Create settings. A job from before saved specs has only its prompt. */
+export function buildGenerationConfigFromJob(job: Job): ImageGenerationConfig {
+  const spec = job.sourceSpec;
+  return buildGenerationConfigFromCatalogImage({
+    id: job.id,
+    jobId: job.id,
+    providerId: job.providerId,
+    recipeId: job.recipeId,
+    aspectRatio: job.aspectRatio,
+    prompt: job.finalPromptUsed || job.originalPrompt,
+    generationConfig: spec && {
+      prompt: spec.prompt,
+      negativePrompt: spec.negativePrompt,
+      recipeId: spec.recipeId,
+      recipeParams: spec.recipeParams,
+      attachments: spec.assets,
+      aspectRatio: spec.output.aspectRatio,
+      imageSize: spec.output.imageSize,
+      outputMimeType: spec.output.mimeType,
+      outputBackground: spec.output.background,
+      executionModel: job.execution?.model,
+      executionReasoningEffort: job.execution?.reasoningEffort,
+      executionSpeed: job.execution?.serviceTier ?? 'standard',
+    },
+  });
 }

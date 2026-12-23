@@ -67,7 +67,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - On a narrow window the Library toolbar is one row: search, filters, view and actions. The filter key opens every filter in one panel (Library).
 - Settings → Providers shows one row per provider. The one in use sits at the top with its model beside it. Each of the others has one button: Use, Sign in, Add key or Start. Accounts, keys and other options open under their row. Your own servers and ComfyUI workflows are in the same list, and **Add another provider** at its end holds every way to add one.
 - Connecting a provider shows which step you are on, with its link beside it, one clear place to paste and any problem next to its fix. The first setup uses the same guide (Settings → Providers).
-- Activity shows one card for each request, with its images, one reason when it fails and one button to retry only the images that failed.
+- Activity shows one card for each request, with its images, one reason when it fails and one button to retry only the images that failed. **Edit** brings a failed request back to Create, with its settings and references.
 - In Activity, one filter menu replaces the tabs, and Cancel stops all the images of a request.
 
 ### Breaking changes and upgrade

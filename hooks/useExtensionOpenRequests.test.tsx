@@ -9,10 +9,7 @@ import type {
   StyleRuntimePack,
   StyleRuntimePreset,
 } from '../components/recipes/styles/runtimeTypes';
-import {
-  useExtensionOpenRequests,
-  useExtensionVariationRequests,
-} from './useExtensionOpenRequests';
+import { useExtensionOpenRequests, useSavedSettingsRequests } from './useExtensionOpenRequests';
 import { requestStudioOpen } from './useStudioOpenRequest';
 
 const loadStyleRuntimePack = vi.hoisted(() => vi.fn());
@@ -215,7 +212,7 @@ describe('useExtensionOpenRequests style handoff', () => {
     const loadSettings = vi.fn();
     const addToast = vi.fn();
     renderHook(() =>
-      useExtensionVariationRequests(loadSettings, addToast as ToastUiActionsValue['addToast']),
+      useSavedSettingsRequests(loadSettings, addToast as ToastUiActionsValue['addToast']),
     );
 
     act(() => {

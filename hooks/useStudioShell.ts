@@ -29,10 +29,7 @@ import { useLoadImageRecipe } from './useLoadImageRecipe';
 import { useStudioActionConfirmations } from './useStudioActionConfirmations';
 import { useStudioActivitySession } from './useStudioActivitySession';
 import { useJobsDeepLink } from './useJobsDeepLink';
-import {
-  useExtensionOpenRequests,
-  useExtensionVariationRequests,
-} from './useExtensionOpenRequests';
+import { useExtensionOpenRequests, useSavedSettingsRequests } from './useExtensionOpenRequests';
 import { useStudioOpenRequest } from './useStudioOpenRequest';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
@@ -588,7 +585,7 @@ export function useStudioShell(): StudioShellController {
       activeRecipe: recipe.activeRecipe,
       activeProviderReadiness,
     });
-  useExtensionVariationRequests(handleLoadRecipe, addToast);
+  useSavedSettingsRequests(handleLoadRecipe, addToast);
   useStudioOpenRequest('workflow', ({ recipeId }) => handleRecipeSelection(recipeId as RecipeId));
 
   const { isResettingStudio, resetStudio } = useStudioReset({

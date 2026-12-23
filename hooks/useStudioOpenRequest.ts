@@ -29,7 +29,9 @@ export type StudioOpenRequest =
    * A variation of a Library image. Create gets the original's settings (style, size, recipe
    * and references) with only the prompt swapped.
    */
-  | { kind: 'variation'; sourceImageId: string; prompt: string };
+  | { kind: 'variation'; sourceImageId: string; prompt: string }
+  /** Create gets what this job asked for (prompt, style, size, references) to change and resend. */
+  | { kind: 'job'; jobId: string };
 
 /** True when the shell took the request. A page without the shell gets false. */
 export function requestStudioOpen(request: StudioOpenRequest): boolean {

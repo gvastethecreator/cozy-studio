@@ -1805,8 +1805,8 @@ export function createMcpRoutes({
         });
       }
       case 'studio_extensions': {
-        if (args.skill) {
-          const extensionId = String(args.skill);
+        if (typeof args.skill === 'string') {
+          const extensionId = args.skill;
           const skill = await extensionHost?.agentSkill?.(extensionId);
           if (!skill)
             return c.json(

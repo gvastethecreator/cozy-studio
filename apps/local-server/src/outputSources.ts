@@ -68,6 +68,8 @@ export interface ListExternalOutputSourceFilesDependencies {
   limit?: number;
   /** Lists only files not imported yet; imported files do not count toward the limit. */
   onlyNew?: boolean;
+  /** Reads the whole folder and lists its latest files, instead of the first ones by name. */
+  newestFirst?: boolean;
   database?: Database;
   readDir?: typeof readdirSync;
   statPath?: typeof statSync;
@@ -431,6 +433,7 @@ export async function listExternalOutputSourceFiles({
   sourceId,
   limit = 100,
   onlyNew = false,
+  newestFirst = false,
   database,
   readDir = readdirSync,
   statPath = statSync,
@@ -478,7 +481,7 @@ export async function listExternalOutputSourceFiles({
         // In onlyNew mode imported files do not use up the limit, so new files past them are found.
         if (onlyNew) continue;
       }
-      if (files.length >= maxFiles) {
+      if (!newestFirst && files.length >= maxFiles) {
         hasMore = true;
         return;
       }
@@ -497,6 +500,11 @@ export async function listExternalOutputSourceFiles({
     await walk(sourcePath);
   } catch {
     return { ok: false as const, reason: 'source_unavailable' as const };
+  }
+  if (newestFirst) {
+    files.sort((a, b) => (b.modifiedAt ?? '').localeCompare(a.modifiedAt ?? ''));
+    hasMore = files.length > maxFiles;
+    files.splice(maxFiles);
   }
 
   return {

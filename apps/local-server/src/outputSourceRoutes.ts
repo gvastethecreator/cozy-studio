@@ -250,7 +250,9 @@ export function createOutputSourceRoutes({
       storage: settingsStorage,
       sourceId: c.req.param('id'),
       limit: Number(url.searchParams.get('limit') || 500),
+      // Settings asks for these: the new images, the latest first.
       onlyNew: url.searchParams.get('onlyNew') === '1',
+      newestFirst: url.searchParams.get('onlyNew') === '1',
       database: readDatabase?.(),
     });
     if (!result.ok)

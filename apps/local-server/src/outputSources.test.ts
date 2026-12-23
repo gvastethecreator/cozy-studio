@@ -7,6 +7,7 @@ import {
   readdirSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -245,6 +246,17 @@ describe('outputSources', () => {
         ],
         hasMore: false,
       });
+
+      writeFileSync(path.join(sourceDir, 'a-latest.png'), 'png');
+      utimesSync(path.join(sourceDir, 'one.png'), 1, 1);
+      expect(
+        await listExternalOutputSourceFiles({
+          storage,
+          sourceId: registration.source.id,
+          newestFirst: true,
+          limit: 1,
+        }),
+      ).toMatchObject({ files: [{ fileName: 'a-latest.png' }], hasMore: true });
 
       // Removing the folder forgets it: its files stay, and adding it again gives the same source.
       const sourceId = registration.source.id;

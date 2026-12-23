@@ -112,6 +112,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Bring in images** lists every import folder in one place, ComfyUI included. **Add folder…** opens your system's folder dialog, and each row says how many new images it holds (Settings → Library).
 - **Remove folder** takes an import folder off the list. Its files stay on your disk, the images you imported stay in your Library, and **Undo** brings the folder back (Settings → Library).
 - **Save to workspace** lets you choose where the images you import go (Settings → Library).
+- - Choose the images to import by looking at them: an import folder shows its newest pictures, Shift+click takes a whole stretch, and the button says how many will come in.
 
 ### Breaking changes and upgrade
 

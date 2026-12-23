@@ -199,7 +199,7 @@ STUDIO_LIBRARY_DIR=/home/<your-user>/Cozy Studio Library
 
 ### Import external images
 
-**Settings → Library → Bring in images** lists every folder Studio imports from. ComfyUI comes first, then the folders you add with **Add folder…**. Each row says how many new images the folder holds, and its button imports them all. Open the row to choose only some. Studio copies the images to the workspace you pick under **Save to workspace**; the originals stay where they are, and nothing is copied until you import. An image you import is no longer listed as new. A file that fails stays chosen, so you can retry it.
+**Settings → Library → Bring in images** lists every folder Studio imports from. ComfyUI comes first, then the folders you add with **Add folder…**. Each row says how many new images the folder holds, and its button imports them all. Open the row to choose only some by their picture: click one, or hold Shift to choose every one up to it. The latest images come first. Studio copies the images to the workspace you pick under **Save to workspace**; the originals stay where they are, and nothing is copied until you import. An image you import is no longer listed as new. A file that fails stays chosen, so you can retry it.
 
 **Remove folder** makes Studio forget the folder. It deletes no file and keeps the images you already imported. Adding a folder here does not change where new images are saved.
 

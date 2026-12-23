@@ -591,6 +591,11 @@ function FolderRow({
             </Button>
           </>
         ) : null}
+        {listing?.hasMore ? (
+          <span className="text-[color:var(--wb-muted)] tabular-nums">
+            {t('settings.importSources.latestShown', { count: String(newCount) })}
+          </span>
+        ) : null}
         {importedCount > 0 ? (
           <span className="text-[color:var(--wb-muted)] tabular-nums">
             {t('settings.importSources.alreadyImported', { count: String(importedCount) })}

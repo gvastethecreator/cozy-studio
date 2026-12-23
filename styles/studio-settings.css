@@ -918,6 +918,104 @@
     grid-column: 2;
   }
 }
+/* The new images of an import folder: nine in a line, three on a narrow window. */
+.import-images {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  /* Full squares that scroll: rows that may shrink would squeeze a long list into the height. */
+  grid-auto-rows: max-content;
+  gap: 6px;
+  max-height: 22rem;
+  /* Room for the focus ring of the pictures at the edges. */
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@container (max-width: 34rem) {
+  .import-images {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.import-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  color: var(--wb-muted);
+  cursor: pointer;
+  transition:
+    box-shadow 160ms ease-out,
+    transform 160ms ease-out;
+}
+.import-image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: filter 160ms ease-out;
+}
+.import-image:hover:not(:disabled) > img {
+  filter: brightness(1.12);
+}
+.import-image:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.import-image:disabled {
+  cursor: default;
+  opacity: var(--disabled-opacity, 0.5);
+}
+.import-image:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
+}
+.import-image[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--wb-accent);
+}
+.import-image-check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--wb-accent);
+  color: var(--primary-foreground);
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out;
+}
+.import-image[aria-checked='true'] > .import-image-check {
+  opacity: 1;
+  transform: none;
+}
+.import-image-rest {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 58%);
+  color: #fff;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .import-image,
+  .import-image > img,
+  .import-image-check {
+    transition: none;
+  }
+  .import-image:active:not(:disabled) {
+    transform: none;
+  }
+}
 .settings-pack-thumb {
   display: grid;
   place-items: center;

@@ -7,8 +7,6 @@
   padding: 6px var(--panel-inset);
   gap: var(--space-2);
   background: var(--wb-bg);
-  border-bottom: var(--wb-border-width) solid var(--border) !important;
-  box-shadow: none !important;
   color: var(--wb-ink);
 }
 
@@ -64,15 +62,8 @@
 
 .studio-experience .studio-status-bar,
 .studio-status-bar.studio-bar {
-  border-top: var(--wb-border-width) solid var(--border);
-  background: var(--wb-bg);
   font-size: var(--type-xs);
-  color: var(--wb-muted);
-  min-height: 26px;
-  height: 26px;
   max-height: none;
-  padding: 0 var(--space-3);
-  overflow: visible;
 }
 
 .studio-experience .create-tools {

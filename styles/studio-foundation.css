@@ -443,12 +443,6 @@ react-scan-overlay,
     pointer-events: none;
   }
 
-  .vt-top-toolbar.studio-toolbar-shell {
-    border-bottom: 1px solid var(--border) !important;
-    box-shadow: none !important;
-    background: var(--wb-bg) !important;
-  }
-
   .vt-top-toolbar .studio-command-surface {
     border: var(--wb-border-width) solid var(--border) !important;
     box-shadow: none !important;

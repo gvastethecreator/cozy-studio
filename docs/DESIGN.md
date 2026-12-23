@@ -37,6 +37,7 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 - The same rank has the same tone in every view. A field is always the control tone, never darker in one view and lighter in another.
 - A group inside a surface uses `--surface-group`, one step down: the panel tone in a dialog or on the page, and the page tone inside a panel.
 - A bar has no tone of its own. It shows the surface that it belongs to.
+- The top bar, the rail and the status bar have no border on any side, at any width. The status bar is 30px high: a 24px item, with 2px of padding above and below.
 - Do not write a literal color or a new mix as a ground. The accent tint (`--accent-tint`) means state or selection only.
 - `--card`, `--popover`, `--secondary`, `--well`, `--wb-panel`, `--wb-well` and the other names in that file point to a rung. Extensions read the `--wb-*` names, so keep them.
 

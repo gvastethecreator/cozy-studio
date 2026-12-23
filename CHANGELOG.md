@@ -25,6 +25,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- The top bar, the left bar and the status bar form one continuous surface with no lines. The status bar has more room above and below its text.
 - **One set of tones:** the page and its bars, panels, dialogs and controls each have one tone, the same in every view. All 8 themes follow it in light and dark (Settings → Appearance).
 - **Neon AI Gateway** makes images with the models enabled on your branch, including Nano Banana 3 at up to 8K. Locked models show how to get access. Create suggests compatible models for each workflow and Gemini edits use the first image as the base. Add the branch address and token (Settings → Providers). Prompt Wizard can also use it for chat and image analysis (Untested).
 - **Provider badges** show who made each image in the Library, Create, the viewer, comparison and Jobs. Images made through Neon also show the model maker. Point at a badge to read the model.

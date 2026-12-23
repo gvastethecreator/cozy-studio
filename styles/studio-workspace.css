@@ -44,21 +44,18 @@
 .studio-startup-state > .es {
   flex: 1;
 }
-/* The status bar is one quiet 26 px line: workspace and Library count on the left, providers and
+/* The status bar is one quiet 30 px line: workspace and Library count on the left, providers and
    system items on the right, groups parted by hairlines. Details live in tooltips and popovers. */
 .studio-status-bar {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
   gap: var(--space-1);
-  min-height: 26px;
-  height: 26px;
+  min-height: 30px;
+  height: 30px;
   flex-shrink: 0;
-  padding: 0 var(--space-3);
-  border-top: 1px solid var(--border) !important;
-  border-bottom: 0 !important;
-  box-shadow: none !important;
-  background: var(--wb-bg) !important;
+  padding: 2px var(--space-3);
+  background: var(--wb-bg);
   color: var(--wb-muted, #a6a6a6);
   overflow: visible;
   scrollbar-width: none;
@@ -3922,7 +3919,6 @@ html[data-theme='paper'] .cozy-mark {
   -webkit-user-select: none;
   cursor: default;
   background: var(--wb-bg);
-  border-inline-end: 1px solid var(--border);
 }
 .studio-navigation-rail::-webkit-scrollbar {
   display: none;
@@ -4166,7 +4162,6 @@ html[data-theme='paper'] .cozy-mark {
     display: flex;
     padding: 4px var(--space-2);
     background: var(--wb-bg);
-    border-bottom: 1px solid var(--border);
   }
   .studio-context-header {
     flex-wrap: wrap;

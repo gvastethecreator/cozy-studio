@@ -257,31 +257,6 @@
 .wb[data-theme='paper'] .create-workflow-quiet-select[data-workflow-accent] {
   color: color-mix(in oklab, var(--workflow-color) 35%, var(--wb-ink));
 }
-.style-example-image {
-  display: grid;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: var(--wb-radius);
-  background: var(--wb-bg);
-  cursor: zoom-in;
-}
-.style-detail-examples figcaption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.style-example-prompt {
-  font-size: 11px;
-  color: var(--wb-muted);
-}
-.style-example-prompt p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 160px;
-  overflow-y: auto;
-}
 .style-example-modal {
   position: fixed;
   inset: 16px;

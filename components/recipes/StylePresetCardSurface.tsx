@@ -55,6 +55,8 @@ export interface StylePresetCardProps {
   visualState: StylePresetVisualState | undefined;
   active: boolean;
   previewOnClick?: boolean;
+  /** Its detail is open beside the list. */
+  open?: boolean;
   workflowPromptOnly?: boolean;
   onInspect: (preset: StyleRuntimePreset) => void;
   selectionDisabled?: boolean;
@@ -127,6 +129,7 @@ export const StylePresetCard = React.memo(function StylePresetCard({
   visualState,
   active,
   previewOnClick = false,
+  open = false,
   onInspect,
   selectionDisabled = false,
   copied,
@@ -173,6 +176,7 @@ export const StylePresetCard = React.memo(function StylePresetCard({
       data-style-source-category={sourceProvenance?.sourceCategory ?? ''}
       data-style-collection-role={sourceProvenance?.collectionRole ?? ''}
       data-selected={active}
+      data-open={open}
       className="style-preset-tile"
     >
       <Button

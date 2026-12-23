@@ -1,8 +1,17 @@
 import { Button } from '@/components/ui/button';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { useEffect, useRef, useState } from 'react';
 import {
-  IconCopyFilled as Copy,
+  IconBlockquote as TextPlus,
   IconCheck as Check,
+  IconChevronRight as Chevron,
+  IconCopy as Copy,
+  IconCopyPlus as Clone,
+  IconDots as More,
+  IconHeart as Heart,
+  IconHeartFilled as HeartSolid,
+  IconPalette as Palette,
+  IconPencil as Pencil,
   IconPlus as Plus,
   IconX as X,
 } from '@tabler/icons-react';
@@ -13,11 +22,10 @@ import { buildStylePromptText } from './stylePromptText';
 import { StyleExampleModal, type StyleExample } from './StyleExampleModal';
 import { getStyleImageMetadata } from '../../services/studio-api/extensions';
 import { getCatalogImageDetail } from '../../services/studio-api/catalog';
-import { useToastUi } from '../../contexts/GlobalContext';
-import { getPackIcon } from './stylePackIcons';
 import { t } from '../../lib/i18n';
+import { EmptyState } from '../EmptyState';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
-import { USER_STYLE_DNA_FIELDS } from './userStyleDraftBuilders';
+import { splitStyleDisplayName } from './styles/runtimeTypes';
 
 interface StyleExampleSource {
   src: string;
@@ -33,6 +41,8 @@ interface StyleDetailPreviewProps {
   workflowPromptOnly?: boolean;
   selectionDisabled: boolean;
   copied: boolean;
+  favorite: boolean;
+  onToggleFavorite: () => void;
   onApply: () => void;
   onCopy: (event: React.MouseEvent) => void;
   onUsePrompt: () => void;
@@ -72,12 +82,6 @@ export default function StyleDetailPreview(props: StyleDetailPreviewProps) {
   );
 }
 
-/** Studio's own names for the visual DNA fields; other fields keep the pack's wording. */
-function dnaLabelKey(key: string) {
-  if (key === 'creative_brief') return 'styleEditor.brief' as const;
-  return USER_STYLE_DNA_FIELDS.find((field) => field.key === key)?.labelKey;
-}
-
 function StyleDetailPreviewContent({
   packId,
   preset,
@@ -86,6 +90,8 @@ function StyleDetailPreviewContent({
   workflowPromptOnly = false,
   selectionDisabled,
   copied,
+  favorite,
+  onToggleFavorite,
   onApply,
   onCopy,
   onUsePrompt,
@@ -99,7 +105,8 @@ function StyleDetailPreviewContent({
     closeRef.current?.focus({ preventScroll: true });
   }, [preset.id]);
   const name = getStyleRuntimePresetDisplayName(preset);
-  const { addToast } = useToastUi();
+  const { title, reference } = splitStyleDisplayName(name);
+  const aesthetic = typeof preset.style.aesthetic === 'string' ? preset.style.aesthetic.trim() : '';
   const [preview, setPreview] = useState<number | null>(null);
   const [examples, setExamples] = useState<StyleExample[]>([]);
   const [metadataError, setMetadataError] = useState('');
@@ -147,12 +154,6 @@ function StyleDetailPreviewContent({
       cancelled = true;
     };
   }, [name, stylePrompt, category, sourcesKey, packName]);
-  const copyPrompt = (prompt: string) => {
-    void navigator.clipboard.writeText(prompt).then(
-      () => addToast(t('viewer.promptCopied'), 'success'),
-      () => addToast(t('viewer.copyPromptFailed'), 'error'),
-    );
-  };
   return (
     <section
       className="style-detail-preview"
@@ -166,129 +167,168 @@ function StyleDetailPreviewContent({
       }}
     >
       <header>
-        <div>
-          <p className="flex min-w-0 items-center gap-1.5">
-            {getPackIcon(packId, 13)}
-            <span>
-              {packName ?? t('styleDetail.customStyles')} ·{' '}
-              {preset.category || t('settings.nav.general')}
-            </span>
+        <div className="style-detail-title">
+          <h2>{title}</h2>
+          <p>
+            {[
+              reference,
+              packName ?? t('styleDetail.customStyles'),
+              reference ? null : (preset.category ?? t('settings.nav.general')),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
-          <h2>{name}</h2>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          ref={closeRef}
-          type="button"
-          aria-label={t('styleDetail.close')}
-          data-tooltip={t('styleDetail.close')}
-          data-icon-action=""
-          onClick={onClose}
-        >
-          <X width={18} height={18} />
-        </Button>
-      </header>
-      <div className="style-detail-actions">
-        <Button
-          variant="default"
-          type="button"
-          aria-pressed={workflowPromptOnly ? undefined : selected}
-          disabled={selectionDisabled}
-          onClick={onApply}
-          className=""
-        >
-          {selected && !workflowPromptOnly ? (
-            <Check width={15} height={15} />
-          ) : (
-            <Plus width={15} height={15} />
-          )}
-          {workflowPromptOnly
-            ? t('styleDetail.addToPrompt')
-            : selected
-              ? t('styleDetail.removeStyle')
-              : t('styleDetail.addStyle')}
-        </Button>
-        <Button variant="ghost" type="button" onClick={onCopy}>
-          <Copy width={15} height={15} />
-          {copied ? t('onboarding.agents.copied') : t('imageMenu.copyPrompt')}
-        </Button>
-        {!workflowPromptOnly && (
-          <Button variant="ghost" type="button" onClick={onUsePrompt}>
-            {t('styleDetail.usePrompt')}
+        <div className="style-detail-actions">
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-pressed={favorite}
+            aria-label={t(favorite ? 'styleCatalog.unfavorite' : 'styleCatalog.favorite', { name })}
+            data-tooltip={t(favorite ? 'imageMenu.removeFavorite' : 'imageMenu.addFavorite')}
+            onClick={onToggleFavorite}
+          >
+            {favorite ? (
+              <HeartSolid width={17} height={17} className="text-rose-400" />
+            ) : (
+              <Heart width={17} height={17} />
+            )}
           </Button>
-        )}
-        {onEdit ? (
-          <Button variant="ghost" type="button" onClick={onEdit}>
-            {t('styleDetail.editCustom')}
-          </Button>
-        ) : (
-          <Button variant="ghost" type="button" onClick={onClone}>
-            {t('styleDetail.createCopy')}
-          </Button>
-        )}
-      </div>
-      {metadataError && (
-        <p className="px-4 pt-2 text-xs text-[color:var(--wb-warning)]" role="alert">
-          {metadataError}
-        </p>
-      )}
-      <div className="style-detail-body">
-        <div className="style-detail-examples" aria-label={t('styleDetail.examples')}>
-          {examples.map((example, index) => (
-            <figure key={example.src}>
-              <Button
-                variant="ghost"
-                type="button"
-                aria-label={t('styleDetail.openExample', { name, index: index + 1 })}
-                onClick={() => setPreview(index)}
-                className="style-example-image"
-              >
-                <img
-                  src={example.thumbnail}
-                  alt={t('styleDetail.exampleAlt', { name, index: index + 1 })}
-                  decoding="async"
-                />
-              </Button>
-              <figcaption>
-                <span>{example.label}</span>
+          <Menu modal={false}>
+            <MenuTrigger
+              render={
                 <Button
                   variant="ghost"
                   size="icon"
                   type="button"
-                  aria-label={t('styleDetail.copyExamplePrompt', { index: index + 1 })}
-                  data-tooltip={t('styleDetail.copyExamplePrompt', { index: index + 1 })}
-                  onClick={() => copyPrompt(example.prompt)}
-                >
-                  <Copy width={15} />
-                </Button>
-              </figcaption>
-              {example.prompt && (
-                <div className="style-example-prompt">
-                  <span>{example.promptLabel}</span>
-                  <p>{example.prompt}</p>
-                </div>
+                  aria-label={t('styleCatalog.actionsName', { name })}
+                  data-tooltip={t('library.panel.actions')}
+                />
+              }
+            >
+              <More width={17} height={17} />
+            </MenuTrigger>
+            <MenuContent align="end">
+              {workflowPromptOnly ? null : (
+                <MenuItem onClick={onUsePrompt}>
+                  <TextPlus />
+                  {t('styleCatalog.useAsPrompt')}
+                </MenuItem>
               )}
-            </figure>
-          ))}
+              {onEdit ? (
+                <MenuItem onClick={onEdit}>
+                  <Pencil />
+                  {t('styleDetail.editCustom')}
+                </MenuItem>
+              ) : (
+                <MenuItem onClick={onClone}>
+                  <Clone />
+                  {t('styleDetail.createCopy')}
+                </MenuItem>
+              )}
+            </MenuContent>
+          </Menu>
+          <span data-tooltip={selectionDisabled ? t('styleDetail.mixFull') : undefined}>
+            <Button
+              variant={selected && !workflowPromptOnly ? 'secondary' : 'default'}
+              type="button"
+              aria-pressed={workflowPromptOnly ? undefined : selected}
+              disabled={selectionDisabled}
+              onClick={onApply}
+            >
+              {selected && !workflowPromptOnly ? (
+                <Check width={16} height={16} />
+              ) : (
+                <Plus width={16} height={16} />
+              )}
+              {workflowPromptOnly
+                ? t('styleDetail.addToPrompt')
+                : selected
+                  ? t('styleDetail.removeStyle')
+                  : t('styleDetail.addStyle')}
+            </Button>
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            ref={closeRef}
+            type="button"
+            aria-label={t('styleDetail.close')}
+            data-tooltip={t('styleDetail.close')}
+            data-icon-action=""
+            onClick={onClose}
+          >
+            <X width={18} height={18} />
+          </Button>
         </div>
-        <aside className="style-detail-information">
-          <h3>{t('styleDetail.visualDna')}</h3>
-          <dl>
-            {Object.entries(preset.style).map(([key, value]) =>
-              typeof value === 'string' && value.trim() ? (
-                <div key={key}>
-                  <dt>{dnaLabelKey(key) ? t(dnaLabelKey(key)!) : key.replaceAll('_', ' ')}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ) : null,
-            )}
-          </dl>
+      </header>
+      <div className="style-detail-body custom-scrollbar">
+        {examples.length ? (
+          <div
+            className="style-detail-examples"
+            data-count={examples.length}
+            role="group"
+            aria-label={t('styleDetail.examples')}
+          >
+            {examples.map((example, index) => (
+              <Button
+                key={example.src}
+                variant="ghost"
+                type="button"
+                aria-label={t('styleDetail.openExample', { name, index: index + 1 })}
+                data-tooltip-off=""
+                onClick={() => setPreview(index)}
+                className="style-example-image"
+                style={{ backgroundImage: `url(${JSON.stringify(example.thumbnail)})` }}
+              >
+                <img
+                  src={example.src}
+                  alt={t('styleDetail.exampleAlt', { name, index: index + 1 })}
+                  decoding="async"
+                  onError={(event) => {
+                    // The full card is not installed; its thumbnail already shows behind it.
+                    event.currentTarget.hidden = true;
+                  }}
+                />
+              </Button>
+            ))}
+          </div>
+        ) : sourcesKey === '[]' ? (
+          <EmptyState
+            size="compact"
+            className="style-detail-empty"
+            icon={<Palette />}
+            title={t('styleDetail.noExamples')}
+            info={t('styleDetail.noExamplesHint')}
+          />
+        ) : null}
+        {metadataError && (
+          <p className="text-xs text-[color:var(--wb-warning)]" role="alert">
+            {metadataError}
+          </p>
+        )}
+        {aesthetic ? <p className="style-detail-summary">{aesthetic}</p> : null}
+        <div className="style-detail-prompt">
           <details>
-            <summary>{t('styleDetail.fullPrompt')}</summary>
-            <pre>{buildStylePromptText(preset)}</pre>
+            <summary>
+              <Chevron width={15} height={15} />
+              {t('styleDetail.fullPrompt')}
+            </summary>
+            <pre>{stylePrompt}</pre>
           </details>
-        </aside>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            aria-label={t('styleCatalog.copy', { name })}
+            data-tooltip-off=""
+            onClick={onCopy}
+          >
+            {copied ? <Check width={15} height={15} /> : <Copy width={15} height={15} />}
+            {t(copied ? 'onboarding.agents.copied' : 'styleDetail.copy')}
+          </Button>
+        </div>
       </div>
       {preview !== null && examples[preview] && (
         <StyleExampleModal example={examples[preview]} onClose={() => setPreview(null)} />

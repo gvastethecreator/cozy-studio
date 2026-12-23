@@ -1660,6 +1660,7 @@ function useStylesBrowserController({
           active={!workflowPromptOnly && selectedStyleIds.has(preset.id)}
           workflowPromptOnly={workflowPromptOnly}
           previewOnClick={catalogExpanded}
+          open={catalogExpanded && inspectedStyle?.preset.id === preset.id}
           onInspect={handleInspectStyleCard}
           selectionDisabled={
             !workflowPromptOnly &&
@@ -1679,6 +1680,7 @@ function useStylesBrowserController({
     },
     [
       catalogExpanded,
+      inspectedStyle?.preset.id,
       workflowPromptOnly,
       selectedStyleIds,
       selectedStyles.length,
@@ -1716,6 +1718,8 @@ function useStylesBrowserController({
         getPackNameForId: getPackNameForId,
         setInspectedStyle: setInspectedStyle,
         inspectTriggerRef: inspectTriggerRef,
+        favorites,
+        toggleFavorite,
       }}
     />
   ) : (
@@ -2244,6 +2248,8 @@ function StylePreviewDetail({
     | 'getPackNameForId'
     | 'setInspectedStyle'
     | 'inspectTriggerRef'
+    | 'favorites'
+    | 'toggleFavorite'
   >;
 }): React.ReactElement | null {
   const { t } = useT();
@@ -2262,6 +2268,8 @@ function StylePreviewDetail({
     getPackNameForId,
     setInspectedStyle,
     inspectTriggerRef,
+    favorites,
+    toggleFavorite,
   } = model;
 
   if (!inspectedStyle) return null;
@@ -2279,6 +2287,8 @@ function StylePreviewDetail({
           !selectedStyleIds.has(inspectedStyle.preset.id)
         }
         copied={copiedStyleId === inspectedStyle.preset.id}
+        favorite={favorites.includes(inspectedStyle.preset.id)}
+        onToggleFavorite={() => toggleFavorite(inspectedStyle.preset.id)}
         onApply={() => handleApplyStyleRef.current(inspectedStyle.preset, inspectedStyle.packId)}
         onCopy={(event) => handleCopyStylePrompt(event, inspectedStyle.preset)}
         onUsePrompt={() =>

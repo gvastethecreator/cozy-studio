@@ -47,6 +47,8 @@ describe('StylePresetCard', () => {
       selectionDisabled: false,
       onApply: vi.fn(),
       onCopy: vi.fn(),
+      favorite: false,
+      onToggleFavorite: vi.fn(),
       onUsePrompt: vi.fn(),
       onClone: vi.fn(),
       onClose: vi.fn(),
@@ -63,11 +65,12 @@ describe('StylePresetCard', () => {
     const { rerender } = render(
       <StyleDetailPreview {...props} visualState={{ ...visualState }} copied />,
     );
-    await waitFor(() => expect(screen.getByText('Original example prompt')).toBeTruthy());
+    await waitFor(() => expect(getStyleImageMetadata).toHaveBeenCalledTimes(1));
     fireEvent.click(
       screen.getByRole('button', { name: 'Open Polished Glass example 1 at full size' }),
     );
     expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(await screen.findByText('Original example prompt')).toBeTruthy();
     rerender(<StyleDetailPreview {...props} visualState={{ ...visualState }} copied={false} />);
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(getStyleImageMetadata).toHaveBeenCalledTimes(1);
@@ -79,7 +82,7 @@ describe('StylePresetCard', () => {
       />,
     );
     expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() => expect(screen.getByText('Original example prompt')).toBeTruthy());
+    await waitFor(() => expect(getStyleImageMetadata).toHaveBeenCalledTimes(2));
     fireEvent.click(
       screen.getByRole('button', { name: 'Open Polished Glass example 1 at full size' }),
     );

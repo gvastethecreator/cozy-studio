@@ -1736,6 +1736,16 @@
   align-items: flex-start;
   gap: 6px;
 }
+.create-failed-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.create-failed-run-error {
+  flex-basis: 100%;
+  color: var(--wb-danger);
+}
 .create-local-status > span:last-child {
   min-width: 0;
   overflow-wrap: anywhere;

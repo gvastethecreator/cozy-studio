@@ -216,11 +216,11 @@ import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
 import type { GenerationFailure } from '../hooks/useGenerationPipeline';
 import { runProgressText, type RunProgress } from '../hooks/useRunProgress';
-import { requestStudioOpen } from '../hooks/useStudioOpenRequest';
 import { useStudioServerLost } from '../hooks/useStudioServerLost';
 import { ComfySetupDialogSlot } from './ComfySetUpButton';
 
 const ComposerBlockAction = React.lazy(() => import('./ComposerBlockAction'));
+const ToolbarFailedRun = React.lazy(() => import('./ToolbarFailedRun'));
 
 export const Toolbar: React.FC<ToolbarProps> = React.memo((props) => {
   const model = useToolbarController(props);
@@ -1638,6 +1638,11 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
     shortcutHint,
     usageNotice,
   } = model;
+  const isBusy = isGenerating || Boolean(runProgress?.isActive);
+  const failedRun =
+    generationFailure?.batchId && runProgress?.batchId === generationFailure.batchId
+      ? runProgress
+      : null;
   const status = generateBlock
     ? {
         id: 'grok-generate-block',
@@ -1645,7 +1650,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
         text: generateBlock.short ?? generateBlock.message,
         detail: generateBlock.message,
       }
-    : isGenerating
+    : isBusy
       ? {
           tone: 'is-busy',
           text: runProgress?.isActive
@@ -1673,11 +1678,18 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
                     )),
               detail: requirementDetail(model),
             }
-        : generationFailure
+        : generationFailure && failedRun?.failed !== 0
           ? {
               tone: 'is-failed',
-              text: translate('create.live.lastFailed'),
-              detail: generationFailure.message,
+              text: !failedRun
+                ? translate('create.live.lastFailed')
+                : failedRun.statuses.length > 1
+                  ? translate('activity.failedOf', {
+                      count: failedRun.failed,
+                      total: failedRun.statuses.length,
+                    })
+                  : translate('create.live.failedOne'),
+              detail: failedRun?.failureReason ?? generationFailure.message,
             }
           : usageNotice
             ? {
@@ -1689,7 +1701,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
               ? { tone: 'is-waiting', text: translate('wildcards.combinations.counting') }
               : { tone: 'is-ready', text: translate('create.live.readyToGenerate') };
   const failedBatchId = status?.tone === 'is-failed' ? generationFailure?.batchId : null;
-  const hidesShortcut = isGenerating || Boolean(generateBlock || failedBatchId);
+  const hidesShortcut = isBusy || Boolean(generateBlock || failedBatchId);
   return (
     <div className="create-footer-meta">
       {status ? (
@@ -1712,15 +1724,13 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
       ) : null}
       <ToolbarBlockAction model={model} />
       {failedBatchId ? (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          data-tooltip={translate('create.live.failedDetailsHint')}
-          onClick={() => void requestStudioOpen({ kind: 'batch', batchId: failedBatchId })}
-        >
-          {translate('create.live.failedDetails')}
-        </Button>
+        <React.Suspense fallback={null}>
+          <ToolbarFailedRun
+            key={failedBatchId}
+            batchId={failedBatchId}
+            revision={failedRun?.statuses.join() ?? ''}
+          />
+        </React.Suspense>
       ) : null}
       <kbd
         className="create-shortcut-hint"

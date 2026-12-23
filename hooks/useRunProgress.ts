@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { requestFailureReason } from '../components/activity/activityRequests';
 import { t } from '../lib/i18n';
 import type { ShellActivityJob } from '../lib/shellActivityJob';
 import type { ImageGenerationConfig } from '../types';
@@ -16,6 +17,9 @@ export interface RunProgress {
   statuses: readonly JobStatus[];
   /** Images that are made. */
   done: number;
+  failed: number;
+  /** Every reason why images failed, or null when nobody gave one. */
+  failureReason: string | null;
   /** An image still waits or runs, also after a retry of what failed. */
   isActive: boolean;
   aspectRatio: ImageGenerationConfig['aspectRatio'];
@@ -32,6 +36,10 @@ export function useRunProgress(
   const statuses = run?.jobIds
     .map((id) => jobs.find((job) => job.id === id)?.status ?? (ended ? 'completed' : 'queued'))
     .join();
+  const failureReason =
+    requestFailureReason(
+      jobs.filter((job) => job.status === 'failed' && run?.jobIds.includes(job.id)),
+    )?.full ?? null;
   return useMemo(() => {
     // A run that ended without jobs was refused, or the user said no to its cost.
     if (!run || (ended && !run.jobIds.length)) return null;
@@ -45,10 +53,12 @@ export function useRunProgress(
       jobIds: run.jobIds,
       statuses: list,
       done: list.filter((status) => status === 'completed').length,
+      failed: list.filter((status) => status === 'failed').length,
+      failureReason,
       isActive: !ended || list.some((status) => status === 'queued' || status === 'running'),
       aspectRatio: run.config.aspectRatio,
     };
-  }, [run, ended, statuses]);
+  }, [run, ended, statuses, failureReason]);
 }
 
 /** One line for Create: how many images of the run are made. */

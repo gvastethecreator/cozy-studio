@@ -205,7 +205,13 @@ export function ActivityRequestCard({
   const retryCount = batchId ? (batch?.retryable.length ?? 0) : alone && onRetryJob ? 1 : 0;
   const { opening } = splitSharedPromptOpening(jobs.map((job) => job.originalPrompt));
   const prompt = opening || first.originalPrompt || t('jobs.row.untitled');
-  const provider = <ProviderBadge {...jobProvider(first)} iconOnly={failedCount > 0} />;
+  // Beside one tile the line is short, so its badge keeps the name for the tooltip.
+  const provider = (
+    <ProviderBadge
+      {...jobProvider(first)}
+      iconOnly={failedCount > 0 || (total === 1 && active.length > 0)}
+    />
+  );
   const timed = active[0] ?? last;
   const time = (
     <time dateTime={timed.createdAt} data-tooltip={formatDateTime(timed.createdAt)}>

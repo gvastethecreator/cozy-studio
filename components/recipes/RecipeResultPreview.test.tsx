@@ -177,6 +177,8 @@ describe('RecipeResultPreview', () => {
       jobIds: ['job-1', 'job-2'],
       statuses: ['running', 'failed'],
       done: 0,
+      failed: 1,
+      failureReason: null,
       isActive: true,
       aspectRatio: '1:1',
     };

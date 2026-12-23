@@ -358,10 +358,7 @@ export const useGenerationPipeline = ({
         const { batchId, generatedCount, images } = result;
 
         if (outcome.status === 'partial' && result.batch?.counts.failed) {
-          recordPanelFailure(
-            batchId,
-            t('library.batch.failedCount', { count: result.batch.counts.failed }),
-          );
+          recordFailure(t('library.batch.failedCount', { count: result.batch.counts.failed }));
         }
         appendLocalGenerationResultRef.current?.(result);
 

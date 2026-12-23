@@ -1595,6 +1595,8 @@ export const es: Dictionary = {
   'create.run.back': 'Volver a la imagen',
   'create.run.show': 'Ver las imágenes en proceso',
   'create.live.lastFailed': 'La última generación falló',
+  'create.live.failedOne': 'Falló la imagen',
+  'create.live.retry': 'Reintentar {count}',
   'create.live.failedDetails': 'Detalles',
   'create.live.failedDetailsHint': 'Abrir esta generación en Actividad',
   'recipe.result.useAsSource': 'Usar como referencia',

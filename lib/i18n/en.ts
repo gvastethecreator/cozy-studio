@@ -1553,6 +1553,8 @@ export const en = {
   'create.run.back': 'Back to the image',
   'create.run.show': 'Show the images being made',
   'create.live.lastFailed': 'The last run failed',
+  'create.live.failedOne': 'The image failed',
+  'create.live.retry': 'Retry {count}',
   'create.live.failedDetails': 'Details',
   'create.live.failedDetailsHint': 'Open this run in Activity',
   'recipe.result.useAsSource': 'Use as reference',

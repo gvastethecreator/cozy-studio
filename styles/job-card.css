@@ -439,7 +439,7 @@
   gap: 8px 12px;
 }
 .activity-card[data-single] > :is(.job-card-actions, .job-card-reason) {
-  grid-column: 2;
+  grid-column: 1 / -1;
 }
 .activity-tiles {
   display: grid;

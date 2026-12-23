@@ -56,7 +56,7 @@ Two tokens in `styles/studio-foundation.css` set every distance. Both are 12px, 
 | `--panel-inset` | The padding inside a panel: its header, body and footer. The Settings content uses twice this value |
 
 - A view does not write its own distance. If one value has to win, choose the smaller one.
-- Every side panel is a card one gutter from the bars: the Create columns, the Library details, Activity and both parts of Jobs. A panel does not touch a bar.
+- Every side panel is a card one gutter from the bars: the Create columns, the Library details, Activity and both parts of Jobs. A panel does not touch a bar. The column of a workflow without a dock is one card with its tabs, controls and footer inside, and the style catalog in it draws no second edge.
 - The first item of a bar starts on the same line as the content under it. A quiet item lines up by its text or icon, because its edge does not show. The logo sits in the row of the top bar, and the first item of the rail starts level with the work area.
 - A scroller keeps its scrollbar inside the gutter: `padding-inline-end: var(--gutter-scroll)` with `scrollbar-gutter: stable`. Both sides of its content then match.
 - A toolbar over a scroller owns the gap under it. The scroller adds no second one.

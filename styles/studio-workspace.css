@@ -2333,7 +2333,9 @@ button.run-place[data-state='needs_review'] {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: var(--panel-inset);
+  padding-inline-end: var(--gutter-scroll);
 }
 .studio-experience .create-workflow-panel.workbench-config {
   width: auto;
@@ -2341,6 +2343,7 @@ button.run-place[data-state='needs_review'] {
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 .create-workflow-panel .recipe-controls {
   height: auto;
@@ -2376,6 +2379,14 @@ button.run-place[data-state='needs_review'] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+/* The column of a workflow without a dock is one card, with its tabs, controls and footer inside.
+   A catalog that covers the workspace is a page, so it has no card. */
+.create-side-panel:has(> .create-workflow-panel):not(:has([data-workspace-expanded='true'])) {
+  border: var(--border-size) solid var(--border);
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel);
+  box-shadow: var(--shadow-raised);
 }
 .create-workspace[data-layout] .create-side-panel[hidden],
 .create-workspace .create-pane-switch[hidden],

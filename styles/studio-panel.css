@@ -294,6 +294,13 @@
   background: var(--wb-panel);
   box-shadow: var(--studio-panel-card-shadow);
 }
+/* The column of a workflow is the card already. */
+.create-side-panel:has(> .create-workflow-panel)
+  .styles-catalog-panel:not([data-workspace-expanded='true']) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .studio-experience .styles-catalog-panel .styles-catalog-actions .style-catalog-icon {
   border-radius: var(--radius-control-sm);
   color: var(--wb-muted);

@@ -4773,6 +4773,9 @@ export const en = {
   'styleBrowser.loading.catalog': 'Loading catalog',
   'styleBrowser.resizeGallery': 'Resize style gallery',
   'styleBrowser.listIncomplete': 'The list may be incomplete.',
+  'styleBrowser.archivedName': 'Archived · {name}',
+  'styleBrowser.issue.unmigrated':
+    'These styles do not work with detailed style instructions: {names}. Remove them, or turn the instructions off in Settings → General.',
   'styleBrowser.archivedFavorites': 'Archived favorites',
   'styleBrowser.loading.styles': 'Loading styles',
   'styleBrowser.loading.cards': 'Loading style cards',

@@ -4889,6 +4889,9 @@ export const es: Dictionary = {
   'styleBrowser.loading.catalog': 'Cargando el catálogo',
   'styleBrowser.resizeGallery': 'Cambiar el tamaño de la galería de estilos',
   'styleBrowser.listIncomplete': 'Puede que la lista esté incompleta.',
+  'styleBrowser.archivedName': 'Archivado · {name}',
+  'styleBrowser.issue.unmigrated':
+    'Estos estilos no funcionan con las instrucciones de estilo detalladas: {names}. Quítalos o desactiva las instrucciones en Ajustes → General.',
   'styleBrowser.archivedFavorites': 'Favoritos archivados',
   'styleBrowser.loading.styles': 'Cargando los estilos',
   'styleBrowser.loading.cards': 'Cargando las tarjetas de estilo',

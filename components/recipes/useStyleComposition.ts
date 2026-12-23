@@ -232,7 +232,19 @@ export function useStyleComposition({
         if (cancelled) return;
         const issues =
           error instanceof Intentional.CompilationBlocked
-            ? error.issues
+            ? error.issues.map((issue) =>
+                issue.code === 'UNMIGRATED_PRESET'
+                  ? {
+                      ...issue,
+                      message: t('styleBrowser.issue.unmigrated', {
+                        names: compileInput.slots
+                          .filter((slot) => issue.layerIds.includes(slot.preset.id))
+                          .map((slot) => slot.preset.displayName || slot.preset.name)
+                          .join(', '),
+                      }),
+                    }
+                  : issue,
+              )
             : [
                 {
                   severity: 'error' as const,
@@ -263,7 +275,7 @@ export function useStyleComposition({
     return () => {
       cancelled = true;
     };
-  }, [activeSelectedStyleCount, intentionalCompileInput, intentionalStylesV1, updateConfig]);
+  }, [activeSelectedStyleCount, intentionalCompileInput, intentionalStylesV1, t, updateConfig]);
 
   const updateSelectedStyleStrength = useCallback(
     (presetId: string, strength: number) => {

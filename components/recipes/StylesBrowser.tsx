@@ -1307,7 +1307,9 @@ function useStylesBrowserController({
       const created = createStylePresetVisualState({
         preset,
         presetPackId,
-        presetPackName: archivedEntry ? `Archived · ${archivedEntry.packName}` : presetPack.name,
+        presetPackName: archivedEntry
+          ? t('styleBrowser.archivedName', { name: archivedEntry.packName })
+          : presetPack.name,
         images: resultImagesByPresetId.get(preset.id) ?? EMPTY_IMAGES,
       });
       cache.cache.set(preset.id, created);
@@ -1319,6 +1321,7 @@ function useStylesBrowserController({
       getPackIdForPreset,
       loadedStylePacksById,
       resultImagesByPresetId,
+      t,
       userStylePack,
     ],
   );
@@ -1646,7 +1649,9 @@ function useStylesBrowserController({
       const displayedPreset = archivedEntry
         ? {
             ...preset,
-            displayName: `Archived · ${getStyleRuntimePresetDisplayName(preset)}`,
+            displayName: t('styleBrowser.archivedName', {
+              name: getStyleRuntimePresetDisplayName(preset),
+            }),
           }
         : preset;
       const presetTheme = presetPackId ? getStylePackTheme(presetPackId) : activeTheme;
@@ -1697,6 +1702,7 @@ function useStylesBrowserController({
       handleCopyStylePrompt,
       handleInspectStyleCard,
       handleUseStylePromptForMenu,
+      t,
     ],
   );
 

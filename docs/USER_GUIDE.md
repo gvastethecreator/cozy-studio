@@ -384,7 +384,9 @@ A helper is a short guide for writing prompts: what to name, what to leave to th
 
 ### Style catalog
 
-The docked style catalog supports three columns. Card names and actions stay below the preview, so the image stays visible on hover. In **Explore**, open a style's information to see its examples. Each example has its prompt and a copy action. Click the image to open the viewer with zoom, download and any available original metadata. Full cards show when they are installed. **Style prompt** marks the preset instructions when the image has no embedded original prompt.
+**Styles** opens on every installed style. The chips above the grid narrow it: your recent, favorite and own styles, the styles of this workspace, or a category of your packs. A category shows its groups in a second row. The search looks inside the chip you chose. **Packs** opens one pack or the pack settings. The style panel in Create works the same way.
+
+Card names and actions stay below the preview, so the image stays visible on hover. In **Explore**, open a style's information to see its examples. Each example has its prompt and a copy action. Click the image to open the viewer with zoom, download and any available original metadata. Full cards show when they are installed. **Style prompt** marks the preset instructions when the image has no embedded original prompt.
 
 ### Backgrounds and transparency
 

@@ -29,6 +29,7 @@ import { PROVIDER_NOT_READY, type ProviderReadiness } from '../../lib/providerRe
 import { hasStylePresetIdentity } from '../../lib/recipeIdentity';
 import {
   getStyleLandingFolder,
+  INSTALLED_STYLE_COLLECTION_FAMILIES,
   stylePackIdsCopyingFrom,
   stylePackIdsWithArchivedPresets,
   stylePresetCopySources,
@@ -117,7 +118,12 @@ import type {
 } from './StyleRecipeNavigationPanel';
 import type { StylePresetSourceProvenance, StylePresetVisualState } from './StylePresetCardSurface';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import { FAVORITES_PACK_ID, ALL_STYLE_CARDS_TAB_ID } from './styleTabRouting';
+import {
+  ALL_STYLE_CARDS_TAB_ID,
+  ALL_STYLE_CATEGORIES_TAB_ID,
+  FAVORITES_PACK_ID,
+} from './styleTabRouting';
+import { useStyleFamilies } from './useStyleFamilies';
 import { useT } from '../../lib/i18n';
 import type { WorkspaceStyleRef } from '../../packages/shared/src/workspaceContracts';
 import { WorkspaceStyleScopeDialog } from './WorkspaceStyleScopeDialog';
@@ -167,7 +173,6 @@ export interface StylesBrowserProps {
   defaultStyleReferenceMode?: EditableStudioSettings['defaultStyleReferenceMode'];
 }
 
-const ALL_STYLE_CATEGORIES_TAB_ID = 'all_categories';
 const EMPTY_IMAGES: GeneratedImageWithConfig[] = [];
 // Installed packs are listed before React mounts and change only when the list reloads, which
 // remounts this browser, so these are computed on first use and stay stable for hook dependencies.
@@ -175,9 +180,6 @@ let styleRuntimePackIdsCache: string[] | null = null;
 function styleRuntimePackIds() {
   styleRuntimePackIdsCache ??= STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => pack.id);
   return styleRuntimePackIdsCache;
-}
-function defaultStylePackId() {
-  return styleRuntimePackIds()[0] ?? '';
 }
 let styleTabRouteOptionsCache: StyleTabRouteOptions | null = null;
 subscribeInstalledStylePacks(() => {
@@ -189,6 +191,7 @@ function styleTabRouteOptions() {
     favoritesPackId: FAVORITES_PACK_ID,
     runtimePackIds: styleRuntimePackIds(),
     specialTabIds: [ALL_STYLE_CATEGORIES_TAB_ID, ALL_STYLE_CARDS_TAB_ID],
+    familyIds: INSTALLED_STYLE_COLLECTION_FAMILIES.map((family) => family.id),
     userStylePackId: USER_STYLE_PACK_ID,
   };
   return styleTabRouteOptionsCache;
@@ -352,7 +355,7 @@ function useStyleCatalogLayout(
   navigation: ReturnType<typeof useStyleBrowserNavigation>,
   standaloneCatalog: boolean,
 ) {
-  const { currentPackId, isPackLandingOpen, writeStyleTabHash } = navigation;
+  const { currentPackId, writeStyleTabHash } = navigation;
   const [styleScrollWidth, setStyleScrollWidth] = useState(0);
   const [gridColumnPref, setGridColumnPref] = useLocalStorage<number | 'auto'>(
     'styles-grid-columns-v2',
@@ -372,9 +375,6 @@ function useStyleCatalogLayout(
     columnPreference === 'auto' ? autoFitColumns : fitColumns,
   );
   const [isDisplayOptionsOpen, setIsDisplayOptionsOpen] = useState(false);
-  const [isManageStylesOpen, setIsManageStylesOpen] = useState(false);
-  const manageStylesButtonRef = useRef<HTMLButtonElement>(null);
-  const manageStylesMenuId = React.useId();
   const [stylePanelVisibility, setStylePanelVisibility] = useLocalStorage<
     Partial<StylePanelVisibility>
   >('styles-panel-visibility', DEFAULT_STYLE_PANEL_VISIBILITY);
@@ -424,9 +424,9 @@ function useStyleCatalogLayout(
       }
       setCatalogExpanded(expanded);
       setExplorerOpen(true);
-      writeStyleTabHash(isPackLandingOpen ? STYLE_PACKS_TAB_ID : currentPackId);
+      writeStyleTabHash(currentPackId);
     },
-    [currentPackId, isPackLandingOpen, writeStyleTabHash, workbench.openStyles],
+    [currentPackId, writeStyleTabHash, workbench.openStyles],
   );
   const isStyleNavigationPanelOpen = Boolean(
     stylePanelVisibility.navigation ?? DEFAULT_STYLE_PANEL_VISIBILITY.navigation,
@@ -460,10 +460,6 @@ function useStyleCatalogLayout(
     gridColumns,
     isDisplayOptionsOpen,
     setIsDisplayOptionsOpen,
-    isManageStylesOpen,
-    setIsManageStylesOpen,
-    manageStylesButtonRef,
-    manageStylesMenuId,
     inspectedStyle,
     setInspectedStyle,
     inspectTriggerRef,
@@ -719,13 +715,12 @@ function useStylesBrowserController({
     syncRoute: !standaloneCatalog && !workbench.openStyles,
     scopeKey: activeWorkspaceId,
     routeOptions: styleTabRouteOptions(),
-    defaultPackId: defaultStylePackId(),
     allCategoriesTabId: ALL_STYLE_CATEGORIES_TAB_ID,
     allCardsTabId: ALL_STYLE_CARDS_TAB_ID,
   });
   const {
     currentPackId,
-    isPackLandingOpen,
+    activeStyleFamilyId,
     searchQuery,
     sortOrder,
     showFavoritesOnly,
@@ -748,13 +743,13 @@ function useStylesBrowserController({
   );
   const activeCategory = categoryFilter?.packId === currentPackId ? categoryFilter.name : null;
   const chooseStyleCategory = useCallback(
-    (name: string) => setCategoryFilter({ packId: currentPackId, name }),
+    (name: string | null) => setCategoryFilter(name ? { packId: currentPackId, name } : null),
     [currentPackId],
   );
   const navigateToStyleTab = useCallback(
-    (tabId: StyleTabId) => {
+    (tabId: StyleTabId, options?: { keepSearch?: boolean }) => {
       setCategoryFilter(null);
-      navigateToTab(tabId);
+      navigateToTab(tabId, options);
     },
     [navigateToTab],
   );
@@ -762,15 +757,14 @@ function useStylesBrowserController({
     const onSearchRequest = (event: Event) => {
       const q = (event as CustomEvent<string>).detail;
       if (typeof q === 'string') {
-        updateFilters({ searchQuery: q });
         navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID);
+        updateFilters({ searchQuery: q });
       }
     };
     window.addEventListener('cozy:styles-search-request', onSearchRequest);
     return () => window.removeEventListener('cozy:styles-search-request', onSearchRequest);
   }, [navigateToStyleTab, updateFilters]);
   const normalizedStyleSearchQuery = searchQuery.trim();
-  const isGlobalStyleSearchActive = normalizedStyleSearchQuery.length > 0 && !activeCategory;
   const {
     styleScrollWidth,
     setStyleScrollWidth,
@@ -784,10 +778,6 @@ function useStylesBrowserController({
     gridColumns,
     isDisplayOptionsOpen,
     setIsDisplayOptionsOpen,
-    isManageStylesOpen,
-    setIsManageStylesOpen,
-    manageStylesButtonRef,
-    manageStylesMenuId,
     inspectedStyle,
     setInspectedStyle,
     inspectTriggerRef,
@@ -973,16 +963,23 @@ function useStylesBrowserController({
     styleCollectionsModule,
   ]);
 
+  const styleFamilies = useStyleFamilies(styleCollectionsModule, explorerOpen);
+  const activeStyleFamily = styleFamilies.find(
+    (family) =>
+      family.id === activeStyleFamilyId ||
+      family.collections.some((collection) => collection.id === activeStyleCollectionId),
+  );
+
   const styleRuntimePackLoadRequest = useMemo(
     () =>
       resolveStyleRuntimePackLoadRequest({
-        isPackLandingOpen,
+        isPackLandingOpen: false,
         currentPackId,
         activeStyleCollectionId,
         activeCollectionSourcePackIds: activeStyleCollection?.sourcePackIds ?? [],
         isGlobalStyleBrowseTab,
         favoritesCount: favorites.length,
-        isGlobalStyleSearchActive,
+        isGlobalStyleSearchActive: false,
         runtimePackIds: styleRuntimePackIds(),
         favoritesPackId: FAVORITES_PACK_ID,
       }),
@@ -992,8 +989,6 @@ function useStylesBrowserController({
       currentPackId,
       favorites.length,
       isGlobalStyleBrowseTab,
-      isGlobalStyleSearchActive,
-      isPackLandingOpen,
     ],
   );
   const {
@@ -1106,6 +1101,15 @@ function useStylesBrowserController({
       userStylePack,
     ],
   );
+
+  /** How many styles a search looks through, or nothing while that is unknown. */
+  const styleScopeCount = activeStyleFamilyId
+    ? activeStyleFamily?.presetIds?.size
+    : isGlobalStyleBrowseTab
+      ? globalStylePresetCount
+      : currentPackId === FAVORITES_PACK_ID
+        ? favorites.length
+        : activePack.presets.length;
 
   const activeStyleCollectionSourceByPresetId = useMemo(() => {
     const sourceByPresetId = new Map<string, StylePresetSourceProvenance>();
@@ -1276,10 +1280,6 @@ function useStylesBrowserController({
         currentPackId,
         favoritesPackId: FAVORITES_PACK_ID,
         favoritePresets,
-        searchPresets:
-          isGlobalStyleSearchActive && !activeStyleCollectionId && !effectiveCategory
-            ? searchableStylePresets
-            : undefined,
         favoriteIds: favorites,
         searchTagsForPreset: getSearchTagsForPreset,
         categoryKeyForPreset: isAllStyleCategoriesTab
@@ -1295,16 +1295,13 @@ function useStylesBrowserController({
       activePack,
       effectiveCategory,
       activeStyleViewMode,
-      activeStyleCollectionId,
       currentPackId,
       favoritePresets,
       getSearchTagsForPreset,
       getGlobalStyleCategoryKeyForPreset,
-      isGlobalStyleSearchActive,
       isGlobalStyleBrowseTab,
       isAllStyleCategoriesTab,
       searchQuery,
-      searchableStylePresets,
       sortOrder,
       favorites,
       showFavoritesOnly,
@@ -1760,7 +1757,7 @@ function useStylesBrowserController({
     ],
   );
 
-  const currentStyleTabId = isPackLandingOpen ? STYLE_PACKS_TAB_ID : currentPackId;
+  const currentStyleTabId = currentPackId;
   const workspaceStyleCount = useWorkspaceStyleCount(projectStyles.scope);
   const styleRecipeNavigationSections = useMemo<StyleRecipeNavigationSection[]>(() => {
     const browseItems: StyleRecipeNavigationItem[] = [
@@ -1968,9 +1965,13 @@ function useStylesBrowserController({
     catalogRootRef,
     closeStyleCatalog,
     searchQuery,
-    isPackLandingOpen,
-    applyStyleTab,
-    writeStyleTabHash,
+    styleFamilies,
+    activeStyleFamily,
+    activeStyleFamilyId,
+    activeStyleCollection,
+    globalStylePresetCount,
+    workspaceStyleCount,
+    styleScopeCount,
     updateFilters,
     openStyleCatalog,
     selectedStyles,
@@ -1988,10 +1989,6 @@ function useStylesBrowserController({
     currentPackId,
     showFavoritesOnly,
     toggleFavoritesOnly,
-    manageStylesButtonRef,
-    manageStylesMenuId,
-    isManageStylesOpen,
-    setIsManageStylesOpen,
     handleCreateUserStyle,
     handleSaveSelectedStyleBlend,
     canSaveStyleBlend,

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import type { StyleBrowserSortOrder, StyleBrowserViewMode } from './styleBrowserRenderPlan';
 import {
+  ALL_STYLE_CARDS_TAB_ID,
+  getStyleFamilyIdFromTabId,
   getStyleTabHash as getStyleTabHashForRoute,
   readStyleTabIdFromHash as readStyleTabIdFromRouteHash,
   normalizeStyleTabId as normalizeStyleTabRouteId,
-  STYLE_PACKS_TAB_ID,
   type StyleTabId,
   type StyleTabRouteOptions,
 } from './styleTabRouting';
@@ -14,31 +15,24 @@ import {
 export function useStyleBrowserNavigation({
   routeOptions,
   scopeKey = 'default',
-  defaultPackId,
   allCategoriesTabId,
   allCardsTabId,
   syncRoute = true,
 }: {
   routeOptions: StyleTabRouteOptions;
   scopeKey?: string;
-  defaultPackId: string;
   allCategoriesTabId: string;
   allCardsTabId: string;
   syncRoute?: boolean;
 }) {
   const [lastTab, setLastTab] = useLocalStorage<StyleTabId>(
     `style-browser-tab:${scopeKey}`,
-    STYLE_PACKS_TAB_ID,
+    ALL_STYLE_CARDS_TAB_ID,
   );
   // Stored tabs can outlive an installed pack. Restore through the same route normalization as
-  // navigation; otherwise a removed pack id opens as a blank catalog instead of the pack landing.
+  // navigation; otherwise a removed pack id opens as a blank catalog instead of every style.
   const initialStyleTab = normalizeStyleTabRouteId(lastTab, routeOptions);
-  const [currentPackId, setCurrentPackId] = useState(
-    initialStyleTab === STYLE_PACKS_TAB_ID ? defaultPackId : initialStyleTab,
-  );
-  const [isPackLandingOpen, setIsPackLandingOpen] = useState(
-    initialStyleTab === STYLE_PACKS_TAB_ID,
-  );
+  const [currentPackId, setCurrentPackId] = useState(initialStyleTab);
   const currentStyleTabRef = useRef<StyleTabId>(initialStyleTab);
   const [browserState, setBrowserState] = useLocalStorage(`style-browser:${scopeKey}`, {
     searchQuery: '',
@@ -50,10 +44,17 @@ export function useStyleBrowserNavigation({
   const { searchQuery, sortOrder, viewMode, showFavoritesOnly, isCatalogSearchOpen } = browserState;
   const isAllStyleCategoriesTab = currentPackId === allCategoriesTabId;
   const isAllStyleCardsTab = currentPackId === allCardsTabId;
-  const isGlobalStyleBrowseTab = isAllStyleCategoriesTab || isAllStyleCardsTab;
+  const activeStyleFamilyId = getStyleFamilyIdFromTabId(currentPackId);
+  // These list the catalog index and load only the packs of the visible cards.
+  const isGlobalStyleBrowseTab =
+    isAllStyleCategoriesTab || isAllStyleCardsTab || activeStyleFamilyId !== null;
   const isRecent = currentPackId === 'collection/recent';
   const activeStyleViewMode: StyleBrowserViewMode =
-    isAllStyleCardsTab || isRecent ? 'flat' : isAllStyleCategoriesTab ? 'grouped' : viewMode;
+    isAllStyleCardsTab || activeStyleFamilyId !== null || isRecent
+      ? 'flat'
+      : isAllStyleCategoriesTab
+        ? 'grouped'
+        : viewMode;
   const [favorites, setFavorites] = useLocalStorage<string[]>('style-favorites', []);
   const writeStyleTabHash = useCallback(
     (tabId: StyleTabId, mode: 'push' | 'replace' = 'push') => {
@@ -80,50 +81,25 @@ export function useStyleBrowserNavigation({
       } = {},
     ) => {
       const normalizedTabId = normalizeStyleTabRouteId(tabId, routeOptions);
-      const tabBrowserStatePatch =
-        normalizedTabId === allCardsTabId || normalizedTabId === 'collection/recent'
-          ? ({
-              showFavoritesOnly: false,
-              sortOrder: 'source',
-              viewMode: 'flat',
-            } satisfies Partial<typeof browserState>)
-          : normalizedTabId === allCategoriesTabId
-            ? ({
-                showFavoritesOnly: false,
-                sortOrder: 'source',
-                viewMode: 'grouped',
-              } satisfies Partial<typeof browserState>)
-            : {};
       currentStyleTabRef.current = normalizedTabId;
       setLastTab(normalizedTabId);
-
-      if (normalizedTabId === STYLE_PACKS_TAB_ID) {
-        setIsPackLandingOpen(true);
-      } else {
-        setIsPackLandingOpen(false);
-        setCurrentPackId(normalizedTabId);
-      }
-
-      if (
-        options.resetSearch ||
-        options.browserStatePatch ||
-        Object.keys(tabBrowserStatePatch).length > 0
-      ) {
-        setBrowserState((prev) => ({
-          ...prev,
-          ...(options.resetSearch ? { searchQuery: '' } : {}),
-          ...tabBrowserStatePatch,
-          ...options.browserStatePatch,
-        }));
-      }
+      setCurrentPackId(normalizedTabId);
+      // The order stays from tab to tab; "favorites only" would hide styles without a visible sign.
+      setBrowserState((prev) => ({
+        ...prev,
+        showFavoritesOnly: false,
+        ...(options.resetSearch ? { searchQuery: '' } : {}),
+        ...options.browserStatePatch,
+      }));
     },
-    [routeOptions, allCategoriesTabId, allCardsTabId, setLastTab, setBrowserState],
+    [routeOptions, setLastTab, setBrowserState],
   );
 
+  /** The chips narrow the current search; every other way to a tab starts a new one. */
   const navigateToStyleTab = useCallback(
-    (tabId: StyleTabId) => {
+    (tabId: StyleTabId, { keepSearch = false }: { keepSearch?: boolean } = {}) => {
       const normalizedTabId = normalizeStyleTabRouteId(tabId, routeOptions);
-      applyStyleTab(normalizedTabId, { resetSearch: true });
+      applyStyleTab(normalizedTabId, { resetSearch: !keepSearch });
       writeStyleTabHash(normalizedTabId);
     },
     [applyStyleTab, routeOptions, writeStyleTabHash],
@@ -168,7 +144,7 @@ export function useStyleBrowserNavigation({
   );
   return {
     currentPackId,
-    isPackLandingOpen,
+    activeStyleFamilyId,
     searchQuery,
     sortOrder: isRecent ? ('source' as const) : sortOrder,
     viewMode,

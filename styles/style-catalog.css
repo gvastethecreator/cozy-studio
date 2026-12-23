@@ -1,0 +1,174 @@
+/* Styles: search and actions, the category chips, and the grid under them. */
+.styles-catalog-panel .styles-catalog-chrome {
+  border: 0;
+  background: transparent;
+}
+.styles-catalog-panel[data-workspace-expanded='true'].create-side-panel-dialog.studio-surface {
+  background: var(--wb-bg);
+}
+.styles-catalog-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 8px;
+}
+.styles-catalog-bar > .styles-catalog-search-well {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 480px;
+  margin-inline-end: auto;
+  height: var(--control-height);
+  min-height: var(--control-height);
+}
+.styles-catalog-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.studio-experience .styles-catalog-actions > .styles-catalog-text-action {
+  gap: 6px;
+  font-size: 13px;
+}
+
+.style-chips {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 20px 10px;
+  scrollbar-width: none;
+}
+.style-chips[data-quiet] {
+  gap: 2px;
+  margin-top: -2px;
+}
+.style-chips-divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin-inline: 6px;
+  background: color-mix(in srgb, var(--wb-ink) 18%, transparent);
+}
+.studio-experience .style-chips > .style-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
+  box-shadow: none;
+  color: var(--wb-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui);
+}
+.style-chip > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.style-chip-count {
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.studio-experience .style-chips > .style-chip:hover {
+  background: color-mix(in srgb, var(--wb-ink) 11%, transparent);
+}
+.studio-experience .style-chips > .style-chip[aria-pressed='true'] {
+  background: var(--accent-tint);
+  font-weight: 600;
+}
+.style-chip[aria-pressed='true'] > .style-chip-count {
+  color: inherit;
+  opacity: 0.75;
+}
+.style-chip > .style-chip-close {
+  margin-inline-end: -3px;
+  opacity: 0.7;
+}
+.studio-experience .style-chips[data-quiet] > .style-chip:not(:hover, [aria-pressed='true']) {
+  background: transparent;
+  color: var(--wb-muted);
+}
+.style-chip:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+/* Docked in Create or on a narrow window the chips stay on one line. */
+.styles-catalog-panel:not([data-workspace-expanded='true']) .styles-catalog-bar {
+  padding: 10px 12px 8px;
+}
+.styles-catalog-panel:not([data-workspace-expanded='true']) .style-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-inline: 12px;
+}
+.styles-catalog-panel:not([data-workspace-expanded='true']) .style-chip > svg:first-child {
+  display: none;
+}
+@container style-catalog (max-width: 760px) {
+  .styles-catalog-panel .styles-catalog-bar {
+    padding: 10px 12px 8px;
+  }
+  .styles-catalog-panel .style-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-inline: 12px;
+  }
+}
+.style-chips {
+  --fade-before: 0px;
+  --fade-after: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-before),
+    #000 calc(100% - var(--fade-after)),
+    transparent
+  );
+}
+.style-chips[data-more-before] {
+  --fade-before: 28px;
+}
+.style-chips[data-more-after] {
+  --fade-after: 28px;
+}
+
+.style-catalog-grid {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding-inline: 12px;
+}
+.styles-catalog-panel:not([data-workspace-expanded='true']) .style-catalog-grid {
+  padding-inline: 4px;
+}
+
+.style-packs-menu {
+  min-width: 240px;
+  max-width: 320px;
+}
+.style-packs-list {
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-experience .style-chips > .style-chip {
+    transition: none;
+  }
+}

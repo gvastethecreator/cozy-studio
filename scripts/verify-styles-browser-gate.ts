@@ -216,10 +216,10 @@ export async function verifyStylesBrowserGate({
     await clickViaDom(page, '[data-open-style-catalog]', timeoutMs);
     await page.waitForSelector('[data-style-browser-root]', { timeout: timeoutMs });
 
-    await page.waitForSelector(`[data-style-collection-card="${collectionId}"]`, {
-      timeout: timeoutMs,
-    });
-    await clickViaDom(page, `[data-style-collection-card="${collectionId}"]`, timeoutMs);
+    await page.evaluate(
+      (hash) => (window.location.hash = hash),
+      `${STYLE_RECIPE_HASH_PREFIX}/collection/${collectionId}`,
+    );
     await page.waitForSelector(`[data-style-folder="collection/${collectionId}"]`, {
       timeout: timeoutMs,
     });
@@ -248,16 +248,18 @@ export async function verifyStylesBrowserGate({
       throw new Error('Collection provenance reported no source packs.');
     }
 
-    await clickViaDom(page, '[data-style-pack-id="user_styles"]', timeoutMs);
+    await clickViaDom(
+      page,
+      `[data-style-tab-url="#${STYLE_RECIPE_HASH_PREFIX}/user_styles"]`,
+      timeoutMs,
+    );
     await page.waitForSelector('[data-style-folder="user_styles"]', { timeout: timeoutMs });
-    await clickViaDom(page, 'button[aria-label="Manage styles"]', timeoutMs);
+    await clickViaDom(page, 'button[aria-label="Style actions"]', timeoutMs);
     await page.waitForSelector('[data-style-create-user-style]', { timeout: timeoutMs });
     await page.keyboard.press('Escape');
 
-    await clickViaDom(page, `[data-style-tab-url="${STYLE_RECIPE_HASH_PREFIX}/packs"]`, timeoutMs);
-    await page.waitForSelector('[data-style-source-packs-summary]', { timeout: timeoutMs });
-    await clickViaDom(page, '[data-style-source-packs-summary]', timeoutMs);
-    await clickViaDom(page, `[data-style-pack-card="${packId}"]`, timeoutMs);
+    await clickViaDom(page, '[data-style-packs-menu]', timeoutMs);
+    await clickViaDom(page, `[data-style-pack-item="${packId}"]`, timeoutMs);
     await page.waitForSelector(`[data-style-folder="${packId}"]`, {
       timeout: timeoutMs,
     });
@@ -318,7 +320,7 @@ export async function verifyStylesBrowserGate({
     const mountedBefore = (await page.locator('.paged-style-catalog').count()) > 0;
     await clickViaDom(
       page,
-      `[data-style-tab-url="${STYLE_RECIPE_HASH_PREFIX}/all_cards"]`,
+      `[data-style-tab-url="#${STYLE_RECIPE_HASH_PREFIX}/all_cards"]`,
       timeoutMs,
     );
     await page.waitForSelector('.paged-style-catalog', { timeout: timeoutMs });

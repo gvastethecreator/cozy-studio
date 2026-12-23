@@ -73,6 +73,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Every image has the same short menu in Create, the Library and the viewer. It opens **Organize**, moves one image to another workspace with Undo, and groups **Copy**, **Send to** and **File**.
 - **Delete** moves the selected images to the Trash (Library).
 - The image toolbar in Create is shorter: **Variation**, **Edit**, favorite, download and a menu, with the zoom beside them. Its **View options** hold the background, the thumbnails and the prompt.
+- **Styles** opens on every style, with search on top and one row of categories. The same chips work in the style panel of Create, so you add a style in two clicks (Styles; Create → Add a style).
 
 ### Breaking changes and upgrade
 

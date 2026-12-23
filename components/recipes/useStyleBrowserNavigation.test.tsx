@@ -19,12 +19,10 @@ it('does not restore a removed pack as the current style tab', () => {
         userStylePackId: 'my_styles',
       },
       scopeKey: 'test',
-      defaultPackId: 'pack-a',
       allCategoriesTabId: 'all_categories',
       allCardsTabId: 'all_cards',
       syncRoute: false,
     }),
   );
-  expect(result.current.isPackLandingOpen).toBe(true);
-  expect(result.current.currentPackId).toBe('pack-a');
+  expect(result.current.currentPackId).toBe('all_cards');
 });

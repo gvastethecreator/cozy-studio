@@ -1,4 +1,3 @@
-import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,18 +15,10 @@ import {
 } from '../../lib/installedStylePacks';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import {
-  IconChevronLeft as ChevronLeft,
-  IconChevronRight as ChevronRight,
-  IconArrowsMinimize as Collapse,
-  IconCopyFilled as Copy,
-  IconArrowsMaximize as Expand,
   IconHeart as Heart,
   IconHeartFilled as HeartSolid,
   IconLayoutGridFilled as LayoutGrid,
   IconStack2Filled as Layers,
-  IconDots as MoreHoriz,
-  IconPencilFilled as PenTool,
-  IconPlus as Plus,
   IconSearchFilled as Search,
   IconAdjustmentsHorizontalFilled as SlidersHorizontal,
   IconSparklesFilled as Sparkles,
@@ -46,10 +37,10 @@ import React, {
 import { StyleCategoryGlyph } from './StyleCategoryGlyph';
 import { resolveStyleCategoryIdentity } from './styleCategoryIdentity';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Menu, MenuContent, MenuTrigger, MenuItem } from '../ui/menu';
 import { LazySurfaceFallback } from '../ui/LazySurfaceFallback';
-import { StyleFilterCombobox } from './StyleFilterCombobox';
 import { WorkbenchSplitHandle, useWorkbenchPanelSize } from '../ui/WorkbenchSplitHandle';
+import { StyleCatalogChips } from './StyleCatalogChips';
+import { StyleActionsMenu, StylePacksMenu } from './StyleCatalogMenus';
 import { STYLE_BROWSER_FLAT_GROUP_KEY, type StyleBrowserSortOrder } from './styleBrowserRenderPlan';
 import {
   STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX,
@@ -59,12 +50,12 @@ import {
 } from './styleGridVirtualization';
 import { STYLE_RUNTIME_PACK_SUMMARIES, type StyleRuntimePreset } from './stylesData';
 import {
+  ALL_STYLE_CARDS_TAB_ID,
+  ALL_STYLE_CATEGORIES_TAB_ID,
+  FAVORITES_PACK_ID,
   getStyleCollectionIdFromTabId,
-  getStyleCollectionTabId,
-  STYLE_PACKS_TAB_ID,
 } from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
-import { FAVORITES_PACK_ID, ALL_STYLE_CARDS_TAB_ID } from './styleTabRouting';
 import { getStyleCollectionIcon } from './styleNavigationPresentation';
 import type { StylesBrowserViewModel } from './StylesBrowser';
 import { useT, type TranslationKey } from '../../lib/i18n';
@@ -388,9 +379,19 @@ function StyleCatalogDisplayOptions({
     | 'currentPackId'
     | 'showFavoritesOnly'
     | 'toggleFavoritesOnly'
+    | 'activeStyleFamilyId'
+    | 'navigateToStyleTab'
   >;
 }) {
   const { t } = useT();
+  // The grouped and the flat list of every style are two tabs, so each keeps its link.
+  const setLayout = (viewMode: 'grouped' | 'flat') =>
+    model.isGlobalStyleBrowseTab
+      ? model.navigateToStyleTab(
+          viewMode === 'grouped' ? ALL_STYLE_CATEGORIES_TAB_ID : ALL_STYLE_CARDS_TAB_ID,
+          { keepSearch: true },
+        )
+      : updateFilters({ viewMode });
   const {
     displayOptionsRef,
     isDisplayOptionsOpen,
@@ -398,7 +399,6 @@ function StyleCatalogDisplayOptions({
     setIsDisplayOptionsOpen,
     sortOrder,
     updateFilters,
-    isGlobalStyleBrowseTab,
     activeStyleViewMode,
     gridColumns,
     fitColumns,
@@ -414,7 +414,7 @@ function StyleCatalogDisplayOptions({
     <div className="relative">
       <Popover open={isDisplayOptionsOpen} onOpenChange={setIsDisplayOptionsOpen}>
         <PopoverTrigger
-          render={<Button variant="secondary" size="icon" />}
+          render={<Button variant="ghost" size="icon" />}
           ref={displayOptionsRef}
           type="button"
           aria-label={t('styleBrowser.display.options')}
@@ -422,7 +422,7 @@ function StyleCatalogDisplayOptions({
           aria-expanded={isDisplayOptionsOpen}
           aria-controls={displayOptionsId}
           data-tooltip={t('styleBrowser.display.tooltip')}
-          className=" style-catalog-control style-catalog-icon"
+          className="style-catalog-icon"
         >
           <SlidersHorizontal width={16} height={16} />
         </PopoverTrigger>
@@ -473,7 +473,7 @@ function StyleCatalogDisplayOptions({
               </Select>
             </Field>
           )}
-          {!isGlobalStyleBrowseTab && currentPackId !== 'collection/recent' && (
+          {!model.activeStyleFamilyId && currentPackId !== 'collection/recent' && (
             <div className="style-display-field">
               <span>{t('styleBrowser.display.layout')}</span>
               <div
@@ -484,7 +484,7 @@ function StyleCatalogDisplayOptions({
                 <Button
                   variant="ghost"
                   type="button"
-                  onClick={() => updateFilters({ viewMode: 'grouped' })}
+                  onClick={() => setLayout('grouped')}
                   aria-label={t('styleBrowser.display.showGrouped')}
                   aria-pressed={activeStyleViewMode === 'grouped'}
                 >
@@ -493,7 +493,7 @@ function StyleCatalogDisplayOptions({
                 <Button
                   variant="ghost"
                   type="button"
-                  onClick={() => updateFilters({ viewMode: 'flat' })}
+                  onClick={() => setLayout('flat')}
                   aria-label={t('styleBrowser.display.showFlat')}
                   aria-pressed={activeStyleViewMode === 'flat'}
                 >
@@ -531,7 +531,7 @@ function StyleCatalogDisplayOptions({
               ) : (
                 <Heart width={15} height={15} />
               )}{' '}
-              {t('smartCollection.favoritesOnly')}
+              {t('styleBrowser.display.favoritesOnly')}
             </Button>
           )}
         </PopoverContent>
@@ -540,239 +540,7 @@ function StyleCatalogDisplayOptions({
   );
 }
 
-function StyleCatalogManagement({
-  model,
-}: {
-  model: Pick<
-    StylesBrowserViewModel,
-    | 'manageStylesButtonRef'
-    | 'manageStylesMenuId'
-    | 'isManageStylesOpen'
-    | 'setIsManageStylesOpen'
-    | 'handleCreateUserStyle'
-    | 'handleSaveSelectedStyleBlend'
-    | 'canSaveStyleBlend'
-    | 'canEditActiveUserStyle'
-    | 'handleEditActiveUserStyle'
-    | 'handleCloneActiveStyle'
-    | 'canCloneActiveStyle'
-  >;
-}) {
-  const { t } = useT();
-  const {
-    manageStylesButtonRef,
-    manageStylesMenuId,
-    isManageStylesOpen,
-    setIsManageStylesOpen,
-    handleCreateUserStyle,
-    handleSaveSelectedStyleBlend,
-    canSaveStyleBlend,
-    canEditActiveUserStyle,
-    handleEditActiveUserStyle,
-    handleCloneActiveStyle,
-    canCloneActiveStyle,
-  } = model;
-
-  return (
-    <div className="relative">
-      <Menu open={isManageStylesOpen} onOpenChange={setIsManageStylesOpen} modal={false}>
-        <MenuTrigger
-          render={<Button variant="secondary" size="icon" />}
-          ref={manageStylesButtonRef}
-          type="button"
-          aria-haspopup="menu"
-          aria-label={t('styleBrowser.actions.title')}
-          aria-controls={manageStylesMenuId}
-          aria-expanded={isManageStylesOpen}
-          data-tooltip={t('styleBrowser.actions.title')}
-          className=" style-catalog-control style-catalog-icon"
-        >
-          <MoreHoriz width={18} height={18} aria-hidden="true" />
-        </MenuTrigger>
-        <MenuContent
-          id={manageStylesMenuId}
-          side="bottom"
-          align="end"
-          aria-label={t('styleBrowser.actions.title')}
-          className="grid w-48 gap-1 p-2"
-        >
-          <MenuItem
-            onClick={() => {
-              setIsManageStylesOpen(false);
-              handleCreateUserStyle();
-            }}
-            className="studio-ghost-control style-catalog-control style-catalog-menu-action"
-            data-style-create-user-style
-          >
-            <Plus width={15} height={15} /> {t('settings.styles.newStyle')}
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setIsManageStylesOpen(false);
-              handleSaveSelectedStyleBlend();
-            }}
-            disabled={!canSaveStyleBlend}
-            data-style-save-blend
-            className="studio-ghost-control style-catalog-control style-catalog-menu-action"
-          >
-            <Layers width={15} height={15} />
-            <span>{t('styleBrowser.actions.saveBlend')}</span>
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => {
-              setIsManageStylesOpen(false);
-              if (canEditActiveUserStyle) handleEditActiveUserStyle();
-              else handleCloneActiveStyle();
-            }}
-            disabled={!canEditActiveUserStyle && !canCloneActiveStyle}
-            data-style-edit-or-clone
-            className="studio-ghost-control style-catalog-control style-catalog-menu-action"
-          >
-            {canEditActiveUserStyle ? (
-              <PenTool width={15} height={15} />
-            ) : (
-              <Copy width={15} height={15} />
-            )}
-            <span>
-              {canEditActiveUserStyle
-                ? t('styleBrowser.actions.edit')
-                : t('styleBrowser.actions.clone')}
-            </span>
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-    </div>
-  );
-}
-
-function StyleCatalogTabs({
-  model,
-}: {
-  model: Pick<
-    StylesBrowserViewModel,
-    'getStyleTabHash' | 'navigateToStyleTab' | 'isPackLandingOpen' | 'currentPackId'
-  >;
-}) {
-  const { t } = useT();
-  const { getStyleTabHash, navigateToStyleTab, isPackLandingOpen, currentPackId } = model;
-
-  return (
-    <div className="styles-catalog-tabs vt-recipe-tabs vt-style-tabs">
-      <div className="styles-catalog-tab-group">
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID)}
-          data-style-tab-url={`#${getStyleTabHash(ALL_STYLE_CARDS_TAB_ID)}`}
-          aria-label={t('styleBrowser.tabs.showAll')}
-          aria-pressed={!isPackLandingOpen && currentPackId === ALL_STYLE_CARDS_TAB_ID}
-          className={styleCatalogTabClass(
-            !isPackLandingOpen && currentPackId === ALL_STYLE_CARDS_TAB_ID,
-          )}
-        >
-          <LayoutGrid width={15} height={15} />
-          {t('styleBrowser.tabs.all')}
-        </Button>
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => navigateToStyleTab(STYLE_PACKS_TAB_ID)}
-          data-style-tab-url={`#${getStyleTabHash(STYLE_PACKS_TAB_ID)}`}
-          aria-label={t('styleBrowser.tabs.showCollections')}
-          aria-pressed={isPackLandingOpen}
-          className={styleCatalogTabClass(isPackLandingOpen)}
-        >
-          <Layers width={15} height={15} />
-          {t('workspaces.info.collections')}
-        </Button>
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => navigateToStyleTab(USER_STYLE_PACK_ID)}
-          data-style-pack-id={USER_STYLE_PACK_ID}
-          data-style-pack-active={
-            !isPackLandingOpen && currentPackId === USER_STYLE_PACK_ID ? 'true' : 'false'
-          }
-          data-style-tab-url={`#${getStyleTabHash(USER_STYLE_PACK_ID)}`}
-          aria-label={t('styleBrowser.tabs.showNamed', { name: t('settings.group.userStyles') })}
-          aria-pressed={!isPackLandingOpen && currentPackId === USER_STYLE_PACK_ID}
-          className={styleCatalogTabClass(
-            !isPackLandingOpen && currentPackId === USER_STYLE_PACK_ID,
-          )}
-        >
-          <Sparkles width={15} height={15} />
-          {t('settings.group.userStyles')}
-        </Button>
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => navigateToStyleTab(FAVORITES_PACK_ID)}
-          data-style-tab-url={`#${getStyleTabHash(FAVORITES_PACK_ID)}`}
-          aria-label={t('styleBrowser.tabs.showFavorites')}
-          aria-pressed={!isPackLandingOpen && currentPackId === FAVORITES_PACK_ID}
-          className={styleCatalogTabClass(
-            !isPackLandingOpen && currentPackId === FAVORITES_PACK_ID,
-          )}
-        >
-          {!isPackLandingOpen && currentPackId === FAVORITES_PACK_ID ? (
-            <HeartSolid width={15} height={15} />
-          ) : (
-            <Heart width={15} height={15} />
-          )}
-          {t('library.favorites')}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function StyleCatalogHeader({
-  model,
-}: {
-  model: Pick<
-    StylesBrowserViewModel,
-    | 'standaloneCatalog'
-    | 'workflowPromptOnly'
-    | 'onReturnToCreate'
-    | 'catalogExpanded'
-    | 'searchQuery'
-    | 'isPackLandingOpen'
-    | 'applyStyleTab'
-    | 'writeStyleTabHash'
-    | 'updateFilters'
-    | 'openStyleCatalog'
-    | 'closeStyleCatalog'
-    | 'selectedStyles'
-    | 'displayOptionsRef'
-    | 'isDisplayOptionsOpen'
-    | 'displayOptionsId'
-    | 'setIsDisplayOptionsOpen'
-    | 'sortOrder'
-    | 'isGlobalStyleBrowseTab'
-    | 'activeStyleViewMode'
-    | 'gridColumns'
-    | 'fitColumns'
-    | 'setExplorerColumnPref'
-    | 'setGridColumnPref'
-    | 'currentPackId'
-    | 'showFavoritesOnly'
-    | 'toggleFavoritesOnly'
-    | 'manageStylesButtonRef'
-    | 'manageStylesMenuId'
-    | 'isManageStylesOpen'
-    | 'setIsManageStylesOpen'
-    | 'handleCreateUserStyle'
-    | 'handleSaveSelectedStyleBlend'
-    | 'canSaveStyleBlend'
-    | 'canEditActiveUserStyle'
-    | 'handleEditActiveUserStyle'
-    | 'handleCloneActiveStyle'
-    | 'canCloneActiveStyle'
-    | 'navigateToStyleTab'
-    | 'getStyleTabHash'
-  >;
-}) {
+function StyleCatalogHeader({ model }: { model: StylesBrowserViewModel }) {
   const { t } = useT();
   const {
     standaloneCatalog,
@@ -780,13 +548,10 @@ function StyleCatalogHeader({
     onReturnToCreate,
     catalogExpanded,
     searchQuery,
-    isPackLandingOpen,
-    applyStyleTab,
-    writeStyleTabHash,
     updateFilters,
-    openStyleCatalog,
     closeStyleCatalog,
     selectedStyles,
+    styleScopeCount,
   } = model;
   const selectionCount = workflowPromptOnly ? 0 : selectedStyles.length;
   const finishCatalog = standaloneCatalog
@@ -797,81 +562,25 @@ function StyleCatalogHeader({
       ? closeStyleCatalog
       : undefined;
 
-  const search = (
-    <div className="styles-catalog-search">
-      <Input
-        leading={<Search width={15} height={15} aria-hidden="true" />}
-        containerClassName="styles-catalog-search-well"
-        type="search"
-        aria-label={t('styleBrowser.search.label')}
-        placeholder={t('styleBrowser.search.placeholder')}
-        value={searchQuery}
-        onClear={
-          searchQuery
-            ? () => {
-                updateFilters({ searchQuery: '' });
-              }
-            : undefined
-        }
-        clearLabel={t('styleBrowser.search.clear')}
-        onChange={(event) => {
-          const nextQuery = event.target.value;
-          if (isPackLandingOpen) {
-            applyStyleTab(ALL_STYLE_CARDS_TAB_ID, {
-              browserStatePatch: { searchQuery: nextQuery },
-            });
-            writeStyleTabHash(ALL_STYLE_CARDS_TAB_ID);
-          } else updateFilters({ searchQuery: nextQuery });
-        }}
-      />
-    </div>
-  );
-
   return (
     <div className="styles-catalog-chrome">
-      <div className="styles-catalog-header" data-search-inline={standaloneCatalog || undefined}>
-        <StyleCatalogTabs model={model} />
-        {/* The full Styles view keeps search in the title row; the docked panel gives it its own row. */}
-        {standaloneCatalog && search}
+      <div className="styles-catalog-bar">
+        <Input
+          leading={<Search width={16} height={16} aria-hidden="true" />}
+          containerClassName="styles-catalog-search-well"
+          type="search"
+          aria-label={t('styleBrowser.search.label')}
+          placeholder={
+            styleScopeCount
+              ? t('styleBrowser.search.count', { count: styleScopeCount })
+              : t('styleBrowser.search.placeholder')
+          }
+          value={searchQuery}
+          onClear={searchQuery ? () => updateFilters({ searchQuery: '' }) : undefined}
+          clearLabel={t('styleBrowser.search.clear')}
+          onChange={(event) => updateFilters({ searchQuery: event.target.value })}
+        />
         <div className="styles-catalog-actions">
-          {!standaloneCatalog && (
-            <Button
-              variant="ghost"
-              size="icon"
-              type="button"
-              onClick={() => openStyleCatalog(!catalogExpanded)}
-              aria-label={
-                catalogExpanded
-                  ? t('styleBrowser.header.collapse')
-                  : t('styleBrowser.header.expand')
-              }
-              aria-pressed={catalogExpanded}
-              data-tooltip={
-                catalogExpanded
-                  ? t('styleBrowser.header.dock')
-                  : t('styleBrowser.header.expandExplorer')
-              }
-              className="style-catalog-control style-catalog-icon"
-            >
-              {catalogExpanded ? (
-                <Collapse width={15} height={15} />
-              ) : (
-                <Expand width={15} height={15} />
-              )}
-            </Button>
-          )}
-          {!isPackLandingOpen && <StyleCatalogDisplayOptions model={model} />}
-          {standaloneCatalog && !isPackLandingOpen && (
-            <Button
-              variant="secondary"
-              type="button"
-              className="styles-catalog-text-action"
-              onClick={() => openStudioSettings('styles')}
-            >
-              {t('styleBrowser.header.managePacks')}
-            </Button>
-          )}
-          <StyleCatalogManagement model={model} />
           {finishCatalog && (
             <Button
               variant="default"
@@ -886,6 +595,9 @@ function StyleCatalogHeader({
                 : t('styleExplorer.backToCreate')}
             </Button>
           )}
+          <StyleCatalogDisplayOptions model={model} />
+          {standaloneCatalog && <StylePacksMenu model={model} />}
+          <StyleActionsMenu model={model} />
           {!standaloneCatalog && (
             <Button
               variant="ghost"
@@ -896,14 +608,14 @@ function StyleCatalogHeader({
               data-icon-action=""
               data-tooltip={t('viewer.closeShort')}
               onClick={closeStyleCatalog}
-              className="style-catalog-control style-catalog-icon"
+              className="style-catalog-icon"
             >
-              <X width={15} height={15} />
+              <X width={16} height={16} />
             </Button>
           )}
         </div>
       </div>
-      {!standaloneCatalog && <div className="styles-catalog-toolbar">{search}</div>}
+      <StyleCatalogChips model={model} />
     </div>
   );
 }
@@ -1034,9 +746,9 @@ function StyleCatalogEmptyState({
           ...(STYLE_RUNTIME_PACK_SUMMARIES.length
             ? [
                 {
-                  label: t('emptyState.styles.browsePacks'),
+                  label: t('emptyState.styles.showAll'),
                   variant: 'ghost' as const,
-                  onClick: () => navigateToStyleTab(STYLE_PACKS_TAB_ID),
+                  onClick: () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID),
                 },
               ]
             : []),
@@ -1071,8 +783,13 @@ function StyleCatalogEmptyState({
         normalizedStyleSearchQuery
           ? [
               {
-                label: t('emptyState.clearSearch'),
+                label: t('emptyState.styles.searchAll'),
                 variant: 'default',
+                onClick: () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID, { keepSearch: true }),
+              },
+              {
+                label: t('emptyState.clearSearch'),
+                variant: 'ghost',
                 onClick: () => updateFilters({ searchQuery: '' }),
               },
             ]
@@ -1253,110 +970,7 @@ function StyleCatalogGroups({
   );
 }
 
-export function StyleCatalogPanel({
-  model,
-}: {
-  model: Pick<
-    StylesBrowserViewModel,
-    | 'standaloneCatalog'
-    | 'workflowPromptOnly'
-    | 'onReturnToCreate'
-    | 'catalogExpanded'
-    | 'catalogRootRef'
-    | 'closeStyleCatalog'
-    | 'searchQuery'
-    | 'isPackLandingOpen'
-    | 'applyStyleTab'
-    | 'writeStyleTabHash'
-    | 'updateFilters'
-    | 'openStyleCatalog'
-    | 'selectedStyles'
-    | 'displayOptionsRef'
-    | 'isDisplayOptionsOpen'
-    | 'displayOptionsId'
-    | 'setIsDisplayOptionsOpen'
-    | 'sortOrder'
-    | 'isGlobalStyleBrowseTab'
-    | 'activeStyleViewMode'
-    | 'gridColumns'
-    | 'fitColumns'
-    | 'setExplorerColumnPref'
-    | 'setGridColumnPref'
-    | 'currentPackId'
-    | 'showFavoritesOnly'
-    | 'toggleFavoritesOnly'
-    | 'manageStylesButtonRef'
-    | 'manageStylesMenuId'
-    | 'isManageStylesOpen'
-    | 'setIsManageStylesOpen'
-    | 'handleCreateUserStyle'
-    | 'handleSaveSelectedStyleBlend'
-    | 'canSaveStyleBlend'
-    | 'canEditActiveUserStyle'
-    | 'handleEditActiveUserStyle'
-    | 'handleCloneActiveStyle'
-    | 'canCloneActiveStyle'
-    | 'navigateToStyleTab'
-    | 'favorites'
-    | 'userStylePresets'
-    | 'isStyleNavigationPanelOpen'
-    | 'getStyleTabHash'
-    | 'prefetchStyleTab'
-    | 'toggleStylePanel'
-    | 'userStyleError'
-    | 'refreshUserStyles'
-    | 'previousStyleTab'
-    | 'currentStyleTabId'
-    | 'styleTabNavigationItems'
-    | 'nextStyleTab'
-    | 'styleRuntimePackLoadRequest'
-    | 'onlyArchivedFavoritesSelected'
-    | 'unsearchedFavoritesRoute'
-    | 'archivedFavoritePresets'
-    | 'styleScrollRootRef'
-    | 'styleScrollWidth'
-    | 'renderPresetCard'
-    | 'userSearchIndex'
-    | 'loadedStylePacksById'
-    | 'userStylePack'
-    | 'loadStyleRuntimePacks'
-    | 'setStyleScrollWidth'
-    | 'styleRecipeNavigationSections'
-    | 'styleCategories'
-    | 'activeCategory'
-    | 'chooseStyleCategory'
-    | 'setTcgCatalogView'
-    | 'tcgCatalogView'
-    | 'images'
-    | 'generateTcgRecipeArt'
-    | 'isGenerating'
-    | 'processedData'
-    | 'visibleStyleGroupEntries'
-    | 'getPackNameForId'
-    | 'getPackIdForPreset'
-    | 'styleCategoryEagerBudget'
-    | 'activeTheme'
-    | 'filteredStylePresets'
-    | 'styleRuntimeError'
-    | 'retryStylePacks'
-    | 'styleCollectionsLoadError'
-    | 'recentStyles'
-    | 'retryStyleCollections'
-    | 'isLoadingUserStyles'
-    | 'normalizedStyleSearchQuery'
-    | 'isLoadingStylePacks'
-    | 'isCatalogSearchOpen'
-    | 'handleCloseCatalogSearch'
-    | 'handleSelectCatalogPreset'
-    | 'handleChooseCompactStyle'
-    | 'selectedStyleIds'
-    | 'toggleFavorite'
-    | 'handleCatalogPrompt'
-    | 'styleDetail'
-    | 'inspectedStyle'
-    | 'projectStyles'
-  >;
-}) {
+export function StyleCatalogPanel({ model }: { model: StylesBrowserViewModel }) {
   const { t } = useT();
   const {
     standaloneCatalog,
@@ -1364,14 +978,7 @@ export function StyleCatalogPanel({
     catalogExpanded,
     catalogRootRef,
     closeStyleCatalog,
-    isPackLandingOpen,
-    navigateToStyleTab,
     favorites,
-    userStylePresets,
-    isStyleNavigationPanelOpen,
-    getStyleTabHash,
-    prefetchStyleTab,
-    toggleStylePanel,
     isCatalogSearchOpen,
     handleCloseCatalogSearch,
     handleSelectCatalogPreset,
@@ -1381,7 +988,6 @@ export function StyleCatalogPanel({
     handleCatalogPrompt,
     styleDetail,
     inspectedStyle,
-    projectStyles,
   } = model;
   const Root = standaloneCatalog ? 'section' : 'dialog';
   const galleryId = useId();
@@ -1402,13 +1008,6 @@ export function StyleCatalogPanel({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const navigateFromLanding = (tabId: string) => {
-    if (document.activeElement?.closest('.style-navigation-tree, .style-filter-combobox')) {
-      catalogRootRef.current?.focus({ preventScroll: true });
-    }
-    navigateToStyleTab(tabId);
-  };
-
   return (
     <div
       className="studio-surface create-side-panel-dialog styles-catalog-panel"
@@ -1439,31 +1038,7 @@ export function StyleCatalogPanel({
         <StyleCatalogHeader model={model} />
 
         <div id={galleryId} className="style-catalog-content">
-          {isPackLandingOpen ? (
-            <React.Suspense
-              fallback={
-                <LazySurfaceFallback
-                  label={t('styleBrowser.loading.collections')}
-                  className="flex flex-1 items-center justify-center bg-[color:var(--wb-panel)]/40 text-[color:var(--wb-muted)]"
-                />
-              }
-            >
-              <StyleCollectionsLandingSurface
-                favoritesCount={favorites.length}
-                userStyleCount={userStylePresets.length}
-                isNavigationPanelOpen={isStyleNavigationPanelOpen}
-                getCollectionTabId={getStyleCollectionTabId}
-                getStyleTabHash={getStyleTabHash}
-                onNavigateToStyleTab={navigateFromLanding}
-                onPrefetchStyleTab={prefetchStyleTab}
-                onToggleNavigationPanel={() => toggleStylePanel('navigation')}
-                recentStyles={model.recentStyles}
-                projectStyles={projectStyles}
-              />
-            </React.Suspense>
-          ) : (
-            <StyleCatalogFolder model={model} />
-          )}
+          <StyleCatalogFolder model={model} />
         </div>
 
         {isCatalogSearchOpen && (
@@ -1561,11 +1136,7 @@ function RecentStylesActions({
   );
 }
 
-function StyleCatalogFolder({
-  model,
-}: {
-  model: React.ComponentProps<typeof StyleCatalogPanel>['model'];
-}) {
+function StyleCatalogFolder({ model }: { model: StylesBrowserViewModel }) {
   const { t } = useT();
   const {
     searchQuery,
@@ -1577,11 +1148,8 @@ function StyleCatalogFolder({
     navigateToStyleTab,
     favorites,
     userStylePresets,
-    isStyleNavigationPanelOpen,
-    toggleStylePanel,
     userStyleError,
     refreshUserStyles,
-    currentStyleTabId,
     styleRuntimePackLoadRequest,
     onlyArchivedFavoritesSelected,
     unsearchedFavoritesRoute,
@@ -1594,10 +1162,7 @@ function StyleCatalogFolder({
     userStylePack,
     loadStyleRuntimePacks,
     setStyleScrollWidth,
-    styleRecipeNavigationSections,
-    styleCategories,
     activeCategory,
-    chooseStyleCategory,
   } = model;
   const measureScrollRoot = useCallback(
     (node: HTMLDivElement | null) => {
@@ -1614,8 +1179,6 @@ function StyleCatalogFolder({
     },
     [styleScrollRootRef, setStyleScrollWidth],
   );
-  // With no pack and no style of the person's own, the map would only list zeros.
-  const hasMap = STYLE_RUNTIME_PACK_SUMMARIES.length > 0 || userStylePresets.length > 0;
   return (
     <div
       data-style-folder={currentPackId}
@@ -1642,68 +1205,7 @@ function StyleCatalogFolder({
           workspace={model.projectStyles.workspaceName}
         />
       )}
-      {/* Pack Header Info + Category Filter */}
-      {!model.isGlobalStyleBrowseTab || model.activeCategory ? (
-        <div
-          data-nav-open={isStyleNavigationPanelOpen ? 'true' : 'false'}
-          className={`style-folder-heading grid min-h-10 min-w-0 items-center gap-3 border-b border-[color:var(--wb-line)] px-3 py-1.5 sm:px-4 ${
-            isStyleNavigationPanelOpen ? 'lg:hidden' : 'lg:grid-cols-[40px_minmax(0,1fr)]'
-          }`}
-        >
-          <div className="hidden lg:block" aria-hidden="true" />
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <StyleCategoryNavigation model={model} />
-          </div>
-        </div>
-      ) : null}
-
-      <div
-        data-without-map={hasMap ? undefined : ''}
-        className={`style-folder-layout grid min-h-0 min-w-0 flex-1 gap-4 px-4 py-3 sm:px-5 2xl:px-6 ${
-          !hasMap
-            ? ''
-            : isStyleNavigationPanelOpen
-              ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
-              : 'lg:grid-cols-[40px_minmax(0,1fr)]'
-        }`}
-      >
-        {!hasMap ? null : isStyleNavigationPanelOpen ? (
-          <React.Suspense
-            fallback={
-              <LazySurfaceFallback
-                label={t('styleBrowser.loading.map')}
-                className="hidden min-h-0 lg:flex"
-              />
-            }
-          >
-            <StyleRecipeNavigationPanel
-              sections={styleRecipeNavigationSections}
-              activeTabId={currentStyleTabId}
-              categories={styleCategories}
-              activeCategory={activeCategory}
-              onOpen={navigateToStyleTab}
-              onChooseCategory={chooseStyleCategory}
-              onClose={() => toggleStylePanel('navigation')}
-            />
-          </React.Suspense>
-        ) : (
-          <aside
-            data-style-detail-navigation-rail
-            className="hidden min-h-0 min-w-0 items-start justify-center rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/70 p-1.5 lg:flex"
-          >
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => toggleStylePanel('navigation')}
-              data-style-detail-navigation-toggle
-              aria-label={t('styleBrowser.map.show')}
-              data-tooltip={t('styleBrowser.map.show')}
-              className="flex size-(--control-height-sm) min-h-0 min-w-0 items-center justify-center rounded-[var(--wb-radius)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-            >
-              <ChevronRight width={14} height={14} />
-            </Button>
-          </aside>
-        )}
+      <div className="style-catalog-grid">
         {styleRuntimePackLoadRequest.loadAll && !onlyArchivedFavoritesSelected ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {unsearchedFavoritesRoute && archivedFavoritePresets.length > 0 ? (
@@ -1736,6 +1238,11 @@ function StyleCatalogFolder({
                 sortOrder={sortOrder}
                 favorites={favorites}
                 favoritesOnly={showFavoritesOnly || currentPackId === FAVORITES_PACK_ID}
+                memberIds={
+                  model.activeStyleFamilyId
+                    ? (model.activeStyleFamily?.presetIds ?? null)
+                    : undefined
+                }
                 extraIndex={userSearchIndex}
                 loadedPacks={loadedStylePacksById}
                 userStylePack={userStylePack}
@@ -1748,6 +1255,11 @@ function StyleCatalogFolder({
                 onShowAll={
                   currentPackId === FAVORITES_PACK_ID
                     ? () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID)
+                    : undefined
+                }
+                onSearchAll={
+                  model.activeStyleFamilyId || currentPackId === FAVORITES_PACK_ID
+                    ? () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID, { keepSearch: true })
                     : undefined
                 }
               />
@@ -1775,97 +1287,6 @@ function StyleCatalogFolder({
   );
 }
 
-function StyleCategoryNavigation({
-  model,
-}: {
-  model: React.ComponentProps<typeof StyleCatalogFolder>['model'];
-}) {
-  const { t } = useT();
-  const {
-    navigateToStyleTab,
-    previousStyleTab,
-    currentStyleTabId,
-    styleTabNavigationItems,
-    nextStyleTab,
-    styleCategories,
-    activeCategory,
-    chooseStyleCategory,
-  } = model;
-  const categoryIndex = styleCategories.findIndex((category) => category.id === activeCategory);
-  const browsingCategory = categoryIndex >= 0;
-  const previous = browsingCategory ? styleCategories[categoryIndex - 1] : previousStyleTab;
-  const next = browsingCategory ? styleCategories[categoryIndex + 1] : nextStyleTab;
-  const adjacentScope = browsingCategory;
-  const selectAdjacent = (destination: typeof previous) => {
-    if (!destination) return;
-    if (browsingCategory) chooseStyleCategory(destination.id);
-    else navigateToStyleTab(destination.id);
-  };
-  return (
-    <div className="styles-category-navigation">
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        onClick={() => selectAdjacent(previous)}
-        disabled={!previous}
-        data-style-tab-previous
-        aria-label={
-          adjacentScope
-            ? t('styleBrowser.nav.previousCategory')
-            : t('styleBrowser.nav.previousFolder')
-        }
-        data-tooltip={
-          previous ? t('styleBrowser.nav.previousNamed', { name: previous.label }) : undefined
-        }
-      >
-        <ChevronLeft width={15} height={15} />
-      </Button>
-      <StyleFilterCombobox
-        className="styles-catalog-map-select"
-        label={t('styleBrowser.browseAll')}
-        value={activeCategory ? `category:${activeCategory}` : currentStyleTabId}
-        options={[
-          ...styleTabNavigationItems.map((item) => ({
-            value: item.id,
-            label: item.label,
-            description: item.description,
-            icon: item.icon,
-          })),
-          ...styleCategories.map((category) => ({
-            value: `category:${category.id}`,
-            label: category.label,
-            description: t('styleBrowser.nav.categoryHint'),
-            count: category.count,
-          })),
-        ]}
-        onChange={(value) => {
-          if (value.startsWith('category:')) chooseStyleCategory(value.slice('category:'.length));
-          else navigateToStyleTab(value);
-        }}
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        onClick={() => selectAdjacent(next)}
-        disabled={!next}
-        data-style-tab-next
-        aria-label={
-          adjacentScope ? t('styleBrowser.nav.nextCategory') : t('styleBrowser.nav.nextFolder')
-        }
-        data-tooltip={next ? t('styleBrowser.nav.nextNamed', { name: next.label }) : undefined}
-      >
-        <ChevronRight width={15} height={15} />
-      </Button>
-    </div>
-  );
-}
-
-function styleCatalogTabClass(active: boolean) {
-  return `styles-catalog-tab${active ? ' is-active' : ''}`;
-}
-
 const STYLE_BROWSER_SORT_OPTIONS = [
   { value: 'source', labelKey: 'styleBrowser.sort.source' },
   { value: 'az', labelKey: 'styleBrowser.sort.az' },
@@ -1889,16 +1310,4 @@ const StylePresetCatalogSearchSurface = React.lazy(() =>
 
 const PagedStyleCatalog = React.lazy(() =>
   import('./PagedStyleCatalog').then((module) => ({ default: module.PagedStyleCatalog })),
-);
-
-const StyleCollectionsLandingSurface = React.lazy(() =>
-  import('./StyleCollectionsLandingSurface').then((module) => ({
-    default: module.StyleCollectionsLandingSurface,
-  })),
-);
-
-const StyleRecipeNavigationPanel = React.lazy(() =>
-  import('./StyleRecipeNavigationPanel').then((module) => ({
-    default: module.StyleRecipeNavigationPanel,
-  })),
 );

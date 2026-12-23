@@ -28,6 +28,7 @@ export function PagedStyleCatalog({
   sortOrder,
   favorites,
   favoritesOnly,
+  memberIds,
   extraIndex,
   loadedPacks,
   userStylePack,
@@ -38,11 +39,14 @@ export function PagedStyleCatalog({
   onWidthChange,
   onClearSearch,
   onShowAll,
+  onSearchAll,
 }: {
   query: string;
   sortOrder: StyleBrowserSortOrder;
   favorites: string[];
   favoritesOnly: boolean;
+  /** Lists only these styles; null while they are not known yet. */
+  memberIds?: ReadonlySet<string> | null;
   extraIndex: StylePresetCatalogSearchIndex | null;
   loadedPacks: Record<string, StyleRuntimePack>;
   userStylePack?: StyleRuntimePack;
@@ -53,6 +57,8 @@ export function PagedStyleCatalog({
   onWidthChange: (width: number) => void;
   onClearSearch?: () => void;
   onShowAll?: () => void;
+  /** Runs the same search over every style; set while the list holds only some. */
+  onSearchAll?: () => void;
 }) {
   const { t } = useT();
   const [index, setIndex] = useState<StylePresetCatalogSearchIndex | null>(null);
@@ -121,6 +127,7 @@ export function PagedStyleCatalog({
     const favoriteIds = new Set(favorites);
     const entries = [...(extraIndex?.presets ?? []), ...(index?.presets ?? [])].filter(
       (entry) =>
+        (!memberIds || memberIds.has(entry.id)) &&
         (!search || entry.searchableText.includes(search)) &&
         (!favoritesOnly || favoriteIds.has(entry.id)),
     );
@@ -139,7 +146,7 @@ export function PagedStyleCatalog({
       entries.sort((a, b) => (timestamp(a) - timestamp(b)) * (sortOrder.endsWith('desc') ? -1 : 1));
     }
     return entries;
-  }, [extraIndex, favorites, favoritesOnly, index, query, sortOrder]);
+  }, [extraIndex, favorites, favoritesOnly, index, memberIds, query, sortOrder]);
   const layout = useMemo(() => {
     const groups = new Map<string, StylePresetCatalogSearchIndexEntry[]>();
     for (const entry of results) {
@@ -231,7 +238,7 @@ export function PagedStyleCatalog({
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     setViewport((current) => (current.top ? { ...current, top: 0 } : current));
-  }, [query, sortOrder, favoritesOnly, grouped]);
+  }, [query, sortOrder, favoritesOnly, grouped, memberIds]);
   return (
     <div className="paged-style-catalog">
       <div
@@ -252,7 +259,7 @@ export function PagedStyleCatalog({
               },
             ]}
           />
-        ) : !index ? (
+        ) : !index || memberIds === null ? (
           <p role="status">{t('settings.styles.loading')}</p>
         ) : !results.length ? (
           <PagedStyleCatalogEmpty
@@ -261,6 +268,7 @@ export function PagedStyleCatalog({
             hasStyles={Boolean(index.presets.length || extraIndex?.presets.length)}
             onClearSearch={onClearSearch}
             onShowAll={onShowAll}
+            onSearchAll={onSearchAll}
           />
         ) : null}
         <div style={{ position: 'relative', height: layout.height }}>
@@ -322,12 +330,14 @@ function PagedStyleCatalogEmpty({
   hasStyles,
   onClearSearch,
   onShowAll,
+  onSearchAll,
 }: {
   query: string;
   favoritesOnly: boolean;
   hasStyles: boolean;
   onClearSearch?: () => void;
   onShowAll?: () => void;
+  onSearchAll?: () => void;
 }) {
   const { t } = useT();
   if (!hasStyles) return <NoStylePacksNotice />;
@@ -337,11 +347,26 @@ function PagedStyleCatalogEmpty({
         icon={<IconSearch />}
         title={t('emptyState.styles.noMatches')}
         detail={t('emptyState.styles.noMatchesQuery', { query })}
-        actions={
-          onClearSearch
-            ? [{ label: t('emptyState.clearSearch'), variant: 'default', onClick: onClearSearch }]
-            : undefined
-        }
+        actions={[
+          ...(onSearchAll
+            ? [
+                {
+                  label: t('emptyState.styles.searchAll'),
+                  variant: 'default' as const,
+                  onClick: onSearchAll,
+                },
+              ]
+            : []),
+          ...(onClearSearch
+            ? [
+                {
+                  label: t('emptyState.clearSearch'),
+                  variant: onSearchAll ? ('ghost' as const) : ('default' as const),
+                  onClick: onClearSearch,
+                },
+              ]
+            : []),
+        ]}
       />
     );
   return (

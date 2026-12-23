@@ -6,7 +6,7 @@ import {
   getStyleTabHash,
   normalizeStyleTabId,
   readStyleTabIdFromHash,
-  STYLE_PACKS_TAB_ID,
+  ALL_STYLE_CARDS_TAB_ID,
   STYLE_RECIPE_HASH_PREFIX,
   type StyleTabRouteOptions,
 } from './styleTabRouting';
@@ -15,15 +15,15 @@ const routeOptions = {
   favoritesPackId: 'favorites',
   runtimePackIds: ['fixture_a', 'fixture_d'],
   specialTabIds: ['all_categories', 'all_cards'],
+  familyIds: ['worlds'],
   userStylePackId: 'user_styles',
 } satisfies StyleTabRouteOptions;
 
 describe('styleTabRouting', () => {
-  it('normalizes landing and unknown routes to the packs landing', () => {
-    expect(normalizeStyleTabId(null, routeOptions)).toBe(STYLE_PACKS_TAB_ID);
-    expect(normalizeStyleTabId('', routeOptions)).toBe(STYLE_PACKS_TAB_ID);
-    expect(normalizeStyleTabId('landing', routeOptions)).toBe(STYLE_PACKS_TAB_ID);
-    expect(normalizeStyleTabId('missing_pack', routeOptions)).toBe(STYLE_PACKS_TAB_ID);
+  it('opens empty, old and unknown routes on every style', () => {
+    for (const tab of [null, '', 'landing', 'packs', 'missing_pack', 'family/removed'])
+      expect(normalizeStyleTabId(tab, routeOptions)).toBe(ALL_STYLE_CARDS_TAB_ID);
+    expect(normalizeStyleTabId('family/worlds', routeOptions)).toBe('family/worlds');
   });
 
   it('preserves source pack, personal, and favorites route ids', () => {
@@ -64,7 +64,7 @@ describe('styleTabRouting', () => {
       'recipes/collection/analog_film_process',
     );
     expect(getStyleTabHash('unknown', routeOptions)).toBe(
-      `${STYLE_RECIPE_HASH_PREFIX}/${STYLE_PACKS_TAB_ID}`,
+      `${STYLE_RECIPE_HASH_PREFIX}/${ALL_STYLE_CARDS_TAB_ID}`,
     );
   });
 });

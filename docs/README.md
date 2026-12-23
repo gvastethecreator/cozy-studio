@@ -20,7 +20,7 @@
 - [Architecture](ARCHITECTURE.md): product boundaries and contracts
 - [Domain vocabulary](../CONTEXT.md) and [architecture decisions](adr/)
 - [Design system](DESIGN.md): principles, tokens, CSS owners, motion and preserved exceptions
-- [Public landing page](../landing/README.md)
+- [Project site](https://cozystudio.dev/)
 - [Roadmap](../ROADMAP.md) and [Code of Conduct](../CODE_OF_CONDUCT.md)
 
 ## Work with an agent

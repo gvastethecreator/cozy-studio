@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe('accent palettes', () => {
-  it('starts with the landing violet and maps 500 onto customUI semantic accent tokens', () => {
+  it('starts with violet and maps 500 onto customUI semantic accent tokens', () => {
     expect(ACCENT_PALETTES[0].name).toBe('Violet');
     expect(ACCENT_PALETTES[0].colors[500]).toBe('139 108 255');
     applyAccentPaletteToDocument(ACCENT_PALETTES[0]);

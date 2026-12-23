@@ -129,16 +129,3 @@ Desktop.ini
 # Local reference material, never versioned (local source sheets, UI design handoff)
 /Cozy_Studio_Fichas_Completas_*/
 /cozy-studio-handoff/
-
-# Landing page engine output and caches (landing/ is built by the Pages workflow).
-landing/node_modules/
-landing/dist/
-landing/dist-local/
-landing/dist-astro/
-landing/.astro/
-landing/.cache/
-landing/.wrangler/
-landing/public/
-landing/src/studio/generated/
-# The page engine keeps Pretext's generated bidi table as a vendored copy.
-!landing/kit/vendor/pretext/generated/

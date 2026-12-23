@@ -1615,13 +1615,15 @@ function useStylesBrowserController({
     [setInteractionState, timeoutRef],
   );
 
+  // Keep memoized cards stable while typing. Undo still needs the prompt at click time.
+  const useStylePromptRef = useLatestRef(handleUseStylePrompt);
   const handleUseStylePromptForMenu = useCallback(
     (preset: StyleRuntimePreset) => {
-      void handleUseStylePrompt(preset).catch(() =>
-        setPromptNotice(t('styleBrowser.notice.promptLoadFailed')),
-      );
+      void useStylePromptRef
+        .current(preset)
+        .catch(() => setPromptNotice(t('styleBrowser.notice.promptLoadFailed')));
     },
-    [handleUseStylePrompt],
+    [useStylePromptRef],
   );
   const handleInspectStyleCard = useCallback(
     (preset: StyleRuntimePreset) => {

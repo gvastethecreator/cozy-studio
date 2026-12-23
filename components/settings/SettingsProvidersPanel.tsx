@@ -132,6 +132,8 @@ export function SettingsProvidersPanel({
       .filter(
         ({ providerId }) =>
           providerId !== defaultProviderId &&
+          // A test adapter: it makes no real image, so the list leaves it out, as Create does.
+          providerId !== 'dry_run' &&
           !isCustom(providerId) &&
           !isExtensionProviderId(providerId),
       )
@@ -227,10 +229,13 @@ export function SettingsProvidersPanel({
       />
     );
   };
+  const [modelsOpen, setModelsOpen] = useState(false);
+  const chooseComfyModels = () => setModelsOpen(true);
   const accountRow = (provider: ProviderCapability) => (
     <ProviderAccountRow
       key={provider.providerId}
       provider={provider}
+      onChooseModels={chooseComfyModels}
       onUse={canChoose(provider) ? () => chooseProvider(provider.providerId) : undefined}
       {...accountProps(provider.providerId)}
     />
@@ -285,6 +290,7 @@ export function SettingsProvidersPanel({
                 key={defaultProviderId}
                 provider={defaultCapability}
                 inUse={inUse}
+                onChooseModels={chooseComfyModels}
                 {...accountProps(defaultProviderId)}
               />
             ) : (
@@ -345,6 +351,8 @@ export function SettingsProvidersPanel({
               <AddProvider
                 providers={customProviders}
                 onOpen={setCustomPage}
+                modelsOpen={modelsOpen}
+                onModelsOpenChange={setModelsOpen}
                 scrollIntoViewOnMount={cameBack}
               />
             </div>

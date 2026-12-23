@@ -74,7 +74,7 @@ export function subscriptionAuthPillClass(status: string | null | undefined) {
     return 'border-accent-400/20 bg-accent-500/14 text-[color:var(--wb-info)]';
   if (status === 'refresh_failed')
     return 'border-rose-500/20 bg-rose-500/12 text-[color:var(--wb-danger)]';
-  return 'border-[color:var(--border)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] text-[color:var(--wb-muted)]';
+  return 'border-[color:var(--border)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] text-[color:color-mix(in_oklab,var(--wb-muted),var(--wb-ink)_25%)]';
 }
 
 export function providerRuntimeStatusDotClass({

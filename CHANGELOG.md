@@ -98,6 +98,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 - **Delete everything and start over** replaces "Rebuild". It lists what it deletes, the sessions included, and what it keeps. You type a word to confirm, and you can export a copy first (Settings → Maintenance).
 - After you import files, the folder says that they are all imported. It said that the folder had no images (Settings → Library).
+- **ComfyUI** in Settings → Providers has a **Choose models** button. It only offered "Check again" before.
+- A server of yours whose test failed no longer says "Ready", the model name shows in full, and the test adapter is no longer in the list (Settings → Providers).
 
 ### Breaking changes and upgrade
 

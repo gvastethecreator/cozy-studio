@@ -57,6 +57,8 @@ interface ProviderAccountProps extends ProviderAccount {
   inUse?: ProviderInUse;
   /** Set when it can become the provider in use. */
   onUse?: () => void;
+  /** Opens the ready ComfyUI models: ComfyUI runs after one is added. */
+  onChooseModels?: () => void;
 }
 
 /** One state in one line: what works, what is wrong, or how to connect. */
@@ -125,11 +127,17 @@ function AccountRow({
   ...props
 }: ProviderAccountProps & { signIn?: SubscriptionAuth; signInId?: SubscriptionProviderId }) {
   const { t } = useT();
-  const { provider, preflight, inUse, onUse, onRefreshProviders } = props;
+  const { provider, preflight, inUse, onUse, onRefreshProviders, onChooseModels } = props;
   const { providerId, canExecute, status } = provider;
   const off = status === 'off';
   const missing = usesLocalProgram(providerId) && preflight?.localRuntimeState === 'missing';
   const installGuide = missing ? INSTALL_GUIDES[providerId] : undefined;
+  const chooseModels =
+    providerId === 'comfy' && !canExecute && !off && onChooseModels ? (
+      <Button type="button" variant="secondary" size="sm" onClick={onChooseModels}>
+        {t('settings.providers.chooseModels')}
+      </Button>
+    ) : null;
   const hasKeyForm = providerId === 'google' || Boolean(props.apiKey);
   const checkAgain = onRefreshProviders ? (
     <Button type="button" variant="secondary" size="sm" onClick={() => void onRefreshProviders()}>
@@ -180,7 +188,7 @@ function AccountRow({
           )}
         </Button>
       );
-    return checkAgain;
+    return chooseModels ?? checkAgain;
   };
   return (
     <ProviderRow
@@ -192,7 +200,7 @@ function AccountRow({
       action={
         inUse ? (
           <>
-            {off ? <ComfyStartButton short /> : null}
+            {off ? <ComfyStartButton short /> : chooseModels}
             {inUse.model}
           </>
         ) : (
@@ -206,10 +214,12 @@ function AccountRow({
         <>
           {inUse?.options}
           {canExecute || off || hasKeyForm || providerId === 'chatgpt' ? null : (
-            <p className="settings-provider-attention">
+            <p className={chooseModels ? 'settings-google-meta' : 'settings-provider-attention'}>
               {providerId === 'grok'
                 ? t('settings.providers.grokSetup')
-                : localizedServerText(provider.detailText, provider.detail)}
+                : chooseModels
+                  ? t('settings.providers.comfySetup')
+                  : localizedServerText(provider.detailText, provider.detail)}
             </p>
           )}
           <ProviderAccountAuthControls
@@ -228,7 +238,9 @@ function AccountRow({
               </Button>
             </div>
           ) : null}
-          {installGuide || (inUse && !canExecute && !off && !signIn && !hasKeyForm) ? (
+          {installGuide ||
+          chooseModels ||
+          (inUse && !canExecute && !off && !signIn && !hasKeyForm) ? (
             <div>{checkAgain}</div>
           ) : null}
         </>

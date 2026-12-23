@@ -1491,7 +1491,6 @@ export const en = {
   'settings.appearance.motionPreference': 'Motion preference',
   'settings.appearance.interfaceSpacing': 'Interface spacing',
   'settings.defaults.chatImage': 'ChatGPT default image model',
-  'settings.defaults.studio': 'Studio default ({model})',
   'settings.defaults.httpAlert':
     'Saved defaults don’t match HTTP. Apply HTTP settings before generating.',
   'settings.defaults.httpApply': 'Apply HTTP execution settings',
@@ -1499,6 +1498,7 @@ export const en = {
   'settings.defaults.thinking': 'Nano Banana 3 default thinking level',
   'settings.defaults.level': 'Thinking level (NB 3)',
   'settings.defaults.provider': 'Provider default',
+  'settings.defaults.auto': '{model} · Auto',
   'settings.defaults.googleHint':
     'Select Nano Banana 3 for 8K, hard masks, upscaling, layered SVG, and thinking level.',
   'settings.defaults.unavailable': '{model} (unavailable)',
@@ -3036,6 +3036,9 @@ export const en = {
   'settings.providers.how.antigravity': 'With its CLI on this computer',
   'settings.providers.how.neon': 'Several models, with your Neon project',
   'settings.providers.how.comfy': 'With your ComfyUI server',
+  'settings.providers.chooseModels': 'Choose models',
+  'settings.providers.comfySetup':
+    'Choose a ready model. Studio adds it as a provider and downloads what it needs.',
   'settings.providers.how.token': 'With your API token',
   'settings.providers.how.key': 'With your API key',
   'settings.providers.addOther': 'Add another provider',
@@ -4296,6 +4299,7 @@ export const en = {
   'settings.customProviders.row.test': 'Test connection',
   'settings.customProviders.row.testing': 'Testing…',
   'settings.customProviders.row.testFailed': 'The test failed.',
+  'settings.customProviders.row.notAnswering': 'The last test failed',
   'settings.customProviders.row.testNote':
     'Test connection reads the model list and never generates.',
   'settings.customProviders.row.testNoteComfy':

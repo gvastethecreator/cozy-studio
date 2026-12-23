@@ -136,9 +136,7 @@ function FieldsModelControl({
             value: '',
             label: !defaultModel
               ? defaultSource
-              : isNeon
-                ? `${labelFor(defaultModel)} · ${t('neon.default')}`
-                : `${defaultSource} (${labelFor(defaultModel)})`,
+              : t('settings.defaults.auto', { model: labelFor(defaultModel) }),
           },
           ...(missing && !neonCatalog?.images.some((model) => model.id === missing)
             ? [{ value: missing, label: t('settings.defaults.unavailable', { model: missing }) }]
@@ -194,7 +192,7 @@ export function ProviderModelControl({ value, onChange, preflight }: ProviderDef
         options={[
           {
             value: '',
-            label: t('settings.defaults.studio', { model: CODEX_HTTP_IMAGE_DISPLAY_NAME }),
+            label: t('settings.defaults.auto', { model: CODEX_HTTP_IMAGE_DISPLAY_NAME }),
           },
           ...CODEX_HTTP_IMAGE_MODELS.map((model) => ({
             value: model.id,
@@ -214,7 +212,7 @@ export function ProviderModelControl({ value, onChange, preflight }: ProviderDef
         value={value.model ?? ''}
         onChange={(model) => onChange({ model, serviceTier: null })}
         options={[
-          { value: '', label: `${t('settings.defaults.provider')} (${name})` },
+          { value: '', label: t('settings.defaults.auto', { model: name }) },
           ...GOOGLE_IMAGE_MODEL_OPTIONS.map((option) => ({
             value: option.id,
             label: `${option.displayName} (${option.id})`,

@@ -91,11 +91,16 @@ export type CustomProviders = ReturnType<typeof useCustomProviders>;
 export function AddProvider({
   providers,
   onOpen,
+  modelsOpen,
+  onModelsOpenChange: setModelsOpen,
   scrollIntoViewOnMount = false,
 }: {
   providers: CustomProviders;
   /** Opens the page for `'new'`. */
   onOpen: (page: string) => void;
+  /** The ComfyUI models: the menu opens them, and so does the ComfyUI row. */
+  modelsOpen: boolean;
+  onModelsOpenChange: (open: boolean) => void;
   /** Set when the user comes back from a provider page. */
   scrollIntoViewOnMount?: boolean;
 }) {
@@ -108,7 +113,6 @@ export function AddProvider({
     workflow?: unknown;
   } | null>(null);
   const [importIssues, setImportIssues] = useState<CustomProviderIssue[]>([]);
-  const [presetsOpen, setPresetsOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -118,7 +122,7 @@ export function AddProvider({
   // arrives, so the view follows it for a moment.
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section || !(presetsOpen || imported || importIssues.length)) return;
+    if (!section || !(modelsOpen || imported || importIssues.length)) return;
     const follow = new ResizeObserver(() => section.scrollIntoView({ block: 'start' }));
     follow.observe(section);
     const settled = window.setTimeout(() => follow.disconnect(), 1000);
@@ -126,7 +130,7 @@ export function AddProvider({
       window.clearTimeout(settled);
       follow.disconnect();
     };
-  }, [presetsOpen, imported, importIssues]);
+  }, [modelsOpen, imported, importIssues]);
 
   const clearImport = () => {
     setImported(null);
@@ -135,7 +139,7 @@ export function AddProvider({
 
   const readImport = async (file: File) => {
     clearImport();
-    setPresetsOpen(false);
+    setModelsOpen(false);
     let parsed: unknown;
     try {
       parsed = JSON.parse(await file.text());
@@ -176,7 +180,7 @@ export function AddProvider({
               data-tooltip={t('settings.providerPresets.openNote')}
               onSelect={() => {
                 clearImport();
-                setPresetsOpen(true);
+                setModelsOpen(true);
               }}
             >
               <ComfyIcon size={16} />
@@ -205,9 +209,9 @@ export function AddProvider({
       <ComfySetupRequestCard
         onAdded={(label) => afterChange(t('settings.providerPresets.added', { label }))}
       />
-      {presetsOpen ? (
+      {modelsOpen ? (
         <ProviderPresetGallery
-          onClose={() => setPresetsOpen(false)}
+          onClose={() => setModelsOpen(false)}
           onAdded={(label) => afterChange(t('settings.providerPresets.added', { label }))}
         />
       ) : null}
@@ -386,6 +390,8 @@ export function CustomProviderRow({
   const off = status === 'off';
   const needsKey = descriptor.auth.type !== 'none' && apiKey !== undefined && !apiKey.configured;
   const isWorkflow = descriptor.kind === 'comfy-workflow';
+  // The last test stays true until the next one: a server that does not answer is not ready.
+  const testFailed = test !== null && !test.ok;
   const lacksModels = !off && modelCheck !== null && modelCheck.code !== 'ready';
   const lastRun = record.lastSuccessAt;
   const showsModelStatus =
@@ -408,10 +414,12 @@ export function CustomProviderRow({
       ? { tone: 'muted', text: <ComfyOffState /> }
       : lacksModels
         ? { tone: 'warning', text: t('settings.comfyModels.notReady') }
-        : {
-            tone: !canExecute ? 'muted' : status === 'incomplete' ? 'warning' : 'ready',
-            text: providerReadyLabel({ canExecute, status }),
-          };
+        : testFailed
+          ? { tone: 'warning', text: t('settings.customProviders.row.notAnswering') }
+          : {
+              tone: !canExecute ? 'muted' : status === 'incomplete' ? 'warning' : 'ready',
+              text: providerReadyLabel({ canExecute, status }),
+            };
   return (
     <ProviderRow
       providerId={id}

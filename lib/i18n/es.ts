@@ -1528,7 +1528,6 @@ export const es: Dictionary = {
   'settings.appearance.motionPreference': 'Preferencia de movimiento',
   'settings.appearance.interfaceSpacing': 'Espaciado de la interfaz',
   'settings.defaults.chatImage': 'Modelo de imagen predeterminado de ChatGPT',
-  'settings.defaults.studio': 'Predeterminado de Studio ({model})',
   'settings.defaults.httpAlert':
     'Los valores guardados no coinciden con HTTP. Aplica los ajustes HTTP antes de generar.',
   'settings.defaults.httpApply': 'Aplicar ajustes de ejecución HTTP',
@@ -1536,6 +1535,7 @@ export const es: Dictionary = {
   'settings.defaults.thinking': 'Nivel de razonamiento predeterminado de Nano Banana 3',
   'settings.defaults.level': 'Razonamiento (NB 3)',
   'settings.defaults.provider': 'Del proveedor',
+  'settings.defaults.auto': '{model} · Auto',
   'settings.defaults.googleHint':
     'Elige Nano Banana 3 para usar 8K, máscaras de bordes definidos, ampliación, SVG por capas y niveles de razonamiento.',
   'settings.defaults.unavailable': '{model} (no disponible)',
@@ -3113,6 +3113,9 @@ export const es: Dictionary = {
   'settings.providers.how.antigravity': 'Con su CLI en este equipo',
   'settings.providers.how.neon': 'Varios modelos, con tu proyecto de Neon',
   'settings.providers.how.comfy': 'Con tu servidor de ComfyUI',
+  'settings.providers.chooseModels': 'Elegir modelos',
+  'settings.providers.comfySetup':
+    'Elige un modelo listo. Studio lo añade como proveedor y descarga lo que necesita.',
   'settings.providers.how.token': 'Con tu token de API',
   'settings.providers.how.key': 'Con tu clave de API',
   'settings.providers.addOther': 'Añadir otro proveedor',
@@ -4400,6 +4403,7 @@ export const es: Dictionary = {
   'settings.customProviders.row.test': 'Probar conexión',
   'settings.customProviders.row.testing': 'Probando…',
   'settings.customProviders.row.testFailed': 'La prueba falló.',
+  'settings.customProviders.row.notAnswering': 'La última prueba falló',
   'settings.customProviders.row.testNote':
     'Probar conexión lee la lista de modelos y nunca genera.',
   'settings.customProviders.row.testNoteComfy':

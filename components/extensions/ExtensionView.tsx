@@ -82,7 +82,7 @@ export class ExtensionErrorBoundary extends Component<
   }
 }
 
-function useExtensionUi(extension: CodeExtensionListItem | undefined) {
+export function useExtensionUi(extension: CodeExtensionListItem | undefined) {
   const enabled = extension?.state === 'enabled' && extension.ui !== null;
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
@@ -114,12 +114,11 @@ function useExtensionUi(extension: CodeExtensionListItem | undefined) {
     };
   }, [loadKey, enabled, extension]);
 
-  const retry = () => {
-    if (extension) forgetExtensionUi(extension.id);
+  const reset = () => {
     setLoaded(null);
     setAttempt((value) => value + 1);
   };
-  return { loaded: loaded?.key === loadKey ? loaded : null, enabled, loadKey, retry };
+  return { loaded: enabled && loaded?.key === loadKey ? loaded : null, enabled, loadKey, reset };
 }
 
 type PromptProps = Omit<ExtensionPromptActionProps, 'openSettings'>;
@@ -143,7 +142,11 @@ export function ExtensionPromptActions(props: PromptProps) {
 
 export function ExtensionSettingsPanel({ extension }: { extension: CodeExtensionListItem }) {
   const { t } = useT();
-  const { loaded, loadKey, retry } = useExtensionUi(extension);
+  const { loaded, loadKey, reset } = useExtensionUi(extension);
+  const retry = () => {
+    forgetExtensionUi(extension.id);
+    reset();
+  };
   const name = extension.title;
   if (!loaded) return <p role="status">{t('extensions.view.loading', { name })}</p>;
   const Panel = loaded.parts?.settingsPanel as React.FC | undefined;
@@ -188,11 +191,12 @@ export function ExtensionView({
   const handoff = isDock ? dock?.handoff : link?.project || link?.session ? undefined : mainHandoff;
   const ownsDialogs = active && (isDock || dock?.extensionId !== extensionId);
   const extension = extensions.find((item) => item.id === extensionId);
-  const { loaded, enabled, loadKey, retry } = useExtensionUi(extension);
+  const { loaded, enabled, loadKey, reset } = useExtensionUi(extension);
   const reload = async () => {
     await reloadCodeExtension(extensionId).catch(() => undefined);
     await refreshCodeExtensions();
-    retry();
+    forgetExtensionUi(extensionId);
+    reset();
   };
   const disable = async () => {
     await disableCodeExtension(extensionId).catch(() => undefined);

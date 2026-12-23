@@ -1,7 +1,7 @@
 import { useRecipeContextRegistration } from '../../hooks/useRecipeContextRegistration';
 import type { ExtensionDockOwner } from '../../packages/shared/src/extensionApi/manifest';
 import { RATIO_MAP } from '../../constants';
-import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
 import { useT } from '../../lib/i18n';
@@ -12,10 +12,7 @@ import { getRecipeDraft } from '../../lib/recipeModules';
 import { resolveWorkflowAlias } from '../../lib/recipeAliases';
 import { readExtensionWorkflowParams } from '../../lib/workflowControls';
 import type { ExtensionWorkflowClaim } from '../../lib/workflowExtensions';
-import type {
-  ExtensionUiParts,
-  ExtensionWorkflowViewProps,
-} from '../../packages/shared/src/extensionApi/api';
+import type { ExtensionWorkflowViewProps } from '../../packages/shared/src/extensionApi/api';
 import {
   disableCodeExtension,
   reloadCodeExtension,
@@ -23,15 +20,10 @@ import {
 import { RecipeWorkbenchContext } from '../recipes/recipeWorkbenchContextState';
 import { focusFramePrompt, useFrameSequence } from '../recipes/useFrameSequence';
 import { usePerceptionSetup } from '../recipes/usePerceptionSetup';
-import { ExtensionCard, ExtensionErrorBoundary } from './ExtensionView';
+import { ExtensionCard, ExtensionErrorBoundary, useExtensionUi } from './ExtensionView';
 import { useWorkflowOutputReview } from './WorkflowOutputReview';
 import { useWorkflowRunGeneration } from './WorkflowRunGeneration';
-import {
-  forgetExtensionUi,
-  loadExtensionUi,
-  WorkflowPixelEditor,
-  WorkflowSlot,
-} from './hostRuntime';
+import { forgetExtensionUi, WorkflowPixelEditor, WorkflowSlot } from './hostRuntime';
 
 // The Create slot (ADR 0019 → D-c): an enabled extension that owns the recipe id draws the
 // workflow here. Studio keeps the Create state and hands the view a small bridge; a crash shows
@@ -64,34 +56,7 @@ export function ExtensionWorkflowView({
     (!workflow.views || !recipeAliasId || !!aliasView);
 
   const { generateBlock } = useContext(RecipeWorkbenchContext);
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    parts: ExtensionUiParts | null;
-    error: string | null;
-  } | null>(null);
-  const loadKey = `${extension.id}@${extension.version}#${attempt}`;
-
-  useEffect(() => {
-    if (!granted || !extension.ui) return;
-    let cancelled = false;
-    loadExtensionUi(extension).then(
-      (parts) => {
-        if (!cancelled) setLoaded({ key: loadKey, parts, error: null });
-      },
-      (error: unknown) => {
-        if (!cancelled)
-          setLoaded({
-            key: loadKey,
-            parts: null,
-            error: error instanceof Error ? error.message : String(error),
-          });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [loadKey, granted]);
+  const { loaded, enabled, loadKey, reset } = useExtensionUi(granted ? extension : undefined);
 
   // Like a built-in view, the slot keeps the recipe id and the checked params in Create's config.
   const savedKey = JSON.stringify(config.recipeId === recipeId ? (config.recipeParams ?? {}) : {});
@@ -108,8 +73,6 @@ export function ExtensionWorkflowView({
   );
   const View = loaded?.parts?.workflows?.[workflow.recipeId]?.View;
   const registeredMaps =
-    extension.state === 'enabled' &&
-    loaded?.key === loadKey &&
     !!View &&
     workflow.output?.fidelity === 'registered' &&
     workflow.requires?.features?.includes('perception_maps');
@@ -121,7 +84,7 @@ export function ExtensionWorkflowView({
   );
   const source = workflow.references?.max ? config.attachments[0] : undefined;
   const sourceImage = source?.dataUrl || source?.sourceUrl;
-  const ready = granted && loaded?.key === loadKey && !!View;
+  const ready = !!View;
   const run = !!workflow.runs && ready;
   const draft =
     ready && (workflow.aliases || workflow.views) ? getRecipeDraft(recipeId) : undefined;
@@ -336,10 +299,8 @@ export function ExtensionWorkflowView({
     forgetExtensionUi(extension.id);
     await reloadCodeExtension(extension.id).catch(() => undefined);
     await refreshCodeExtensions();
-    setLoaded(null);
-    setAttempt((value) => value + 1);
+    reset();
   };
-  // Turning it off hands the recipe id back to the built-in workflow, if there is one.
   const disable = async () => {
     await disableCodeExtension(extension.id).catch(() => undefined);
     forgetExtensionUi(extension.id);
@@ -356,7 +317,7 @@ export function ExtensionWorkflowView({
     </>
   );
 
-  if (granted && extension.ui && (!loaded || loaded.key !== loadKey))
+  if (enabled && !loaded)
     return (
       <div className="grid h-full place-items-center">
         <CozyLoader

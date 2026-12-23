@@ -71,6 +71,11 @@ for (const theme of SURFACE_THEMES) {
         record(scope, ratio(`text on ${name}`, colors.foreground, colors[name], 7));
         record(scope, ratio(`muted text on ${name}`, colors.mutedForeground, colors[name], 4.5));
         record(scope, ratio(`control edge on ${name}`, colors.controlEdge, colors[name], 3));
+        // The hover and press layers of `styles/state-layer.css`.
+        const hovered = mixOklab(colors.foreground, colors[name], 0.08);
+        const pressed = mixOklab(colors.foreground, colors[name], 0.16);
+        record(scope, ratio(`muted text on hovered ${name}`, colors.mutedForeground, hovered, 4.5));
+        record(scope, ratio(`text on pressed ${name}`, colors.foreground, pressed, 4.5));
       }
       const accentScope = `${scope} ${palette.name}`;
       for (const name of SURFACE_ROLES) {

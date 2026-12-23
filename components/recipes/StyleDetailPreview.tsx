@@ -280,6 +280,7 @@ function StyleDetailPreviewContent({
                 data-tooltip-off=""
                 onClick={() => setPreview(index)}
                 className="style-example-image"
+                data-state-layer="none"
                 style={{ backgroundImage: `url(${JSON.stringify(example.thumbnail)})` }}
               >
                 <img

@@ -165,9 +165,8 @@ export function RatioPicker({
                         setOpen(false);
                       }}
                       className={cn(
-                        'flex min-h-[4.25rem] flex-col items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[15px] tabular-nums text-muted-foreground outline-hidden transition-[background-color,color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:bg-foreground/7 hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus-ring motion-reduce:transition-none',
-                        selected &&
-                          'bg-accent-tint font-semibold text-foreground hover:bg-accent-tint',
+                        'flex min-h-[4.25rem] flex-col items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[15px] tabular-nums text-muted-foreground outline-hidden transition-[background-color,color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus-ring motion-reduce:transition-none',
+                        selected && 'bg-accent-tint font-semibold text-foreground',
                       )}
                     >
                       <RatioGlyph ratio={option.ratio} maxWidth={30} maxHeight={26} />

@@ -204,6 +204,7 @@ export const ViewerPicture = React.memo(function ViewerPicture({
                     type="button"
                     aria-label={t(`viewer.background.${value}`)}
                     aria-pressed={background === value}
+                    data-state-layer="none"
                     data-viewer-swatch={value}
                     onClick={() => setBackground(value)}
                   />

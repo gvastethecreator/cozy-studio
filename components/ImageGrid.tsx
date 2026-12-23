@@ -227,10 +227,10 @@ const CompactActionButton: React.FC<CompactActionButtonProps> = ({
 }) => {
   const toneClass =
     variant === 'danger'
-      ? 'text-[color:var(--wb-danger)] hover:bg-red-500/12 hover:text-[color:var(--wb-danger)] '
+      ? 'text-[color:var(--wb-danger)] hover:text-[color:var(--wb-danger)]'
       : variant === 'primary' || isActive
         ? 'border-border bg-[color:var(--accent-tint)] text-accent-ink'
-        : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]';
+        : 'text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]';
 
   return (
     <Tooltip content={label} position="bottom">
@@ -893,7 +893,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       data-caption={captionKind}
       data-selected={isSelected}
       className={`library-card group relative flex h-full min-w-0 flex-col rounded-[var(--wb-radius)] border border-border text-left ${
-        isSelected ? 'bg-accent-tint z-10' : 'bg-[color:var(--wb-panel)] hover:border-border'
+        isSelected ? 'bg-accent-tint z-10' : 'bg-[color:var(--wb-panel)]'
       }`}
       style={
         captionHeight > 0

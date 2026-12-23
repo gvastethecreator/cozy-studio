@@ -895,7 +895,7 @@ function OutputSourceFilesList({
         {files.map((file) => (
           <label
             key={file.relativePath}
-            className="flex cursor-pointer items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+            className="flex cursor-pointer items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) transition-colors"
           >
             <span className="flex min-w-0 items-center gap-(--space-2)">
               <Checkbox

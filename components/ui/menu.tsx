@@ -577,7 +577,7 @@ function MenuTrigger({
       {...staticTrigger}
       className={cn(
         kind === 'bar' &&
-          'flex h-7 items-center rounded-md px-2 text-[13px]/5 font-medium outline-hidden transition-[background-color,color] duration-(--motion-duration-fast) ease-(--motion-ease-out) select-none hover:bg-foreground/6 focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid data-highlighted:bg-foreground/8 data-open:bg-foreground/10',
+          'flex h-7 items-center rounded-md px-2 text-[13px]/5 font-medium outline-hidden transition-[background-color,color] duration-(--motion-duration-fast) ease-(--motion-ease-out) select-none focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid data-highlighted:bg-foreground/8 data-open:bg-foreground/10',
         className,
       )}
       {...props}

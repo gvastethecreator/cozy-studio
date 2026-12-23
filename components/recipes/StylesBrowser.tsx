@@ -375,7 +375,6 @@ function useStyleCatalogLayout(
     if (window.location.hash !== compactHash) {
       window.history.replaceState(
         null,
-        '',
         `${window.location.pathname}${window.location.search}${compactHash}`,
       );
     }

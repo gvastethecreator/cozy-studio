@@ -36,7 +36,7 @@ const trackVariants = cva(
 );
 
 const thumbVariants = cva(
-  'group relative block shrink-0 cursor-grab border-[length:var(--control-edge-size)] border-control-edge bg-background text-signal outline-hidden transition-[filter,border-color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:shadow-xs disabled:pointer-events-none disabled:opacity-(--disabled-opacity) has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid data-dragging:cursor-grabbing data-dragging:shadow-xs motion-reduce:transition-none',
+  'group relative block shrink-0 cursor-grab border-[length:var(--control-edge-size)] border-control-edge bg-background text-signal outline-hidden transition-[filter,border-color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) disabled:pointer-events-none disabled:opacity-(--disabled-opacity) has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid data-dragging:cursor-grabbing data-dragging:shadow-xs motion-reduce:transition-none',
   {
     variants: {
       thumbVariant: {

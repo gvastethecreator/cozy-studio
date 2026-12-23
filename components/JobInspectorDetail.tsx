@@ -337,7 +337,7 @@ function ArtifactTile({
   const tile = (
     <div
       className={cn(
-        'min-w-0 overflow-hidden rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] transition-colors hover:border-border hover:bg-[color:var(--wb-well)]',
+        'min-w-0 overflow-hidden rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] transition-colors',
         className,
       )}
     >
@@ -691,7 +691,7 @@ function JobOutputPreview({
               href={primaryOutput.href}
               target="_blank"
               rel="noreferrer"
-              className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-border hover:text-[color:var(--wb-ink)]"
+              className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:text-[color:var(--wb-ink)]"
             >
               {t('inspector.output.open')}
             </a>

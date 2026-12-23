@@ -9,9 +9,8 @@ import { useLatest } from '@/hooks/use-latest';
 import type { MotionPreference } from '@/lib/animation/motion';
 
 /**
- * Instrument button: a machined surface lit from above. Pressing sinks it in
- * `--motion-press-duration` (60 ms); releasing springs back on the shared `--motion-spring`.
- * The press is CSS feedback, so it works the same under every animation engine.
+ * Instrument button. Hover and press come from the shared state layer (`styles/state-layer.css`),
+ * so they work the same on every control and under every animation engine.
  *
  * `feedback` adds one designed response on top of the press: `ripple` (the press lands where you
  * touch), `sheen` (light crosses the face on hover or keyboard focus), `depth` (the key sinks into
@@ -36,17 +35,11 @@ const buttonVariants = cva(
     '[--button-status-tone:var(--signal)] [--button-status-ink:var(--button-status-tone)] data-[status=success]:[--button-status-tone:var(--success)] data-[status=error]:[--button-status-tone:var(--destructive)]',
     // `aria-disabled` keeps focus and looks like `disabled`: dim, no hover, no press. Pending work
     // sets it too (to tell assistive tech) and keeps its full face with a progress cursor.
-    'aria-disabled:cursor-not-allowed aria-disabled:active:translate-y-0 aria-disabled:active:scale-100 aria-disabled:not-data-[status=pending]:opacity-(--disabled-opacity) aria-disabled:not-data-[status=pending]:shadow-none data-[status=pending]:cursor-progress',
+    'aria-disabled:cursor-not-allowed aria-disabled:not-data-[status=pending]:opacity-(--disabled-opacity) aria-disabled:not-data-[status=pending]:shadow-none data-[status=pending]:cursor-progress',
     // Opacity would dim the focus ring too (2.66:1 in light): with the keyboard on it, the key
     // keeps its full opacity, so the ring holds its contrast, and dims its label instead.
     'aria-disabled:not-data-[status=pending]:focus-visible:text-muted-foreground aria-disabled:not-data-[status=pending]:focus-visible:opacity-100',
-    // Release springs back; press sinks fast.
     'origin-(--interaction-transform-origin) transition-[translate,scale,border-color,background-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
-    // Under reduced motion the press keeps its surface contrast and does not travel.
-    'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
-    // A lift and a grow come only from an opt-in Buttons profile (the tokens are 0 px and 1
-    // otherwise); a button inside an effect leaves its transform to the effect.
-    'motion-safe:not-data-effect:not-aria-disabled:hover:not-active:translate-y-(--interaction-hover-translate) motion-safe:not-data-effect:not-aria-disabled:hover:not-active:scale-(--interaction-hover-scale)',
     'focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-solid focus-visible:outline-focus-ring',
     'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) disabled:shadow-none',
     'aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive',
@@ -58,14 +51,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'border border-transparent bg-primary text-primary-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--primary)_90%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--primary)_84%,var(--foreground))] [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--primary),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
+          'border border-transparent bg-primary text-primary-foreground shadow-none [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--primary),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
         destructive:
-          'border border-transparent bg-destructive text-destructive-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--destructive)_88%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--destructive)_80%,var(--foreground))] [--button-glow:var(--destructive)] [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--destructive),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
-        outline: `${finishLayerClass} bg-secondary text-foreground shadow-none hover:bg-foreground/6 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent`,
-        secondary: `${finishLayerClass} bg-secondary text-secondary-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--secondary)_88%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--secondary)_82%,var(--foreground))]`,
-        ghost:
-          'text-foreground shadow-none hover:bg-foreground/7 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent',
-        link: 'text-signal-text shadow-none underline-offset-4 hover:underline active:translate-y-0 active:scale-100 aria-disabled:hover:no-underline',
+          'border border-transparent bg-destructive text-destructive-foreground shadow-none [--button-glow:var(--destructive)] [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--destructive),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
+        outline: `${finishLayerClass} bg-secondary text-foreground shadow-none`,
+        secondary: `${finishLayerClass} bg-secondary text-secondary-foreground shadow-none`,
+        ghost: 'text-foreground shadow-none',
+        link: 'text-signal-text shadow-none underline-offset-4 hover:underline aria-disabled:hover:no-underline',
       },
       size: {
         // The padding leaves room for the 2px border: 14 and 12 px across, 6 px down.
@@ -87,8 +79,7 @@ const buttonVariants = cva(
         sheen: 'isolate',
         glow: 'isolate',
         // The key sits on a 3 px plinth and sinks into it with crisp flat contrast (no drop blur).
-        depth:
-          'shadow-[0_3px_0_var(--button-plinth)] active:scale-100 active:shadow-[0_1px_0_var(--button-plinth)] motion-safe:active:translate-y-0.75',
+        depth: 'shadow-[0_3px_0_var(--button-plinth)] active:shadow-[0_1px_0_var(--button-plinth)]',
       },
     },
     defaultVariants: {

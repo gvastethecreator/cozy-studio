@@ -20,7 +20,7 @@ import { useMotion } from '@/lib/animation/runtime';
 
 /**
  * Instrument radio: a round well. The chosen item lights a signal LED that springs in through the
- * selected engine; press sinks it like a button.
+ * selected engine.
  */
 const radioItemVariants = cva(
   [
@@ -28,9 +28,7 @@ const radioItemVariants = cva(
     // takes the signal around the lit dot. A 1 px circle never draws one full pixel at device
     // scale 1, so the ring is 1.5 × Border width and keeps the edge's own 3:1.
     'relative grid aspect-square size-4.5 shrink-0 touch-manipulation place-items-center rounded-full border-[length:var(--control-edge-size)] border-control-edge outline-hidden',
-    // Release springs back; press sinks fast (same feel as Button).
     'transition-[translate,scale,box-shadow,background-color,border-color] duration-(--motion-spring-duration) ease-(--motion-spring)',
-    'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
     'focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring',
     'hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_30%)] aria-invalid:border-destructive data-checked:bg-accent-tint',
     'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity)',

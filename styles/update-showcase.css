@@ -145,7 +145,6 @@
   font-size: var(--type-sm);
   font-weight: 550;
   cursor: pointer;
-  transition: background-color 150ms var(--us-ease);
 }
 .us-row svg {
   width: 18px;
@@ -204,9 +203,6 @@
   clip-path: inset(50%);
 }
 @media (hover: hover) and (pointer: fine) {
-  .us-row:hover {
-    background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
-  }
   .us-row[aria-current='true']:hover {
     background: var(--accent-tint);
   }

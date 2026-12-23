@@ -54,10 +54,6 @@
   border-radius: calc(var(--wb-radius) + 2px);
 }
 
-.cs-row:hover {
-  background: color-mix(in srgb, var(--wb-ink) 6%, var(--wb-well));
-}
-
 .cs-row[data-enabled='false'] {
   background: var(--wb-well);
 }
@@ -101,12 +97,14 @@
   color: var(--wb-ink);
 }
 
+.cs-strength[aria-expanded='true'] {
+  background: var(--state-hover);
+}
 .cs-enable:hover,
 .cs-remove:hover,
 .cs-name:hover,
 .cs-strength:hover,
 .cs-strength[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
   color: var(--wb-ink);
 }
 
@@ -170,8 +168,10 @@
   font-size: var(--wb-font-size);
 }
 
+:is(.cs-add, .cs-empty)[aria-expanded='true'] {
+  background: var(--state-hover);
+}
 :is(.cs-add, .cs-empty):is(:hover, [aria-expanded='true']) {
-  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
   color: var(--wb-ink);
 }
 
@@ -607,7 +607,6 @@
 }
 
 .cs-save-mix:hover {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
   color: var(--wb-ink);
 }
 
@@ -687,10 +686,6 @@
   border-radius: var(--wb-radius);
 }
 
-.cs-saved-mix-row:hover {
-  background: color-mix(in srgb, var(--wb-ink) 5%, var(--wb-well));
-}
-
 .cs-saved-mix-apply {
   min-width: 0;
   width: 100%;
@@ -731,6 +726,5 @@
 }
 
 .cs-saved-mix-action:hover {
-  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
   color: var(--wb-ink);
 }

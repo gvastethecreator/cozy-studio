@@ -802,32 +802,11 @@
   }
 }
 
-.ob-step,
-.ob-summary button,
-.ob-workflow-card,
-.ob-radio,
-.ob-segments > button,
-.ob-swatches > button {
-  transition:
-    background-color var(--motion-duration-fast) ease,
-    border-color var(--motion-duration-fast) ease,
-    scale var(--motion-duration-fast) var(--wb-ease);
-}
 .ob-workflow-art {
   transition: opacity var(--motion-duration-fast) ease;
 }
-@media (hover: hover) and (pointer: fine) {
-  .ob-step:not(:disabled, [aria-current]):hover,
-  .ob-summary button:hover,
-  .ob-segments > button[aria-pressed='false']:hover {
-    background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='reduced']) .studio-onboarding {
-    & :is(.ob-steps, .ob-segments, .ob-swatches, .ob-summary) button:enabled:active {
-      scale: 0.96;
-    }
     & .ob-badge[data-state='done'] svg path {
       stroke-dasharray: 32;
       animation: ob-draw 320ms var(--wb-ease) both;

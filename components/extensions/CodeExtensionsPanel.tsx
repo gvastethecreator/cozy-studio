@@ -160,7 +160,7 @@ function ListRow({
         aria-labelledby={nameId}
         data-requested={requested || undefined}
         className={cn(
-          '@container flex min-w-0 items-center border-t-(length:--wb-border-width) py-0.5',
+          '@container flex min-w-0 items-center border-t-(length:--border-size) py-0.5',
           index === 0
             ? 'border-transparent'
             : index === 1

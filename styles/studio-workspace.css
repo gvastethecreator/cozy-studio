@@ -85,7 +85,6 @@
   white-space: nowrap;
 }
 .studio-status-bar :is(button.studio-status-item, button.studio-status-provider):hover {
-  background: color-mix(in srgb, var(--wb-ink) 7%, transparent);
   color: var(--wb-ink);
 }
 .studio-status-bar .studio-status-item[aria-pressed='true'] {
@@ -389,9 +388,8 @@
 .recipe-result-strip button {
   position: relative;
   transition:
-    opacity var(--motion-duration) var(--motion-ease-out),
-    transform var(--motion-duration) var(--motion-ease-out),
-    box-shadow var(--motion-duration) var(--motion-ease-out);
+    var(--state-transition),
+    transform var(--motion-duration) var(--motion-ease-out);
 }
 .recipe-result-strip button::after {
   content: '';
@@ -825,9 +823,6 @@
   text-align: start;
   color: var(--wb-muted);
   font-size: 13px;
-  transition:
-    background-color var(--motion-duration-fast, 150ms) var(--wb-ease),
-    color var(--motion-duration-fast, 150ms) var(--wb-ease);
 }
 .create-workflow-nav button[aria-current='true'] {
   background: var(--accent-tint);
@@ -847,7 +842,6 @@
   .create-workflow-quiet-select:hover,
   .create-workflow-nav button:not([aria-current]):hover,
   .create-workflow-recent:hover {
-    background: color-mix(in srgb, var(--wb-ink) 7%, transparent);
     color: var(--wb-ink);
   }
 }
@@ -900,18 +894,10 @@
   border-radius: 8px;
   color: var(--create-text);
   text-align: left;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 .create-workflow-option:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .create-workflow-option:hover {
-    background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-  }
 }
 .create-workflow-option[aria-selected='true'] {
   background: var(--accent-tint);
@@ -1015,9 +1001,11 @@
   background: transparent;
   color: var(--create-secondary);
 }
-.create-icon-button:hover,
 .create-icon-button.is-active {
   background: var(--wb-well);
+}
+.create-icon-button:hover,
+.create-icon-button.is-active {
   color: var(--create-text);
 }
 .create-prompt-tools {
@@ -1190,9 +1178,11 @@
   grid-column: 2;
   cursor: pointer;
 }
-.reference-item-remove:hover,
 .reference-item-remove:focus-visible {
   background: var(--wb-well);
+}
+.reference-item-remove:hover,
+.reference-item-remove:focus-visible {
   color: var(--wb-ink);
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 1px;
@@ -1203,7 +1193,8 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  background: var(--surface-group);
+  /* A control inside a field: one more step toward the text color. */
+  background: var(--state-hover);
   color: var(--create-secondary);
 }
 .create-add-reference span {
@@ -1246,7 +1237,6 @@
   background: var(--wb-well);
   text-align: left;
 }
-.create-select-field:hover,
 .create-select-field[aria-expanded='true'] {
   border-color: var(--border);
   background: var(--wb-well);
@@ -1443,7 +1433,6 @@
   height: 12px;
   color: var(--create-muted);
 }
-.create-tool-chip:hover,
 .create-tool-chip[aria-expanded='true'] {
   background: var(--wb-well);
   border-color: var(--border);
@@ -1620,17 +1609,12 @@
   letter-spacing: 0;
   text-transform: none;
   cursor: pointer;
-  transition:
-    background-color 0.15s,
-    scale 150ms ease-out;
 }
 .create-tool-footer .create-generate-button span,
 .create-tool-footer .create-generate-button svg {
   color: var(--primary-foreground);
 }
 .create-tool-footer .create-generate-button:hover:not(:disabled) {
-  --amb-albedo: color-mix(in oklab, var(--primary) 90%, var(--foreground));
-  background: color-mix(in oklab, var(--primary) 90%, var(--foreground));
   transform: none;
 }
 .create-tool-footer .create-generate-button:disabled {
@@ -3288,9 +3272,7 @@ html[data-theme='paper'] .cozy-mark {
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
 }
-.library-row:hover {
-  border-color: var(--border);
-}
+
 .library-row[data-selected='true'] {
   background: var(--accent-tint);
 }
@@ -4342,14 +4324,13 @@ html[data-theme='paper'] .cozy-mark {
   color: var(--wb-ink);
   text-align: start;
   cursor: pointer;
-  transition: background-color 120ms ease;
 }
 .workspace-item-main:focus-visible {
   outline: 2px solid color-mix(in oklab, var(--wb-ink) 35%, transparent);
   outline-offset: -2px;
 }
-.workspace-item:is(:hover, [data-open]) .workspace-item-main {
-  background: color-mix(in oklab, var(--wb-ink) 5%, transparent);
+.workspace-item[data-open] .workspace-item-main {
+  background: var(--state-hover);
 }
 .workspace-item .workspace-item-main[aria-current='page'] {
   background: var(--accent-tint);

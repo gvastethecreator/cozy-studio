@@ -45,10 +45,8 @@ const comboboxWellVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          'bg-well shadow-(--well-shadow) hover:shadow-[var(--well-shadow),inset_0_0_0_var(--border-size)_var(--border)]',
-        outline:
-          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_var(--border)] hover:shadow-[inset_0_0_0_var(--border-size)_var(--border)]',
+        default: 'bg-well shadow-(--well-shadow)',
+        outline: 'bg-transparent shadow-[inset_0_0_0_var(--border-size)_var(--border)]',
       },
       size: {
         sm: 'min-h-(--control-height-sm) px-2 py-1 text-[13px]/5',
@@ -166,7 +164,7 @@ function ComboboxChip({
       <span className="truncate">{option.label}</span>
       <ComboboxPrimitive.ComboboxChipRemove
         aria-label={t('ui.combobox.removeOption', { label: option.label })}
-        className="inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:bg-foreground/10 hover:text-foreground [&_svg]:size-3"
+        className="inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:text-foreground [&_svg]:size-3"
       >
         <AppIcon name="x" />
       </ComboboxPrimitive.ComboboxChipRemove>

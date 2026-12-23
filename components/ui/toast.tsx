@@ -131,7 +131,7 @@ function ToastItem({
                 <ToastClose
                   aria-label={closeLabel}
                   // The key draws at 30 px, the small control height.
-                  className="-me-1 flex size-(--control-height-sm) shrink-0 items-center justify-center rounded-md text-(--wb-muted) outline-none transition-[color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:bg-foreground/8 hover:text-(--wb-ink) focus-visible:outline-(length:--focus-ring-width) focus-visible:-outline-offset-(--focus-ring-width) focus-visible:outline-focus-ring focus-visible:outline-solid motion-reduce:transition-none [&_svg]:size-4"
+                  className="-me-1 flex size-(--control-height-sm) shrink-0 items-center justify-center rounded-md text-(--wb-muted) outline-none transition-[color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:text-(--wb-ink) focus-visible:outline-(length:--focus-ring-width) focus-visible:-outline-offset-(--focus-ring-width) focus-visible:outline-focus-ring focus-visible:outline-solid motion-reduce:transition-none [&_svg]:size-4"
                 >
                   <IconX aria-hidden="true" />
                 </ToastClose>

@@ -67,7 +67,6 @@
 .studio-panel .studio-panel-icon:hover,
 .studio-panel .studio-panel-text-action:hover {
   color: var(--wb-ink);
-  background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
 }
 .studio-panel .studio-panel-text-action.text-accent-ink {
   color: var(--color-accent-ink);

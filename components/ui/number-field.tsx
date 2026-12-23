@@ -155,13 +155,12 @@ const HEIGHT = {
   lg: 'h-(--control-height-lg)',
 } as const satisfies Record<NumberFieldSize, string>;
 
-/** Raised key: press sinks in 60 ms, release springs back on the shared spring. */
+/** Raised key. */
 const keyClassName = cn(
   'relative inline-flex aspect-square h-full shrink-0 items-center justify-center rounded-md text-muted-foreground outline-hidden select-none',
   'bg-secondary shadow-(--control-shadow)',
   'transition-[translate,scale,box-shadow,filter,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
-  'hover:text-foreground hover:brightness-[1.12]',
-  'active:shadow-(--control-shadow-press) active:brightness-100 active:duration-(--motion-press-duration) active:ease-(--motion-ease-out) motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale)',
+  'hover:text-foreground',
   'focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid',
   'disabled:pointer-events-none disabled:opacity-(--disabled-opacity) data-disabled:pointer-events-none data-disabled:opacity-(--disabled-opacity)',
   'motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transform-none motion-reduce:transition-none',

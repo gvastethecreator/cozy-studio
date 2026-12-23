@@ -414,14 +414,10 @@
   color: #fff;
   background: #0009;
 }
-.carousel-viewer .viewer-nav:hover {
-  background: #000c;
-}
+
 /* The controls over the picture fade while the pointer rests, and come back with it. */
 .carousel-viewer :is(.viewer-view-tools, .viewer-nav) {
-  transition:
-    opacity 200ms var(--wb-ease),
-    background-color 150ms var(--wb-ease);
+  transition: var(--state-transition);
 }
 .carousel-viewer[data-idle] .viewer-view-tools:not(:has(.viewer-compare[aria-pressed='true'])),
 .carousel-viewer[data-idle] .viewer-nav {
@@ -510,7 +506,6 @@
 }
 .viewer-view-tools button:not([data-viewer-swatch], .viewer-model-switch button):hover {
   color: #fff;
-  background: #ffffff1f;
 }
 /* On the dark tool pill the accent tint is a translucent accent, so it reads apart from hover. */
 .viewer-view-tools
@@ -527,8 +522,13 @@
   height: 20px;
   min-height: 0;
   padding: 0;
-  border: var(--border-size) solid var(--border);
+  border: var(--control-edge-size) solid rgb(255 255 255 / 0.3);
   border-radius: 999px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .viewer-background-controls button:hover {
+    box-shadow: 0 0 0 3px var(--state-hover);
+  }
 }
 .viewer-background-controls button[aria-pressed='true'] {
   outline: 2px solid #fff;
@@ -581,9 +581,6 @@
   color: #f4f4f4;
   background: #ffffff14;
 }
-.viewer-error-card button:hover {
-  background: #ffffff24;
-}
 
 /* Filmstrip. Every thumbnail keeps the shape of its image inside these limits. */
 .viewer-filmstrip {
@@ -628,7 +625,7 @@
   opacity: 0.55;
   cursor: grab;
   transition:
-    opacity 150ms var(--wb-ease),
+    var(--state-transition),
     transform 150ms var(--wb-ease);
 }
 .viewer-thumbnail[data-slot='button']:is(:hover, :focus-visible, [aria-pressed='true']) {
@@ -878,16 +875,15 @@
   color: var(--wb-muted);
   list-style: none;
   cursor: pointer;
-  transition:
-    color 140ms var(--wb-ease),
-    background-color 140ms var(--wb-ease);
 }
 .viewer-organize-edit summary::-webkit-details-marker {
   display: none;
 }
+.viewer-organize-edit[open] summary {
+  background: var(--state-hover);
+}
 .viewer-organize-edit:is([open], :hover) summary {
   color: var(--wb-ink);
-  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
 }
 .viewer-organize-popover {
   position: absolute;
@@ -939,9 +935,11 @@
   color: var(--wb-dim);
   cursor: pointer;
 }
-.viewer-chip-action:hover,
 .viewer-chip-action:focus-visible {
   background: var(--wb-well);
+}
+.viewer-chip-action:hover,
+.viewer-chip-action:focus-visible {
   color: var(--wb-ink);
 }
 .viewer-chip-action:disabled {

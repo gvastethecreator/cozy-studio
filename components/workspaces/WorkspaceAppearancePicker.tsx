@@ -108,9 +108,7 @@ export function WorkspaceAppearancePicker({
                   onClick={() => onChange({ accent: selected ? null : spec.id })}
                   className={cn(
                     'flex items-center justify-center rounded-[var(--wb-radius)] border border-transparent transition-[transform,background-color,box-shadow]',
-                    selected
-                      ? 'bg-accent-tint'
-                      : 'hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
+                    selected ? 'bg-accent-tint' : '',
                   )}
                 >
                   <span
@@ -168,9 +166,7 @@ export function WorkspaceAppearancePicker({
                 onClick={() => onChange({ emoji: selected ? null : item })}
                 className={cn(
                   'flex items-center justify-center rounded-[var(--wb-radius)] text-base transition-colors',
-                  selected
-                    ? 'bg-accent-tint'
-                    : 'hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]',
+                  selected ? 'bg-accent-tint' : '',
                 )}
               >
                 {item}

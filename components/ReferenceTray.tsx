@@ -150,7 +150,7 @@ export function ReferenceTray({
                         aria-label={t('composer.ui.editName', { name: attachment.name })}
                         data-reference-edit={attachment.name}
                         data-tooltip={t('composer.ui.edit')}
-                        className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+                        className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
                       >
                         <Pencil width={14} height={14} />
                         {isCompact ? null : (
@@ -168,7 +168,7 @@ export function ReferenceTray({
                           },
                         }}
                       />
-                      <label className="relative inline-flex size-(--control-height-sm) cursor-pointer items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]">
+                      <label className="relative inline-flex size-(--control-height-sm) cursor-pointer items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]">
                         <Refresh width={14} height={14} aria-hidden="true" />
                         <FileUploadInput
                           accept="image/*"
@@ -188,7 +188,7 @@ export function ReferenceTray({
                         onClick={() => onRemove(attachment.id)}
                         aria-label={t('composer.ui.removeName', { name: attachment.name })}
                         data-tooltip={t('composer.ui.remove')}
-                        className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+                        className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
                       >
                         <X width={14} height={14} />
                       </Button>

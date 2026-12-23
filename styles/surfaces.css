@@ -78,10 +78,6 @@
 :is(.studio-panel, .create-tools, .create-stage, .create-side-panel, .viewer-inspector) {
   --surface-group: var(--surface-page);
 }
-/* Fields that hold parts of their own. */
-.create-composer {
-  --surface-group: var(--surface-panel);
-}
 
 /* Extensions paint their stages, their picture frames and their fields with one token. On the
    view it is a group; inside a control it is the control tone, so both land on the right rung. */

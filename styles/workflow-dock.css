@@ -227,9 +227,7 @@
     inset 0 0 0 var(--control-edge-size) var(--swatch-edge),
     0 1px 3px rgb(0 0 0 / 0.3);
 }
-.dock-swatch:hover {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-}
+
 .dock-swatch:is([aria-checked='true'], [data-selected]) {
   background: var(--accent-tint);
 }
@@ -324,7 +322,6 @@
   cursor: default;
 }
 .dock-icon-switch:not(:disabled, [aria-disabled='true']):hover {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
   color: var(--wb-ink);
 }
 .dock-icon-switch:is([aria-pressed='true'], [aria-expanded='true']) {
@@ -354,9 +351,7 @@
   border-radius: 9px;
   cursor: pointer;
 }
-.dock-levels:hover {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
-}
+
 .dock-levels-bars {
   display: flex;
   align-items: flex-end;
@@ -633,9 +628,6 @@
   font-size: var(--type-sm);
   cursor: pointer;
 }
-.workflow-empty-action:hover {
-  background: color-mix(in srgb, var(--wb-ink) 15%, transparent);
-}
 
 :is(
   .dock-tile,
@@ -763,22 +755,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced'])
-    :is(
-      .dock-tile,
-      .dock-swatch,
-      .dock-icon-choice button,
-      .dock-text-choice button,
-      .dock-icon-switch,
-      .dock-levels,
-      .dock-levels-bars span,
-      .dock-auto,
-      .workflow-empty-action
-    ) {
-    transition:
-      background-color var(--dur-fast) var(--ease-ui),
-      box-shadow var(--dur-fast) var(--ease-ui),
-      color var(--dur-fast) var(--ease-ui);
+  :root:not([data-motion='reduced']) .dock-levels-bars span {
+    transition: background-color var(--dur-fast) var(--ease-ui);
   }
   :root:not([data-motion='reduced']) .dock-advanced {
     transition:

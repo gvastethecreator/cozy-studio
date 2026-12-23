@@ -583,7 +583,7 @@ export function ToolbarActiveGoogleChips({
             type="button"
             onClick={chip.clear}
             aria-label={t('composer.google.clearMode', { mode: chip.label })}
-            className="inline-flex size-6 items-center justify-center rounded text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus-ring focus-visible:outline-offset-1"
+            className="inline-flex size-6 items-center justify-center rounded text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)] focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-focus-ring focus-visible:outline-offset-1"
           >
             <Xmark width={11} height={11} aria-hidden="true" />
           </button>

@@ -104,12 +104,6 @@
   text-transform: none;
 }
 
-.studio-experience .create-tool-footer .create-generate-button:hover:not(:disabled) {
-  --amb-albedo: color-mix(in oklab, var(--primary) 90%, var(--foreground));
-  background: color-mix(in oklab, var(--primary) 90%, var(--foreground));
-  filter: none;
-}
-
 .studio-experience .create-composer {
   border-radius: 6px;
   box-shadow: var(--well-shadow);
@@ -382,7 +376,6 @@
 }
 
 .studio-ghost-control:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
   color: var(--wb-ink);
 }
 
@@ -401,23 +394,6 @@
   font-weight: 600;
 }
 
-.studio-primary-control:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--primary) 90%, var(--foreground));
-}
-
-/* One press feedback for every pressable control: a 0.96 dip over 150 ms (transition in the control rule below). */
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced'])
-    :is(
-      .studio-ghost-control,
-      .studio-primary-control,
-      .studio-pressable,
-      .create-generate-button
-    ):not(:disabled):active {
-    scale: 0.96;
-  }
-}
-
 .studio-segment[aria-pressed='true'] {
   background: var(--accent-tint);
   color: var(--wb-ink);
@@ -427,10 +403,6 @@
 
 .studio-menu-item {
   color: var(--wb-ink);
-}
-
-.studio-menu-item:hover {
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
 }
 
 .wb .studio-settings-dialog select:not([multiple]):not([size]) {
@@ -550,18 +522,6 @@
 }
 
 /* Shared feedback for menu choices; the panel moves, its rows stay stable. */
-:is(.studio-menu-item, [data-dropdown-item]) {
-  transition:
-    color var(--dropdown-close-dur) ease,
-    background-color var(--dropdown-close-dur) ease,
-    border-color var(--dropdown-close-dur) ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :is(.studio-menu-item, [data-dropdown-item]):not(:disabled):not([aria-disabled='true']):hover {
-    background-color: color-mix(in srgb, var(--wb-ink) 7%, transparent);
-  }
-}
 
 :is(.studio-menu-item, [data-dropdown-item]):focus-visible {
   outline: 2px solid var(--focus-ring-color);
@@ -762,14 +722,6 @@
   }
   input[type='range']:active::-moz-range-thumb {
     scale: 1.12;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :where(button, summary, [role='option'], [role='tab']):not(:disabled):not(
-      [aria-disabled='true']
-    ):not([data-slot='button']):hover {
-    box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--wb-ink) 4%, transparent);
   }
 }
 

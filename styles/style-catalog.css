@@ -69,9 +69,6 @@
   font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
-  transition:
-    background-color var(--dur-fast) var(--ease-ui),
-    color var(--dur-fast) var(--ease-ui);
 }
 .style-chip > svg {
   flex: none;
@@ -82,9 +79,7 @@
   color: var(--wb-muted);
   font-variant-numeric: tabular-nums;
 }
-.studio-experience .style-chips > .style-chip:hover {
-  background: color-mix(in srgb, var(--wb-ink) 11%, transparent);
-}
+
 .studio-experience .style-chips > .style-chip[aria-pressed='true'] {
   background: var(--accent-tint);
   font-weight: 600;
@@ -97,7 +92,7 @@
   margin-inline-end: -3px;
   opacity: 0.7;
 }
-.studio-experience .style-chips[data-quiet] > .style-chip:not(:hover, [aria-pressed='true']) {
+.studio-experience .style-chips[data-quiet] > .style-chip:not([aria-pressed='true']) {
   background: transparent;
   color: var(--wb-muted);
 }
@@ -344,13 +339,8 @@
   box-shadow: none;
   color: #fff;
   opacity: 0;
-  transition:
-    opacity var(--dur-fast) var(--ease-ui),
-    background-color var(--dur-fast) var(--ease-ui);
 }
-.studio-experience .style-card-corner > button[data-slot='button']:hover {
-  background: rgb(0 0 0 / 0.78);
-}
+
 .studio-experience .style-preset-tile:is(:hover, :focus-within) .style-card-corner > button,
 .studio-experience .style-card-corner > .style-card-favorite[aria-pressed='true'] {
   opacity: 1;

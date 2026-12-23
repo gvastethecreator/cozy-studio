@@ -27,9 +27,7 @@
   user-select: all;
   -webkit-user-select: all;
 }
-.prompt-chip:hover {
-  background: color-mix(in oklab, var(--wb-ink) 12%, transparent);
-}
+
 .prompt-chip[data-pinned='true'] {
   background: var(--accent-tint);
 }
@@ -97,9 +95,7 @@
   cursor: pointer;
 }
 .wildcard-menu-option[aria-selected='true'],
-.wildcard-menu-option[aria-pressed='true'],
-.wildcard-menu-option:hover,
-.wildcard-chip-action:hover {
+.wildcard-menu-option[aria-pressed='true'] {
   background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
 }
 :is(.prompt-chip, .wildcard-menu-option, .wildcard-chip-action):focus-visible {
@@ -336,7 +332,6 @@
   cursor: default;
   opacity: 0.6;
 }
-.wildcard-browser-nav:hover:not(.is-off),
 .wildcard-browser-nav[aria-pressed='true'] {
   background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
 }
@@ -619,9 +614,7 @@
   padding: 8px;
   border-radius: var(--wb-radius);
 }
-.helper-card:hover {
-  background: color-mix(in srgb, var(--wb-ink) 4%, transparent);
-}
+
 .helper-card-head {
   display: flex;
   align-items: center;
@@ -790,14 +783,11 @@
   background: var(--wb-well);
   color: inherit;
   cursor: pointer;
-  transition: background-color 120ms ease;
 }
 .create-wildcard-preview-roll {
   width: 30px;
   height: 30px;
 }
-.create-wildcard-preview-trigger:hover,
-.create-wildcard-preview-roll:hover,
 .create-wildcard-preview-trigger[data-popup-open] {
   background: color-mix(in srgb, var(--wb-accent) 18%, transparent);
 }

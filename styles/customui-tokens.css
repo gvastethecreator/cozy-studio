@@ -275,16 +275,11 @@
   --motion-spring-duration: 280ms;
   --motion-duration: 200ms;
   --motion-duration-fast: 150ms;
-  --motion-press-duration: 60ms;
   --motion-stagger: 40ms;
   --motion-enter-distance: 6px;
   --motion-enter-scale: 0.97;
 
   /* Tactile response, from the same config. */
-  --interaction-press-translate: 1.5px;
-  --interaction-press-scale: 0.985;
-  --interaction-hover-translate: 0px;
-  --interaction-hover-scale: 1;
 
   /* Focus outline (Instrument section 4): never thinner than 2 px, never under 3:1. Components draw
      it with outline-(length:--focus-ring-width) outline-focus-ring outline-offset-(--focus-ring-offset). */

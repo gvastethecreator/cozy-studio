@@ -54,9 +54,6 @@
   border-radius: 12px;
   background: var(--wb-well);
   color: var(--wb-muted);
-  transition:
-    background-color var(--dur-fast) var(--ease-ui),
-    color var(--dur-fast) var(--ease-ui);
 }
 .health-state[data-state='ok'] {
   background: color-mix(in oklab, var(--wb-panel), var(--wb-success) 20%);

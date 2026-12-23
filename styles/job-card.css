@@ -52,9 +52,6 @@
   margin: 0;
   color: var(--wb-danger);
 }
-.job-card:hover {
-  background: var(--surface-group);
-}
 .job-card[data-selected] {
   background: var(--accent-tint);
   box-shadow: none;
@@ -446,7 +443,6 @@
   font-variant-numeric: tabular-nums;
   color: var(--wb-muted);
   background: var(--wb-well);
-  transition: background-color var(--dur-fast) var(--ease-ui);
 }
 .activity-tile > img {
   width: 100%;

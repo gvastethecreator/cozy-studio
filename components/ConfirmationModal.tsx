@@ -37,20 +37,19 @@ const TONE_STYLES: Record<
     shell:
       'bg-[color-mix(in_oklab,var(--wb-danger)_12%,transparent)] text-[color:var(--wb-danger)]',
     button:
-      'bg-[color-mix(in_oklab,var(--wb-danger)_12%,transparent)] text-[color:var(--wb-danger)] hover:bg-[color-mix(in_oklab,var(--wb-danger)_18%,transparent)]',
+      'bg-[color-mix(in_oklab,var(--wb-danger)_12%,transparent)] text-[color:var(--wb-danger)]',
   },
   warning: {
     icon: <AlertTriangle width={18} height={18} />,
     shell:
       'bg-[color-mix(in_oklab,var(--wb-warning)_12%,transparent)] text-[color:var(--wb-warning)]',
     button:
-      'bg-[color-mix(in_oklab,var(--wb-warning)_12%,transparent)] text-[color:var(--wb-warning)] hover:bg-[color-mix(in_oklab,var(--wb-warning)_18%,transparent)]',
+      'bg-[color-mix(in_oklab,var(--wb-warning)_12%,transparent)] text-[color:var(--wb-warning)]',
   },
   accent: {
     icon: <RotateCcw width={18} height={18} />,
     shell: 'bg-accent-tint text-accent-ink',
-    button:
-      'bg-accent-tint text-[color:var(--wb-ink)] hover:bg-[color-mix(in_oklab,var(--accent-tint),var(--wb-ink)_6%)]',
+    button: 'bg-accent-tint text-[color:var(--wb-ink)]',
   },
 };
 
@@ -108,7 +107,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             data-icon-action=""
             disabled={confirmBusy}
             onClick={onClose}
-            className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
+            className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)] cursor-pointer"
           >
             <X width={18} height={18} />
           </Button>
@@ -144,7 +143,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             type="button"
             disabled={confirmBusy}
             onClick={onClose}
-            className="h-(--control-height) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
+            className="h-(--control-height) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:text-[color:var(--wb-ink)] cursor-pointer"
           >
             {cancelLabel}
           </Button>

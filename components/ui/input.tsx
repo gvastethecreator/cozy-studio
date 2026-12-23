@@ -31,7 +31,7 @@ const inputVariants = cva(
         default: 'border border-border bg-well shadow-(--well-shadow)',
         outline: 'border border-border bg-transparent',
         // Ghost fields are for inline editing inside a bordered context; they show their ground on hover.
-        ghost: 'border border-transparent bg-transparent hover:bg-foreground/5',
+        ghost: 'border border-transparent bg-transparent',
       },
       size: {
         sm: 'min-h-(--control-height-sm) text-[13px]/5',
@@ -59,7 +59,7 @@ const PADDING = {
 /** A small machined action inside the well: clear, copy, or a caller's trailing button. It is
  * nearly as tall as the well, so its ring draws inside it, clear of the well's own edge. */
 const inputActionClass =
-  'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[translate,scale,color,background-color] duration-(--motion-spring-duration) ease-(--motion-spring) hover:bg-foreground/7 hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:-outline-offset-(--focus-ring-width) focus-visible:outline-focus-ring motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out) disabled:pointer-events-none disabled:opacity-(--disabled-opacity) motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none [&_svg]:size-3.5';
+  'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[translate,scale,color,background-color] duration-(--motion-spring-duration) ease-(--motion-spring) hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:-outline-offset-(--focus-ring-width) focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-(--disabled-opacity) motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none [&_svg]:size-3.5';
 
 type CopyState = 'idle' | 'copied' | 'error';
 

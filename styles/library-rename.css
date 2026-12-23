@@ -9,9 +9,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   cursor: pointer;
 }
-.library-rename-token:hover {
-  background: color-mix(in oklab, var(--wb-ink) 10%, transparent);
-}
+
 .library-rename-token:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);

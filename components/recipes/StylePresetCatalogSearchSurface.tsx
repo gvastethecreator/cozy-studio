@@ -229,7 +229,7 @@ function StylePresetCatalogSearchSurfaceView({
           onClick={onClose}
           aria-label={t('styleCatalog.close')}
           data-icon-action=""
-          className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+          className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)]"
         >
           <X width={16} height={16} />
         </Button>
@@ -358,7 +358,7 @@ function StyleCatalogSearchFilters({
             key={filter.id || 'all'}
             onClick={() => setTask(filter.id)}
             aria-pressed={task === filter.id}
-            className="h-8 rounded-[var(--wb-radius)] px-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] aria-pressed:bg-[color:var(--accent-tint)] aria-pressed:text-[color:var(--wb-ink)]"
+            className="h-8 rounded-[var(--wb-radius)] px-2.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:text-[color:var(--wb-ink)] aria-pressed:bg-[color:var(--accent-tint)] aria-pressed:text-[color:var(--wb-ink)]"
           >
             {t(filter.labelKey)}
           </Button>
@@ -431,7 +431,7 @@ function StyleCatalogSearchResults({
               variant="ghost"
               type="button"
               onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-              className="rounded-[var(--wb-radius)] border border-border px-4 py-2 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="rounded-[var(--wb-radius)] border border-border px-4 py-2 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {t('styleCatalog.retry')}
             </Button>
@@ -468,7 +468,7 @@ function StyleCatalogSearchResults({
                   key={result.id}
                   data-style-catalog-result
                   data-style-catalog-result-id={result.id}
-                  className="group relative flex min-w-0 gap-4 rounded-[var(--wb-radius)] border border-border bg-[color:var(--surface-group)] p-3 transition-colors hover:border-border hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+                  className="group relative flex min-w-0 gap-4 rounded-[var(--wb-radius)] border border-border bg-[color:var(--surface-group)] p-3 transition-colors"
                 >
                   <Button
                     variant="ghost"

@@ -104,9 +104,7 @@
   font-weight: 700;
   line-height: 1;
 }
-.organization-color-grid > button:hover {
-  filter: brightness(1.12);
-}
+
 .organization-color-grid > button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px currentColor;
 }
@@ -191,8 +189,8 @@
   line-height: 1;
   border-radius: 6px;
 }
-.organization-emoji-picker button:is(:hover, [aria-pressed='true']) {
-  background: color-mix(in srgb, var(--wb-ink) 12%, transparent);
+.organization-emoji-picker button[aria-pressed='true'] {
+  background: var(--accent-tint);
 }
 .organization-edit-list {
   display: grid;
@@ -549,7 +547,7 @@
   font-size: 13px;
   color: var(--wb-ink);
 }
-.library-toolbar .library-filter-key:not(:hover, [aria-expanded='true'], [data-active]) {
+.library-toolbar .library-filter-key:not([aria-expanded='true'], [data-active]) {
   background: var(--wb-well);
 }
 .library-filter-value {
@@ -579,9 +577,6 @@
   background: transparent;
   box-shadow: none;
   white-space: nowrap;
-  transition:
-    color 140ms var(--wb-ease),
-    background-color 140ms var(--wb-ease);
 }
 .library-toolbar .library-tool.library-icon-key {
   width: 36px;
@@ -589,9 +584,11 @@
   padding: 0;
   border-radius: var(--wb-radius);
 }
+.library-toolbar .library-tool[aria-expanded='true'] {
+  background: var(--state-hover);
+}
 .library-toolbar .library-tool:is(:hover, [aria-expanded='true']) {
   color: var(--wb-ink);
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
 }
 .library-toolbar .library-tool:is([aria-pressed='true'], [data-active]) {
   color: var(--wb-ink);
@@ -1109,7 +1106,6 @@
 }
 .organization-history > summary:hover {
   color: var(--wb-ink);
-  background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
 }
 .organization-history ul {
   display: grid;
@@ -1269,9 +1265,9 @@
   box-shadow: none;
   transition: background-color 140ms var(--wb-ease);
 }
-.suggest-dialog .suggest-name:is(:hover, :focus):not(:disabled),
+.suggest-dialog .suggest-name:focus:not(:disabled),
 .suggest-dialog .suggest-name:placeholder-shown {
-  background: color-mix(in srgb, var(--wb-ink) 7%, transparent);
+  background: var(--wb-well);
 }
 .suggest-count {
   display: inline-flex;
@@ -1341,7 +1337,6 @@
 }
 .suggest-dialog .suggest-tag:hover {
   color: var(--wb-ink);
-  background: color-mix(in srgb, var(--wb-ink) 12%, transparent);
 }
 .suggest-dialog .suggest-tag-input {
   flex: 0 1 180px;
@@ -1435,11 +1430,8 @@
   border-radius: var(--radius-control);
   color: var(--wb-ink);
   cursor: pointer;
-  transition: background-color var(--motion-fast, 120ms) ease;
 }
-.task-option:hover {
-  background: color-mix(in oklab, var(--wb-ink) 5%, transparent);
-}
+
 .task-option:has(input:checked) {
   background: var(--accent-tint);
   font-weight: 600;
@@ -1478,11 +1470,8 @@
   border-radius: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast, 120ms) ease;
 }
-.organize-chip > button:hover:not([aria-disabled='true']) {
-  background: color-mix(in oklab, var(--wb-ink) 8%, transparent);
-}
+
 .organize-chip > button:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);

@@ -149,7 +149,7 @@ export const RecipeDiscoveryList: React.FC<RecipeDiscoveryListProps> = ({
                 className={
                   isCompact
                     ? 'create-workflow-option'
-                    : 'flex min-w-0 items-center gap-3 rounded-xl bg-white/[0.035] p-2 text-left transition-colors hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-accent-400'
+                    : 'flex min-w-0 items-center gap-3 rounded-xl bg-white/[0.035] p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent-400'
                 }
               >
                 {extension && !image ? (

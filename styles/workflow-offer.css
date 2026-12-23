@@ -76,7 +76,6 @@
   background: var(--wb-panel);
   border: var(--border-size) solid var(--border);
   border-radius: var(--radius-surface);
-  transition: background-color var(--offer-fast);
 }
 .workflow-choice[data-selected='true'] {
   background: var(--accent-tint);

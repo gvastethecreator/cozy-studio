@@ -453,7 +453,7 @@ function SheetContent({
               {typeof children === 'function' ? children(state) : children}
             </div>
             {showCloseButton ? (
-              <SheetClose className="absolute top-3 right-3 flex size-11 touch-manipulation items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:bg-foreground/8 hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid active:bg-foreground/12 [&_svg]:size-4">
+              <SheetClose className="absolute top-3 right-3 flex size-11 touch-manipulation items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid [&_svg]:size-4">
                 <Xmark aria-hidden="true" />
                 <span className="sr-only">{t('settings.chrome.close')}</span>
               </SheetClose>

@@ -1,0 +1,138 @@
+/*
+ * One answer to the pointer for every control. A thin layer of the text color lies on the ground of
+ * the control: lighter on hover, stronger while pressed, over any tone, the accent and the accent
+ * tint included. Components do not write their own hover or pressed grounds.
+ *
+ * The layer is a background image, so it stays under the text and inside the round corners. A
+ * control with a picture of its own as a ground opts out with `data-state-layer="none"`.
+ */
+@property --state-layer {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+:root {
+  --state-hover: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --state-press: color-mix(in oklab, var(--foreground) 16%, transparent);
+  --state-time: 140ms;
+  /* What a control animates. A component that moves something more adds it after this list. */
+  --state-transition:
+    --state-layer var(--state-time) ease-out, background-color var(--state-time) ease-out,
+    color var(--state-time) ease-out, border-color var(--state-time) ease-out,
+    box-shadow var(--state-time) ease-out, opacity var(--state-time) ease-out,
+    filter var(--state-time) ease-out, scale var(--state-time) ease-out,
+    translate var(--state-time) ease-out;
+}
+
+/* Over a picture the layer is white in both modes. */
+:is(.viewer-nav, .viewer-view-tools, .viewer-filmstrip, .viewer-error-card, .style-card-corner) {
+  --state-hover: rgb(255 255 255 / 0.16);
+  --state-press: rgb(255 255 255 / 0.28);
+}
+[data-variant='destructive'],
+.is-danger {
+  --state-hover: color-mix(in oklab, var(--destructive) 16%, transparent);
+  --state-press: color-mix(in oklab, var(--destructive) 26%, transparent);
+}
+/* A filled red button darkens or lightens like the other filled ones. */
+[data-slot='button'][data-variant='destructive'] {
+  --state-hover: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --state-press: color-mix(in oklab, var(--foreground) 20%, transparent);
+}
+
+:where(
+  button,
+  summary,
+  a[href],
+  [role='button'],
+  [role='tab'],
+  [role='option'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='radio'],
+  [role^='menuitem'],
+  label:has(input:is([type='checkbox'], [type='radio'], [type='file']))
+):not([data-state-layer='none']) {
+  background-image: linear-gradient(var(--state-layer), var(--state-layer)) !important;
+}
+:where(
+  button,
+  summary,
+  select,
+  a[href],
+  [role='button'],
+  [role='tab'],
+  [role='option'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='radio'],
+  [role^='menuitem'],
+  label:has(input:is([type='checkbox'], [type='radio'], [type='file']))
+) {
+  transition: var(--state-transition);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+      --state-layer: var(--state-hover);
+    }
+  }
+  &[data-highlighted]:not([data-disabled]) {
+    --state-layer: var(--state-hover);
+  }
+  &:active:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    --state-layer: var(--state-press);
+  }
+}
+/* The arrow of a native select is its background image, so its layer is an inner shadow. */
+select {
+  box-shadow: inset 0 0 0 99px var(--state-layer) !important;
+}
+/* A control that is a picture hides its ground, so the picture answers. */
+@media (hover: hover) and (pointer: fine) {
+  :where(button, a[href], [role='button'], [role='option']):not(:disabled):hover img {
+    filter: brightness(1.12);
+  }
+}
+
+/* A field answers with a fainter layer until it has the focus. */
+:where(
+  [data-slot='input-well'],
+  [data-slot='textarea-well'],
+  .library-search,
+  .studio-field,
+  .create-composer,
+  input[type='search']:not([data-name='input-control'], .library-search input)
+) {
+  background-image: linear-gradient(var(--state-layer), var(--state-layer)) !important;
+  transition: var(--state-transition);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:focus, :focus-within, [data-disabled], :disabled) {
+      --state-layer: color-mix(in oklab, var(--state-hover) 60%, transparent);
+    }
+  }
+}
+
+/* On press the icon of a control dips. The control and its text do not move. */
+:where(button, a[href], [role='button'], [role='tab'], [role^='menuitem']) > svg {
+  transition: scale var(--state-time) ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced'])
+    :is(button, a[href], [role='button'], [role='tab'], [role^='menuitem']):active:not(
+      :disabled,
+      [aria-disabled='true']
+    )
+    > svg {
+    scale: 0.86;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --state-time: 0ms;
+  }
+}
+:root[data-motion='reduced'] {
+  --state-time: 0ms;
+}

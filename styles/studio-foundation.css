@@ -58,12 +58,8 @@
   color: var(--wb-ink);
   background: transparent;
   box-shadow: none;
-  &:where(:not(:disabled, [data-disabled], [aria-disabled='true'])):is(
-      :hover,
-      [data-highlighted],
-      [data-open]
-    ) {
-    background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+  &[data-open]:not([data-disabled], [aria-disabled='true']) {
+    background: var(--state-hover);
   }
   &:is([aria-checked='true'], [aria-pressed='true'], [data-checked]) {
     background: var(--accent-tint);
@@ -79,9 +75,6 @@
   }
   &[data-variant='destructive'] {
     color: var(--wb-danger);
-    &:is(:hover, [data-highlighted]) {
-      background: color-mix(in oklab, var(--wb-danger) 10%, transparent);
-    }
   }
 }
 

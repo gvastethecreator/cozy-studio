@@ -39,9 +39,7 @@ const selectTriggerVariants = cva(
   [
     // The default trigger is one step from the surface it lies on.
     'group/select-trigger relative flex min-w-36 touch-manipulation items-center gap-2 rounded-lg border border-transparent text-sm whitespace-nowrap text-foreground outline-hidden select-none',
-    // Release springs back; press sinks fast (same feel as Button).
     'origin-(--interaction-transform-origin) transition-[translate,scale,box-shadow,filter,background-color,border-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
-    'hover:brightness-[1.12] motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:brightness-100 active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
     'focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring',
     'aria-invalid:border-destructive',
     'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity)',
@@ -52,12 +50,10 @@ const selectTriggerVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          'border-border bg-secondary shadow-(--control-shadow) active:shadow-(--control-shadow-press)',
-        outline:
-          'border-border bg-transparent hover:bg-foreground/5 active:shadow-(--control-shadow-press)',
+        default: 'border-border bg-secondary shadow-(--control-shadow)',
+        outline: 'border-border bg-transparent',
         // Ghost is for toolbars inside a bordered bar; it has no edge of its own.
-        ghost: 'bg-transparent hover:bg-foreground/7 active:bg-foreground/10',
+        ghost: 'bg-transparent',
       },
       size: {
         sm: 'min-h-(--control-height-sm) rounded-md px-2 text-[13px]/5',

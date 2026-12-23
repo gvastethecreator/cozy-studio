@@ -229,9 +229,7 @@
   .create-select-field {
   box-shadow: none;
 }
-.create-workspace .create-field [data-name='number-field']:hover {
-  border-color: var(--border);
-}
+
 .create-workspace .create-field [data-name='number-field'] button {
   height: 100%;
   border: 0;
@@ -240,9 +238,7 @@
   box-shadow: none;
   color: var(--create-text);
 }
-.create-workspace .create-field [data-name='number-field'] button:hover:not(:disabled) {
-  background: var(--wb-well);
-}
+
 .create-workspace .create-field [data-slot='number-field-value'] {
   font-family: inherit;
 }
@@ -291,7 +287,6 @@
   opacity: 1;
 }
 .create-workspace .create-tool-footer .create-generate-button[data-generate-waits]:hover {
-  border-color: var(--border);
   color: var(--create-text);
 }
 .create-workspace

@@ -271,19 +271,10 @@
 }
 .studio-news :is(button.news-row, button.news-tile, .news-tabs button) {
   cursor: pointer;
-  transition:
-    background-color var(--news-fast),
-    border-color var(--news-fast);
 }
 .studio-news :is(button.news-row, button.news-tile, .news-tabs button):focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
-}
-@media (hover: hover) and (pointer: fine) {
-  button.news-row:hover,
-  .news-tabs button[aria-pressed='false']:hover {
-    background: color-mix(in oklab, var(--wb-ink) 6%, transparent);
-  }
 }
 @keyframes news-print {
   from {

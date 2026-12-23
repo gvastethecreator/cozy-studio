@@ -455,7 +455,7 @@ function CatalogGroup({ title, count, entries, selectedId, onSelect }: CatalogGr
             type="button"
             aria-pressed={entry.id === selectedId}
             onClick={() => onSelect(entry.id)}
-            className={`block w-full rounded border px-2 py-1.5 text-left ${entry.id === selectedId ? 'border-[color:var(--wb-ink)] bg-[color:var(--wb-bg)]' : 'border-transparent hover:border-border'}`}
+            className={`block w-full rounded border px-2 py-1.5 text-left ${entry.id === selectedId ? 'border-[color:var(--wb-ink)] bg-[color:var(--wb-bg)]' : 'border-transparent'}`}
           >
             <span className="block text-[11px] font-medium text-[color:var(--wb-ink)]">
               {entry.name}{' '}

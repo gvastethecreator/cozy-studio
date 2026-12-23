@@ -24,9 +24,7 @@ const checkboxVariants = cva(
     // The box carries a `--control-edge` boundary (3:1 on every page surface); checked, it fills
     // with the signal edge to edge.
     'peer relative grid shrink-0 touch-manipulation place-items-center rounded-sm border-[length:var(--control-edge-size)] border-control-edge text-signal-foreground outline-hidden',
-    // Release springs back; press sinks fast (same feel as Button).
     'transition-[translate,scale,box-shadow,background-color,border-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
-    'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
     'focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring',
     'not-data-checked:not-data-indeterminate:hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_30%)] not-data-checked:not-data-indeterminate:aria-invalid:border-destructive',
     // One signal says "checked": the fill and its mark. The glow joins them where the theme's State

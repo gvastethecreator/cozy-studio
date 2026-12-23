@@ -43,6 +43,18 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 - Do not write a literal color or a new mix as a ground. The accent tint (`--accent-tint`) means state or selection only.
 - `--card`, `--popover`, `--secondary`, `--well`, `--wb-panel`, `--wb-well` and the other names in that file point to a rung. Extensions read the `--wb-*` names, so keep them.
 
+### Hover, press and focus
+
+`styles/state-layer.css` gives every control the same answer: a thin layer of the text color over its own ground, stronger while it is pressed, in 140 ms.
+
+- It works on buttons, links, tabs, options, menu rows, switches, check boxes, selects and labels of a choice, by tag or role. A component does not write its own hover or pressed ground, and it does not add `hover:bg-*` classes. Text can still go from muted to full on hover.
+- The layer also lies over the accent and the accent tint, so filled and selected controls answer too. A disabled control does not.
+- Hover needs a real pointer, so nothing stays lit after a touch. A press shows on touch as well.
+- On press only the icon dips. A control and its text never scale or move.
+- A control that sets its own `transition` starts the list with `var(--state-transition)`.
+- `data-state-layer="none"` is for a control whose ground is a picture, for example a checkered swatch. Give it another visible answer.
+- Focus is a ring (`--focus-ring-color`), only for the keyboard. It does not depend on the ground or on the border.
+
 ## Typography and icons
 
 - Use the owner's faces from `third-party/customui-fonts/` (SIL Open Font License 1.1): Surco UI (`--app-font-family`) for interface text, Brio Display (`--app-heading-font-family`) for real titles of 16 px or more (the view title, dialog and sheet titles, the empty-state title), and Pulso Mono (`--app-font-mono`) for numbers, code, file names and keys. Section labels and file names stay in Surco UI 600.
@@ -71,6 +83,7 @@ Shell surface motion uses the customUI runtime with CSS as the default, a 220ms 
 | `@fontsource-variable/inter-tight`, `@fontsource-variable/jetbrains-mono` | Self-hosted variable fonts for the letters that the own faces lack                           |
 | `styles/fonts.css`, `styles/font-fallbacks.css`                           | The own faces with their character ranges, and metric-matched local fallbacks                |
 | `styles/surfaces.css`                                                     | The surface ladder, the border and the names that point to them                              |
+| `styles/state-layer.css`                                                  | Hover, press and highlight for every control                                                 |
 | `styles/customui-tokens.css`                                              | customUI state colors, depth, type and motion values for light and dark                      |
 | `styles/customui-theme.css`                                               | customUI Tailwind inline theme map and dark variant                                          |
 | `styles/workbench-tokens.css`                                             | Current component roles mapped to customUI and remaining scoped geometry                     |
@@ -125,7 +138,7 @@ The landing site owns its styles under `landing/`. The Studio entry point does n
 - Prefer `transform` and `opacity`. Press feedback does not scale whole cards or images.
 - `lib/motionRuntime.ts` owns GSAP for the remaining product motion. `lib/gsapMotion.tsx` owns shared presence and route motion. Registry dialogs, menus, popovers, selects and sheets use customUI’s animation runtime and UI SDK for placement, focus, dismissal and exit. The overlay entry uses the Studio ease and lasts 220 ms; the overlay elevation contains the top highlight.
 - Each surface has one entry owner: native route transitions, CSS panel transitions or GSAP. GSAP surfaces do not also use CSS opacity or geometry transitions. Presence keeps closing surfaces for the fast motion token (150 ms by default). `TooltipBubble` owns the shared 300 ms tooltip delay.
-- `hooks/useTheme.ts` writes the accent custom properties and handles theme motion. CSS owns hover and focus paint, spinners and small disclosure transitions.
+- `hooks/useTheme.ts` writes the accent custom properties and handles theme motion. CSS owns hover, press and focus paint, spinners and small disclosure transitions.
 - Reduced motion has a CSS path and a JavaScript path. Keep their durations, easing, transform ownership and completion behavior together. Do not infer animation completion from screenshots.
 - Registry modal scrims use the theme overlay tokens. A modal stack paints `--overlay-color` once; each nested modal applies `--overlay-blur` and the lighter `--overlay-nested-color`, so a dialog opened over Settings blurs and slightly darkens Settings too. Settings and other migrated dialogs let UI SDK own focus, scroll locking, nested Escape and inert background branches. Parent surfaces retain data until the close animation completes. Notifications use the active modal host.
 - `CozyMascot` renders the supplied SVG in full and compact variants. The dark body and light features stay fixed; the steam, coffee, pencil and notebook follow the accent. GSAP pauses hidden mascots. In onboarding, Cozy greets on the first step and celebrates on the last, and a step slides in from the direction of travel. System motion follows the OS; Reduced turns off decorative CSS and GSAP motion and leaves all content visible.

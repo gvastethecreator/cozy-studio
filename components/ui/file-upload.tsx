@@ -428,7 +428,7 @@ export function FileUpload({
               className={cn(
                 'flex size-10 items-center justify-center rounded-lg bg-secondary text-muted-foreground shadow-(--control-shadow)',
                 'transition-[translate,scale,box-shadow,filter,color] duration-(--motion-spring-duration) ease-(--motion-spring) group-hover/drop:text-foreground group-hover/drop:brightness-[1.12]',
-                'group-active/drop:shadow-(--control-shadow-press) group-active/drop:duration-(--motion-press-duration) group-active/drop:ease-(--motion-ease-out) motion-safe:group-active/drop:translate-y-(--interaction-press-translate) motion-safe:group-active/drop:scale-(--interaction-press-scale)',
+                'group-active/drop:shadow-(--control-shadow-press) group-active/drop:duration-(--state-time) group-active/drop:ease-(--motion-ease-out) motion-safe:group-active/drop:translate-y-(--interaction-press-translate) motion-safe:group-active/drop:scale-(--interaction-press-scale)',
                 'motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transform-none motion-reduce:transition-none',
                 state === 'dragover' && 'text-signal',
               )}

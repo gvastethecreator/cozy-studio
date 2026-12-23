@@ -290,7 +290,7 @@ const popupClass = (className: OverlayContentProps['className']) =>
   );
 
 const CORNER_CLOSE_CLASS =
-  "absolute top-3 right-3 flex size-8 items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:bg-foreground/8 hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid active:bg-foreground/12 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "absolute top-3 right-3 flex size-8 items-center justify-center rounded-md text-muted-foreground outline-hidden transition-[color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 function OverlayContent(props: OverlayContentProps) {
   const isStatic = React.useContext(OverlayStaticContext);

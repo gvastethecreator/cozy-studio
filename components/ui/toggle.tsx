@@ -32,7 +32,6 @@ const toggleVariants = cva(
   [
     'group/toggle relative inline-flex shrink-0 touch-manipulation items-center justify-center gap-2 rounded-lg text-[13px]/5 font-normal whitespace-nowrap text-muted-foreground outline-hidden select-none',
     'transition-[translate,scale,box-shadow,filter,background-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
-    'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',
     'hover:text-foreground focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-solid focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring',
     'data-pressed:text-foreground data-pressed:font-semibold disabled:pointer-events-none disabled:opacity-(--disabled-opacity)',
     'motion-reduce:transform-none motion-reduce:translate-none motion-reduce:scale-none motion-reduce:transition-none',
@@ -42,11 +41,11 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-secondary shadow-(--control-shadow) hover:brightness-[1.12] data-pressed:bg-accent-tint data-pressed:bg-none data-pressed:shadow-(--control-shadow-press) data-pressed:hover:brightness-100',
+          'bg-secondary shadow-(--control-shadow) data-pressed:bg-accent-tint data-pressed:bg-none data-pressed:shadow-(--control-shadow-press)',
         outline:
-          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_var(--border)] hover:bg-foreground/5 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
+          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_var(--border)] data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
         ghost:
-          'bg-transparent hover:bg-foreground/7 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
+          'bg-transparent data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
       },
       size: {
         sm: 'h-(--control-height-sm) min-w-(--control-height-sm) px-2',
@@ -82,11 +81,10 @@ const ToggleGroupContext = React.createContext<GroupContextValue | null>(null);
  * fill does not double the signal.
  */
 const LED_ONLY_PRESSED = {
-  default:
-    'data-pressed:bg-secondary data-pressed:shadow-(--control-shadow) data-pressed:hover:brightness-[1.12]',
+  default: 'data-pressed:bg-secondary data-pressed:shadow-(--control-shadow)',
   outline:
-    'data-pressed:bg-transparent data-pressed:shadow-[inset_0_0_0_var(--border-size)_var(--border)] data-pressed:hover:bg-foreground/5',
-  ghost: 'data-pressed:bg-transparent data-pressed:shadow-none data-pressed:hover:bg-foreground/7',
+    'data-pressed:bg-transparent data-pressed:shadow-[inset_0_0_0_var(--border-size)_var(--border)]',
+  ghost: 'data-pressed:bg-transparent data-pressed:shadow-none',
   attached: 'data-pressed:bg-none data-pressed:shadow-none',
 } as const;
 
@@ -143,11 +141,10 @@ function Toggle({
         cn(
           toggleVariants({ variant: resolvedVariant, size: resolvedSize }),
           group?.attached &&
-            'z-(--layer-raised) min-w-0 rounded-md bg-none shadow-none hover:bg-foreground/5 data-pressed:bg-transparent',
+            'z-(--layer-raised) min-w-0 rounded-md bg-none shadow-none data-pressed:bg-transparent',
           group?.attached &&
             !puck &&
             'data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow)',
-          puck && 'active:translate-y-0 active:scale-100',
           ledOnly && LED_ONLY_PRESSED[group?.attached ? 'attached' : resolvedVariant],
           // When the fill says "on", a pressed key's tone sits close to a released one, so it draws
           // the `--control-edge` ring: a 3:1 state cue on any page surface (1.4.11).

@@ -35,7 +35,7 @@ import {
   type WildcardSourceSummary,
 } from '../../services/studio-api/wildcards';
 import { EmptyState } from '../EmptyState';
-import { SettingsGroup, SettingsRow } from './SettingsLayout';
+import { SettingsGroup, SettingsProblem, SettingsRow } from './SettingsLayout';
 
 const WildcardBrowserSheet = lazy(() =>
   import('../prompt/WildcardBrowserSheet').then((m) => ({ default: m.WildcardBrowserSheet })),
@@ -184,25 +184,11 @@ export function SettingsWildcardsPanel() {
         </SettingsRow>
       </SettingsGroup>
       {problem && (sources || problem.kind === 'save') ? (
-        <div className="settings-wildcard-problem" role="alert">
-          <Alert width={15} height={15} aria-hidden="true" />
-          <span>
-            {t(
-              problem.kind === 'save'
-                ? 'settings.wildcards.saveFailed'
-                : 'wildcards.browser.failed',
-            )}
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={busy}
-            onClick={problem.retry}
-          >
-            {t('wildcards.browser.retry')}
-          </Button>
-        </div>
+        <SettingsProblem onRetry={problem.retry} busy={busy}>
+          {t(
+            problem.kind === 'save' ? 'settings.wildcards.saveFailed' : 'wildcards.browser.failed',
+          )}
+        </SettingsProblem>
       ) : null}
       <SettingsGroup
         id="wildcards.sources"
@@ -270,7 +256,7 @@ export function SettingsWildcardsPanel() {
                 title={t('wildcards.browser.failed')}
                 actions={[
                   {
-                    label: t('wildcards.browser.retry'),
+                    label: t('settings.retry'),
                     onClick: problem.retry,
                     disabled: busy,
                   },

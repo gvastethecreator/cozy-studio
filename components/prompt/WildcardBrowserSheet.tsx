@@ -440,7 +440,7 @@ export function WildcardBrowserSheet({
             title={t('wildcards.browser.failed')}
             actions={[
               {
-                label: t('wildcards.browser.retry'),
+                label: t('settings.retry'),
                 variant: 'default',
                 disabled: busy,
                 onClick: () => void rescan(),
@@ -876,7 +876,7 @@ function ListEntries({
               onClick={() => read(request.q, page.entries.length)}
             >
               {status === 'failed'
-                ? t('wildcards.browser.retry')
+                ? t('settings.retry')
                 : t('wildcards.browser.more', {
                     count: formatNumber(page.total - page.entries.length),
                   })}
@@ -892,7 +892,7 @@ function ListEntries({
           title={t('wildcards.browser.entriesFailed')}
           actions={[
             {
-              label: t('wildcards.browser.retry'),
+              label: t('settings.retry'),
               onClick: () => read(request.q, 0),
             },
           ]}

@@ -210,6 +210,30 @@
   color: var(--wb-ink);
 }
 
+/* What failed, with Retry beside it: the same in every section. */
+.settings-problem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--wb-radius);
+  background: color-mix(in srgb, var(--wb-danger) 12%, transparent);
+  font-size: var(--type-sm);
+}
+.settings-problem > svg {
+  flex: none;
+  color: var(--wb-danger);
+}
+.settings-problem > span {
+  flex: 1;
+  min-width: 0;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+}
+.studio-settings-content > .settings-problem {
+  margin-bottom: var(--space-4);
+}
+
 /* Groups and rows */
 .settings-form-stack {
   display: grid;

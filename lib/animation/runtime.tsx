@@ -114,7 +114,7 @@ const noMatch = () => false;
  * A media query's match. It reads false on the server and while React hydrates pre-rendered HTML
  * (which the server rendered without it), and the browser's answer from the next render on.
  */
-function useMediaQuery(query: string) {
+export function useMediaQuery(query: string) {
   const subscribe = React.useCallback(
     (onChange: () => void) => {
       const list = mediaQueryList(query);

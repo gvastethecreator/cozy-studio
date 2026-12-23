@@ -62,6 +62,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
     settingsDomain: {
       settings,
       error: settingsError,
+      retryError,
       isLoading: isLoadingSettings,
       isSaving: isSavingSettings,
       refresh: refreshSettings,
@@ -166,6 +167,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               isRegisteringOutputSource={isRegisteringOutputSource}
               importingOutputSources={importingOutputSources}
               error={settingsError}
+              onRetryError={retryError}
               onRefresh={refreshSettings}
               onUpdate={updateSettings}
               onRegisterOutputSource={registerOutputSource}

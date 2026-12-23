@@ -204,22 +204,25 @@ export function SettingsUpdatesPanel({
           <WidgetHeader
             icon={<IconCoffee aria-hidden="true" className="size-5" />}
             title="Cozy Studio"
+            // After a failure the notice below has the button: one place to try again.
             action={
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                disabled={controlsDisabled || status?.phase === 'checking'}
-                aria-label={t('updates.checkNow')}
-                data-tooltip={t('updates.checkNow')}
-                onClick={() => void check()}
-              >
-                <IconRefresh
-                  aria-hidden="true"
-                  className={cn(working && 'animate-spin motion-reduce:animate-none')}
-                />
-                <span className="max-sm:sr-only">{t('updates.check')}</span>
-              </Button>
+              problem && !updating ? null : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={controlsDisabled || status?.phase === 'checking'}
+                  aria-label={t('updates.checkNow')}
+                  data-tooltip={t('updates.checkNow')}
+                  onClick={() => void check()}
+                >
+                  <IconRefresh
+                    aria-hidden="true"
+                    className={cn(working && 'animate-spin motion-reduce:animate-none')}
+                  />
+                  <span className="max-sm:sr-only">{t('updates.check')}</span>
+                </Button>
+              )
             }
           >
             <span
@@ -267,7 +270,7 @@ export function SettingsUpdatesPanel({
                     aria-hidden="true"
                     className={cn(working && 'animate-spin motion-reduce:animate-none')}
                   />
-                  {t('updates.retry')}
+                  {t('settings.retry')}
                 </Button>
               </div>
             </WidgetNotice>

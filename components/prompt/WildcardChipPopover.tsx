@@ -143,7 +143,7 @@ export function WildcardChipPopover({
                   setAttempt((value) => value + 1);
                 }}
               >
-                {t('wildcards.browser.retry')}
+                {t('settings.retry')}
               </Button>
             </div>
           ) : (

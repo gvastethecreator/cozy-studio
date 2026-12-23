@@ -30,12 +30,14 @@ import {
   IconTypography as TextSquare,
   IconVolume as SoundHigh,
   IconWandFilled as Wand,
+  IconAlertTriangleFilled as Alert,
   IconAt as At,
   IconBook2 as BookHelpers,
   IconBoltFilled as Flash,
   IconBrightnessFilled as Brightness,
   IconPaintFilled as Paint,
 } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 import { useT } from '../../lib/i18n';
 import {
   SETTINGS_ROWS,
@@ -66,6 +68,30 @@ export function useSettingsSubpage(dirty: boolean) {
   useEffect(() => host?.setSubpage({ dirty }), [host, dirty]);
   useEffect(() => () => host?.setSubpage(null), [host]);
   return (leave: () => void) => (host ? host.confirmLeave(leave) : leave());
+}
+
+/** What failed, in the words of the caller, with its way to try again. Every section uses this one. */
+export function SettingsProblem({
+  children,
+  onRetry,
+  busy = false,
+}: {
+  children: ReactNode;
+  onRetry?: (() => void) | null;
+  busy?: boolean;
+}) {
+  const { t } = useT();
+  return (
+    <div className="settings-problem" role="alert">
+      <Alert width={15} height={15} aria-hidden="true" />
+      <span>{children}</span>
+      {onRetry ? (
+        <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onRetry}>
+          {t('settings.retry')}
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 type IconComponent = typeof Book;

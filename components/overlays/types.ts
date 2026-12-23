@@ -97,6 +97,8 @@ export interface StudioSystemOverlaysProps {
     settingsDomain: {
       settings: EditableStudioSettings | null;
       error: string | null;
+      /** Repeats what failed; null when the fix is somewhere else, such as Save. */
+      retryError?: (() => void | Promise<void>) | null;
       isLoading: boolean;
       isSaving: boolean;
       refresh: () => void | Promise<void>;

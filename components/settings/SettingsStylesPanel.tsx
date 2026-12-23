@@ -24,6 +24,7 @@ import { useUserStyleLibrary } from '../recipes/useUserStyleLibrary';
 import { suggestWorkspaceProjectPacks } from '../recipes/workspaceStyleScope';
 import { WorkspaceStyleScopeDialog } from '../recipes/WorkspaceStyleScopeDialog';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
+import { SettingsProblem } from './SettingsLayout';
 
 const UserStyleEditorSurface = lazy(() =>
   import('../recipes/UserStyleEditorSurface').then((module) => ({
@@ -91,12 +92,12 @@ export function SettingsUserStylesPanel() {
       </div>
 
       {library.error ? (
-        <p role="alert" className="text-sm text-[color:var(--wb-danger)]">
+        <SettingsProblem onRetry={() => void library.refresh()} busy={library.loading}>
           {library.error}
-        </p>
+        </SettingsProblem>
       ) : null}
 
-      {!library.loading && library.presets.length === 0 ? (
+      {!library.loading && !library.error && library.presets.length === 0 ? (
         <p
           role="status"
           className="studio-list-row p-(--space-3) text-sm text-[color:var(--wb-muted)]"

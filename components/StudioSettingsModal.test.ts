@@ -226,7 +226,7 @@ describe('StudioSettingsModal provider defaults', () => {
     renderSettingsModal();
     fireEvent.click(screen.getByRole('button', { name: 'Maintenance' }));
     fireEvent.click(screen.getByRole('button', { name: 'Find duplicates in Test workspace' }));
-    await screen.findByText('Checked 4 of 4 images');
+    await screen.findByText('4 of 4 images checked in Test workspace');
     expect(
       screen
         .getByRole('checkbox', { name: 'Move image keeper to Trash' })
@@ -261,7 +261,7 @@ describe('StudioSettingsModal provider defaults', () => {
         workspaceId: 'default',
       }),
     );
-    await screen.findByText('Checked 3 of 3 images');
+    await screen.findByText('3 of 3 images checked in Test workspace');
     expect(screen.getByText('Moved 1 to Trash.')).toBeTruthy();
     expect(screen.getByText('locked: File is locked')).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'Move image copy to Trash' })).toBeNull();

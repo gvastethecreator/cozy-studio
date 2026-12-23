@@ -24,7 +24,7 @@ import {
   type HelperListItem,
   type HelperSourceSummary,
 } from '../../services/studio-api/helpers';
-import { SettingsGroup, SettingsRow } from './SettingsLayout';
+import { SettingsGroup, SettingsProblem, SettingsRow } from './SettingsLayout';
 
 const SOURCE_ICONS: Record<HelperSourceKind, typeof Palette> = {
   user: UserIcon,
@@ -87,8 +87,15 @@ export function SettingsHelpersPanel() {
     void run(() => saveHelperSettings({ disabled: enabled ? rest : [...rest, id] }));
   };
 
+  const problem = error ? (
+    <SettingsProblem onRetry={() => void load()} busy={busy}>
+      {error}
+    </SettingsProblem>
+  ) : null;
+
   return (
     <div className="settings-form-stack">
+      {sources ? problem : null}
       <SettingsGroup
         id="helpers.list"
         action={
@@ -119,11 +126,11 @@ export function SettingsHelpersPanel() {
       >
         <SettingsRow id="helperList" layout="stack">
           {sources === null ? (
-            error ? null : (
+            (problem ?? (
               <p className="text-sm text-muted-foreground" role="status">
                 {t('settings.helpers.loading')}
               </p>
-            )
+            ))
           ) : (
             <div className="settings-helper-sources">
               {sources
@@ -227,25 +234,6 @@ export function SettingsHelpersPanel() {
           )}
         </SettingsRow>
       </SettingsGroup>
-      {error ? (
-        <p
-          className="flex flex-wrap items-center gap-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
-          role="alert"
-        >
-          {error}
-          {sources === null && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => void load()}
-            >
-              {t('settings.retry')}
-            </Button>
-          )}
-        </p>
-      ) : null}
     </div>
   );
 }

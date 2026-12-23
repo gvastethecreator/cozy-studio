@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CozyLoader as LoaderCircle } from './CozyMascot';
 import { useTheme } from '../hooks/useTheme';
+import { useMediaQuery } from '../lib/animation/runtime';
 import { outputTemplateText, validateOutputTemplate } from '../packages/shared/src/outputLayout';
 import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
@@ -21,7 +22,6 @@ import { SettingsAboutPanel } from './settings/SettingsAboutPanel';
 import { ConfirmationModal } from './ConfirmationModal';
 import type { StudioResetFacts } from '../hooks/useStudioActionConfirmations';
 import {
-  IconRefresh as RefreshCw,
   IconDeviceFloppyFilled as Save,
   IconSearchFilled as Search,
   IconSettingsFilled as Settings,
@@ -71,6 +71,7 @@ import { SettingsFormPanel } from './settings/SettingsFormPanel';
 import {
   SettingsGroup,
   SettingsIcon,
+  SettingsProblem,
   SettingsRow,
   SettingsSubpageContext,
   type SettingsSubpageHost,
@@ -143,6 +144,8 @@ interface StudioSettingsModalProps {
   isRegisteringOutputSource: boolean;
   importingOutputSources: Record<string, boolean>;
   error: string | null;
+  /** Repeats what failed; null when the fix is somewhere else, such as Save. */
+  onRetryError?: (() => void | Promise<void>) | null;
   onRefresh: () => void | Promise<void>;
   onRefreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
   onUpdate: (patch: EditableStudioSettingsPatch) => void | Promise<void | boolean>;
@@ -258,6 +261,8 @@ function SettingsDomainContent({
                 onImportAllNewOutputSourceFiles={onImportAllNewOutputSourceFiles}
                 onRefreshOutputSources={onRefreshOutputSources}
                 onRegisterOutputSource={onRegisterOutputSource}
+                loadFailed={sourcesFailed(modal)}
+                onRetryLoad={() => void onRefresh()}
               />
             </SettingsRow>
           </SettingsGroup>
@@ -590,6 +595,35 @@ function findSettingsRowElement(root: HTMLElement | null, rowId: SettingsRowId |
     : null;
 }
 
+/** Sections with nothing from the settings read: they load their own data and say when it fails. */
+const LOADS_ITSELF = new Set<StudioSettingsDomainId>([
+  'styles',
+  'wildcards',
+  'helpers',
+  'extensions',
+  'help',
+]);
+
+/** The import folders did not arrive: the Library section says it in their place. */
+const sourcesFailed = ({ outputSources, isLoading, error }: StudioSettingsModalProps) =>
+  !outputSources && !isLoading && Boolean(error);
+
+/** Up, Down, Home and End move the focus between sections; Enter opens one. */
+function moveInNavigation(event: React.KeyboardEvent<HTMLElement>) {
+  const items = [...event.currentTarget.querySelectorAll<HTMLElement>('.studio-settings-nav-item')];
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const last = items.length - 1;
+  const next = {
+    ArrowDown: at < last ? at + 1 : 0,
+    ArrowUp: at > 0 ? at - 1 : last,
+    Home: 0,
+    End: last,
+  }[event.key];
+  if (at < 0 || next === undefined) return;
+  event.preventDefault();
+  items[next]?.focus();
+}
+
 /** Shows a row: opens its disclosures, scrolls to it, focuses its control and flashes it. */
 function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | null) {
   const panel = dialog?.querySelector<HTMLElement>('.studio-settings-content');
@@ -623,7 +657,8 @@ function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | 
 
 export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) => {
   const { t } = useT();
-  const { isOpen, onClose, settings, isLoading, isSaving, error, onRefresh, onUpdate } = props;
+  const iconRail = useMediaQuery('(max-width: 1100px)');
+  const { isOpen, onClose, settings, isLoading, isSaving, error, onRetryError, onUpdate } = props;
   const [formState, setFormState] = useState<StudioSettingsFormState>(
     createInitialStudioSettingsFormState,
   );
@@ -813,21 +848,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                 variant="secondary"
                 size="icon"
                 type="button"
-                aria-label={t('settings.chrome.refresh')}
-                data-tooltip={t('settings.chrome.refresh')}
-                onClick={() => void onRefresh()}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : (
-                  <RefreshCw width={16} height={16} />
-                )}
-              </Button>
-              <Button
-                variant="secondary"
-                size="icon"
-                type="button"
                 aria-label={t('settings.chrome.closeSettings')}
                 data-tooltip={t('settings.chrome.closeSettings')}
                 data-icon-action=""
@@ -840,7 +860,11 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
           </div>
 
           <div className="studio-settings-layout">
-            <nav className="studio-settings-nav" aria-label={t('settings.chrome.sections')}>
+            <nav
+              className="studio-settings-nav"
+              aria-label={t('settings.chrome.sections')}
+              onKeyDown={moveInNavigation}
+            >
               {visibleStudioSettingsDomainTabs().map((section) => {
                 const label = t(section.labelKey);
                 const hasError = section.id === 'output' && Boolean(fileNameError);
@@ -855,7 +879,12 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                     }}
                     aria-current={activeDomain === section.id ? 'page' : undefined}
                     aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
-                    data-tooltip={label}
+                    // One Tab stop for the list; the arrow keys move inside it.
+                    tabIndex={activeDomain === section.id ? 0 : -1}
+                    // The wide list shows the names; the icon rail needs them beside each icon.
+                    data-tooltip={iconRail ? label : undefined}
+                    data-tooltip-off={iconRail ? undefined : ''}
+                    data-tooltip-side="right"
                     className="studio-settings-nav-item"
                   >
                     <SettingsIcon
@@ -879,14 +908,16 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
               key={activeDomain}
               className="studio-dialog-body studio-settings-content custom-scrollbar"
             >
-              {error && (
-                <div
-                  role="alert"
-                  className="studio-list-row mb-(--space-4) px-(--space-3) py-(--space-2) text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
+              {error &&
+              !LOADS_ITSELF.has(activeDomain) &&
+              !(activeDomain === 'library' && sourcesFailed(props)) ? (
+                <SettingsProblem
+                  onRetry={onRetryError ? () => void onRetryError() : null}
+                  busy={isLoading}
                 >
                   {error}
-                </div>
-              )}
+                </SettingsProblem>
+              ) : null}
 
               <SettingsSubpageContext.Provider value={subpageHost}>
                 <SettingsDomainContent

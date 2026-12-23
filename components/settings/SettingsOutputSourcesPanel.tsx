@@ -20,7 +20,7 @@ import type {
   RegisterExternalOutputSourceInput,
 } from '../../packages/shared/src/outputSources';
 import { formatBytes, useT } from '../../lib/i18n';
-import { SettingsInfo } from './SettingsLayout';
+import { SettingsInfo, SettingsProblem } from './SettingsLayout';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import Tooltip from '../StudioTooltip';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
@@ -51,6 +51,9 @@ interface SettingsOutputSourcesPanelProps {
   ) => void | Promise<void>;
   onRefreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
   onRegisterOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
+  /** Nothing arrived: the section says so instead of searching without end. */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
 }
 
 const COMFY_FLAVOR_KEYS = {
@@ -86,6 +89,8 @@ export function SettingsOutputSourcesPanel({
   onImportAllNewOutputSourceFiles,
   onRefreshOutputSources,
   onRegisterOutputSource,
+  loadFailed = false,
+  onRetryLoad,
 }: SettingsOutputSourcesPanelProps) {
   const { activeWorkspaceId, workspaces } = useWorkspaceState();
   const { t } = useT();
@@ -170,6 +175,13 @@ export function SettingsOutputSourcesPanel({
       providerId: 'comfy',
     });
   };
+
+  if (loadFailed)
+    return (
+      <SettingsProblem onRetry={onRetryLoad} busy={isLoadingOutputSources}>
+        {t('settings.importSources.loadSourcesFailed')}
+      </SettingsProblem>
+    );
 
   return (
     <div className="settings-sources">

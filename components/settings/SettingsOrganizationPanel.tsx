@@ -14,6 +14,7 @@ import { CollectionEmojiPicker, TagColorPicker } from '../OrganizationAppearance
 import { OrganizationCreatePopover } from '../OrganizationCreatePopover';
 import type { OrganizationTab } from '../../lib/studioSettingsDomains';
 import { useT } from '../../lib/i18n';
+import { SettingsProblem } from './SettingsLayout';
 
 function OrganizationRow({
   name,
@@ -303,15 +304,9 @@ export function SettingsOrganizationPanel({
       </section>
       {loading && <p role="status">{t('library.organize.loading')}</p>}
       {error && (
-        <p
-          role="alert"
-          className="flex flex-wrap items-center gap-2 text-sm text-[color:var(--wb-danger)] [overflow-wrap:anywhere]"
-        >
-          {error}{' '}
-          <Button variant="ghost" type="button" onClick={refresh}>
-            {t('settings.retry')}
-          </Button>
-        </p>
+        <SettingsProblem onRetry={refresh} busy={loading}>
+          {error}
+        </SettingsProblem>
       )}
     </div>
   );

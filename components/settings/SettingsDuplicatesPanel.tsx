@@ -129,16 +129,24 @@ function WorkspaceDuplicatesPanel({
   return (
     <section className="grid gap-(--space-2)" aria-label={t('settings.duplicates.heading')}>
       <div role="status" aria-live="polite" className="studio-muted text-sm">
-        {phase === 'scanning' && !result && t('settings.duplicates.starting')}
+        {phase === 'scanning' &&
+          !result &&
+          t('settings.duplicates.starting', { workspace: workspaceName })}
         {result &&
-          t('settings.duplicates.progress', { checked: result.checked, total: result.total })}
+          t('settings.duplicates.progress', {
+            checked: result.checked,
+            total: result.total,
+            workspace: workspaceName,
+          })}
         {result && result.skipped > 0 && (
           <p>{t('settings.duplicates.skipped', { count: result.skipped })}</p>
         )}
         {result && (result.contentPending ?? 0) > 0 && (
           <p>{t('settings.duplicates.contentPending', { count: result.contentPending ?? 0 })}</p>
         )}
-        {phase === 'ready' && groups.length === 0 && <p>{t('settings.duplicates.none')}</p>}
+        {phase === 'ready' && groups.length === 0 && (
+          <p>{t('settings.duplicates.none', { workspace: workspaceName })}</p>
+        )}
         {archiveResult && (
           <p>{t('settings.duplicates.archived', { count: archiveResult.changedCount })}</p>
         )}

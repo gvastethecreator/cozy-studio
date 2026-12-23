@@ -567,11 +567,8 @@ export function SettingsMaintenancePanel({
                       total: formatNumber(rows),
                     })
                   : '0',
-                note: copies
-                  ? t('settings.health.extra', { count: copies })
-                  : rows
-                    ? t('settings.health.noCopies')
-                    : none,
+                // The count covers every workspace; Find looks at one and names it.
+                note: rows ? t('settings.health.allSpaces') : none,
               })}
           action={actionButton(
             t(findingCopies ? 'settings.health.do.close' : 'settings.health.do.copies'),

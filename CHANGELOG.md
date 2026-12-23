@@ -101,6 +101,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **ComfyUI** in Settings → Providers has a **Choose models** button. It only offered "Check again" before.
 - A server of yours whose test failed no longer says "Ready", the model name shows in full, and the test adapter is no longer in the list (Settings → Providers).
 - **Search** in Settings finds everyday words in English and Spanish, with or without accents: "api key", "sign in", "free up space", "font" or "duplicates". The setting with that name comes first.
+- Arrow keys move through the sections of Settings, and **Tab** goes straight to the content.
+- Every part of Settings that cannot load says so in its place, with one **Retry** button. The Refresh button of the header is gone.
+- **Duplicate images** says which workspace it searches (Settings → Maintenance).
 
 ### Breaking changes and upgrade
 

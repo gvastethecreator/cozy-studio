@@ -714,6 +714,17 @@ export function useStudioSettings({
     };
   }, [readResource, refreshProviders]);
 
+  // How to repeat what failed. A failed save keeps its Save button, so it needs none.
+  const retryError = domainErrors.settings
+    ? null
+    : domainErrors.refresh
+      ? refreshSettings
+      : domainErrors.outputSources
+        ? refreshOutputSources
+        : domainErrors.maintenance
+          ? refreshMaintenanceAudit
+          : null;
+
   return useMemo(
     () => ({
       data: {
@@ -722,6 +733,7 @@ export function useStudioSettings({
           isLoading,
           isSaving,
           error,
+          retryError,
           refresh: refreshSettings,
           update: updateSettings,
           patch: patchSettings,
@@ -757,6 +769,7 @@ export function useStudioSettings({
     }),
     [
       error,
+      retryError,
       importAllNewOutputSourceFiles,
       importOutputSourceFiles,
       importingOutputSources,

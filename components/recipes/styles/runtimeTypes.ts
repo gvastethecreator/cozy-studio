@@ -87,6 +87,14 @@ export function getStyleRuntimePresetDisplayName(
   return preset.displayName?.trim() || preset.name;
 }
 
+/** A style name reads "Title - Reference"; cards and the detail give the reference its own line. */
+export function splitStyleDisplayName(name: string) {
+  const at = name.indexOf(' - ');
+  const title = name.slice(0, at).trim();
+  const reference = name.slice(at + 3).trim();
+  return at > 0 && title && reference ? { title, reference } : { title: name, reference: null };
+}
+
 export function getStyleRuntimePresetSearchNames(
   preset: Pick<StyleRuntimePreset, 'name' | 'displayName' | 'styleAnchors'>,
 ) {

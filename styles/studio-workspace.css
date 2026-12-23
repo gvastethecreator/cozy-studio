@@ -2538,9 +2538,6 @@ button.run-place[data-state='needs_review'] {
     display: none;
   }
 }
-.styles-catalog-panel .style-preset-tile {
-  aspect-ratio: auto;
-}
 .studio-experience .text-xs {
   font-size: var(--wbp-text, 13px);
 }
@@ -2761,19 +2758,6 @@ html[data-theme='paper'] .cozy-mark {
   border-radius: var(--wb-radius);
   padding-inline: var(--space-2);
   color: var(--wb-ink);
-}
-.style-card-actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  justify-items: center;
-  align-items: center;
-  height: 35px;
-}
-.style-card-actions button {
-  background: var(--wb-panel);
-  border: var(--wb-border-width) solid var(--wb-border);
-  border-radius: var(--wb-radius);
 }
 .catalog-hover-actions {
   opacity: 1;
@@ -3067,103 +3051,9 @@ html[data-theme='paper'] .cozy-mark {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-2);
 }
 .paged-style-grid {
   display: grid;
-  gap: var(--space-2);
-}
-.paged-style-catalog h3 {
-  margin-block: var(--space-3) 6px;
-  font-size: 12px;
-  color: var(--wb-muted);
-}
-.style-card-loading {
-  padding-bottom: calc(133.333333% + 36px);
-  background: var(--wb-well);
-  border: 0;
-  outline: var(--wb-border-width) solid var(--wb-line);
-  outline-offset: calc(-1 * var(--wb-border-width));
-  border-radius: var(--wb-radius);
-}
-
-/* Reserve the footer so hover and keyboard actions never cover the preview. */
-.style-preset-tile .style-card-media {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  background: var(--wb-well);
-}
-.style-card-image-hit {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.style-card-selection-mark {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  right: auto;
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--wb-bg);
-  background: var(--wb-ink);
-  box-shadow: var(--shadow-raised);
-}
-.style-preset-tile .style-tile-caption {
-  position: static;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 32px;
-  padding: 0 4px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 500;
-}
-.style-preset-tile .style-tile-caption > span {
-  display: -webkit-box;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 13px;
-}
-.style-card-footer {
-  height: 36px;
-  border-top: 1px solid var(--wb-line);
-  background: var(--studio-panel-raised);
-  color: var(--wb-ink);
-}
-.studio-experience .style-card-actions button {
-  width: 26px;
-  min-width: 26px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--wb-muted);
-  box-shadow: none;
-}
-.studio-experience .style-card-actions button:is(:hover, :focus-visible) {
-  color: var(--wb-ink);
-  background: var(--wb-well);
-}
-.style-card-actions button[aria-pressed='true'] {
-  color: var(--wb-ink);
-  background: var(--accent-tint);
-  font-weight: 600;
 }
 /* Library cards: the whole image stays visible. Actions float over its top edge
    and the prompt sits in a fixed caption below it. */

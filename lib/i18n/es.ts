@@ -2552,6 +2552,7 @@ export const es: Dictionary = {
   'recentStyles.title': 'Recientes',
   'recentStyles.empty': 'Aplica un estilo en Crear para verlo aquí.',
   'recentStyles.unavailable': 'No hay estilos recientes instalados',
+  'recentStyles.scope': 'Usados en {workspace}',
   'recentStyles.confirm': '¿Vaciar los estilos recientes de {workspace}?',
   'recentStyles.body': 'Solo se vacía la lista. Conservas tus estilos y borradores.',
   'recentStyles.loadError': 'No se pudieron cargar los estilos recientes.',

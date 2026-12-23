@@ -48,6 +48,7 @@ import {
   estimateStyleGroupPlaceholderHeight,
   type StyleGridVirtualWindow,
 } from './styleGridVirtualization';
+import { measureStyleGridWidth } from './styleGridWidth';
 import { STYLE_RUNTIME_PACK_SUMMARIES, type StyleRuntimePreset } from './stylesData';
 import {
   ALL_STYLE_CARDS_TAB_ID,
@@ -69,10 +70,6 @@ interface StylePresetGroupSectionProps {
   scrollRootRef: React.RefObject<HTMLDivElement | null>;
   scrollContainerWidth: number;
   initiallyVisible: boolean;
-  headerClassName: string;
-  accentClassName: string;
-  titleClassName: string;
-  dividerClassName: string;
   renderPresetCard: (preset: StyleRuntimePreset) => React.ReactNode;
 }
 
@@ -103,17 +100,13 @@ function StyleGridPlaceholderCells({
   return (
     <div
       data-style-grid-placeholder
-      className="grid gap-2"
+      className="grid gap-3"
       style={{
         gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
       }}
     >
       {Array.from({ length: placeholderCount }, (_, index) => (
-        <div
-          key={index}
-          data-style-grid-placeholder-card
-          className="style-card-loading rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)]"
-        />
+        <div key={index} data-style-grid-placeholder-card className="style-card-loading" />
       ))}
     </div>
   );
@@ -161,10 +154,6 @@ const StylePresetGroupSection = React.memo(
     scrollContainerWidth,
     initiallyVisible,
     showHeader = true,
-    headerClassName,
-    accentClassName,
-    titleClassName,
-    dividerClassName,
     renderPresetCard,
   }: StylePresetGroupSectionProps & { showHeader?: boolean }) => {
     const sectionRef = useRef<HTMLDivElement>(null);
@@ -297,18 +286,11 @@ const StylePresetGroupSection = React.memo(
         style={isNearViewport ? undefined : { minHeight: placeholderHeight }}
       >
         {showHeader ? (
-          <div
-            className={`sticky top-0 z-30 mb-1.5 flex items-center gap-2 border-y border-[color:var(--wb-line)] bg-[color:var(--studio-panel-surface)] px-2 py-1.5 ${headerClassName}`}
-          >
-            <div className={`h-3.5 w-1 rounded-[var(--wb-radius)] ${accentClassName}`} />
-            {icon ? <span className="text-[color:var(--wb-muted)]">{icon}</span> : null}
-            <h3
-              className={`text-[length:var(--wbp-label)] font-semibold tracking-normal ${titleClassName}`}
-            >
-              {title}
-            </h3>
-            <div className={`h-px flex-1 ${dividerClassName}`} />
-          </div>
+          <h3 className="style-group-heading sticky top-0 z-30">
+            {icon}
+            <span className="min-w-0 truncate">{title}</span>
+            <small>{presets.length}</small>
+          </h3>
         ) : null}
 
         {isNearViewport ? (
@@ -327,7 +309,7 @@ const StylePresetGroupSection = React.memo(
                 presetCount={presets.length}
               />
               <div
-                className="grid gap-2"
+                className="grid gap-3"
                 style={{
                   gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
                 }}
@@ -346,7 +328,7 @@ const StylePresetGroupSection = React.memo(
           <div
             aria-hidden="true"
             data-style-group-placeholder
-            className="relative overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]/20 p-2"
+            className="relative overflow-hidden"
             style={{ height: Math.max(120, placeholderHeight - 40) }}
           >
             <StyleGridPlaceholderCells gridColumns={gridColumns} presetCount={presets.length} />
@@ -916,10 +898,6 @@ function StyleCatalogGroups({
               scrollRootRef={styleScrollRootRef}
               scrollContainerWidth={styleScrollWidth}
               initiallyVisible
-              headerClassName="opacity-100"
-              accentClassName="bg-rose-500"
-              titleClassName="text-[color:var(--wb-danger)]"
-              dividerClassName="bg-linear-to-r from-rose-500/20 to-transparent"
               renderPresetCard={renderPresetCard}
             />
           )}
@@ -954,10 +932,6 @@ function StyleCatalogGroups({
                 scrollRootRef={styleScrollRootRef}
                 scrollContainerWidth={styleScrollWidth}
                 initiallyVisible={index < styleCategoryEagerBudget}
-                headerClassName=""
-                accentClassName={categoryIdentity?.accentClassName ?? activeTheme.bg}
-                titleClassName="text-[color:var(--wb-ink)]"
-                dividerClassName="bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
                 renderPresetCard={renderPresetCard}
               />
             );
@@ -1106,10 +1080,9 @@ function RecentStylesActions({
     }
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--wb-line)] px-4 py-2 text-xs">
-      <span className="flex min-w-0 flex-1 items-center gap-2 [overflow-wrap:anywhere]">
-        {getStyleCollectionIcon('clock', 16)}
-        {confirming ? t('recentStyles.confirm', { workspace }) : workspace}
+    <div className="style-group-heading style-recent-heading">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        {t(confirming ? 'recentStyles.confirm' : 'recentStyles.scope', { workspace })}
       </span>
       {failed && (
         <span className="order-last basis-full text-[color:var(--wb-warning)]" role="alert">
@@ -1122,7 +1095,7 @@ function RecentStylesActions({
         </Button>
       )}
       <Button
-        variant="secondary"
+        variant="ghost"
         size="sm"
         disabled={clearing}
         onClick={() => {
@@ -1168,7 +1141,7 @@ function StyleCatalogFolder({ model }: { model: StylesBrowserViewModel }) {
     (node: HTMLDivElement | null) => {
       styleScrollRootRef.current = node;
       if (!node) return;
-      const updateWidth = () => setStyleScrollWidth(node.clientWidth);
+      const updateWidth = () => setStyleScrollWidth(measureStyleGridWidth(node));
       updateWidth();
       const observer = new ResizeObserver(updateWidth);
       observer.observe(node);
@@ -1212,7 +1185,7 @@ function StyleCatalogFolder({ model }: { model: StylesBrowserViewModel }) {
               <div
                 ref={measureScrollRoot}
                 data-style-archived-favorites
-                className="max-h-[38vh] min-h-0 shrink-0 overflow-y-auto px-4 pb-3"
+                className="style-catalog-scroll max-h-[38vh] shrink-0 pb-3"
               >
                 <StylePresetGroupSection
                   groupKey="archived-favorites"
@@ -1222,10 +1195,6 @@ function StyleCatalogFolder({ model }: { model: StylesBrowserViewModel }) {
                   scrollRootRef={styleScrollRootRef}
                   scrollContainerWidth={styleScrollWidth}
                   initiallyVisible
-                  headerClassName=""
-                  accentClassName="bg-amber-500"
-                  titleClassName="text-[color:var(--wb-muted)]"
-                  dividerClassName="bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
                   renderPresetCard={renderPresetCard}
                 />
               </div>
@@ -1266,10 +1235,7 @@ function StyleCatalogFolder({ model }: { model: StylesBrowserViewModel }) {
             </React.Suspense>
           </div>
         ) : (
-          <div
-            ref={measureScrollRoot}
-            className="min-h-0 min-w-0 overflow-y-auto pb-12 custom-scrollbar"
-          >
+          <div ref={measureScrollRoot} className="style-catalog-scroll custom-scrollbar pb-12">
             <React.Suspense
               fallback={
                 <LazySurfaceFallback

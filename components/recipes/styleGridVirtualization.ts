@@ -44,10 +44,10 @@ export interface EstimateStyleGridMountedPresetCountInput extends StyleGridMetri
   targetPresetCount?: number;
 }
 
-export const STYLE_GRID_CARD_GAP_PX = 8;
+export const STYLE_GRID_CARD_GAP_PX = 12;
 export const STYLE_GRID_CARD_ASPECT_HEIGHT_RATIO = 4 / 3;
-// Matches the compact single-row footer below each preview in compact-style-selector.css.
-export const STYLE_GRID_CARD_FOOTER_HEIGHT_PX = 36;
+// The name and its reference below each image; --style-card-name-height in style-catalog.css.
+export const STYLE_GRID_CARD_FOOTER_HEIGHT_PX = 48;
 export const STYLE_GRID_FALLBACK_CARD_WIDTH_PX = 180;
 export const STYLE_GRID_MIN_CARD_WIDTH_PX = 96;
 export const STYLE_GRID_MIN_DOCKED_COLUMNS = 4;
@@ -70,7 +70,7 @@ export function resolveAutoStyleGridColumns(containerWidth: number) {
   if (!(containerWidth > 0)) return STYLE_GRID_MIN_DOCKED_COLUMNS;
   const targetCardWidth = containerWidth < 720 ? 120 : 156;
   const fit = fitStyleGridColumns(containerWidth, targetCardWidth, STYLE_GRID_CARD_GAP_PX);
-  return containerWidth >= 340
+  return containerWidth >= 400
     ? Math.max(STYLE_GRID_MIN_DOCKED_COLUMNS, fit)
     : fitStyleGridColumns(containerWidth, STYLE_GRID_MIN_CARD_WIDTH_PX, STYLE_GRID_CARD_GAP_PX);
 }

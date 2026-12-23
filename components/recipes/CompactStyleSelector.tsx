@@ -21,6 +21,7 @@ import {
   subscribeStyleThumbnailCatalog,
 } from '../../lib/styleThumbnailCatalog';
 import { getStyleRuntimePresetDisplayName } from './stylesData';
+import { splitStyleDisplayName } from './styles/runtimeTypes';
 import { formatCompactStyleStrength } from './compactStyleCatalog';
 import type { StylePresetCatalogSearchResult } from './stylePresetManifests';
 import { DEFAULT_SELECTED_STYLE_STRENGTH, type SelectedStyleSlot } from './styleLayerComposer';
@@ -447,7 +448,7 @@ function CompactStyleSelectorView({ model }: { model: CompactStyleSelectorViewMo
                     </span>
                   )}
                   <span className="cs-name-text" data-tooltip={name}>
-                    {name}
+                    {splitStyleDisplayName(name).title}
                   </span>
                 </Button>
                 <Button

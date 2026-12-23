@@ -22,6 +22,7 @@ import {
   STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX,
   STYLE_GRID_GROUP_HEADER_HEIGHT_PX,
 } from './styleGridVirtualization';
+import { measureStyleGridWidth } from './styleGridWidth';
 
 export function PagedStyleCatalog({
   query,
@@ -77,7 +78,7 @@ export function PagedStyleCatalog({
     let frame = 0;
     const update = () => {
       frame = 0;
-      const width = Math.max(0, element.clientWidth - 16);
+      const width = measureStyleGridWidth(element);
       const next = {
         top: element.scrollTop,
         height: element.clientHeight || STYLE_GRID_DEFAULT_VIEWPORT_HEIGHT_PX,
@@ -275,20 +276,13 @@ export function PagedStyleCatalog({
           {visibleSections.map(({ groupKey, entries, top, headerHeight, window }) => (
             <section key={groupKey} style={{ position: 'absolute', top, width: '100%' }}>
               {groupKey && (
-                <h3
-                  style={{
-                    margin: 0,
-                    height: headerHeight,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
+                <h3 className="style-group-heading" style={{ height: headerHeight }}>
                   {getPackIcon(entries[0].packId, 14)}
                   <span className="min-w-0 truncate">
                     {entries[0].packName} /{' '}
                     {getStyleCategoryDisplayName(entries[0].packId, entries[0].categoryName)}
                   </span>
+                  <small>{entries.length}</small>
                 </h3>
               )}
               <div style={{ position: 'relative', height: window.totalHeight }}>

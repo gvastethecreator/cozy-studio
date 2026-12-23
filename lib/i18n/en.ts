@@ -2486,6 +2486,7 @@ export const en = {
   'recentStyles.title': 'Recent',
   'recentStyles.empty': 'Apply a style in Create to see it here.',
   'recentStyles.unavailable': 'No recent styles installed',
+  'recentStyles.scope': 'Used in {workspace}',
   'recentStyles.confirm': 'Clear recent styles for {workspace}?',
   'recentStyles.body': 'This only clears the list. Your styles and drafts stay.',
   'recentStyles.loadError': 'Could not load recent styles.',

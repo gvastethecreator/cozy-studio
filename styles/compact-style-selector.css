@@ -485,37 +485,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.style-preset-tile {
-  outline: var(--wb-border-width) solid var(--wb-line);
-  outline-offset: calc(-1 * var(--wb-border-width));
-  background: var(--studio-panel-raised);
-}
-.studio-experience .style-preset-tile[data-selected='true'] .style-card-footer {
-  background: var(--accent-tint);
-}
-.style-preset-tile .style-preset-thumbnail {
-  opacity: 1;
-}
-.style-tile-caption {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 20;
-  width: 100%;
-  padding: var(--space-6) var(--space-2) var(--space-2);
-  text-align: start;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  background: linear-gradient(transparent, rgb(0 0 0 / 85%));
-  color: #fff;
-  font-size: var(--wbp-label);
-  font-weight: var(--font-weight-medium);
-}
-.style-preset-tile button:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: -3px;
-}
 .style-catalog-icon {
   width: var(--control-height);
   min-width: var(--control-height);
@@ -575,12 +544,6 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-@media (prefers-reduced-motion: reduce) {
-  .style-preset-tile * {
-    transition: none !important;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .cs-weight,
   .cs-preview {
@@ -611,107 +574,6 @@
   :is(.cs-weight, .cs-preview)[data-keyboard] {
     transition: none;
   }
-}
-
-/* Keep the virtual grid's 3:4 + 36px compact single-row footer contract. */
-.style-preset-tile {
-  container: style-card / inline-size;
-  contain: layout style;
-}
-.studio-experience .style-preset-tile .style-card-media {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  height: auto;
-  padding-top: 0;
-  overflow: hidden;
-  border-radius: var(--wb-radius) var(--wb-radius) 0 0;
-}
-.studio-experience .style-preset-tile .style-card-image-hit[data-slot='button'] {
-  padding: 0;
-  min-height: 0;
-  border-radius: 0;
-}
-.studio-experience .style-preset-tile .style-card-favorite-corner[data-slot='button'] {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 2;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.48);
-  color: #fff;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity var(--motion-duration-fast) var(--motion-ease-out),
-    scale var(--motion-duration-fast) var(--motion-ease-out);
-}
-.studio-experience .style-preset-tile .style-card-favorite-corner[data-slot='button']:hover {
-  background: rgb(0 0 0 / 0.68);
-}
-.studio-experience
-  .style-preset-tile:is(:hover, :focus-within)
-  .style-card-favorite-corner[data-slot='button'] {
-  opacity: 1;
-  pointer-events: auto;
-}
-@media (hover: none), (pointer: coarse) {
-  .studio-experience .style-preset-tile .style-card-favorite-corner[data-slot='button'] {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-.studio-experience .style-preset-tile .style-card-footer {
-  height: 36px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px;
-  padding: 0 3px 0 7px;
-  border-top: 0;
-  box-shadow: inset 0 1px var(--wb-line);
-  border-radius: 0 0 var(--wb-radius) var(--wb-radius);
-}
-.studio-experience .style-preset-tile .style-tile-caption {
-  height: 32px;
-  min-height: 32px;
-  padding: 0 2px;
-  justify-content: flex-start;
-  font-size: 9px;
-  line-height: 11px;
-  white-space: normal;
-  font-weight: 500;
-}
-.studio-experience .style-preset-tile .style-tile-caption > span {
-  font-size: 9px;
-  line-height: 11px;
-  white-space: normal;
-}
-.studio-experience .style-preset-tile .style-card-actions {
-  display: flex;
-  align-items: center;
-  height: auto;
-}
-.studio-experience .style-preset-tile .style-card-actions button[data-slot='button'] {
-  width: 26px;
-  min-width: 26px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-  border-radius: calc(var(--wb-radius) - 2px);
-  color: var(--wb-muted);
-}
-.studio-experience
-  .style-preset-tile
-  .style-card-actions
-  button[data-slot='button']:is(:hover, :focus-visible, [aria-expanded='true']) {
-  color: var(--wb-ink);
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
 }
 
 .studio-experience button[data-pack-cover] {

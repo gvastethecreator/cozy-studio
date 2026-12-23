@@ -8,6 +8,7 @@ import {
   IconHeartFilled as HeartSolid,
   IconInfoCircleFilled as Eye,
   IconDots as MoreHoriz,
+  IconMinus as Minus,
   IconPaletteFilled as Palette,
   IconPlus as Plus,
   IconBlockquote as TextPlus,
@@ -21,6 +22,7 @@ import {
   type StylePresetImageVariant,
 } from '../../lib/stylePresetVisuals';
 import { getStyleRuntimePresetDisplayName, type StyleRuntimePreset } from './stylesData';
+import { splitStyleDisplayName } from './styles/runtimeTypes';
 import type { StyleCollectionRuntimePreset } from './styles/collections';
 import type { StyleTheme } from './styleNavigationPresentation';
 
@@ -66,52 +68,25 @@ export interface StylePresetCardProps {
   onToggleFavorite: (presetId: string) => void;
 }
 
-function resolveStyleCardImageDiagnostics({
-  activeCardImage,
-}: {
-  activeCardImage: StylePresetCardImage | null;
-}) {
-  return activeCardImage ?? ({ kind: 'empty', src: null } as const);
+/** The name shows as a tooltip only when the card cannot hold all of it. */
+function isNameCut(card: HTMLElement) {
+  return [...card.querySelectorAll('.style-card-name > *')].some(
+    (line) => line.scrollWidth > line.clientWidth || line.scrollHeight > line.clientHeight + 1,
+  );
 }
 
-interface StylePresetResultButtonProps {
-  activeCardImage: StylePresetCardImage | null;
-  preset: StyleRuntimePreset;
-  active: boolean;
-  selectionDisabled: boolean;
-  FadeImageComponent: StylePresetFadeImageComponent;
-  onApply: (preset: StyleRuntimePreset) => void;
-  onPreview?: (preset: StyleRuntimePreset) => void;
-  workflowPromptOnly: boolean;
-}
-
-function StylePresetResultButton({
+function StylePresetCardImageArea({
   activeCardImage,
   preset,
+  name,
   active,
-  selectionDisabled,
   FadeImageComponent,
-  onApply,
-  onPreview,
-  workflowPromptOnly,
-}: StylePresetResultButtonProps) {
-  const name = getStyleRuntimePresetDisplayName(preset);
+}: Pick<StylePresetCardProps, 'preset' | 'active' | 'FadeImageComponent'> & {
+  activeCardImage: StylePresetCardImage | null;
+  name: string;
+}) {
   return (
-    <Button
-      variant="ghost"
-      type="button"
-      aria-label={
-        onPreview
-          ? t('styleCatalog.previewStyle', { name })
-          : workflowPromptOnly
-            ? t('styleCatalog.addToPrompt', { name })
-            : t(active ? 'styleCatalog.remove' : 'styleCatalog.select', { name })
-      }
-      aria-pressed={onPreview || workflowPromptOnly ? undefined : active}
-      disabled={!onPreview && selectionDisabled}
-      onClick={() => (onPreview ? onPreview(preset) : onApply(preset))}
-      className="style-card-image-hit"
-    >
+    <span className="style-card-media">
       {activeCardImage ? (
         <FadeImageComponent
           src={activeCardImage.src}
@@ -123,7 +98,7 @@ function StylePresetResultButton({
           alt={name}
         />
       ) : (
-        <span className="flex flex-col items-center gap-1.5 text-2xs text-[color:var(--wb-muted)]">
+        <span className="style-card-no-image">
           <Palette width={20} height={20} aria-hidden="true" />
           <span>
             {preset.ui &&
@@ -140,7 +115,7 @@ function StylePresetResultButton({
           <Check width={12} height={12} />
         </span>
       )}
-    </Button>
+    </span>
   );
 }
 
@@ -181,35 +156,77 @@ export const StylePresetCard = React.memo(function StylePresetCard({
   const activeCardImage = cardImages[0] ?? null;
   useT();
   const presetDisplayName = getStyleRuntimePresetDisplayName(preset);
-  const imageDiagnostics = resolveStyleCardImageDiagnostics({
-    activeCardImage,
-  });
+  const { title, reference } = splitStyleDisplayName(presetDisplayName);
+  const applyLabel = workflowPromptOnly
+    ? t('styleCatalog.addToPrompt', { name: presetDisplayName })
+    : t(active ? 'styleCatalog.remove' : 'styleCatalog.select', { name: presetDisplayName });
 
   return (
     <article
       data-style-preset-card={preset.id}
       data-style-pack-id={packId}
       data-style-category={preset.category || 'General'}
-      data-style-image-kind={imageDiagnostics.kind}
-      data-style-image-src={imageDiagnostics.src ?? ''}
-      data-style-image-label={'label' in imageDiagnostics ? imageDiagnostics.label : ''}
+      data-style-image-kind={activeCardImage?.kind ?? 'empty'}
+      data-style-image-src={activeCardImage?.src ?? ''}
+      data-style-image-label={activeCardImage?.label ?? ''}
       data-style-source-pack-id={sourceProvenance?.sourcePackId ?? ''}
       data-style-source-category={sourceProvenance?.sourceCategory ?? ''}
       data-style-collection-role={sourceProvenance?.collectionRole ?? ''}
       data-selected={active}
-      className="style-preset-tile group relative rounded-[var(--wb-radius)] text-left"
+      className="style-preset-tile"
     >
-      <div className="style-card-media">
-        <StylePresetResultButton
+      <Button
+        variant="ghost"
+        type="button"
+        aria-label={
+          previewOnClick ? t('styleCatalog.previewStyle', { name: presetDisplayName }) : applyLabel
+        }
+        aria-pressed={previewOnClick || workflowPromptOnly ? undefined : active}
+        disabled={!previewOnClick && selectionDisabled}
+        data-tooltip={presetDisplayName}
+        data-tooltip-side="bottom"
+        onPointerOver={(event) =>
+          event.currentTarget.toggleAttribute('data-tooltip-off', !isNameCut(event.currentTarget))
+        }
+        onClick={() => (previewOnClick ? onInspect(preset) : onApply(preset))}
+        className="style-card-hit"
+      >
+        <StylePresetCardImageArea
           activeCardImage={activeCardImage}
           preset={preset}
+          name={presetDisplayName}
           active={active}
-          selectionDisabled={selectionDisabled}
           FadeImageComponent={FadeImageComponent}
-          onApply={onApply}
-          onPreview={previewOnClick ? onInspect : undefined}
-          workflowPromptOnly={workflowPromptOnly}
         />
+        <span className="style-card-name">
+          <span data-alone={reference ? undefined : ''}>{title}</span>
+          {reference ? <small>{reference}</small> : null}
+        </span>
+      </Button>
+      <div className="style-card-corner">
+        {previewOnClick ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label={applyLabel}
+            data-tooltip={t(
+              workflowPromptOnly
+                ? 'styleCatalog.addToPromptShort'
+                : active
+                  ? 'styleCatalog.removeFromMix'
+                  : 'styleCatalog.addToMix',
+            )}
+            disabled={selectionDisabled}
+            onClick={() => onApply(preset)}
+          >
+            {active && !workflowPromptOnly ? (
+              <Minus width={15} height={15} />
+            ) : (
+              <Plus width={15} height={15} />
+            )}
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           size="icon"
@@ -219,38 +236,14 @@ export const StylePresetCard = React.memo(function StylePresetCard({
           })}
           data-tooltip={favorite ? t('imageMenu.removeFavorite') : t('imageMenu.addFavorite')}
           aria-pressed={favorite}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleFavorite(preset.id);
-          }}
-          className="style-card-favorite-corner"
+          onClick={() => onToggleFavorite(preset.id)}
+          className="style-card-favorite"
         >
           {favorite ? (
             <HeartSolid width={14} height={14} className="text-rose-400" />
           ) : (
             <Heart width={14} height={14} />
           )}
-        </Button>
-      </div>
-
-      <div className="style-card-footer">
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => onApply(preset)}
-          disabled={selectionDisabled}
-          aria-pressed={workflowPromptOnly ? undefined : active}
-          aria-label={
-            workflowPromptOnly
-              ? t('styleCatalog.addToPrompt', { name: presetDisplayName })
-              : t(active ? 'styleCatalog.remove' : 'styleCatalog.select', {
-                  name: presetDisplayName,
-                })
-          }
-          data-tooltip={presetDisplayName}
-          className="style-tile-caption"
-        >
-          <span>{presetDisplayName}</span>
         </Button>
         <StylePresetCardContextMenu
           preset={preset}
@@ -302,7 +295,7 @@ function StylePresetCardContextMenu({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="style-card-actions">
+    <>
       <Button
         ref={triggerRef}
         variant="ghost"
@@ -312,11 +305,7 @@ function StylePresetCardContextMenu({
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         data-tooltip={t('library.panel.actions')}
-        onClick={(event) => {
-          event.stopPropagation();
-          setMenuOpen((current) => !current);
-        }}
-        className="style-card-context-trigger"
+        onClick={() => setMenuOpen((current) => !current)}
       >
         <MoreHoriz width={14} height={14} aria-hidden="true" />
       </Button>
@@ -396,6 +385,6 @@ function StylePresetCardContextMenu({
           </MenuContent>
         </Menu>
       )}
-    </div>
+    </>
   );
 }

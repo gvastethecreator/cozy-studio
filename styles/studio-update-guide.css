@@ -28,7 +28,7 @@
   background: var(--wb-panel);
 }
 .news-head {
-  border-bottom: 1px solid var(--wb-line);
+  border-bottom: 1px solid var(--border);
   outline: none;
 }
 .news-head strong,
@@ -83,7 +83,7 @@
       transparent 55%
     ),
     var(--wb-panel);
-  border: 1px solid var(--wb-line);
+  border: 1px solid var(--border);
 }
 .news-hero::before {
   position: absolute;
@@ -147,7 +147,7 @@
   margin-top: var(--space-3);
 }
 .news-features li + li {
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
 }
 .news-row {
   gap: var(--space-3);
@@ -162,7 +162,7 @@
   width: 38px;
   height: 38px;
   border-radius: var(--wb-radius);
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
   color: var(--wb-accent-ink);
   flex: none;
 }
@@ -177,14 +177,14 @@
   margin-left: auto;
 }
 .news-footer {
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
 }
 .news-example {
   margin-top: var(--space-4);
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--wb-line);
+  border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--wb-panel);
 }
@@ -200,7 +200,7 @@
 .news-tile {
   border-radius: var(--wb-radius);
   background: var(--wb-bg);
-  border: 1px solid var(--wb-control-border);
+  border: 1px solid var(--border);
   overflow: hidden;
   text-align: left;
 }
@@ -226,12 +226,12 @@
   margin-left: auto;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--wb-control-border);
+  border: 1px solid var(--border);
   border-radius: 5px;
 }
 .news-tile[aria-pressed='true'] {
   border-color: var(--wb-accent-fill);
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
 }
 .news-tile[aria-pressed='true'] .news-check {
   color: var(--wb-on-fill);
@@ -259,7 +259,7 @@
   border-radius: calc(var(--wb-radius) - 3px);
 }
 .news-tabs button[aria-pressed='true'] {
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
   box-shadow: var(--wb-item-ring);
 }
 .studio-news .news-link {

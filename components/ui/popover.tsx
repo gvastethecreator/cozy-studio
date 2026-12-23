@@ -58,7 +58,7 @@ function PopoverTrigger({
 const POPOVER_PANEL_CLASS =
   // The theme's edge in the floating tone, and its own compositing layer. A panel taller than the
   // room scrolls inside.
-  `flex w-[min(92vw,20rem)] transform-gpu flex-col gap-3 border border-(--floating-border) p-[calc(var(--surface-space)*2/3)] ${floatingScrollClass} [contain:paint] backface-hidden`;
+  `flex w-[min(92vw,20rem)] transform-gpu flex-col gap-3 border border-(--border) p-[calc(var(--surface-space)*2/3)] ${floatingScrollClass} [contain:paint] backface-hidden`;
 
 type PopoverContentProps = React.ComponentProps<typeof PopoverPrimitive.PopoverContent> & {
   /** Runs the entry through this engine. Uses the active global engine when omitted. */

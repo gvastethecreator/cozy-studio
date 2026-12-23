@@ -32,7 +32,7 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
         className="w-72 gap-0 p-0"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="p-4 border-b border-[color:var(--wb-line)] flex items-center justify-between">
+        <div className="p-4 border-b border-[color:var(--border)] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Key width={14} height={14} className="text-signal-text" />
             <span className="text-sm font-semibold text-[color:var(--wb-ink)] tracking-normal">
@@ -61,7 +61,7 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
             {t('keyPopover.verify')}
           </Button>
 
-          <div className="pt-2 border-t border-[color:var(--wb-line)] flex flex-col gap-2">
+          <div className="pt-2 border-t border-[color:var(--border)] flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck width={12} height={12} className="text-signal-text" />
               <span className="text-sm font-semibold text-[color:var(--wb-muted)]">

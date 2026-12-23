@@ -78,7 +78,7 @@ const RUNTIME_EVENT = 'extensions.runtime';
 const MUTED = 'text-[color:var(--wb-muted)]';
 const INK = 'text-[color:var(--wb-ink)]';
 const LIST =
-  'grid min-w-0 divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]';
+  'grid min-w-0 divide-y divide-[color:var(--border)] rounded-[var(--wb-radius)] border border-[color:var(--border)]';
 const ROW =
   'flex min-w-0 flex-wrap items-center gap-x-(--space-2) gap-y-1 px-(--space-3) py-(--space-2)';
 const TONE = {
@@ -308,7 +308,7 @@ export function ExtensionRuntimeSection({
     <section
       data-extension-runtime={extensionId}
       aria-labelledby={headingId}
-      className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)"
+      className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--border)] pt-(--space-3)"
     >
       <header className="flex min-w-0 flex-wrap items-center gap-(--space-2)">
         <h4 id={headingId} className={`text-sm font-semibold ${INK}`}>

@@ -20,7 +20,7 @@ const dialogContentVariants = cva('', {
       // A step above the page's dialogs: a lit top edge, a deeper drop under the overlay
       // shadow and, in dark, a lighter surface step; light keeps the white floating surface.
       elevated:
-        'bg-(--floating-background) shadow-[var(--edge-highlight),var(--shadow-overlay),var(--shadow-elevated)] backdrop-blur-(--floating-blur) dark:bg-[color-mix(in_oklab,var(--floating-background),var(--foreground)_6%)]',
+        'bg-(--popover) shadow-[var(--edge-highlight),var(--shadow-overlay),var(--shadow-elevated)] backdrop-blur-(--floating-blur) dark:bg-[color-mix(in_oklab,var(--popover),var(--foreground)_6%)]',
       bare: 'bg-background shadow-none',
     },
   },
@@ -65,12 +65,8 @@ function DialogContent({
       className={
         typeof className === 'function'
           ? (state) =>
-              cn(
-                'border border-(--floating-border)',
-                dialogContentVariants({ variant }),
-                className(state),
-              )
-          : cn('border border-(--floating-border)', dialogContentVariants({ variant }), className)
+              cn('border border-(--border)', dialogContentVariants({ variant }), className(state))
+          : cn('border border-(--border)', dialogContentVariants({ variant }), className)
       }
       {...props}
     />

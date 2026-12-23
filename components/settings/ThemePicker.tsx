@@ -20,15 +20,13 @@ function miniatureStyle(
 ): CSSProperties {
   const { colors } = resolveSurfaceTheme(theme, appearance, tuning, accent);
   return {
-    '--mini-bg': toOklchString(colors.background),
+    '--mini-page': toOklchString(colors.page),
     '--mini-panel': toOklchString(colors.panel),
-    '--mini-card': toOklchString(colors.card),
-    '--mini-well': toOklchString(colors.well),
+    '--mini-control': toOklchString(colors.control),
     '--mini-fg': toOklchString(colors.foreground),
     '--mini-muted': toOklchString(colors.mutedForeground),
     '--mini-tint': toOklchString(colors.accentTint),
     '--mini-accent': `rgb(${accent.rgb500})`,
-    '--mini-edge': colors.edge ? toOklchString(colors.edge) : 'transparent',
   } as CSSProperties;
 }
 

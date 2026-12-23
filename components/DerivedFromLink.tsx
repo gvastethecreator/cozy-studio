@@ -64,7 +64,7 @@ export function DerivedFromLink({ imageId, sourceId }: { imageId: string; source
         href={source.url}
         target="_blank"
         rel="noreferrer"
-        className="underline underline-offset-2 hover:text-[var(--wb-text)]"
+        className="underline underline-offset-2 hover:text-[var(--wb-ink)]"
       >
         {source.name}
       </a>

@@ -37,8 +37,7 @@ import { withMotionStyle } from '@/lib/animation/motion-style';
  */
 const selectTriggerVariants = cva(
   [
-    // The default and outline triggers carry a `--control-edge` boundary (3:1 on every page
-    // surface); depth comes from the shadow.
+    // The default trigger is one step from the surface it lies on.
     'group/select-trigger relative flex min-w-36 touch-manipulation items-center gap-2 rounded-lg border border-transparent text-sm whitespace-nowrap text-foreground outline-hidden select-none',
     // Release springs back; press sinks fast (same feel as Button).
     'origin-(--interaction-transform-origin) transition-[translate,scale,box-shadow,filter,background-color,border-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
@@ -54,9 +53,9 @@ const selectTriggerVariants = cva(
     variants: {
       variant: {
         default:
-          'border-control-edge bg-[linear-gradient(var(--control-top),var(--control-bottom))] shadow-(--control-shadow) active:shadow-(--control-shadow-press)',
+          'border-border bg-secondary shadow-(--control-shadow) active:shadow-(--control-shadow-press)',
         outline:
-          'border-control-edge bg-transparent hover:bg-foreground/5 active:shadow-(--control-shadow-press)',
+          'border-border bg-transparent hover:bg-foreground/5 active:shadow-(--control-shadow-press)',
         // Ghost is for toolbars inside a bordered bar; it has no edge of its own.
         ghost: 'bg-transparent hover:bg-foreground/7 active:bg-foreground/10',
       },

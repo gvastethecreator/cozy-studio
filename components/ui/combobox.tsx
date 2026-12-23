@@ -161,7 +161,7 @@ function ComboboxChip({
       value={option}
       data-animation-engine={entry.engine}
       aria-label={option.label}
-      className="flex h-6 max-w-full cursor-default items-center gap-1 rounded-md bg-[linear-gradient(var(--control-top),var(--control-bottom))] ps-2 pe-0.5 text-xs font-medium text-foreground shadow-(--control-shadow) outline-hidden data-highlighted:outline-(length:--focus-ring-width) data-highlighted:outline-offset-1 data-highlighted:outline-focus-ring data-highlighted:outline-solid"
+      className="flex h-6 max-w-full cursor-default items-center gap-1 rounded-md bg-secondary ps-2 pe-0.5 text-xs font-medium text-foreground shadow-(--control-shadow) outline-hidden data-highlighted:outline-(length:--focus-ring-width) data-highlighted:outline-offset-1 data-highlighted:outline-focus-ring data-highlighted:outline-solid"
     >
       <span className="truncate">{option.label}</span>
       <ComboboxPrimitive.ComboboxChipRemove

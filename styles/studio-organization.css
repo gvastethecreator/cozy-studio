@@ -46,7 +46,7 @@
 .organization-menu-separator {
   height: 1px;
   margin: 5px 0;
-  background: var(--wb-line);
+  background: var(--border);
 }
 .organization-create {
   position: relative;
@@ -266,7 +266,7 @@
   display: flex;
   flex-direction: column;
   background: var(--wb-panel);
-  border: 1px solid var(--wb-line);
+  border: 1px solid var(--border);
   border-radius: var(--wb-radius);
   box-shadow: 0 0 0 100vmax var(--overlay-color);
   overflow: hidden;
@@ -307,7 +307,7 @@
 .style-example-modal aside {
   padding: var(--space-6);
   overflow: auto;
-  border-left: 1px solid var(--wb-line);
+  border-left: 1px solid var(--border);
 }
 .style-example-modal aside :is(section, dl) {
   margin-top: var(--space-6);
@@ -366,7 +366,7 @@
   max-width: calc(100% - 16px);
   padding: 2px 7px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--wb-panel) 88%, transparent);
+  background: var(--wb-popover);
   color: var(--wb-ink);
   font-size: 11px;
   font-weight: 600;
@@ -407,7 +407,7 @@
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--wb-panel) 88%, transparent);
+  background: var(--wb-popover);
   color: var(--wb-ink);
   box-shadow: var(--shadow-sm);
 }
@@ -420,7 +420,6 @@
 }
 /* One row: find, filter, then the view and what acts on every image at the far end. */
 .library-toolbar {
-  --library-tools-surface: color-mix(in srgb, var(--wb-ink) 6%, transparent);
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -428,7 +427,7 @@
   min-width: 0;
   max-width: 100%;
   padding: var(--gutter);
-  border-bottom: var(--wb-border-width) solid var(--wb-line);
+  border-bottom: var(--wb-border-width) solid var(--border);
 }
 .library-find {
   position: relative;
@@ -447,9 +446,9 @@
   height: 36px;
   padding: 0 var(--space-3) 0 34px;
   overflow: hidden;
-  border: 1px solid var(--wb-control-border);
+  border: 1px solid var(--border);
   border-radius: var(--wb-radius);
-  background: var(--library-tools-surface);
+  background: var(--wb-well);
   cursor: text;
 }
 .library-search:focus-within {
@@ -522,10 +521,10 @@
   height: 36px;
   padding: 3px;
   border-radius: var(--wb-radius);
-  background: var(--library-tools-surface);
+  background: var(--wb-well);
 }
 .library-similar-manage {
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
   padding-top: 4px;
 }
 .library-similar-manage > summary {
@@ -552,7 +551,7 @@
   color: var(--wb-ink);
 }
 .library-toolbar .library-filter-key:not(:hover, [aria-expanded='true'], [data-active]) {
-  background: var(--library-tools-surface);
+  background: var(--wb-well);
 }
 .library-filter-value {
   max-width: 160px;
@@ -681,7 +680,7 @@
   color: var(--wb-muted);
   font-size: var(--wbp-label);
   background: var(--wb-panel);
-  border-bottom: 1px solid var(--wb-line);
+  border-bottom: 1px solid var(--border);
 }
 /* Presence keeps a dismissed notice inert until its fade finishes. */
 @media (prefers-reduced-motion: no-preference) {
@@ -762,8 +761,8 @@
   min-height: 52px;
   padding: 6px var(--space-3) 6px var(--space-4);
   border-radius: calc(var(--wb-radius) + 4px);
-  border: 1px solid var(--wb-line);
-  background: var(--wb-popover, var(--wb-panel));
+  border: 1px solid var(--border);
+  background: var(--wb-popover);
   box-shadow: var(--shadow-overlay);
   transition:
     opacity 160ms ease,
@@ -800,7 +799,7 @@
   width: 1px;
   height: 22px;
   margin-inline: 4px;
-  background: var(--wb-line);
+  background: var(--border);
 }
 @media (prefers-reduced-motion: reduce) {
   .batch-actions-bar {
@@ -890,7 +889,7 @@
   max-height: none;
   scrollbar-gutter: stable;
   scrollbar-width: auto;
-  scrollbar-color: var(--wb-border) transparent;
+  scrollbar-color: var(--border) transparent;
 }
 /* A list with items keeps room for six of them; the history below gives way. */
 .organization-toolbar-menu .organization-scroll:has(> button:nth-of-type(6)) {
@@ -955,7 +954,7 @@
   min-height: 40px;
   margin-top: 4px;
   padding: 6px 0 0 var(--space-2);
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
 }
 .library-filter-foot button {
   font-size: 13px;
@@ -1047,7 +1046,7 @@
   margin-block: 2px 6px;
   padding: 6px;
   border-radius: var(--wb-radius);
-  background: color-mix(in srgb, var(--wb-ink) 5%, transparent);
+  background: var(--surface-group);
 }
 .library-filter-section-foot {
   display: flex;
@@ -1080,7 +1079,7 @@
   gap: 2px;
   margin-top: 4px;
   padding: 6px var(--space-2) 2px;
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
 }
 .library-view-row {
   display: grid;
@@ -1121,7 +1120,7 @@
   padding: 2px 0 4px 28px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: var(--wb-border) transparent;
+  scrollbar-color: var(--border) transparent;
   list-style: none;
 }
 .organization-history li {
@@ -1201,7 +1200,7 @@
   margin: 0 20px 12px;
   padding: 3px;
   border-radius: var(--wb-radius);
-  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
+  background: var(--wb-well);
 }
 .suggest-source button {
   height: 28px;
@@ -1238,7 +1237,7 @@
   padding: 12px 14px 14px;
   border: 0;
   border-radius: var(--wb-radius);
-  background: color-mix(in srgb, var(--wb-ink) 5%, transparent);
+  background: var(--surface-group);
 }
 .suggest-card > :nth-child(1 of :not(legend)) {
   margin-top: 7px;
@@ -1319,7 +1318,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--wb-muted);
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  background: var(--wb-well);
 }
 .suggest-tags {
   display: flex;
@@ -1335,7 +1334,7 @@
   padding-inline: 9px;
   border-radius: 999px;
   font-size: 12.5px;
-  background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
+  background: var(--wb-well);
 }
 .suggest-dialog .suggest-tag.is-add {
   color: var(--wb-muted);
@@ -1360,7 +1359,7 @@
   border-radius: var(--wb-radius);
   font-size: 12.5px;
   line-height: 18px;
-  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
+  background: var(--surface-group);
 }
 .suggest-banner > svg {
   flex: none;
@@ -1468,7 +1467,7 @@
   max-width: 100%;
   min-height: var(--control-height);
   border-radius: 999px;
-  background: color-mix(in oklab, var(--wb-ink) 7%, transparent);
+  background: var(--wb-well);
   color: var(--wb-ink);
 }
 .organize-chip > button {

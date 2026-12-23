@@ -35,7 +35,7 @@
   background: var(--card);
   box-shadow:
     var(--control-shadow, none),
-    inset 0 0 0 var(--wb-border-width) var(--wb-line);
+    inset 0 0 0 var(--wb-border-width) var(--border);
 }
 
 /* State, facts and the fix */
@@ -91,7 +91,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-inline: var(--space-4);
-  border-top: var(--wb-border-width) solid var(--wb-line);
+  border-top: var(--wb-border-width) solid var(--border);
 }
 .health-halves > div {
   min-width: 0;
@@ -99,7 +99,7 @@
 }
 .health-halves > div:last-child {
   padding-inline: 20px 0;
-  border-left: var(--wb-border-width) solid var(--wb-line);
+  border-left: var(--wb-border-width) solid var(--border);
 }
 .health-total {
   display: flex;
@@ -196,7 +196,7 @@
   display: flex;
   height: 46px;
   margin-top: 4px;
-  border-bottom: 1px solid var(--wb-line);
+  border-bottom: 1px solid var(--border);
 }
 .health-weeks > li {
   display: flex;
@@ -251,7 +251,7 @@
   animation: settings-row-flash 1.4s ease-out;
 }
 .health-row:not(:first-child) {
-  border-top: var(--wb-border-width) solid var(--wb-line);
+  border-top: var(--wb-border-width) solid var(--border);
 }
 .health-row-icon {
   color: var(--wb-muted);
@@ -331,7 +331,7 @@
   }
   .health-halves > div:last-child {
     padding-left: 0;
-    border-top: var(--wb-border-width) solid var(--wb-line);
+    border-top: var(--wb-border-width) solid var(--border);
     border-left: 0;
   }
   .health-row {

@@ -145,7 +145,7 @@ export function TaskDialog({
             {children}
           </div>
           {footer || action || start ? (
-            <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[color:var(--wb-line)] py-3 pr-4 pl-5">
+            <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[color:var(--border)] py-3 pr-4 pl-5">
               <div className="min-w-0 text-xs text-[color:var(--wb-muted)]">{start}</div>
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 {footer}

@@ -630,7 +630,7 @@ export function ToolbarMobileSheet({
         }
         className="max-h-[min(62dvh,28rem)] overflow-y-auto"
       >
-        <div className="flex items-center justify-between border-b border-[color:var(--wb-line)] pb-2">
+        <div className="flex items-center justify-between border-b border-[color:var(--border)] pb-2">
           <div className="text-sm text-muted-foreground">
             {isContextOnly
               ? translate('composer.ui.frame')

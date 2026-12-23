@@ -34,7 +34,7 @@ export const FormatPreview: React.FC<FormatPreviewProps> = ({
             exit={{ scale: 1.05 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             className={`relative size-full max-w-full max-h-full border-2 border-dashed rounded-[var(--wb-radius)] flex items-center justify-center overflow-hidden
-              border-[color:var(--wb-border)] bg-[color:var(--wb-well)] ${isWorkspaceEmpty ? '' : 'shadow-(--shadow-raised)'}`}
+              border-[color:var(--border)] bg-[color:var(--wb-well)] ${isWorkspaceEmpty ? '' : 'shadow-(--shadow-raised)'}`}
             style={{
               aspectRatio: `${data.width} / ${data.height}`,
               width: 'auto',
@@ -46,7 +46,7 @@ export const FormatPreview: React.FC<FormatPreviewProps> = ({
               <span className="text-4xl md:text-8xl font-semibold text-[color:var(--wb-ink)] font-sans tracking-tight select-none">
                 {ratio}
               </span>
-              <div className="flex items-center gap-3 px-3 py-1 bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] border border-[color:var(--wb-line)] rounded-full">
+              <div className="flex items-center gap-3 px-3 py-1 bg-[color:var(--wb-well)] border border-[color:var(--border)] rounded-full">
                 <span className="text-xs font-mono font-semibold text-signal-text tracking-normal">
                   {data.width}px
                 </span>
@@ -58,10 +58,10 @@ export const FormatPreview: React.FC<FormatPreviewProps> = ({
             </div>
 
             {/* Technical Corner Accents */}
-            <div className="absolute top-6 left-6 size-6 border-t border-l rounded-tl-sm border-[color:var(--wb-border)]" />
-            <div className="absolute top-6 right-6 size-6 border-t border-r rounded-tr-sm border-[color:var(--wb-border)]" />
-            <div className="absolute bottom-6 left-6 size-6 border-b border-l rounded-bl-sm border-[color:var(--wb-border)]" />
-            <div className="absolute bottom-6 right-6 size-6 border-b border-r rounded-br-sm border-[color:var(--wb-border)]" />
+            <div className="absolute top-6 left-6 size-6 border-t border-l rounded-tl-sm border-[color:var(--border)]" />
+            <div className="absolute top-6 right-6 size-6 border-t border-r rounded-tr-sm border-[color:var(--border)]" />
+            <div className="absolute bottom-6 left-6 size-6 border-b border-l rounded-bl-sm border-[color:var(--border)]" />
+            <div className="absolute bottom-6 right-6 size-6 border-b border-r rounded-br-sm border-[color:var(--border)]" />
 
             {/* Technical Grid (Rule of Thirds) */}
             <div className="absolute inset-0 opacity-[0.08] pointer-events-none">
@@ -79,7 +79,7 @@ export const FormatPreview: React.FC<FormatPreviewProps> = ({
                 <span className="text-2xs font-semibold text-signal-text tracking-normal">
                   {t('formatPreview.calibration')}
                 </span>
-                <div className="w-24 h-0.5 bg-[color:var(--wb-line)] rounded-full overflow-hidden">
+                <div className="w-24 h-0.5 bg-[color:var(--border)] rounded-full overflow-hidden">
                   <div className="size-full bg-[color:var(--wb-muted)] motion-safe:animate-scan-line" />
                 </div>
               </div>

@@ -332,7 +332,7 @@ const StylePresetGroupSection = React.memo(
             style={{ height: Math.max(120, placeholderHeight - 40) }}
           >
             <StyleGridPlaceholderCells gridColumns={gridColumns} presetCount={presets.length} />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-[color:var(--studio-panel-surface)] to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-[color:var(--wb-panel)] to-transparent" />
           </div>
         )}
       </div>
@@ -851,7 +851,7 @@ function StyleCatalogGroups({
     <div className="w-full space-y-6 pb-20">
       {hasPackComponents ? (
         <div
-          className="flex w-fit flex-wrap gap-1 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-1"
+          className="flex w-fit flex-wrap gap-1 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-1"
           role="group"
           aria-label={t('styleBrowser.pack.sections')}
         >

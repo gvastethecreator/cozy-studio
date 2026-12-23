@@ -15,7 +15,7 @@ import {
  */
 export const SURFACE_THEME_STORAGE_KEY = 'cozy-studio-theme';
 /** Last applied tokens, read by the first-paint script in index.html before React starts. */
-export const THEME_BOOT_STORAGE_KEY = 'cozy-studio-theme-boot';
+export const THEME_BOOT_STORAGE_KEY = 'cozy-studio-theme-boot-2';
 
 export const SURFACE_THEME_IDS = [
   'warm-paper',
@@ -34,24 +34,20 @@ export function isSurfaceThemeId(value: unknown): value is SurfaceThemeId {
   return SURFACE_THEME_IDS.includes(value as SurfaceThemeId);
 }
 
-type SurfaceRole =
-  | 'background'
-  | 'sidebar'
-  | 'panel'
-  | 'card'
-  | 'popover'
-  | 'elevated'
-  | 'secondary'
-  | 'controlTop'
-  | 'controlBottom'
-  | 'muted'
-  | 'accent'
-  | 'well';
+/**
+ * The surface ladder. Every opaque ground of the interface is one of these four tones:
+ * - `page`: the page, top bar, rail and status bar, as one continuous surface;
+ * - `panel`: what lies on the page, such as a side panel, a card or the result;
+ * - `overlay`: what floats over everything, such as a dialog, menu or sheet;
+ * - `control`: a field, a button or a chip, one step from any of the others toward the text color.
+ */
+export const SURFACE_ROLES = ['page', 'panel', 'overlay', 'control'] as const;
+export type SurfaceRole = (typeof SURFACE_ROLES)[number];
 type Ladder = Record<SurfaceRole, number>;
 
 type ModeSpec = {
   hue: number;
-  /** Base surface chroma; each role scales it (well and cards carry less). */
+  /** Base surface chroma; each role scales it (light panels carry less). */
   chroma: number;
   /** Shifts the whole lightness ladder. */
   lift?: number;
@@ -59,8 +55,6 @@ type ModeSpec = {
   ladder?: Ladder;
   foreground: readonly [l: number, c: number];
   mutedForeground: readonly [l: number, c: number];
-  /** Lightness of visible control edges. Dark modes without it keep edges hidden. */
-  edge?: number;
 };
 
 export type SurfaceTheme = {
@@ -71,63 +65,10 @@ export type SurfaceTheme = {
   dark: ModeSpec;
 };
 
-// Warm Paper light from styles/customui-theme.css; Graphite dark from styles/workbench-tokens.css.
-const LIGHT_LADDER: Ladder = {
-  background: 0.941,
-  sidebar: 0.97,
-  panel: 0.96,
-  card: 0.974,
-  popover: 0.983,
-  elevated: 0.983,
-  secondary: 0.938,
-  controlTop: 0.974,
-  controlBottom: 0.936,
-  muted: 0.946,
-  accent: 0.911,
-  well: 0.909,
-};
-const LIGHT_CHROMA: Ladder = {
-  background: 1,
-  sidebar: 0.47,
-  panel: 0.6,
-  card: 0.47,
-  popover: 0.35,
-  elevated: 0.35,
-  secondary: 0.7,
-  controlTop: 0.47,
-  controlBottom: 0.6,
-  muted: 0.6,
-  accent: 0.9,
-  well: 0.7,
-};
-const DARK_LADDER: Ladder = {
-  background: 0.115,
-  sidebar: 0.15,
-  panel: 0.135,
-  card: 0.155,
-  popover: 0.165,
-  elevated: 0.175,
-  secondary: 0.185,
-  controlTop: 0.19,
-  controlBottom: 0.175,
-  muted: 0.16,
-  accent: 0.22,
-  well: 0.092,
-};
-const DARK_CHROMA: Ladder = {
-  background: 1,
-  sidebar: 1,
-  panel: 1,
-  card: 1.05,
-  popover: 1.05,
-  elevated: 1.05,
-  secondary: 1.08,
-  controlTop: 1.08,
-  controlBottom: 1.05,
-  muted: 1,
-  accent: 1.15,
-  well: 0.9,
-};
+const LIGHT_LADDER: Ladder = { page: 0.945, panel: 0.976, overlay: 0.99, control: 0.91 };
+const LIGHT_CHROMA: Ladder = { page: 1, panel: 0.5, overlay: 0.35, control: 1.4 };
+const DARK_LADDER: Ladder = { page: 0.125, panel: 0.17, overlay: 0.205, control: 0.25 };
+const DARK_CHROMA: Ladder = { page: 1, panel: 1, overlay: 1.05, control: 1.1 };
 
 /** The neutral default dark: chroma 0, never tinted by the theme. */
 const GRAPHITE_DARK: ModeSpec = {
@@ -147,7 +88,6 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
       chroma: 0.017,
       foreground: [0.145, 0],
       mutedForeground: [0.454, 0.012],
-      edge: 0.589,
     },
     dark: GRAPHITE_DARK,
   },
@@ -161,7 +101,6 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
       lift: -0.004,
       foreground: [0.145, 0],
       mutedForeground: [0.44, 0],
-      edge: 0.58,
     },
     dark: GRAPHITE_DARK,
   },
@@ -175,7 +114,6 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
       lift: 0.014,
       foreground: [0.17, 0.015],
       mutedForeground: [0.45, 0.02],
-      edge: 0.58,
     },
     dark: {
       hue: 255,
@@ -195,7 +133,6 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
       lift: 0.007,
       foreground: [0.17, 0.012],
       mutedForeground: [0.45, 0.02],
-      edge: 0.58,
     },
     dark: {
       hue: 160,
@@ -215,7 +152,6 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
       lift: 0.011,
       foreground: [0.17, 0.015],
       mutedForeground: [0.46, 0.025],
-      edge: 0.59,
     },
     dark: {
       hue: 295,
@@ -232,44 +168,16 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
     light: {
       hue: 0,
       chroma: 0,
-      ladder: {
-        background: 0.975,
-        sidebar: 0.985,
-        panel: 0.985,
-        card: 1,
-        popover: 1,
-        elevated: 1,
-        secondary: 0.955,
-        controlTop: 1,
-        controlBottom: 0.965,
-        muted: 0.96,
-        accent: 0.93,
-        well: 0.94,
-      },
+      ladder: { page: 0.96, panel: 0.992, overlay: 1, control: 0.92 },
       foreground: [0.1, 0],
       mutedForeground: [0.38, 0],
-      edge: 0.45,
     },
     dark: {
       hue: 0,
       chroma: 0,
-      ladder: {
-        background: 0.06,
-        sidebar: 0.075,
-        panel: 0.09,
-        card: 0.12,
-        popover: 0.13,
-        elevated: 0.14,
-        secondary: 0.15,
-        controlTop: 0.16,
-        controlBottom: 0.14,
-        muted: 0.11,
-        accent: 0.2,
-        well: 0.04,
-      },
+      ladder: { page: 0.05, panel: 0.115, overlay: 0.155, control: 0.215 },
       foreground: [0.98, 0],
       mutedForeground: [0.82, 0],
-      edge: 0.5,
     },
   },
   {
@@ -282,7 +190,6 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
       lift: -0.014,
       foreground: [0.17, 0.012],
       mutedForeground: [0.44, 0.02],
-      edge: 0.565,
     },
     // Dark never turns warm: Dune's night is a soft charcoal with a faint cool cast.
     dark: {
@@ -303,7 +210,6 @@ export const SURFACE_THEMES: readonly SurfaceTheme[] = [
       lift: -0.004,
       foreground: [0.17, 0.02],
       mutedForeground: [0.45, 0.03],
-      edge: 0.58,
     },
     dark: {
       hue: 265,
@@ -338,16 +244,11 @@ export type ThemeAccent = { hue: number; rgb500: string };
 
 export type ResolvedSurfaceTheme = {
   tokens: Record<string, string>;
-  colors: {
-    background: Oklab;
-    panel: Oklab;
-    card: Oklab;
-    popover: Oklab;
-    elevated: Oklab;
-    well: Oklab;
+  colors: Record<SurfaceRole, Oklab> & {
     foreground: Oklab;
     mutedForeground: Oklab;
-    edge: Oklab | null;
+    /** The outline of a check box, radio or switch: it is the control, not a border around it. */
+    controlEdge: Oklab;
     accent: Oklab;
     accentTint: Oklab;
     signalText: Oklab;
@@ -357,45 +258,16 @@ export type ResolvedSurfaceTheme = {
 
 /** Every inline token a theme may write; applying a theme clears the ones it does not set. */
 export const SURFACE_THEME_TOKENS = [
-  '--background',
-  '--sidebar',
+  '--surface-page',
   '--surface-panel',
-  '--card',
-  '--muted',
-  '--popover',
-  '--surface-elevated',
-  '--control-bottom',
-  '--secondary',
-  '--control-top',
-  '--accent',
-  '--well',
-  '--well-solid',
-  '--surface-code',
-  '--foreground',
-  '--card-foreground',
-  '--popover-foreground',
-  '--sidebar-foreground',
-  '--secondary-foreground',
-  '--accent-foreground',
-  '--muted-foreground',
-  '--border',
-  '--wb-line',
-  '--input',
-  '--sidebar-border',
-  '--control-edge',
-  '--wb-border',
-  '--wb-control-border',
-  '--wb-item-ring',
-  '--background-layer',
-  '--floating-background',
-  '--floating-border',
   '--surface-overlay',
-  '--surface-overlay-strong',
-  '--surface-border-strong',
+  '--surface-control',
+  '--foreground',
+  '--muted-foreground',
+  '--control-edge',
   '--accent-tint',
   '--signal-text',
   '--focus-ring-color',
-  '--focus-ring-shadow',
 ] as const;
 
 const clamp = (value: number, min: number, max: number) =>
@@ -448,9 +320,10 @@ export function resolveSurfaceTheme(
       oklch(0, tintChroma * scale, accent.hue),
     );
   };
-  const roles = Object.fromEntries(
-    (Object.keys(baseLadder) as SurfaceRole[]).map((role) => [role, surface(role)]),
-  ) as Record<SurfaceRole, Oklab>;
+  const roles = Object.fromEntries(SURFACE_ROLES.map((role) => [role, surface(role)])) as Record<
+    SurfaceRole,
+    Oklab
+  >;
 
   const foreground = oklch(spec.foreground[0], spec.foreground[1], spec.hue);
   const mutedL = isDark
@@ -460,28 +333,37 @@ export function resolveSurfaceTheme(
     oklch(mutedL, spec.mutedForeground[1] * satScale, spec.hue),
     oklch(0, tintChroma * 0.45, accent.hue),
   );
-  const edge = spec.edge === undefined ? null : oklch(spec.edge, spec.chroma * 0.6, spec.hue);
+  const onEverySurface = (color: Oklab, ratio: number) =>
+    SURFACE_ROLES.every((role) => contrastRatio(color, roles[role]) >= ratio);
+  const edgeShare = pickMix(
+    0.3,
+    0.8,
+    0.025,
+    (share) => mixOklab(foreground, roles.panel, share),
+    (edge) => onEverySurface(edge, 3),
+  );
+  const controlEdge = mixOklab(foreground, roles.panel, edgeShare);
 
   // Accent-derived states keep the accent's hue; only the mix share adapts to the surfaces.
   const accentColor = rgbTripletToOklab(accent.rgb500);
-  const card = roles.card;
+  const { panel, control } = roles;
   const tintShare = pickMix(
     0.2,
     0.5,
     0.025,
-    (share) => mixOklab(accentColor, card, share),
-    (tint) => contrastRatio(tint, card) >= 1.25 && contrastRatio(foreground, tint) >= 4.5,
+    (share) => mixOklab(accentColor, panel, share),
+    (tint) =>
+      contrastRatio(tint, panel) >= 1.25 &&
+      contrastRatio(tint, control) >= 1.08 &&
+      contrastRatio(foreground, tint) >= 4.5,
   );
-  const accentTint = mixOklab(accentColor, card, tintShare);
+  const accentTint = mixOklab(accentColor, panel, tintShare);
   const signalShare = pickMix(
     0.4,
     0.1,
     0.05,
     (share) => mixOklab(accentColor, foreground, share),
-    (text) =>
-      contrastRatio(text, card) >= 4.5 &&
-      contrastRatio(text, roles.background) >= 4.5 &&
-      contrastRatio(text, roles.elevated) >= 4.5,
+    (text) => onEverySurface(text, 4.5),
   );
   const signalText = mixOklab(accentColor, foreground, signalShare);
   const ringShare = pickMix(
@@ -489,88 +371,32 @@ export function resolveSurfaceTheme(
     0.3,
     0.05,
     (share) => mixOklab(accentColor, foreground, share),
-    (ring) => contrastRatio(ring, card) >= 3 && contrastRatio(ring, roles.background) >= 3,
+    (ring) => onEverySurface(ring, 3),
   );
   const focusRing = mixOklab(accentColor, foreground, ringShare);
 
   const css = (color: Oklab) => toOklchString(color);
   const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
-  const backgroundL = roles.background.l;
-  const lineChroma = spec.chroma * 0.7 * satScale;
-  const tokens: Record<string, string> = {
-    '--background': css(roles.background),
-    '--sidebar': css(roles.sidebar),
+  const tokens: Record<(typeof SURFACE_THEME_TOKENS)[number], string> = {
+    '--surface-page': css(roles.page),
     '--surface-panel': css(roles.panel),
-    '--card': css(roles.card),
-    '--muted': css(roles.muted),
-    '--popover': css(roles.popover),
-    '--surface-elevated': css(roles.elevated),
-    '--control-bottom': css(roles.controlBottom),
-    '--secondary': css(roles.secondary),
-    '--control-top': css(roles.controlTop),
-    '--accent': css(roles.accent),
-    '--well': css(roles.well),
-    '--well-solid': css(roles.well),
-    '--surface-code': css(roles.well),
+    '--surface-overlay': css(roles.overlay),
+    '--surface-control': css(roles.control),
     '--foreground': css(foreground),
-    '--card-foreground': 'var(--foreground)',
-    '--popover-foreground': 'var(--foreground)',
-    '--sidebar-foreground': 'var(--foreground)',
-    '--secondary-foreground': 'var(--foreground)',
-    '--accent-foreground': 'var(--foreground)',
     '--muted-foreground': css(mutedForeground),
-    '--background-layer': 'color-mix(in oklab, var(--background) 100%, transparent)',
-    '--floating-background': 'color-mix(in oklab, var(--popover) 96%, transparent)',
-    '--surface-overlay': 'color-mix(in oklab, var(--background) 96%, transparent)',
-    '--surface-overlay-strong': 'color-mix(in oklab, var(--background) 99%, transparent)',
-    '--accent-tint': `color-mix(in oklab, var(--signal) ${percent(tintShare)}, var(--card))`,
+    '--control-edge': css(controlEdge),
+    '--accent-tint': `color-mix(in oklab, var(--signal) ${percent(tintShare)}, var(--surface-panel))`,
     '--signal-text': `color-mix(in oklab, var(--primary) ${percent(signalShare)}, var(--foreground))`,
     '--focus-ring-color': `color-mix(in oklab, var(--primary) ${percent(ringShare)}, var(--foreground))`,
-    '--focus-ring-shadow': '0 0 0 var(--focus-ring-width) var(--focus-ring-color)',
   };
-  if (isDark) {
-    const alpha = clamp(0.28 * contrastScale, 0.14, 0.52).toFixed(2);
-    const line = toOklchString(oklch(0.26, lineChroma, spec.hue), Number(alpha));
-    tokens['--border'] = line;
-    tokens['--wb-line'] = line;
-    tokens['--floating-border'] = toOklchString(oklch(0.28, lineChroma, spec.hue), 0.35);
-    tokens['--surface-border-strong'] = toOklchString(oklch(0.24, lineChroma, spec.hue), 0.2);
-    if (edge) {
-      // Ink is the only dark theme with visible control edges.
-      tokens['--control-edge'] = css(edge);
-      tokens['--input'] = css(edge);
-      tokens['--wb-border'] = css(edge);
-      tokens['--wb-control-border'] = css(edge);
-      tokens['--wb-item-ring'] = 'inset 0 0 0 var(--border-size) var(--control-edge)';
-      tokens['--border'] = toOklchString(oklch(0.34, 0, 0), 0.9);
-      tokens['--wb-line'] = tokens['--border'];
-    }
-  } else {
-    const line = (offset: number) => css(oklch(backgroundL - offset, lineChroma, spec.hue));
-    tokens['--border'] = line(0.081);
-    tokens['--wb-line'] = 'var(--border)';
-    tokens['--input'] = line(0.062);
-    tokens['--sidebar-border'] = line(0.033);
-    tokens['--floating-border'] = toOklchString(
-      oklch(backgroundL - 0.081, lineChroma, spec.hue),
-      0.208,
-    );
-    tokens['--surface-border-strong'] = tokens['--floating-border'];
-    if (edge) tokens['--control-edge'] = css(edge);
-  }
 
   return {
     tokens,
     colors: {
-      background: roles.background,
-      panel: roles.panel,
-      card: roles.card,
-      popover: roles.popover,
-      elevated: roles.elevated,
-      well: roles.well,
+      ...roles,
       foreground,
       mutedForeground,
-      edge,
+      controlEdge,
       accent: accentColor,
       accentTint,
       signalText,

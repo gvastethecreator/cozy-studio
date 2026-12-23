@@ -18,7 +18,7 @@ export function ProgressBar({
       aria-valuemax={100}
       aria-valuenow={value === null ? undefined : Math.round(value)}
       className={cn(
-        'h-1.5 min-w-16 overflow-hidden rounded-full bg-[color:var(--wb-line)]',
+        'h-1.5 min-w-16 overflow-hidden rounded-full bg-[color:var(--border)]',
         className,
       )}
     >

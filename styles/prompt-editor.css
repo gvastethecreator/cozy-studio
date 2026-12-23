@@ -150,7 +150,7 @@
   gap: 2px;
   margin-top: 4px;
   padding-top: 4px;
-  border-top: 1px solid var(--wb-border);
+  border-top: 1px solid var(--border);
 }
 .wildcard-chip-action {
   flex: 1 1 auto;
@@ -210,9 +210,9 @@
   max-height: 120px;
   overflow-y: auto;
   padding: var(--space-2) var(--space-4);
-  border: var(--wb-border-width) solid var(--create-line, var(--wb-line));
+  border: var(--wb-border-width) solid var(--border);
   border-radius: 6px;
-  background: var(--create-input, var(--input-bg));
+  background: var(--wb-well);
   font-size: var(--type-sm);
   line-height: 1.5;
 }
@@ -301,7 +301,7 @@
 }
 .wildcard-browser-lists,
 .wildcard-browser-entries {
-  border-left: 1px solid var(--wb-border);
+  border-left: 1px solid var(--border);
   padding-left: 12px;
 }
 .wildcard-browser-loading {
@@ -319,7 +319,7 @@
   padding: 0 8px;
   border: 0;
   border-radius: var(--wb-radius);
-  background: transparent;
+  background: var(--wb-well);
   color: var(--wb-ink);
   text-align: left;
   cursor: pointer;
@@ -443,7 +443,7 @@
   .wildcard-browser-nav.is-category {
     width: auto;
     padding: 0 10px;
-    background: color-mix(in srgb, var(--wb-ink) 5%, transparent);
+    background: var(--wb-well);
   }
   .wildcard-browser-lists,
   .wildcard-browser-entries {
@@ -473,7 +473,7 @@
   align-items: center;
   gap: 10px 12px;
   padding: 12px;
-  border: var(--wb-border-width) solid var(--wb-line);
+  border: var(--wb-border-width) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
 }
@@ -642,7 +642,7 @@
   flex: none;
   padding: 1px 6px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--wb-ink) 7%, transparent);
+  background: var(--wb-well);
   color: var(--wb-muted);
   font-size: var(--type-xs);
 }
@@ -678,7 +678,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 4px 0;
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
   font-size: var(--type-sm);
   line-height: 1.6;
 }
@@ -788,7 +788,7 @@
   justify-content: center;
   border: 0;
   border-radius: var(--radius-md, 8px);
-  background: color-mix(in srgb, currentColor 8%, transparent);
+  background: var(--wb-well);
   color: inherit;
   cursor: pointer;
   transition: background-color 120ms ease;
@@ -835,7 +835,7 @@
 .create-wildcard-preview-list li {
   padding: 8px 10px;
   border-radius: var(--radius-md, 8px);
-  background: color-mix(in srgb, currentColor 6%, transparent);
+  background: var(--wb-well);
   font-size: var(--wbp-label, 0.8125rem);
   line-height: 1.5;
   overflow-wrap: anywhere;

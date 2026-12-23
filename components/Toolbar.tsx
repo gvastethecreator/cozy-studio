@@ -1220,7 +1220,7 @@ function ToolbarLayout({ model }: { model: ToolbarModel }) {
       }
     >
       {isRail ? null : (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[106px] bg-[color:color-mix(in_srgb,var(--wb-bar)_88%,transparent)] sm:h-[56px]" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[106px] bg-[color:var(--wb-panel)] sm:h-[56px]" />
       )}
       <ToolbarDraftPersistence model={model} />
       <ComfySetupDialogSlot

@@ -6,12 +6,14 @@
  */
 import {
   DEFAULT_SURFACE_TUNING,
+  SURFACE_ROLES,
   SURFACE_THEMES,
   resolveSurfaceTheme,
+  type SurfaceRole,
   type SurfaceTheme,
 } from '../lib/surfaceThemes';
 import { WORKSPACE_ACCENT_SPECS } from '../packages/shared/src/workspaceContracts';
-import { contrastRatio, mixOklab, oklch, relativeLuminance, type Oklab } from '../lib/themeColor';
+import { contrastRatio, mixOklab, oklch, type Oklab } from '../lib/themeColor';
 
 type AccentPaletteEntry = {
   name: string;
@@ -65,70 +67,46 @@ for (const theme of SURFACE_THEMES) {
         hue: palette.hue,
         rgb500: palette.colors[500],
       });
-      const surfaces = {
-        background: colors.background,
-        panel: colors.panel,
-        card: colors.card,
-        popover: colors.popover,
-        elevated: colors.elevated,
-        well: colors.well,
-      };
-      for (const [name, surface] of Object.entries(surfaces)) {
-        record(scope, ratio(`text on ${name}`, colors.foreground, surface, 7));
-        record(scope, ratio(`muted text on ${name}`, colors.mutedForeground, surface, 4.5));
+      for (const name of SURFACE_ROLES) {
+        record(scope, ratio(`text on ${name}`, colors.foreground, colors[name], 7));
+        record(scope, ratio(`muted text on ${name}`, colors.mutedForeground, colors[name], 4.5));
+        record(scope, ratio(`control edge on ${name}`, colors.controlEdge, colors[name], 3));
       }
       const accentScope = `${scope} ${palette.name}`;
-      for (const name of ['background', 'card', 'elevated'] as const) {
-        record(
-          accentScope,
-          ratio(`accent text on ${name}`, colors.signalText, surfaces[name], 4.5),
-        );
-        record(accentScope, ratio(`focus ring on ${name}`, colors.focusRing, surfaces[name], 3));
+      for (const name of SURFACE_ROLES) {
+        record(accentScope, ratio(`accent text on ${name}`, colors.signalText, colors[name], 4.5));
+        record(accentScope, ratio(`focus ring on ${name}`, colors.focusRing, colors[name], 3));
       }
       record(
         accentScope,
         ratio('text on selected tint', colors.foreground, colors.accentTint, 4.5),
       );
-      record(accentScope, ratio('selected tint vs card', colors.accentTint, colors.card, 1.25));
-      if (colors.edge) {
-        record(scope, ratio('control edge on card', colors.edge, colors.card, 3));
-        record(scope, ratio('control edge on background', colors.edge, colors.background, 3));
-      }
+      record(accentScope, ratio('selected tint vs panel', colors.accentTint, colors.panel, 1.25));
     }
-    // Depth comes from the surface ladder: well < background < panel < card <= elevated.
+    // Tone does the separating, because borders are almost invisible: each rung must differ from the
+    // others in lightness, and a control must sit on the text side of every surface it lies on.
     const { colors } = resolveSurfaceTheme(theme.id, appearance, DEFAULT_SURFACE_TUNING, {
       hue: 0,
       rgb500: '115 115 115',
     });
-    const order: [string, Oklab][] = [
-      ['well', colors.well],
-      ['background', colors.background],
-      ['panel', colors.panel],
-      ['card', colors.card],
-      ['elevated', colors.elevated],
-    ];
-    for (let index = 1; index < order.length; index += 1) {
-      const [lowName, low] = order[index - 1];
-      const [highName, high] = order[index];
-      const strict = highName !== 'elevated';
-      const ok = strict
-        ? relativeLuminance(high) > relativeLuminance(low)
-        : relativeLuminance(high) >= relativeLuminance(low);
-      if (!ok)
-        failures.push(`${scope} | surface ladder: ${lowName} must be darker than ${highName}`);
-    }
+    const step = (from: SurfaceRole, to: SurfaceRole, least: number) => {
+      const towardText = appearance === 'dark' ? 1 : -1;
+      const change = colors[to].l - colors[from].l;
+      const isUp = to === 'control' ? change * towardText : change;
+      if (isUp + 1e-6 < least) {
+        failures.push(`${scope} | surface ladder: ${to} is only ${isUp.toFixed(3)} from ${from}`);
+      }
+    };
+    step('page', 'panel', 0.03);
+    step('panel', 'overlay', 0.008);
+    for (const surface of ['page', 'panel', 'overlay'] as const) step(surface, 'control', 0.034);
 
     // Workspace 12-color palette: >= 3:1 marker contrast + >= 4.5:1 foreground on 14% surface tint.
     for (const ws of WORKSPACE_ACCENT_SPECS) {
       const [l, c, h] = appearance === 'light' ? ws.light : ws.dark;
       const wsColor = oklch(l, c, h);
-      for (const surfaceName of ['background', 'panel', 'card'] as const) {
-        const surface =
-          surfaceName === 'background'
-            ? colors.background
-            : surfaceName === 'panel'
-              ? colors.panel
-              : colors.card;
+      for (const surfaceName of ['page', 'panel', 'overlay'] as const) {
+        const surface = colors[surfaceName];
         record(`${scope} ws:${ws.id}`, ratio(`ws marker on ${surfaceName}`, wsColor, surface, 3));
         const tint = mixOklab(wsColor, surface, 0.14);
         record(

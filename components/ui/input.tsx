@@ -15,7 +15,7 @@ import { withMotionStyle } from '@/lib/animation/motion-style';
 import { useMotion } from '@/lib/animation/runtime';
 
 /**
- * Instrument input: a recessed well with a `--control-edge` boundary (3:1 on every page surface).
+ * Instrument input: a well one step from the surface it lies on, so the tone says "field".
  * Focus draws the theme's outline at once; an error turns the edge destructive. Addons sit inside
  * the same well, so a search field, a prefixed URL, and a copyable token are one component.
  */
@@ -28,13 +28,10 @@ const inputVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          'border border-control-edge bg-well shadow-(--well-shadow) hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_12%)]',
-        outline:
-          'border border-control-edge bg-transparent hover:border-[color-mix(in_oklab,var(--control-edge),var(--foreground)_12%)]',
-        // Ghost fields are for inline editing inside a bordered context; they show an edge on hover.
-        ghost:
-          'border border-transparent bg-transparent hover:border-control-edge hover:bg-foreground/5',
+        default: 'border border-border bg-well shadow-(--well-shadow)',
+        outline: 'border border-border bg-transparent',
+        // Ghost fields are for inline editing inside a bordered context; they show their ground on hover.
+        ghost: 'border border-transparent bg-transparent hover:bg-foreground/5',
       },
       size: {
         sm: 'min-h-(--control-height-sm) text-[13px]/5',

@@ -2,14 +2,6 @@
    customUI owns the palette, typography, surface, shape and motion values. */
 :root,
 .wb {
-  --wb-bg: var(--background);
-  --wb-panel: var(--surface-panel);
-  --wb-popover: var(--popover);
-  --wb-bar: var(--surface-elevated);
-  --studio-chrome: var(--sidebar);
-  --studio-chrome-border: color-mix(in oklab, var(--wb-ink) 9%, transparent);
-  --wb-canvas: var(--background);
-  --wb-well: var(--well);
   --wb-ink: var(--foreground);
   --wb-muted: var(--muted-foreground);
   --wb-dim: var(--muted-foreground);
@@ -19,12 +11,7 @@
   --wb-on-accent: var(--primary-foreground);
   --wb-accent-fill: var(--primary);
   --wb-on-fill: var(--primary-foreground);
-  --wb-line: var(--border);
-  --wb-border: var(--border);
-  --wb-control-border: var(--control-edge);
   --wb-border-width: var(--border-size);
-  --wb-segment-selected: var(--accent-tint);
-  --wb-item-ring: inset 0 0 0 var(--border-size) var(--control-edge);
   --wb-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777777' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --wb-radius: var(--radius-control);
   --wb-control-height: var(--control-height);
@@ -39,11 +26,6 @@
   --studio-action-height: var(--wb-control-height);
   --studio-toolbar-control-height: 30px;
   --studio-compact-control-height: 34px;
-  --wba-panel-albedo: var(--surface-panel);
-  --wba-control-albedo: var(--secondary);
-  --wba-knob-albedo: var(--muted-foreground);
-  --wba-well-albedo: var(--well);
-  --wba-bg: var(--background);
 }
 
 :root {
@@ -67,36 +49,9 @@
 
 :root.dark {
   color-scheme: dark;
-  /* Deeper dark surfaces with elevation instead of light borders. */
-  --background: oklch(0.115 0 0);
-  --card: oklch(0.155 0 0);
-  --popover: oklch(0.165 0 0);
-  --sidebar: oklch(0.15 0 0);
-  --surface-panel: oklch(0.135 0 0);
-  --surface-elevated: oklch(0.175 0 0);
-  --secondary: oklch(0.185 0 0);
-  --muted: oklch(0.16 0 0);
-  --accent: oklch(0.22 0 0);
-  --well: oklch(0.092 0 0);
-  --well-solid: oklch(0.092 0 0);
-  --control-top: oklch(0.19 0 0);
-  --control-bottom: oklch(0.175 0 0);
-  /* Quiet dark boundaries: avoid bright outlines on inputs, buttons and controls. */
-  --border: oklch(0.24 0 0 / 0.28);
-  --sidebar-border: transparent;
-  --studio-chrome: var(--sidebar);
-  --studio-chrome-border: color-mix(in oklab, var(--wb-ink) 10%, transparent);
-  --input: transparent;
-  --control-edge: transparent;
-  --surface-border-strong: oklch(0.24 0 0 / 0.2);
-  --floating-border: oklch(0.28 0 0 / 0.35);
   --edge-highlight: inset 0 0 0 0 transparent;
   --well-shadow: inset 0 1px 2px oklch(0 0 0 / 0.42);
   --control-shadow: 0 1px 2px oklch(0 0 0 / 0.32);
-  --wb-line: oklch(0.24 0 0 / 0.28);
-  --wb-border: transparent;
-  --wb-control-border: transparent;
-  --wb-item-ring: none;
   --scrollbar-thumb: oklch(0.48 0 0 / 0.38);
   --scrollbar-thumb-hover: oklch(0.6 0 0 / 0.56);
   --scrollbar-track: transparent;
@@ -153,15 +108,9 @@
 
 :root,
 .studio-experience {
-  --create-panel: var(--wb-panel);
-  --create-input: var(--wb-well);
-  --create-hover: var(--wb-bar);
-  --create-raised: var(--wb-bar);
   --create-text: var(--wb-ink);
   --create-secondary: var(--wb-muted);
   --create-muted: var(--wb-dim);
-  --create-line: var(--wb-line);
-  --create-line-hover: var(--wb-border);
   --create-focus: var(--wb-accent);
   --create-primary: var(--wb-accent);
   --create-on-primary: var(--wb-on-accent);
@@ -171,7 +120,7 @@
 
 .studio-experience {
   color: var(--wb-ink);
-  background: var(--wba-bg, var(--wb-bg));
+  background: var(--wb-bg);
   font-size: var(--wb-font-size);
   font-family: var(--wb-font);
 }

@@ -130,7 +130,7 @@ export function ProviderDestinations({
       {review.providers.map(({ descriptor, credentials }) => (
         <div
           key={descriptor.id}
-          className="grid min-w-0 gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-(--space-3) [overflow-wrap:anywhere]"
+          className="grid min-w-0 gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-(--space-3) [overflow-wrap:anywhere]"
         >
           <p>
             <strong>{descriptor.label}</strong>{' '}
@@ -139,7 +139,7 @@ export function ProviderDestinations({
           {credentials.map(({ slot, hosts, pathPrefixes, methods, inject }) => (
             <div
               key={slot}
-              className="grid gap-1.5 border-t border-[color:var(--wb-line)] pt-(--space-2)"
+              className="grid gap-1.5 border-t border-[color:var(--border)] pt-(--space-2)"
             >
               <p>
                 {t('extensions.provider.slot')} <code className="font-semibold">{slot}</code>
@@ -240,7 +240,7 @@ export function ExtensionTrustDialog({
         className={`max-h-[90svh] w-full ${review ? 'max-w-2xl sm:max-w-2xl' : 'max-w-lg'} grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0`}
         data-extension-trust-dialog={extension.id}
       >
-        <div className="flex items-center gap-3 border-b border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] px-6 py-5">
+        <div className="flex items-center gap-3 border-b border-[color:var(--border)] bg-[color:var(--wb-panel)] px-6 py-5">
           <span className="grid size-11 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-warning-text/10 text-[color:var(--wb-warning)]">
             <Shield width={20} height={20} aria-hidden="true" />
           </span>
@@ -304,7 +304,7 @@ export function ExtensionTrustDialog({
           </section>
         </div>
         {/* The warning and the result sit outside the scroll, next to the choice they are about. */}
-        <div className="grid gap-(--space-3) border-t border-[color:var(--wb-line)] px-6 py-4 text-xs leading-relaxed">
+        <div className="grid gap-(--space-3) border-t border-[color:var(--border)] px-6 py-4 text-xs leading-relaxed">
           {canEnable && <WidgetNotice tone="warning">{t('extensions.trust.warning')}</WidgetNotice>}
           {error ? (
             <WidgetNotice tone="danger" alert>

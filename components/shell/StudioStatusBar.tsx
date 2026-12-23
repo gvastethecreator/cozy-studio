@@ -621,7 +621,7 @@ export function StudioStatusBar({
               </span>
             ) : null}
             {reviewCount > 0 ? (
-              <span className="flex items-center gap-1 border-l border-[color:var(--wb-line)] pl-1.5 text-[color:var(--wb-warning)] tabular-nums">
+              <span className="flex items-center gap-1 border-l border-[color:var(--border)] pl-1.5 text-[color:var(--wb-warning)] tabular-nums">
                 <ReviewIcon width={12} height={12} aria-hidden="true" />
                 <span className="inline-block min-w-[2ch] text-right tabular-nums">
                   {reviewCount}
@@ -631,7 +631,7 @@ export function StudioStatusBar({
             ) : null}
             {failedCount > 0 ? (
               // Icon and count only: the bar is already full; the tooltip and the label name it.
-              <span className="flex items-center gap-1 border-l border-[color:var(--wb-line)] pl-1.5 tabular-nums text-[color:var(--wb-danger)]">
+              <span className="flex items-center gap-1 border-l border-[color:var(--border)] pl-1.5 tabular-nums text-[color:var(--wb-danger)]">
                 <AlertTriangle width={11} height={11} aria-hidden="true" />
                 <span className="inline-block min-w-[2ch] text-right tabular-nums">
                   {failedCount}

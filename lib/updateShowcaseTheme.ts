@@ -17,9 +17,9 @@ const THEME_SOURCES: Record<ShowcaseThemeName, string> = {
   on: '--wb-on-fill',
   'accent-ink': '--wb-accent-ink',
   tint: '--wb-segment-selected',
-  pop: '--wb-bar',
+  pop: '--wb-popover',
   well: '--wb-well',
-  line: '--wb-line',
+  line: '--border',
 };
 
 /** Studio's own font, as the base64 WOFF2 that `showcaseImageUrl` expects. Latin only. */

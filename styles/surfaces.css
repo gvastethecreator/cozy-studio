@@ -1,0 +1,85 @@
+/*
+ * The surface ladder: the only opaque grounds of the interface.
+ *
+ *   page      the page, top bar, rail and status bar, as one continuous surface
+ *   panel     what lies on the page: a side panel, a card, the result
+ *   overlay   what floats: a dialog, menu, sheet, tooltip or message
+ *   control   a field, button, chip or track: one step toward the text color, on any surface
+ *
+ * A group inside a surface goes one step down (`--surface-group`): a panel tone in a dialog or on
+ * the page, the page tone in a panel. `lib/surfaceThemes.ts` writes the four tones for each theme;
+ * the values here are the default theme, for the first paint. Do not mix another ground: pick a rung.
+ */
+:root {
+  --surface-page: oklch(0.945 0.017 85);
+  --surface-panel: oklch(0.976 0.0085 85);
+  --surface-overlay: oklch(0.99 0.006 85);
+  --surface-control: oklch(0.91 0.0238 85);
+  --foreground: oklch(0.145 0 0);
+  --muted-foreground: oklch(0.454 0.012 85);
+  /* The outline of a check box, radio or switch (3:1). It is the control, not a border around it. */
+  --control-edge: oklch(0.55 0 0);
+  --accent-tint: color-mix(in oklab, var(--signal) 20%, var(--surface-panel));
+
+  /* The names that customUI parts read. */
+  --background: var(--surface-page);
+  --card: var(--surface-panel);
+  --popover: var(--surface-overlay);
+  --secondary: var(--surface-control);
+  --muted: var(--surface-control);
+  --accent: var(--surface-control);
+  --well: var(--surface-control);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --track-deep: var(--foreground);
+  --border: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --input: var(--border);
+
+  /* The names that Studio views and extensions read. */
+  --wb-bg: var(--surface-page);
+  --wb-panel: var(--surface-panel);
+  --wb-popover: var(--surface-overlay);
+  --wb-well: var(--surface-control);
+  --wb-line: var(--border);
+  --wb-control-border: var(--border);
+  /* Extensions only: Studio itself uses the names above. */
+  --wb-bar: var(--surface-page);
+  --wb-segment-selected: var(--accent-tint);
+  --wb-item-ring: inset 0 0 0 var(--border-size) var(--border);
+
+  --surface-group: var(--surface-panel);
+
+  /* The grounds behind a picture, in the viewer and the result. They stay neutral in every theme,
+     so the theme does not change how the colors of a picture look. */
+  --image-ground-dark: #101012;
+  --image-ground-light: #f4f4f4;
+}
+
+:root.dark {
+  --surface-page: oklch(0.125 0 0);
+  --surface-panel: oklch(0.17 0 0);
+  --surface-overlay: oklch(0.205 0 0);
+  --surface-control: oklch(0.25 0 0);
+  --foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.74 0 0);
+  --control-edge: oklch(0.56 0 0);
+  --track-deep: oklch(0 0 0);
+}
+
+:is(.studio-panel, .create-tools, .create-stage, .create-side-panel, .viewer-inspector) {
+  --surface-group: var(--surface-page);
+}
+
+/* Extensions paint their stages, their picture frames and their fields with one token. On the
+   view it is a group; inside a control it is the control tone, so both land on the right rung. */
+[data-extension-view] {
+  --wb-well: var(--surface-group);
+}
+[data-extension-view] :is(button, input, textarea, select, label, summary, [role]) {
+  --wb-well: var(--surface-control);
+}
+[data-extension-view] :is(input, textarea, select) {
+  --wb-bg: var(--surface-control);
+}

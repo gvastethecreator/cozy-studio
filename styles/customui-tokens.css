@@ -144,9 +144,6 @@
   --border-style: solid;
   --border-strength: 1;
   --border-angle: 135deg;
-  /* The second stop of the gradient and split border paint: the hairline's own neutral, so the
-     paint runs from the primary to a quiet edge and reads even when the primary is a grey. */
-  --border-accent: var(--border);
   --border-intensity: 0.8;
   --surface-shadow: 0 10px 30px oklch(0 0 0 / 0.12);
   --shadow-color: #000000;
@@ -181,15 +178,10 @@
   --drop-y: calc(var(--depth) * var(--shadow-y-scale));
   --drop-blur: calc(var(--depth) * var(--shadow-blur-scale));
   --drop-alpha: calc(var(--depth) * var(--shadow-alpha-scale));
-  /* Surface tint: the neutral tokens lean toward the primary's hue by this share (the palette
-     writes the tinted values; this token states the share for code that mixes its own surface). */
-  --surface-tint: calc(var(--surface-tint-strength) * 12%);
   /* Depth: lit top edges, recessed wells and raised controls instead of grey borders. */
   --edge-highlight: inset 0 1px 0
     color-mix(in oklab, var(--highlight-color) calc(65% * min(var(--depth), 1)), transparent);
   --edge-shade: 0 1px 0 oklch(from var(--shadow-color) l c h / calc(0.05 * var(--drop-alpha)));
-  --control-top: oklch(1 0 0);
-  --control-bottom: oklch(0.955 0 0);
   --control-shadow:
     var(--edge-highlight),
     0 calc(1px * var(--drop-y)) calc(3px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
@@ -198,9 +190,6 @@
       oklch(from var(--shadow-color) l c h / calc(0.12 * var(--drop-alpha)));
   --control-shadow-press: inset 0 1px 3px
     oklch(from var(--shadow-color) l c h / calc(0.12 * var(--drop-alpha)));
-  --well: oklch(0.93 0 0);
-  /* The opaque well: Glass paints --well as a tint, so fills mixed from the well read this one. */
-  --well-solid: oklch(0.93 0 0);
   --well-shadow:
     inset 0 1px 3px oklch(from var(--shadow-color) l c h / calc(0.1 * var(--drop-alpha))),
     0 1px 0
@@ -211,15 +200,13 @@
   --puck-ink: color-mix(in oklab, var(--foreground) 55%, var(--well));
   --puck-edge: transparent;
   --shadow-raised:
-    var(--edge-highlight), var(--surface-finish-shadow),
-    0 0 0 var(--border-size) var(--surface-border-strong),
+    var(--edge-highlight), var(--surface-finish-shadow), 0 0 0 var(--border-size) var(--border),
     0 calc(2px * var(--drop-y)) calc(5px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
       oklch(from var(--shadow-color) l c h / calc(0.13 * var(--drop-alpha))),
     0 calc(8px * var(--drop-y)) calc(20px * var(--drop-blur)) calc(-7px * var(--shadow-blur-scale))
       oklch(from var(--shadow-color) l c h / calc(0.16 * var(--drop-alpha)));
   --shadow-overlay:
-    var(--edge-highlight), var(--surface-finish-shadow),
-    0 0 0 var(--border-size) var(--surface-border-strong),
+    var(--edge-highlight), var(--surface-finish-shadow), 0 0 0 var(--border-size) var(--border),
     0 calc(4px * var(--drop-y)) calc(10px * var(--drop-blur)) calc(-2px * var(--shadow-blur-scale))
       oklch(from var(--shadow-color) l c h / calc(0.15 * var(--drop-alpha))),
     0 calc(20px * var(--drop-y)) calc(40px * var(--drop-blur))
@@ -233,7 +220,6 @@
   --signal-text: oklch(0.28 0 0);
   /* A soft "on" fill: the signal over the well at 52 %, raised by the runtime until it holds 3:1. */
   --signal-soft: oklch(0.592 0 0);
-  --accent-tint: color-mix(in oklab, var(--signal) 20%, var(--card));
   --signal-glow: color-mix(in oklab, var(--signal) calc(var(--glow) * 100%), transparent);
   /* The destructive light's glow (a clip light, an error LED), at the same Glow strength. */
   --destructive-glow: color-mix(in oklab, var(--destructive) calc(var(--glow) * 100%), transparent);
@@ -320,7 +306,6 @@
      --track-deep (the text in light, black in dark). At 1 it is the well itself. */
   --disabled-opacity: 0.5;
   --track-strength: 1;
-  --track-deep: var(--foreground);
   --track: color-mix(
     in oklab,
     var(--well) calc(min(var(--track-strength), 1) * 100%),
@@ -348,42 +333,17 @@
   --slider-thumb-adornment-shadow: none;
   --animation-transform-origin: center center;
   --interaction-transform-origin: center center;
-  --background-layer: oklch(1 0 0);
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(0.995 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.28 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.965 0 0);
-  --muted-foreground: oklch(0.46 0 0);
-  --accent: oklch(0.94 0 0);
-  --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.487 0.17 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --destructive-text: oklch(0.487 0.17 27.325);
-  --border: oklch(0.88 0 0);
-  --input: oklch(0.9 0 0);
-  /* Control boundaries at 3:1 on every page surface (WCAG 1.4.11). */
-  --control-edge: oklch(0.6 0 0);
   --ring: oklch(0.28 0 0);
   --chart-1: oklch(0.28 0 0);
   --chart-2: oklch(0.62 0.1 34);
   --chart-3: oklch(0.56 0.1 332);
   --chart-4: oklch(0.68 0.08 86);
   --chart-5: oklch(0.64 0.08 152);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.28 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.95 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.28 0 0);
   --success: oklch(0.64 0.12 150);
   --success-foreground: oklch(0.145 0 0);
   --success-text: oklch(0.5 0.12 150);
@@ -393,10 +353,6 @@
   --info: oklch(0.63 0.16 244);
   --info-foreground: oklch(0.145 0 0);
   --info-text: oklch(0.47 0.16 244);
-  --surface-elevated: var(--card);
-  --surface-panel: color-mix(in oklab, var(--background), var(--card) 55%);
-  --surface-overlay: color-mix(in oklab, var(--background) 96%, transparent);
-  --surface-overlay-strong: color-mix(in oklab, var(--background) 99%, transparent);
   --surface-card-gradient: none;
   /* Surface style finish: inset bevel or sheen inside raised and overlay shadows. */
   --surface-finish-shadow: inset 0 0 0 0 transparent;
@@ -406,23 +362,6 @@
   --surface-button-shadow: inset 0 0 0 0 transparent;
   --surface-button-shadow-hover: inset 0 0 0 0 transparent;
   --surface-button-shadow-press: inset 0 0 0 0 transparent;
-  --surface-tint-strength: 0;
-  --surface-border-contrast: 0.01;
-  --card-header-style: solid;
-  --card-header-tint-strength: 0.36;
-  --card-header-background: var(--surface-elevated);
-  --card-header-gradient: none;
-  /* Code blocks are a neutral well of the current appearance, never the other one. */
-  --surface-code: oklch(0.965 0 0);
-  --surface-code-foreground: oklch(0.205 0 0);
-  --surface-code-border: color-mix(
-    in oklab,
-    var(--foreground) calc(12% * var(--border-strength)),
-    transparent
-  );
-  --surface-border-strong: oklch(from var(--border) l c h / 1%);
-  --floating-background: color-mix(in oklab, var(--popover) 96%, transparent);
-  --floating-border: oklch(from var(--border) l c h / 1%);
   --floating-shadow: var(--shadow-overlay);
   --overlay-color: color-mix(in oklab, var(--foreground) 46%, transparent);
   --overlay-nested-color: color-mix(in oklab, var(--foreground) 18%, transparent);
@@ -434,28 +373,11 @@
 }
 
 .dark {
-  /* Keep the static first paint aligned with defaultTheme. */
-  --background-layer: color-mix(in oklab, var(--background) 100%, transparent);
-  --background: oklch(0.165 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.225 0 0);
-  --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.92 0 0);
   --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.28 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.24 0 0);
-  --muted-foreground: oklch(0.74 0 0);
-  --accent: oklch(0.32 0 0);
-  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.487 0.17 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --destructive-text: oklch(0.647 0.17 27.325);
-  --border: oklch(0.34 0 0 / 0.55);
-  --input: oklch(0.3 0 0 / 0.9);
-  --control-edge: oklch(0.56 0 0);
   --ring: oklch(0.92 0 0);
   --focus-ring-color: oklch(0.92 0 0 / 0.9);
   /* Keep filled keys crisp and flat in dark mode with zero colored glow halo. */
@@ -465,14 +387,6 @@
   --chart-3: oklch(0.7 0.1 332);
   --chart-4: oklch(0.76 0.08 92);
   --chart-5: oklch(0.72 0.08 154);
-  --sidebar: oklch(0.185 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.92 0 0);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.28 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.34 0 0 / 0.55);
-  --sidebar-ring: oklch(0.92 0 0);
   --success: oklch(0.64 0.12 150);
   --success-foreground: oklch(0.145 0 0);
   --success-text: oklch(0.64 0.12 150);
@@ -482,26 +396,14 @@
   --info: oklch(0.63 0.16 244);
   --info-foreground: oklch(0.145 0 0);
   --info-text: oklch(0.63 0.16 244);
-  --surface-elevated: var(--card);
-  --surface-panel: color-mix(in oklab, var(--background), var(--card) 55%);
-  --surface-overlay: color-mix(in oklab, var(--background) 96%, transparent);
-  --surface-overlay-strong: color-mix(in oklab, var(--background) 99%, transparent);
-  --surface-code: oklch(0.14 0 0);
-  --surface-code-foreground: oklch(0.94 0 0);
-  --surface-border-strong: oklch(from var(--border) l c h / 1%);
   --overlay-color: color-mix(in oklab, black 56%, transparent);
   --overlay-nested-color: color-mix(in oklab, black 22%, transparent);
   --shadow-elevated: var(--shadow-raised);
   --shadow-code: inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
-  --floating-background: color-mix(in oklab, var(--popover) 96%, transparent);
-  --floating-border: oklch(from var(--border) l c h / 1%);
   --floating-shadow: var(--shadow-overlay);
-  --card-header-background: var(--surface-elevated);
   --edge-highlight: inset 0 1px 0
     color-mix(in oklab, var(--highlight-color) calc(13% * min(var(--depth), 1)), transparent);
   --edge-shade: 0 1px 0 oklch(from var(--shadow-color) l c h / calc(0.2 * var(--drop-alpha)));
-  --control-top: oklch(0.3 0 0);
-  --control-bottom: oklch(0.25 0 0);
   --control-shadow:
     var(--edge-highlight),
     0 calc(1px * var(--drop-y)) calc(3px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
@@ -510,22 +412,17 @@
       oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
   --control-shadow-press: inset 0 1px 3px
     oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
-  --well: oklch(0.13 0 0);
-  --well-solid: oklch(0.13 0 0);
   --well-shadow:
     inset 0 1px 3px oklch(from var(--shadow-color) l c h / calc(0.32 * var(--drop-alpha))),
     0 1px 0 color-mix(in oklab, var(--highlight-color) calc(9% * min(var(--depth), 1)), transparent);
-  --track-deep: oklch(0 0 0);
   --shadow-raised:
-    var(--edge-highlight), var(--surface-finish-shadow),
-    0 0 0 var(--border-size) var(--surface-border-strong),
+    var(--edge-highlight), var(--surface-finish-shadow), 0 0 0 var(--border-size) var(--border),
     0 calc(2px * var(--drop-y)) calc(5px * var(--drop-blur)) calc(-1px * var(--shadow-blur-scale))
       oklch(from var(--shadow-color) l c h / calc(0.25 * var(--drop-alpha))),
     0 calc(8px * var(--drop-y)) calc(20px * var(--drop-blur)) calc(-7px * var(--shadow-blur-scale))
       oklch(from var(--shadow-color) l c h / calc(0.3 * var(--drop-alpha)));
   --shadow-overlay:
-    var(--edge-highlight), var(--surface-finish-shadow),
-    0 0 0 var(--border-size) var(--surface-border-strong),
+    var(--edge-highlight), var(--surface-finish-shadow), 0 0 0 var(--border-size) var(--border),
     0 calc(4px * var(--drop-y)) calc(10px * var(--drop-blur)) calc(-2px * var(--shadow-blur-scale))
       oklch(from var(--shadow-color) l c h / calc(0.32 * var(--drop-alpha))),
     0 calc(20px * var(--drop-y)) calc(40px * var(--drop-blur))
@@ -535,5 +432,4 @@
   --signal-foreground: oklch(0.145 0 0);
   --signal-text: oklch(0.92 0 0);
   --signal-soft: oklch(0.541 0 0);
-  --accent-tint: color-mix(in oklab, var(--signal) 20%, var(--card));
 }

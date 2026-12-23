@@ -1,36 +1,17 @@
 /*
- * Shared docked panel look: a raised sheet with layers. A lifted surface flush to the window edge,
- * a soft shadow toward the content, sentence-case section headings and hairline dividers. Users:
+ * Shared docked panel look: a raised sheet with layers: the panel tone flush to the window edge,
+ * a soft shadow toward the content and sentence-case section headings. Users:
  * the Library details panel, the image viewer Inspector, the Jobs rail and the docked style catalog.
  */
 :root {
-  --studio-panel-surface: var(--card);
-  /* Cards and rails that sit on the panel sheet. */
-  --studio-panel-raised: var(--wb-panel);
-  --studio-panel-line: color-mix(in oklab, var(--wb-line) 70%, transparent);
   --studio-panel-shadow: -20px 0 40px -32px rgb(0 0 0 / 0.45);
   --studio-panel-shadow-start: 20px 0 40px -32px rgb(0 0 0 / 0.45);
   --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -18px rgb(0 0 0 / 0.35);
 }
-/* Dark: the panel sits clearly above the page, with a visible hairline. Its layers are lightness
-   steps from the theme's own surfaces, so hue and the surface sliders carry through. */
 :root.dark {
-  --studio-panel-surface: oklch(from var(--surface-elevated) calc(l + 0.04) c h);
-  --studio-panel-raised: oklch(from var(--studio-panel-surface) calc(l + 0.03) c h);
-  --studio-panel-line: color-mix(in oklab, var(--foreground) 10%, transparent);
   --studio-panel-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.75);
   --studio-panel-shadow-start: 24px 0 48px -24px rgb(0 0 0 / 0.75);
   --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.8);
-}
-/* Controls on the lifted dark surface stay a step above it. */
-:root.dark :is(.studio-panel, .viewer-inspector, .viewer-header, .styles-catalog-panel) {
-  --secondary: oklch(from var(--studio-panel-surface) calc(l + 0.05) c h);
-  --control-top: oklch(from var(--studio-panel-surface) calc(l + 0.055) c h);
-  --control-bottom: oklch(from var(--studio-panel-surface) calc(l + 0.04) c h);
-  --well: oklch(from var(--studio-panel-surface) calc(l - 0.045) c h);
-  --well-solid: var(--well);
-  /* --wb-well is resolved on an ancestor, so it is set again here. */
-  --wb-well: var(--well);
 }
 .studio-panel {
   position: relative;
@@ -39,8 +20,8 @@
   flex-direction: column;
   min-height: 0;
   color: var(--wb-ink);
-  background: var(--studio-panel-surface);
-  border-left: 1px solid var(--studio-panel-line);
+  background: var(--wb-panel);
+  border-left: 1px solid var(--border);
   box-shadow: var(--studio-panel-shadow);
 }
 .studio-panel-header {
@@ -108,8 +89,8 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 8px 12px;
-  border-top: 1px solid var(--studio-panel-line);
-  background: var(--studio-panel-surface);
+  border-top: 1px solid var(--border);
+  background: var(--wb-panel);
 }
 
 /* Library details panel */
@@ -131,7 +112,7 @@
 .library-details-panel {
   flex: none;
   width: 360px;
-  border-top: 1px solid var(--studio-panel-line);
+  border-top: 1px solid var(--border);
   border-top-left-radius: 12px;
   transition:
     opacity var(--dur-base) var(--ease-ui),
@@ -158,7 +139,7 @@
   overflow: hidden;
   border-radius: var(--wb-radius);
   background: var(--wb-well);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wb-line) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--border) 60%, transparent);
   cursor: zoom-in;
 }
 .studio-panel-preview img {
@@ -295,7 +276,7 @@
   min-height: 0;
 }
 .studio-workbench[data-jobs-side='left'] .jobs-rail-panel {
-  border-right: 1px solid var(--studio-panel-line);
+  border-right: 1px solid var(--border);
   border-left: 0;
   box-shadow: var(--studio-panel-shadow-start);
 }
@@ -315,15 +296,15 @@
 }
 .styles-catalog-panel.create-side-panel-dialog.studio-surface,
 .styles-catalog-panel .styles-catalog-chrome {
-  background: var(--studio-panel-surface);
+  background: var(--wb-panel);
 }
 .styles-catalog-panel .styles-catalog-chrome {
-  border-bottom: 1px solid var(--studio-panel-line);
+  border-bottom: 1px solid var(--border);
 }
 .create-side-panel .styles-catalog-panel:not([data-workspace-expanded='true']) {
-  border: 1px solid var(--studio-panel-line);
+  border: 1px solid var(--border);
   border-radius: var(--radius-surface);
-  background: var(--studio-panel-surface);
+  background: var(--wb-panel);
   box-shadow: var(--studio-panel-card-shadow);
 }
 .studio-experience .styles-catalog-panel .styles-catalog-actions .style-catalog-icon {

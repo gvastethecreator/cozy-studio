@@ -55,7 +55,7 @@ export function SetupReminderChip({
         onClick={() => onOpen()}
       >
         <svg viewBox="0 0 20 20" className="size-3.5 -rotate-90" aria-hidden="true">
-          <circle cx="10" cy="10" r="8" fill="none" strokeWidth="3" stroke="var(--wb-line)" />
+          <circle cx="10" cy="10" r="8" fill="none" strokeWidth="3" stroke="var(--border)" />
           <circle
             cx="10"
             cy="10"

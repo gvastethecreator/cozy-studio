@@ -84,7 +84,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         aria-label={title}
         className="gap-0 overflow-y-auto p-0 wrap-anywhere"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--wb-line)] p-4 sm:p-6 bg-[color:var(--wb-panel)]">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--border)] p-4 sm:p-6 bg-[color:var(--wb-panel)]">
           <div className="flex min-w-0 items-start gap-3">
             <div
               className={`flex size-11 shrink-0 items-center justify-center rounded-[var(--wb-radius)] ${toneStyles.shell}`}
@@ -115,7 +115,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         </div>
 
         {(details?.length || children || note) && (
-          <div className="min-h-24 space-y-3 overflow-y-auto border-b border-[color:var(--wb-line)] p-4 sm:px-6 sm:py-5">
+          <div className="min-h-24 space-y-3 overflow-y-auto border-b border-[color:var(--border)] p-4 sm:px-6 sm:py-5">
             {details?.length ? (
               <ul className="space-y-2">
                 {details.map((detail) => (
@@ -144,7 +144,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             type="button"
             disabled={confirmBusy}
             onClick={onClose}
-            className="h-(--control-height) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
+            className="h-(--control-height) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-[color,background-color,border-color,opacity,box-shadow,transform] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)] cursor-pointer"
           >
             {cancelLabel}
           </Button>

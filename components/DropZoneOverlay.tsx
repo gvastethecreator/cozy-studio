@@ -12,7 +12,7 @@ const DropZoneOverlay: React.FC<DropZoneOverlayProps> = ({ isVisible }) => {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-[color:var(--wb-line)] bg-accent-tint transition-opacity duration-(--motion-duration-fast) ease-(--motion-ease-out) motion-reduce:transition-none ${isVisible ? 'opacity-100' : 'opacity-0'}`}
+      className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-[color:var(--border)] bg-accent-tint transition-opacity duration-(--motion-duration-fast) ease-(--motion-ease-out) motion-reduce:transition-none ${isVisible ? 'opacity-100' : 'opacity-0'}`}
     >
       <div className="text-center studio-ink">
         <Paperclip className="mx-auto size-8 text-[color:var(--wb-accent-ink)]" />

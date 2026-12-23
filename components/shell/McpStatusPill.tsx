@@ -55,7 +55,7 @@ export function McpStatusPill({
           <span
             aria-hidden="true"
             className={cn(
-              'absolute -right-1 -bottom-0.5 size-[7px] rounded-full ring-2 ring-[color:var(--studio-chrome)]',
+              'absolute -right-1 -bottom-0.5 size-[7px] rounded-full ring-2 ring-[color:var(--wb-bg)]',
               DOTS[summary.tone],
             )}
           />

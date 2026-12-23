@@ -6,7 +6,8 @@ Full text: third-party/ambientcss/LICENSE
  * Source: kikkupico/ambientcss/packages/ambient-css/src/ambient.css, inspected
  * 2026-09-16; package manifest 3.1.0. NOT an unmodified/full upstream package.
  * Copyright (c) 2026 Ramakrishnan Veeraragavan. MIT; see third-party/ambientcss/LICENSE.
- * Studio retains the scoped selectors and material roles. customUI now owns
+ * Studio retains the scoped selectors and material roles. Bars are not material: a bar shows
+ * the surface it belongs to. customUI now owns
  * the surface and shadow paint; the unused lighting equations are removed.
  * No global reset, @property registration, textures, pseudo-elements or filters.
  */
@@ -17,13 +18,10 @@ Full text: third-party/ambientcss/LICENSE
     .studio-surface,
     .studio-control,
     .studio-well,
-    .studio-bar,
     .studio-popover,
     .create-tools,
     .create-stage,
     .workbench-config,
-    .studio-status-bar,
-    .studio-toolbar-shell,
     .create-select-field,
     .create-tool-chip,
     .create-generate-button,
@@ -35,7 +33,7 @@ Full text: third-party/ambientcss/LICENSE
     .studio-ghost-control,
     .studio-primary-control
   ) {
-    --amb-albedo: var(--wba-control-albedo);
+    --amb-albedo: var(--wb-well);
   }
 }
 
@@ -47,13 +45,10 @@ Full text: third-party/ambientcss/LICENSE
       .studio-surface,
       .studio-control,
       .studio-well,
-      .studio-bar,
       .studio-popover,
       .create-tools,
       .create-stage,
       .workbench-config,
-      .studio-status-bar,
-      .studio-toolbar-shell,
       .create-select-field,
       .create-tool-chip,
       .create-generate-button,
@@ -79,16 +74,13 @@ Full text: third-party/ambientcss/LICENSE
     }
     :is(
       .studio-surface,
-      .studio-bar,
       .studio-popover,
       .studio-dialog,
       .create-tools,
       .create-stage,
-      .workbench-config,
-      .studio-status-bar,
-      .studio-toolbar-shell
+      .workbench-config
     ) {
-      --amb-albedo: var(--wba-panel-albedo);
+      --amb-albedo: var(--wb-panel);
       border-color: var(--border);
     }
     .create-generate-button,
@@ -97,7 +89,7 @@ Full text: third-party/ambientcss/LICENSE
       color: var(--primary-foreground);
     }
     :is(.create-composer, .studio-well, .studio-list-row) {
-      --amb-albedo: var(--wba-well-albedo);
+      --amb-albedo: var(--wb-well);
       background: var(--well);
       box-shadow: var(--well-shadow);
       background-image: none;

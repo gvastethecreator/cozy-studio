@@ -30,7 +30,7 @@
           root.setAttribute('data-appearance', appearance);
           root.setAttribute('data-theme', dark ? 'carbon' : 'paper');
           root.style.colorScheme = appearance;
-          var boot = read('cozy-studio-theme-boot');
+          var boot = read('cozy-studio-theme-boot-2');
           if (boot && boot.appearance === appearance && boot.tokens) {
             root.setAttribute('data-surface-theme', boot.theme);
             for (var name in boot.tokens) root.style.setProperty(name, boot.tokens[name]);

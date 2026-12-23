@@ -20,7 +20,7 @@ export function WidgetHeader({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_7%,transparent)] text-[color:var(--wb-ink)] shadow-[var(--shadow-raised)]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)] shadow-[var(--shadow-raised)]">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
@@ -62,7 +62,7 @@ export function WidgetSettingsButton({ label, onClick }: { label: string; onClic
 /** Aligned label and value rows. */
 export function WidgetRows({ children }: { children: ReactNode }) {
   return (
-    <dl className="comfy-fade m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] px-3 py-2.5">
+    <dl className="comfy-fade m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-[var(--wb-radius)] bg-[color:var(--surface-group)] px-3 py-2.5">
       {children}
     </dl>
   );

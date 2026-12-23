@@ -80,7 +80,7 @@ export function ComfyStatusPill() {
           <ComfyIcon size={14} />
           <ComfyDot
             status={status}
-            className="absolute -right-1 -bottom-0.5 size-[7px] ring-2 ring-[color:var(--studio-chrome)]"
+            className="absolute -right-1 -bottom-0.5 size-[7px] ring-2 ring-[color:var(--wb-bg)]"
           />
         </span>
         <span data-fit="labels">ComfyUI</span>
@@ -160,7 +160,7 @@ export function ComfyStatusPill() {
               className={cn(
                 'flex flex-wrap items-center gap-2',
                 // The progress line already separates while starting.
-                !starting && 'border-t border-[color:var(--wb-line)] pt-3',
+                !starting && 'border-t border-[color:var(--border)] pt-3',
               )}
             >
               {failure?.log ? <ComfyOpenLogButton /> : null}

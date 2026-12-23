@@ -323,7 +323,7 @@ export function ProviderSetupGuide({
                         ? 'text-[color:var(--wb-success)]'
                         : isCurrent
                           ? 'bg-[var(--signal)] text-[var(--signal-foreground)]'
-                          : 'text-[color:var(--wb-muted)] shadow-[inset_0_0_0_1px_var(--wb-control-border)]',
+                          : 'text-[color:var(--wb-muted)] shadow-[inset_0_0_0_1px_var(--border)]',
                     )}
                   >
                     {state === 'ready' ? (

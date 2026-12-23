@@ -35,7 +35,7 @@
 .workflow-offer-heading {
   align-items: flex-start;
   padding: var(--space-4);
-  border-bottom: 1px solid var(--wb-line);
+  border-bottom: 1px solid var(--border);
   outline: none;
 }
 .workflow-offer-icon {
@@ -45,7 +45,7 @@
   width: 36px;
   height: 36px;
   color: var(--wb-ink);
-  background: var(--wb-segment-selected);
+  background: var(--accent-tint);
   border-radius: var(--wb-radius);
 }
 .workflow-offer-body {
@@ -74,7 +74,7 @@
   cursor: pointer;
   padding: var(--space-3);
   background: var(--wb-panel);
-  border: 1px solid var(--wb-line);
+  border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   transition:
     background-color var(--offer-fast),
@@ -84,8 +84,8 @@
   border-color: var(--wb-muted);
 }
 .workflow-choice[data-selected='true'] {
-  background: color-mix(in srgb, var(--wb-segment-selected) 70%, var(--wb-panel));
-  border-color: color-mix(in srgb, var(--wb-accent-fill) 45%, var(--wb-line));
+  background: var(--accent-tint);
+  border-color: color-mix(in srgb, var(--wb-accent-fill) 45%, var(--border));
 }
 .workflow-choice[data-busy='true'] {
   cursor: wait;
@@ -107,7 +107,7 @@
 .workflow-permissions {
   padding: var(--space-3);
   border-radius: var(--radius-surface);
-  border: 1px solid var(--wb-line);
+  border: 1px solid var(--border);
   background: var(--wb-panel);
   font-size: var(--type-sm);
   display: grid;
@@ -132,7 +132,7 @@
 }
 .workflow-zip:not(:first-child) {
   padding-top: var(--space-4);
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
 }
 .workflow-zip button,
 .workflow-feedback button {
@@ -141,7 +141,7 @@
 .workflow-feedback {
   padding: var(--space-3);
   background: var(--wb-panel);
-  border: 1px solid var(--wb-line);
+  border: 1px solid var(--border);
   border-radius: var(--radius-surface);
 }
 .workflow-feedback svg,
@@ -159,7 +159,7 @@
 }
 .workflow-offer-footer {
   padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--wb-line);
+  border-top: 1px solid var(--border);
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: flex-end;

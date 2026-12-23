@@ -73,7 +73,7 @@ function PackRow({
   const presetLinks = scope.filter((ref) => ref.packId === pack.id && ref.presetId).length;
   const title = pack.cardTitle ?? pack.name;
   return (
-    <li className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)]">
+    <li className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)]">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <Button
           variant="secondary"
@@ -101,7 +101,7 @@ function PackRow({
           <span className="shrink-0 text-[color:var(--wb-muted)]">{getPackIcon(pack.id, 15)}</span>
           <span className="min-w-0 truncate font-semibold text-[color:var(--wb-ink)]">{title}</span>
           {suggested ? (
-            <span className="shrink-0 rounded-full border border-[color:var(--wb-line)] px-1.5 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
+            <span className="shrink-0 rounded-full border border-[color:var(--border)] px-1.5 text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
               {t('projectStyles.suggested')}
             </span>
           ) : null}
@@ -113,7 +113,7 @@ function PackRow({
         </span>
       </div>
       {open ? (
-        <div className="border-t border-[color:var(--wb-line)] px-3 py-2">
+        <div className="border-t border-[color:var(--border)] px-3 py-2">
           {load.status === 'loading' ? (
             <p role="status" className="text-xs text-[color:var(--wb-muted)]">
               {t('projectStyles.loadingCategories')}
@@ -226,7 +226,7 @@ export function WorkspaceStyleScopeDialog({
         onClick={(event) => event.stopPropagation()}
         className="max-w-lg sm:max-w-lg max-h-[85vh] overflow-hidden gap-0 p-0"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-[color:var(--wb-line)] p-5">
+        <header className="flex items-start justify-between gap-3 border-b border-[color:var(--border)] p-5">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold">
               {t('projectStyles.dialogTitle', { workspace: workspaceName })}
@@ -266,7 +266,7 @@ export function WorkspaceStyleScopeDialog({
             {renderPacks(otherPacks)}
           </section>
         </div>
-        <footer className="flex items-center justify-between gap-3 border-t border-[color:var(--wb-line)] p-4">
+        <footer className="flex items-center justify-between gap-3 border-t border-[color:var(--border)] p-4">
           <Button
             variant="secondary"
             type="button"
@@ -281,7 +281,7 @@ export function WorkspaceStyleScopeDialog({
               variant="secondary"
               type="button"
               onClick={onClose}
-              className=" rounded border border-[color:var(--wb-line)] px-3 py-2 text-xs"
+              className=" rounded border border-[color:var(--border)] px-3 py-2 text-xs"
             >
               {t('projectStyles.cancel')}
             </Button>

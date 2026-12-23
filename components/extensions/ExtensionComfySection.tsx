@@ -29,13 +29,13 @@ import { ComfyLaunchGrantCard } from './ComfyLaunchGrantCard';
 const MUTED = 'text-[color:var(--wb-muted)]';
 const INK = 'text-[color:var(--wb-ink)]';
 const LIST =
-  'grid min-w-0 divide-y divide-[color:var(--wb-line)] rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]';
+  'grid min-w-0 divide-y divide-[color:var(--border)] rounded-[var(--wb-radius)] border border-[color:var(--border)]';
 const ROW =
   'flex min-w-0 flex-wrap items-center gap-x-(--space-2) gap-y-1 px-(--space-3) py-(--space-2)';
 /** A status chip: tinted fill, no colored border. */
 const CHIP_RUNNING =
   'border-transparent bg-[color:color-mix(in_oklab,var(--wb-success)_18%,transparent)] text-[color:var(--wb-ink)]';
-const CHIP_IDLE = 'border-transparent bg-[color:var(--wb-line)] text-[color:var(--wb-muted)]';
+const CHIP_IDLE = 'border-transparent bg-[color:var(--border)] text-[color:var(--wb-muted)]';
 
 export function ExtensionComfySection({
   extensionId,
@@ -149,7 +149,7 @@ export function ExtensionComfySection({
     <section
       data-extension-comfy={extensionId}
       {...(grantsOnly ? { 'aria-label': title } : { 'aria-labelledby': headingId })}
-      className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--wb-line)] pt-(--space-3)"
+      className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--border)] pt-(--space-3)"
     >
       {grantsOnly ? (
         // The extension's own panel shows the start; only Studio can cancel it.

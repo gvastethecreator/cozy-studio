@@ -6,6 +6,7 @@
 @import './styles/font-fallbacks.css';
 @import './styles/customui-tokens.css';
 @import './styles/customui-theme.css';
+@import './styles/surfaces.css';
 @import './styles/workbench-tokens.css';
 @import './styles/workbench-precision.css';
 @import './styles/workbench-ambient.css';

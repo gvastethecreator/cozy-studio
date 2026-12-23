@@ -88,11 +88,11 @@ describe('accent palettes', () => {
     const root = document.documentElement;
     expect(root.dataset.surfaceTheme).toBe('warm-paper');
     expect(root.classList.contains('dark')).toBe(false);
-    expect(root.style.getPropertyValue('--background')).toMatch(/ 85\.0\)$/);
+    expect(root.style.getPropertyValue('--surface-page')).toMatch(/ 85\.0\)$/);
     expect(root.style.getPropertyValue('--app-font-size')).toBe('18px');
-    expect(JSON.parse(window.localStorage.getItem('cozy-studio-theme-boot') ?? '{}')).toMatchObject(
-      { appearance: 'light', theme: 'warm-paper' },
-    );
+    expect(
+      JSON.parse(window.localStorage.getItem('cozy-studio-theme-boot-2') ?? '{}'),
+    ).toMatchObject({ appearance: 'light', theme: 'warm-paper' });
     view.unmount();
     // A size the person chose stays, and the migration runs once.
     window.localStorage.setItem('cozy-studio-font-size', '16');

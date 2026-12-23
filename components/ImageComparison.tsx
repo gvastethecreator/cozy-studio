@@ -380,7 +380,7 @@ export function ImageComparison({
                 <div
                   role="menu"
                   aria-label={t('compare.pickCollections')}
-                  className="absolute right-0 bottom-full z-10 mb-2 w-72 rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-2"
+                  className="absolute right-0 bottom-full z-10 mb-2 w-72 rounded border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-2"
                 >
                   <ImageOrganizationPicker
                     key={images[pickIndex].id}

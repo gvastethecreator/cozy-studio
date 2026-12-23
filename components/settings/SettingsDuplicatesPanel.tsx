@@ -171,7 +171,7 @@ function WorkspaceDuplicatesPanel({
               key={`${group.exact ? 'exact' : 'similar'}:${group.keeperId}`}
               disabled={busy}
               data-kind={group.exact ? 'exact' : 'similar'}
-              className="settings-duplicate-group min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-(--space-3)"
+              className="settings-duplicate-group min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--border)] p-(--space-3)"
             >
               <legend className="flex items-center gap-(--space-2) px-1 text-sm">
                 {t('settings.duplicates.group', { number: index + 1, count: group.images.length })}

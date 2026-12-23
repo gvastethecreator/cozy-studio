@@ -42,7 +42,7 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-[linear-gradient(var(--control-top),var(--control-bottom))] shadow-(--control-shadow) hover:brightness-[1.12] data-pressed:bg-accent-tint data-pressed:bg-none data-pressed:shadow-(--control-shadow-press) data-pressed:hover:brightness-100',
+          'bg-secondary shadow-(--control-shadow) hover:brightness-[1.12] data-pressed:bg-accent-tint data-pressed:bg-none data-pressed:shadow-(--control-shadow-press) data-pressed:hover:brightness-100',
         outline:
           'bg-transparent shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)] hover:bg-foreground/5 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
         ghost:
@@ -83,7 +83,7 @@ const ToggleGroupContext = React.createContext<GroupContextValue | null>(null);
  */
 const LED_ONLY_PRESSED = {
   default:
-    'data-pressed:bg-[linear-gradient(var(--control-top),var(--control-bottom))] data-pressed:shadow-(--control-shadow) data-pressed:hover:brightness-[1.12]',
+    'data-pressed:bg-secondary data-pressed:shadow-(--control-shadow) data-pressed:hover:brightness-[1.12]',
   outline:
     'data-pressed:bg-transparent data-pressed:shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)] data-pressed:hover:bg-foreground/5',
   ghost: 'data-pressed:bg-transparent data-pressed:shadow-none data-pressed:hover:bg-foreground/7',

@@ -25,7 +25,7 @@ export function getActiveRecipeIndicator(
       summary:
         label.description || t(`create.workflow.group.${workflowCategoryId(workflow.category)}`),
       toneClassName:
-        'border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]',
+        'border-[color:var(--border)] bg-[color:var(--wb-panel)] text-[color:var(--wb-ink)]',
       dotClassName: 'bg-[color:var(--wb-accent-fill)]',
     };
   }

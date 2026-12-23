@@ -233,7 +233,7 @@ function StepsDialog({
             <span className="text-foreground">{t('extensions.steps.count', { count })}</span>
           </DialogDescription>
         </div>
-        <ol className="max-h-[42dvh] divide-y divide-[var(--wb-line)] overflow-y-auto rounded-[var(--wb-radius)] border border-[var(--wb-line)]">
+        <ol className="max-h-[42dvh] divide-y divide-[var(--border)] overflow-y-auto rounded-[var(--wb-radius)] border border-[var(--border)]">
           {plan.map(({ id, label, approval, extraRole, aspectRatio, overrides }, i) => (
             <li
               key={id}

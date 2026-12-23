@@ -141,7 +141,7 @@ export function UsageStatusCard({
 
           {limits.length ? (
             <dl
-              className="comfy-fade m-0 grid grid-cols-[auto_minmax(2.5rem,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_5%,transparent)] px-3 py-2.5"
+              className="comfy-fade m-0 grid grid-cols-[auto_minmax(2.5rem,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[var(--wb-radius)] bg-[color:var(--surface-group)] px-3 py-2.5"
               data-tooltip={t('header.usage.windowNote')}
             >
               {limits.map((limit) => {
@@ -157,7 +157,7 @@ export function UsageStatusCard({
                       aria-valuemax={100}
                       aria-valuenow={percent}
                       aria-valuetext={left}
-                      className="m-0 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--wb-ink)_14%,transparent)]"
+                      className="m-0 h-1.5 overflow-hidden rounded-full bg-[color:var(--wb-well)]"
                     >
                       <span
                         className={cn('block h-full rounded-full', meterColor(percent))}

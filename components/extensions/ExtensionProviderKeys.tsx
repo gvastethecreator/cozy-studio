@@ -131,7 +131,7 @@ export function RetiredExtensionKeys({ state }: { state: ExtensionKeyState }) {
       {retired.map((key) => (
         <div
           key={identity(key)}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] p-(--space-3)"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--wb-radius)] border border-[color:var(--border)] p-(--space-3)"
         >
           <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <p className="font-medium">

@@ -236,7 +236,7 @@ export function ComfyModelSetupDialog({
       >
         <div
           tabIndex={-1}
-          className="comfy-setup-heading flex items-start gap-3 border-b border-[color:var(--wb-line)] p-6 max-sm:p-4"
+          className="comfy-setup-heading flex items-start gap-3 border-b border-[color:var(--border)] p-6 max-sm:p-4"
         >
           <span className="grid size-10 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:color-mix(in_oklab,var(--wb-accent)_14%,transparent)] text-[color:var(--wb-accent-ink)]">
             <IconDownload className="size-4.5" aria-hidden="true" />
@@ -385,7 +385,7 @@ export function ComfyModelSetupDialog({
                   <p className="text-xs font-semibold text-[color:var(--wb-ink)]">
                     {t('comfySetup.files')}
                   </p>
-                  <div className="min-w-0 overflow-x-auto rounded-[var(--wb-radius)] border border-[color:var(--wb-line)]">
+                  <div className="min-w-0 overflow-x-auto rounded-[var(--wb-radius)] border border-[color:var(--border)]">
                     <table className="w-full border-collapse text-xs max-sm:block">
                       <thead className="text-left text-[color:var(--wb-muted)] max-sm:sr-only">
                         <tr>
@@ -410,7 +410,7 @@ export function ComfyModelSetupDialog({
                           return (
                             <tr
                               key={file.ref}
-                              className="border-t border-[color:var(--wb-line)] align-top max-sm:grid max-sm:grid-cols-1 max-sm:pb-2 max-sm:first:border-t-0"
+                              className="border-t border-[color:var(--border)] align-top max-sm:grid max-sm:grid-cols-1 max-sm:pb-2 max-sm:first:border-t-0"
                               data-file-state={progress?.state ?? file.state}
                             >
                               <td className="px-3 py-2">
@@ -480,7 +480,7 @@ export function ComfyModelSetupDialog({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-(--space-2) border-t border-[color:var(--wb-line)] px-6 py-4">
+        <div className="flex flex-wrap items-center gap-(--space-2) border-t border-[color:var(--border)] px-6 py-4">
           <Button
             type="button"
             variant="ghost"
@@ -629,7 +629,7 @@ export function ComfySetupRequestCard({ onAdded }: { onAdded: (label: string) =>
   };
   return (
     <section
-      className="grid min-w-0 gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:color-mix(in_oklab,var(--wb-accent)_8%,transparent)] p-(--space-3)"
+      className="grid min-w-0 gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--wb-accent)_8%,transparent)] p-(--space-3)"
       data-comfy-setup-request={request.id}
       aria-label={t('settings.comfyRequest.title', { label: request.label })}
     >

@@ -17,11 +17,28 @@ This guide owns the visual rules and the CSS ownership map. It is not a token ca
 
 customUI owns light and dark surfaces, state colors, borders, shape, depth, typography and motion. See [the migration plan](design-system/customui-migration.md) for source and scope.
 
-- Appearance supports Light, Dark and System (`cozy-studio-appearance`, following `prefers-color-scheme` in System mode). `lib/surfaceThemes.ts` defines 8 surface themes (`warm-paper`, `graphite`, `cool-slate`, `sage`, `lavender-dusk`, `ink`, `dune`, `midnight`; default `warm-paper`), each providing light and dark OKLCH surface ladders, foreground tokens and borders without changing the accent, fonts, radius, spacing or control height. The inline first-paint script in `index.html` applies the saved appearance and cached `cozy-studio-theme-boot` tokens before React starts so saved themes do not flash the default. `data-theme="carbon"|"paper"` stays on the root for legacy Workbench scopes.
+- Appearance supports Light, Dark and System (`cozy-studio-appearance`, following `prefers-color-scheme` in System mode). `lib/surfaceThemes.ts` defines 8 surface themes (`warm-paper`, `graphite`, `cool-slate`, `sage`, `lavender-dusk`, `ink`, `dune`, `midnight`; default `warm-paper`), each providing a light and a dark OKLCH surface ladder and the text tones without changing the accent, fonts, radius, spacing or control height. The inline first-paint script in `index.html` applies the saved appearance and cached `cozy-studio-theme-boot-2` tokens before React starts so saved themes do not flash the default. `data-theme="carbon"|"paper"` stays on the root for legacy Workbench scopes.
 - The accent starts as Violet (`#8b6cff`) and stays independent of the surface theme. The logo cycles the accent presets. `hooks/useTheme.ts` writes customUI's primary, ring, brand and signal roles, while `resolveSurfaceTheme` adapts `--accent-tint`, `--signal-text` and `--focus-ring-color` in OKLab to meet contrast targets (`bun run theme:contrast`). The existing shade inputs still serve consumers such as the mascot.
-- Workbench and Create roles resolve to customUI tokens. Keep only roles with current consumers. Use semantic customUI tokens directly in new components.
+- Workbench and Create roles resolve to the surface ladder below. Keep only roles with current consumers. Use semantic customUI tokens directly in new components.
 - The current control layout remains comfortable. Use the customUI row height, type scale and control radius. The ambient scopes use customUI control and well paint.
-- Image viewing backgrounds remain independent of UI appearance when an image is present.
+- The grounds behind a picture (`--image-ground-dark`, `--image-ground-light`) stay neutral in every theme, so a theme does not change how the colors of a picture look.
+
+### Surface ladder
+
+`styles/surfaces.css` holds the only opaque grounds of the interface. `lib/surfaceThemes.ts` writes them for each theme, and `bun run theme:contrast` checks the text and the distance between them.
+
+| Rung    | Token               | Use it for                                                        |
+| ------- | ------------------- | ----------------------------------------------------------------- |
+| Page    | `--surface-page`    | The page, top bar, rail and status bar, as one continuous surface |
+| Panel   | `--surface-panel`   | What lies on the page: a side panel, a card, the result           |
+| Overlay | `--surface-overlay` | What floats: a dialog, menu, sheet, tooltip or message            |
+| Control | `--surface-control` | A field, button, chip or track, one step toward the text color    |
+
+- The same rank has the same tone in every view. A field is always the control tone, never darker in one view and lighter in another.
+- A group inside a surface uses `--surface-group`, one step down: the panel tone in a dialog or on the page, and the page tone inside a panel.
+- A bar has no tone of its own. It shows the surface that it belongs to.
+- Do not write a literal color or a new mix as a ground. The accent tint (`--accent-tint`) means state or selection only.
+- `--card`, `--popover`, `--secondary`, `--well`, `--wb-panel`, `--wb-well` and the other names in that file point to a rung. Extensions read the `--wb-*` names, so keep them.
 
 ## Typography and icons
 
@@ -50,7 +67,8 @@ Shell surface motion uses the customUI runtime with CSS as the default, a 220ms 
 | `tailwindcss`                                                             | Theme, one Preflight reset, generated utilities and Tailwind layers                          |
 | `@fontsource-variable/inter-tight`, `@fontsource-variable/jetbrains-mono` | Self-hosted variable fonts for the letters that the own faces lack                           |
 | `styles/fonts.css`, `styles/font-fallbacks.css`                           | The own faces with their character ranges, and metric-matched local fallbacks                |
-| `styles/customui-tokens.css`                                              | customUI semantic token values and light/dark themes                                         |
+| `styles/surfaces.css`                                                     | The surface ladder, the border and the names that point to them                              |
+| `styles/customui-tokens.css`                                              | customUI state colors, depth, type and motion values for light and dark                      |
 | `styles/customui-theme.css`                                               | customUI Tailwind inline theme map and dark variant                                          |
 | `styles/workbench-tokens.css`                                             | Current component roles mapped to customUI and remaining scoped geometry                     |
 | `styles/workbench-precision.css`                                          | Control size, typography, density and edge tokens                                            |
@@ -61,7 +79,7 @@ Shell surface motion uses the customUI runtime with CSS as the default, a 220ms 
 | `styles/studio-foundation.css`                                            | Tailwind theme extensions, base defaults, shared utilities and CSS motion primitives         |
 | `styles/studio-workspace.css`                                             | Create and workflow composition, responsive rails, result tools, Library and viewer surfaces |
 | `styles/studio-organization.css`                                          | Tag and collection menus, organization editors and the carousel details panel                |
-| `styles/studio-panel.css`                                                 | Docked panel tokens and look: Library details, viewer Inspector, Jobs rail, style catalog    |
+| `styles/studio-panel.css`                                                 | Docked panel look: Library details, viewer Inspector, Jobs rail, style catalog               |
 
 Vite uses the React and `@tailwindcss/vite` plugins. All CSS goes into one eager stylesheet that the lazy workflow routes share. Two sheets load with their component instead: `CreateWorkspace` imports `styles/create-composer.css`, and the workflow dock imports `styles/workflow-dock.css` (the dock, its controls, the advanced panel and the stage of each workflow that uses it). Other workflow components do not import CSS. There is no second Preflight, Sass pipeline, CSS Modules build or runtime CSS-in-JS engine.
 

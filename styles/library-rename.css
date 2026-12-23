@@ -44,7 +44,7 @@
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
 }
 .library-rename-rows > li:nth-child(odd) {
-  background: color-mix(in oklab, var(--wb-ink) 3%, transparent);
+  background: var(--surface-group);
 }
 .library-rename-from,
 .library-rename-to {

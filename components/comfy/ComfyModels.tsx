@@ -311,7 +311,7 @@ export function ComfyModels({
       {folder && models.length ? (
         <footer
           className={cn(
-            'flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-t border-[color:var(--wb-line)] px-4.5 py-2 text-xs',
+            'flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-t border-[color:var(--border)] px-4.5 py-2 text-xs',
             MUTED,
           )}
         >
@@ -567,7 +567,7 @@ function ModelRow({
               <ProgressBar
                 value={running.totalBytes ? (100 * running.bytesDone) / running.totalBytes : 0}
                 label={t('comfySetup.progress')}
-                className="bg-[color:color-mix(in_srgb,var(--wb-ink)_16%,transparent)]"
+                className="bg-[color:var(--wb-well)]"
               />
             </span>
             <Button

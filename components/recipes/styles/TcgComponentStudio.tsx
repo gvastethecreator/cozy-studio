@@ -341,7 +341,7 @@ function TcgComponentStudioView({ model }: { model: TcgComponentStudioViewModel 
 
       <details
         open={!!normalizedQuery}
-        className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4"
+        className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-4"
       >
         <summary className="cursor-pointer text-sm font-semibold text-[color:var(--wb-ink)]">
           {t('tcg.atlas.summary', {
@@ -444,7 +444,7 @@ function CatalogGroup({ title, count, entries, selectedId, onSelect }: CatalogGr
   const { t } = useT();
   return (
     <section aria-label={t('tcg.atlas.groupLabel', { title, count })} className="space-y-2">
-      <h4 className="border-b border-[color:var(--wb-line)] pb-1 text-xs font-semibold text-[color:var(--wb-ink)]">
+      <h4 className="border-b border-[color:var(--border)] pb-1 text-xs font-semibold text-[color:var(--wb-ink)]">
         {title} · {entries.length}/{count}
       </h4>
       <div className="max-h-80 space-y-1 overflow-y-auto pr-1">
@@ -455,7 +455,7 @@ function CatalogGroup({ title, count, entries, selectedId, onSelect }: CatalogGr
             type="button"
             aria-pressed={entry.id === selectedId}
             onClick={() => onSelect(entry.id)}
-            className={`block w-full rounded border px-2 py-1.5 text-left ${entry.id === selectedId ? 'border-[color:var(--wb-ink)] bg-[color:var(--wb-bg)]' : 'border-transparent hover:border-[color:var(--wb-line)]'}`}
+            className={`block w-full rounded border px-2 py-1.5 text-left ${entry.id === selectedId ? 'border-[color:var(--wb-ink)] bg-[color:var(--wb-bg)]' : 'border-transparent hover:border-[color:var(--border)]'}`}
           >
             <span className="block text-[11px] font-medium text-[color:var(--wb-ink)]">
               {entry.name}{' '}
@@ -480,7 +480,7 @@ function getGeneratedImageLabel(image: GeneratedImageWithConfig, index: number) 
 }
 
 function faceButtonClass(active: boolean) {
-  return `rounded border px-2.5 py-1 text-[11px] font-medium ${active ? 'border-[color:var(--wb-ink)] bg-[color:var(--wb-ink)] text-[color:var(--wb-bg)]' : 'border-[color:var(--wb-line)] text-[color:var(--wb-muted)]'}`;
+  return `rounded border px-2.5 py-1 text-[11px] font-medium ${active ? 'border-[color:var(--wb-ink)] bg-[color:var(--wb-ink)] text-[color:var(--wb-bg)]' : 'border-[color:var(--border)] text-[color:var(--wb-muted)]'}`;
 }
 
 async function hasPngSignature(file: File): Promise<boolean> {
@@ -540,7 +540,7 @@ function TcgRecipePicker({
   return (
     <section
       aria-labelledby="tcg-recipe-heading"
-      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4"
+      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="tcg-recipe-heading" className="text-sm font-semibold text-[color:var(--wb-ink)]">
@@ -574,7 +574,7 @@ function TcgRecipePicker({
             .filter((item) => item != null && typeof item === 'object'),
         ]}
       >
-        <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
+        <SelectTrigger className="w-full rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -603,7 +603,7 @@ function TcgRecipePicker({
         onChange={(event) => setSubjectPrompt(event.currentTarget.value)}
         rows={3}
         placeholder={t('tcg.recipe.subjectPlaceholder')}
-        className="w-full resize-y rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-dim)]"
+        className="w-full resize-y rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-3 py-2 text-sm text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-dim)]"
       />
       {generationError ? (
         <p role="alert" className="text-xs text-red-700">
@@ -622,7 +622,7 @@ function TcgRecipePicker({
         </Button>
         <span className="text-[10px] text-[color:var(--wb-dim)]">{t('tcg.recipe.promptNote')}</span>
       </div>
-      <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[color:var(--wb-line)] pt-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[color:var(--border)] pt-3">
         <p className="max-w-xl text-[11px] leading-relaxed text-[color:var(--wb-muted)]">
           {t('tcg.recipe.defaults', {
             finish: recipeResolution.finish.name,
@@ -636,7 +636,7 @@ function TcgRecipePicker({
             setFinishId(selectedRecipe.finishId);
             setLayoutId(selectedRecipe.layoutId);
           }}
-          className="rounded border border-[color:var(--wb-line)] px-2 py-1 text-[10px] font-medium text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
+          className="rounded border border-[color:var(--border)] px-2 py-1 text-[10px] font-medium text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
         >
           {t('tcg.recipe.restore')}
         </Button>
@@ -681,7 +681,7 @@ function TcgLayoutControls({
   return (
     <section
       aria-labelledby="tcg-layout-finish-heading"
-      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4"
+      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3
@@ -719,7 +719,7 @@ function TcgLayoutControls({
             .filter((item) => item != null && typeof item === 'object'),
         ]}
       >
-        <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
+        <SelectTrigger className="w-full rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -753,7 +753,7 @@ function TcgLayoutControls({
               { value: String(3), label: String(t('tcg.layout.columns', { count: 3 })) },
             ]}
           >
-            <SelectTrigger className="rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-1 text-xs text-[color:var(--wb-ink)]">
+            <SelectTrigger className="rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2 py-1 text-xs text-[color:var(--wb-ink)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -789,7 +789,7 @@ function TcgLayoutControls({
           </span>
         </div>
       ) : null}
-      <div className="border-t border-[color:var(--wb-line)] pt-3">
+      <div className="border-t border-[color:var(--border)] pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[color:var(--wb-ink)]">
             {t('tcg.finish.heading')}
@@ -822,7 +822,7 @@ function TcgLayoutControls({
               .filter((item) => item != null && typeof item === 'object'),
           ]}
         >
-          <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
+          <SelectTrigger className="w-full rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-3 py-2 text-sm text-[color:var(--wb-ink)]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -880,7 +880,7 @@ function TcgArtworkControls({
   return (
     <section
       aria-labelledby="tcg-artwork-heading"
-      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4"
+      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="tcg-artwork-heading" className="text-sm font-semibold text-[color:var(--wb-ink)]">
@@ -905,7 +905,7 @@ function TcgArtworkControls({
         return (
           <fieldset
             key={slotId}
-            className="space-y-2 rounded border border-[color:var(--wb-line)] p-3"
+            className="space-y-2 rounded border border-[color:var(--border)] p-3"
           >
             <legend className="px-1 text-xs font-semibold text-[color:var(--wb-ink)]">
               {getArtworkSlotLabel(index)}
@@ -947,7 +947,7 @@ function TcgArtworkControls({
                   .filter((item) => item != null && typeof item === 'object'),
               ]}
             >
-              <SelectTrigger className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-2 text-xs text-[color:var(--wb-ink)]">
+              <SelectTrigger className="w-full rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2 py-2 text-xs text-[color:var(--wb-ink)]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -977,7 +977,7 @@ function TcgArtworkControls({
               onChange={(event) => {
                 void handleArtworkUpload(index, event);
               }}
-              className="block w-full text-xs text-[color:var(--wb-muted)] file:mr-2 file:rounded file:border file:border-[color:var(--wb-line)] file:bg-[color:var(--wb-bg)] file:px-2 file:py-1 file:text-xs file:text-[color:var(--wb-ink)]"
+              className="block w-full text-xs text-[color:var(--wb-muted)] file:mr-2 file:rounded file:border file:border-[color:var(--border)] file:bg-[color:var(--wb-bg)] file:px-2 file:py-1 file:text-xs file:text-[color:var(--wb-ink)]"
             />
             {choice?.kind === 'upload' ? (
               <p className="text-[10px] text-[color:var(--wb-dim)]">
@@ -1000,7 +1000,7 @@ function TcgArtworkControls({
                   value={cardFields[index]?.name ?? ''}
                   maxLength={90}
                   onChange={(event) => updateCardField(index, 'name', event.currentTarget.value)}
-                  className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)]"
+                  className="w-full rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)]"
                 />
                 <label
                   htmlFor={`${slotId}-type`}
@@ -1013,7 +1013,7 @@ function TcgArtworkControls({
                   value={cardFields[index]?.type ?? ''}
                   maxLength={90}
                   onChange={(event) => updateCardField(index, 'type', event.currentTarget.value)}
-                  className="w-full rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)]"
+                  className="w-full rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)]"
                 />
                 <label
                   htmlFor={`${slotId}-rules`}
@@ -1027,7 +1027,7 @@ function TcgArtworkControls({
                   maxLength={600}
                   rows={3}
                   onChange={(event) => updateCardField(index, 'rules', event.currentTarget.value)}
-                  className="w-full resize-y rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)]"
+                  className="w-full resize-y rounded border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2 py-1.5 text-xs text-[color:var(--wb-ink)]"
                 />
               </div>
             </details>
@@ -1055,7 +1055,7 @@ function TcgMaskInputs({
   return (
     <section
       aria-labelledby="tcg-masks-heading"
-      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4"
+      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="tcg-masks-heading" className="text-sm font-semibold text-[color:var(--wb-ink)]">
@@ -1077,7 +1077,7 @@ function TcgMaskInputs({
         {requiredMaskKeys.map((key) => {
           const id = `tcg-mask-${key}`;
           return (
-            <div key={key} className="space-y-1 rounded border border-[color:var(--wb-line)] p-2">
+            <div key={key} className="space-y-1 rounded border border-[color:var(--border)] p-2">
               <label
                 htmlFor={id}
                 className="block text-[11px] font-medium text-[color:var(--wb-ink)]"
@@ -1091,7 +1091,7 @@ function TcgMaskInputs({
                 onChange={(event) => {
                   void handleMaskUpload(key, event);
                 }}
-                className="block w-full text-[10px] text-[color:var(--wb-muted)] file:mr-1 file:rounded file:border file:border-[color:var(--wb-line)] file:bg-[color:var(--wb-bg)] file:px-1.5 file:py-1 file:text-[10px] file:text-[color:var(--wb-ink)]"
+                className="block w-full text-[10px] text-[color:var(--wb-muted)] file:mr-1 file:rounded file:border file:border-[color:var(--border)] file:bg-[color:var(--wb-bg)] file:px-1.5 file:py-1 file:text-[10px] file:text-[color:var(--wb-ink)]"
               />
               {maskAssets[key] ? (
                 <p className="text-[10px] text-emerald-800">
@@ -1132,7 +1132,7 @@ function TcgCompositionPreview({
   return (
     <section
       aria-labelledby="tcg-preview-heading"
-      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-panel)] p-4"
+      className="space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="tcg-preview-heading" className="text-sm font-semibold text-[color:var(--wb-ink)]">
@@ -1158,7 +1158,7 @@ function TcgCompositionPreview({
               ? t('tcg.preview.face', { face: activeFace === 0 ? 'A' : 'B' })
               : t('tcg.preview.default')}
       </p>
-      <div className="flex min-h-64 items-center justify-center overflow-auto rounded border border-[color:var(--wb-line)] bg-[#20252b] p-3">
+      <div className="flex min-h-64 items-center justify-center overflow-auto rounded border border-[color:var(--border)] bg-[#20252b] p-3">
         <canvas
           ref={canvasRef}
           aria-label={t('tcg.preview.canvasLabel')}
@@ -1178,7 +1178,7 @@ function TcgCompositionPreview({
       {!renderError && !canExport ? (
         <div
           role="status"
-          className="space-y-1 rounded border border-[color:var(--wb-line)] bg-[color:var(--wb-bg)] p-3"
+          className="space-y-1 rounded border border-[color:var(--border)] bg-[color:var(--wb-bg)] p-3"
         >
           <p className="text-xs font-medium text-[color:var(--wb-ink)]">
             {t('tcg.preview.completeAssets')}

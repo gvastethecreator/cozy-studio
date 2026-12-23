@@ -70,7 +70,17 @@
       "group": "test"
     },
     {
-      "label": "🎨 Format",
+      "label": "🎨 Format file",
+      "detail": "Format only the active file.",
+      "type": "process",
+      "command": "bun",
+      "args": ["run", "fmt", "--", "${relativeFile}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "🎨 Format all",
+      "detail": "Rewrite all supported files in the checkout.",
       "type": "process",
       "command": "bun",
       "args": ["run", "fmt"],

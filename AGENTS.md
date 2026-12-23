@@ -16,22 +16,9 @@ Use the ChatGPT provider after Studio Settings Sign in. Do not start `codex app-
 
 ## Commands
 
-Use Bun scripts. `package.json` and `scripts/tooling-task.ts` define the commands; `docs/TOOLING.md` explains gate selection. Select affected checks at integration. Do not run an aggregate and its included checks twice.
+Use Bun scripts from `package.json`. See `scripts/tooling-task.ts` for gate steps and [Tooling](docs/TOOLING.md) for gate selection. Run affected checks once. Do not repeat steps included in an aggregate.
 
-```bash
-bun run test
-bun run check
-bun run build
-bun run validate:fast
-bun run validate
-bun run validate:release
-```
-
-For focused unit tests:
-
-```bash
-bun run test -- path/to/test.ts
-```
+Run one Vitest file with `bun run test -- path/to/test.ts`. Run native `.bun.test.ts` files with `bun test path/to/file.bun.test.ts`.
 
 Format only your own files: `bunx vp fmt <paths>`. `bun run fmt` rewrites every file, other threads' lines included, and `npx oxfmt` ignores the repo config. Check the diff afterwards.
 

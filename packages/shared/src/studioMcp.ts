@@ -303,6 +303,26 @@ const generationInput = z.strictObject({
       'Set true only after the user agreed that this ChatGPT call may spend ChatGPT credits, which cost money. Needed when the usage window is used up and Settings say to ask (code chatgpt_credits_confirmation_required).',
     ),
 });
+const runScope = z.strictObject({
+  workspaceId: id,
+  recipeId: z.string().min(1).max(100),
+  runId: z
+    .string()
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/)
+    .optional(),
+  prompt: generationInput.shape.prompt.optional(),
+  settings: generationInput.shape.recipeParams,
+  selection: z
+    .strictObject({
+      providerId: z.string().min(1).max(160),
+      model: z.string().min(1).max(200),
+      referenceIds: generationInput.shape.referenceIds,
+      tags: tagNames,
+      collection: collectionName.nullable(),
+    })
+    .optional(),
+});
+export type StudioRunScope = z.infer<typeof runScope>;
 export type StudioGenerationInput = z.infer<typeof generationInput>;
 
 /**
@@ -783,6 +803,30 @@ export const studioMcpTools = {
       'Undo one studio_rename_images call by its operationId: file names and titles go back. An image renamed, moved or trashed since keeps its state and is listed in skipped; a title changed since keeps its new value. Returns movedCount (file moves; a case-only rename counts two), titleCount and skipped. A second undo answers 409. Needs Full control access. Undo only your own renames unless the user asks.',
     schema: z.strictObject({ operationId: z.string().regex(/^file-moves-[0-9a-f-]{36}$/) }),
   },
+  studio_plan_run: {
+    access: 'read',
+    description:
+      'Free ordered workflow plan. Pass only workspaceId and recipeId to list saved runs. For a new run supply workspaceId, recipeId, prompt, settings and selection (providerId, model, referenceIds, tags and collection). With runId, inspect status and preview the next step. Review planId and usage before each dispatch.',
+    schema: runScope,
+  },
+  studio_run: {
+    access: 'write',
+    description:
+      'Start a reviewed workflow without spending. Continue or retry sends ONLY the reviewed current step and spends usage. Require explicit consent, stepId, current planId and confirmed. Attach a Library image by imageId, cancel, or export the completed run. Never replace an unavailable export.',
+    schema: runScope.extend({
+      action: z.enum(['start', 'continue', 'retry', 'cancel', 'attach', 'export']),
+      planId: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
+      stepId: id.optional(),
+      imageId: id.optional(),
+      format: z.string().max(30).optional(),
+      confirmed: z.boolean().optional(),
+      allowReduced: z.boolean().optional(),
+      confirmCreditSpend: z.boolean().optional(),
+    }),
+  },
   studio_plan_generation: {
     access: 'read',
     description:
@@ -814,6 +858,10 @@ export const studioMcpTools = {
       "Retry the failed jobs of a generation batch with their original input and filing. Uses the user's provider account and needs Full control access: ask first unless the user asked for the retry. Use a new retry- requestId for each retry. With no retryable jobs it returns retried: 0 and changes nothing. After a timeout, call studio_batch: queued or running jobs mean the retry was accepted.",
     schema: z.strictObject({
       batchId: id,
+      expectedAttempts: z
+        .array(z.strictObject({ jobId: id, attempt: z.number().int().positive() }))
+        .max(100)
+        .optional(),
       requestId: z.string().regex(/^retry-[a-zA-Z0-9-]{2,122}$/),
       confirmCreditSpend: z
         .boolean()

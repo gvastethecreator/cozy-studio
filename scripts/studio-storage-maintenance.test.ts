@@ -18,6 +18,7 @@ import {
   readCatalogMaintenanceStats,
   readInputStoreReview,
 } from '../apps/local-server/src/storageAudit';
+import { resolveStorageAuditPaths } from '../apps/local-server/src/storageMaintenance';
 import { authoringSharp } from '../apps/local-server/src/sharpAuthoringAdapter';
 
 describe('catalog duplicate review', () => {
@@ -458,17 +459,12 @@ describe('backfillMissingThumbnails', () => {
     }
   });
 
-  it('writes thumbnail path and public URL for bounded backfill rows', async () => {
+  it('writes thumbnail path and public URL for bounded backfill rows, where the audit counts them', async () => {
     const libraryDir = mkdtempSync(path.join(tmpdir(), 'codex-thumbnail-backfill-'));
     const { assetRows, catalogRows, db } = createStorageMaintenanceDb();
     try {
       const sourcePath = resolveLibraryPathFromRoot(libraryDir, 'outputs', 'sample.png');
-      const thumbnailPath = resolveLibraryPathFromRoot(
-        libraryDir,
-        'outputs',
-        'thumbnails',
-        'sample.webp',
-      );
+      const thumbnailPath = resolveLibraryPathFromRoot(libraryDir, 'thumbnails', 'sample.webp');
       mkdirSync(path.dirname(sourcePath), { recursive: true });
       writeFileSync(sourcePath, 'not-real-image');
       catalogRows.set('catalog-1', {
@@ -492,8 +488,11 @@ describe('backfillMissingThumbnails', () => {
       expect(row).toEqual({
         filePath: sourcePath,
         thumbnailPath,
-        thumbnailUrl: '/library/outputs/thumbnails/sample.webp',
+        thumbnailUrl: '/library/.studio/thumbnails/sample.webp',
       });
+      expect(
+        resolveStorageAuditPaths({ libraryDir, dbPath: sourcePath }).directories.thumbnails,
+      ).toBe(path.dirname(thumbnailPath));
     } finally {
       rmSync(libraryDir, { force: true, recursive: true });
     }

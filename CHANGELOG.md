@@ -75,6 +75,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The image toolbar in Create is shorter: **Variation**, **Edit**, favorite, download and a menu, with the zoom beside them. Its **View options** hold the background, the thumbnails and the prompt.
 - **Styles** opens on every style, with search on top and one row of categories. The same chips work in the style panel of Create, so you add a style in two clicks. Each card shows the name and whose work it follows, and **+** adds it without opening it (Styles; Create → Add a style).
 - A **style** opens on its images: three large examples, one sentence and **Use this style**. The whole recipe waits under **Full prompt** (Styles → a style).
+- Settings → Maintenance counts the space of the thumbnails; it always showed 0 B.
 
 ### Breaking changes and upgrade
 

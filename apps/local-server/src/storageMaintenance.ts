@@ -594,7 +594,7 @@ async function createBackupForWrite(options: Required<StorageMaintenanceOptions>
   return createBackup(options);
 }
 
-function resolveStorageAuditPaths(options: StorageMaintenanceOptions): StorageAuditPaths {
+export function resolveStorageAuditPaths(options: StorageMaintenanceOptions): StorageAuditPaths {
   const resolvedOptions = resolveStorageMaintenanceOptions(options);
   if (!existsSync(resolvedOptions.dbPath)) {
     throw new Error(`Studio SQLite database was not found at ${resolvedOptions.dbPath}`);
@@ -609,7 +609,7 @@ function resolveStorageAuditPaths(options: StorageMaintenanceOptions): StorageAu
       logs: path.join(studioDir, 'logs'),
       references: path.join(studioDir, 'references'),
       outputs: resolveLibraryPathFromRoot(resolvedOptions.libraryDir, 'outputs'),
-      thumbnails: resolveLibraryPathFromRoot(resolvedOptions.libraryDir, 'outputs', 'thumbnails'),
+      thumbnails: resolveLibraryPathFromRoot(resolvedOptions.libraryDir, 'thumbnails'),
       toolingLogs: path.resolve(process.cwd(), 'logs', 'tooling'),
     },
   };

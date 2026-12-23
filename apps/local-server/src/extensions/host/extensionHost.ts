@@ -21,12 +21,11 @@ import {
   type RunAction,
   type RunActionServices,
 } from './workflowActions';
-import { cp, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type {
   CodeExtensionListItem,
-  CodeExtensionsResponse,
   CodeExtensionState,
 } from '../../../../../packages/shared/src/extensionApi/api';
 import {
@@ -65,7 +64,18 @@ import {
   type ComfyLauncherSummary,
 } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
 import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
-import { folderBytes, hashExtensionFiles, insideRoot, listFiles } from './files';
+import {
+  folderBytes,
+  hashExtensionFiles,
+  insideRoot,
+  listFiles,
+  readGuide,
+  readUsage,
+} from './files';
+import type {
+  StudioExtensionList,
+  StudioExtensionListItem,
+} from '../../../../../packages/shared/src/extensionUsage';
 import { RuntimeError } from './runtime/errors';
 import type { AnalysisJobIntake } from '../../analysisJobIntake';
 import type { LibrarySave, LibrarySaveInput } from './librarySave';
@@ -251,7 +261,7 @@ export interface ExtensionHost {
     accept: boolean,
   ): Promise<{ catalogId: string } | null>;
   librarySearch(): Promise<string | undefined>;
-  list(): Promise<CodeExtensionsResponse>;
+  list(): Promise<StudioExtensionList>;
   /** Verified, enabled first-party providers. No extension process starts here. */
   listApprovedProviders(): Promise<ApprovedProviders[]>;
   executeProvider(
@@ -1238,14 +1248,16 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     await Promise.all([entry?.supervisor.stop(), options.analysis?.cancel(id)]);
   }
 
-  async function toListItem(evaluated: Evaluated): Promise<CodeExtensionListItem> {
+  async function toListItem(evaluated: Evaluated): Promise<StudioExtensionListItem> {
     const { manifest, source } = evaluated.installed;
     const entry = supervisors.get(manifest.id)?.supervisor;
     const rail = manifest.code.contributes?.rail;
     const record = evaluated.origin === 'installed' ? options.trust.install(manifest.id) : null;
     const { providerReview } = evaluated;
+    const usage = await readUsage(evaluated.installed.root);
     return {
       id: manifest.id,
+      ...(usage && { usage }),
       title: manifest.title,
       description: manifest.description ?? null,
       ...(manifest.labels && { labels: manifest.labels }),
@@ -2309,13 +2321,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     async agentSkill(id) {
       const installed = await findInstalled(id);
       if (!installed || (await evaluate(installed)).state !== 'enabled') return null;
-      // The caller supplies only a manifest id. Reject links, special files and oversized guides.
-      const file = path.join(installed.root, 'SKILL.md');
-      const info = await lstat(file).catch(() => null);
-      const limit = 16 * 1024;
-      if (!info?.isFile() || info.nlink !== 1 || info.size > limit) return null;
-      const bytes = await readFile(file).catch(() => null);
-      return bytes && bytes.length <= limit ? bytes.toString('utf8').trim() || null : null;
+      return readGuide(installed.root, 'SKILL.md');
     },
     async isCodeExtension(id) {
       return Boolean(await findInstalled(id));

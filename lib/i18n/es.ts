@@ -1493,6 +1493,7 @@ export const es: Dictionary = {
   'extensions.runtime.error.requestGone': 'Esa petición ya no está abierta.',
   'extensions.runtime.error.generic': 'Algo salió mal.',
   'extensions.row.extension': 'Extensión',
+  'extensions.row.howTo': 'Cómo se usa',
   'extensions.row.details': 'Detalles de {name}',
   'extensions.origin.notOfficial': 'No oficial',
   'extensions.action.reloadNote': 'Vuelve a iniciar su proceso',

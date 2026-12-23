@@ -1,3 +1,4 @@
+import type { StudioExtensionListItem } from '../packages/shared/src/extensionUsage';
 import { useCallback, useSyncExternalStore } from 'react';
 import type {
   CodeExtensionListItem,
@@ -24,7 +25,7 @@ import { getExtensionRecipe, setExtensionRecipes } from './recipeIds';
 // The code extensions Studio knows about (ADR 0016), shared by the rail, the extension view and
 // Settings → Extensions. It loads once on first use and again after each change.
 
-let extensions: readonly CodeExtensionListItem[] = [];
+let extensions: readonly StudioExtensionListItem[] = [];
 let invalid: CodeExtensionsResponse['invalid'] = [];
 let keptData: CodeExtensionsResponse['keptData'] = [];
 let workflowLabels: WorkflowLabels = {};

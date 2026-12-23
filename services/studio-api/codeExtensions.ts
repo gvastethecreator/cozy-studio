@@ -1,7 +1,5 @@
-import type {
-  CodeExtensionListItem,
-  CodeExtensionsResponse,
-} from '../../packages/shared/src/extensionApi/api';
+import type { StudioExtensionList } from '../../packages/shared/src/extensionUsage';
+import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
 import type {
   ExtensionRuntimeFolderOptions,
   ExtensionRuntimeStatus,
@@ -26,7 +24,7 @@ export function authorizeAnalysis(
 }
 
 export function listCodeExtensions() {
-  return request<CodeExtensionsResponse>('/api/ext-host/extensions');
+  return request<StudioExtensionList>('/api/ext-host/extensions');
 }
 
 export interface WorkflowOutputReview {

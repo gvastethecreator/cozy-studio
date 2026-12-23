@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { lstat, readdir, readFile, stat } from 'node:fs/promises';
+import {
+  EXTENSION_GUIDE_BYTES,
+  extensionUsageSchema,
+} from '../../../../../packages/shared/src/extensionUsage';
 import path from 'node:path';
 
 /** Every file under `root` as forward-slash relative paths, sorted. */
@@ -47,4 +51,25 @@ export function insideRoot(root: string, relativePath: string) {
   const resolved = path.resolve(root, ...relativePath.split('/'));
   const relative = path.relative(path.resolve(root), resolved);
   return relative && !relative.startsWith('..') && !path.isAbsolute(relative) ? resolved : null;
+}
+
+/** Only fixed, non-linked regular files from the installation itself. */
+export async function readGuide(root: string, name: 'SKILL.md' | 'usage.json') {
+  const file = path.join(root, name);
+  const info = await lstat(file).catch(() => null);
+  if (!info?.isFile() || info.nlink !== 1 || info.size > EXTENSION_GUIDE_BYTES) return null;
+  const bytes = await readFile(file).catch(() => null);
+  return bytes && bytes.length <= EXTENSION_GUIDE_BYTES
+    ? bytes.toString('utf8').trim() || null
+    : null;
+}
+
+export async function readUsage(root: string) {
+  const text = await readGuide(root, 'usage.json');
+  if (!text) return null;
+  try {
+    return extensionUsageSchema.safeParse(JSON.parse(text)).data ?? null;
+  } catch {
+    return null;
+  }
 }

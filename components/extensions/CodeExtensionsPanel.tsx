@@ -1,3 +1,4 @@
+import type { StudioExtensionListItem } from '../../packages/shared/src/extensionUsage';
 import { localizedServerText } from '../../lib/serverText';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -390,7 +391,7 @@ function ExtensionRow({
   onChanged,
   onOpenView,
 }: {
-  extension: CodeExtensionListItem;
+  extension: StudioExtensionListItem;
   index: number;
   update?: React.ReactNode;
   keys: ExtensionKeyState;
@@ -495,8 +496,21 @@ function ExtensionRow({
       </Button>
     ) : null;
   const stopped = extension.process === 'failed';
+  const steps = extension.usage?.[language === 'es' ? 'es' : 'en'];
   const details = (
     <>
+      {steps && (
+        <section className="grid min-w-0 gap-1.5">
+          <h5 className="font-semibold text-[color:var(--wb-ink)]">{t('extensions.row.howTo')}</h5>
+          <ol className="grid list-decimal gap-1 ps-5 text-[color:var(--wb-ink)] marker:text-[color:var(--wb-muted)]">
+            {steps.map((step, index) => (
+              <li key={index} className="ps-1 [overflow-wrap:anywhere]">
+                {step}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {enabled && extension.hasRuntime ? (
         <ExtensionRuntimeSection
           extensionId={extension.id}

@@ -1456,6 +1456,7 @@ export const en = {
   'extensions.runtime.error.requestGone': 'That request is no longer open.',
   'extensions.runtime.error.generic': 'Something went wrong.',
   'extensions.row.extension': 'Extension',
+  'extensions.row.howTo': 'How to use',
   'extensions.row.details': 'Details of {name}',
   'extensions.origin.notOfficial': 'Not official',
   'extensions.action.reloadNote': 'Starts its process again',

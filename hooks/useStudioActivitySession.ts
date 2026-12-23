@@ -27,6 +27,8 @@ export interface StudioActivitySessionController {
     inspectJob: (jobId: string) => void;
     retryJob: (jobId: string, attempt?: number) => void;
     cancelJob: (jobId: string) => void;
+    /** Every unfinished job of one request, with one question and one answer. */
+    cancelJobs: (jobIds: readonly string[]) => void;
   };
   debugPanel: {
     toggle: () => void;
@@ -107,16 +109,24 @@ export function useStudioActivitySession({
     },
     [addToast, inspectStudioJob, isJobsRoute, retryingJobIdsRef, selectedJobDetail, studioJobsRef],
   );
-  const handleCancelStudioJob = useCallback(
-    (jobId: string) => {
-      const known = studioJobsRef.current.find((job) => job.id === jobId);
-      const confirmed =
-        known?.status === 'running'
-          ? confirmJobCancel({ prompt: known.originalPrompt })
-          : Promise.resolve(true);
+  const handleCancelStudioJobs = useCallback(
+    (jobIds: readonly string[]) => {
+      const running = studioJobsRef.current.find(
+        (job) => job.status === 'running' && jobIds.includes(job.id),
+      );
+      const confirmed = running
+        ? confirmJobCancel({ prompt: running.originalPrompt, count: jobIds.length })
+        : Promise.resolve(true);
       void confirmed
-        .then((go) => (go ? cancelStudioJob(jobId) : null))
-        .then((job) => {
+        .then((go) => (go ? Promise.allSettled(jobIds.map((id) => cancelStudioJob(id))) : []))
+        .then((results) => {
+          const jobs = results.flatMap((result) =>
+            result.status === 'fulfilled' ? [result.value] : [],
+          );
+          const refused = results.find((result) => result.status === 'rejected');
+          if (refused) throw refused.reason;
+          // One answer for the whole request: the job that did not simply stop, if there is one.
+          const job = jobs.find(({ status }) => status !== 'cancelled') ?? jobs[0];
           if (!job) return;
           let message: string;
           switch (job.status) {
@@ -124,7 +134,7 @@ export function useStudioActivitySession({
               message = (job.error && readableJobError(job)) || t('jobs.toast.reviewRemote');
               break;
             case 'cancelled':
-              message = t('jobs.toast.cancelled');
+              message = t('jobs.toast.cancelled', { count: jobs.length });
               break;
             case 'completed':
               message = t('jobs.toast.alreadyCompleted');
@@ -146,6 +156,11 @@ export function useStudioActivitySession({
     [addToast, studioJobsRef],
   );
 
+  const handleCancelStudioJob = useCallback(
+    (jobId: string) => handleCancelStudioJobs([jobId]),
+    [handleCancelStudioJobs],
+  );
+
   return {
     selection: {
       selectedStudioJobId,
@@ -155,6 +170,7 @@ export function useStudioActivitySession({
       inspectJob: handleInspectStudioJob,
       retryJob: handleRetryStudioJob,
       cancelJob: handleCancelStudioJob,
+      cancelJobs: handleCancelStudioJobs,
     },
     debugPanel: {
       toggle: handleToggleDebugPanel,

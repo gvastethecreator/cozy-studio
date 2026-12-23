@@ -1,5 +1,11 @@
+interface JobCancelRequest {
+  prompt: string;
+  /** How many jobs stop together; one by default. */
+  count?: number;
+}
+
 /** Asks the user whether a running job may stop; resolves true to cancel it. */
-export type JobCancelConfirmer = (request: { prompt: string }) => Promise<boolean>;
+export type JobCancelConfirmer = (request: JobCancelRequest) => Promise<boolean>;
 
 let confirmer: JobCancelConfirmer | null = null;
 
@@ -12,6 +18,6 @@ export function registerJobCancelConfirmer(next: JobCancelConfirmer) {
 }
 
 /** Without a registered dialog (tests, early startup) the cancel goes ahead as before. */
-export function confirmJobCancel(request: { prompt: string }): Promise<boolean> {
+export function confirmJobCancel(request: JobCancelRequest): Promise<boolean> {
   return confirmer ? confirmer(request) : Promise.resolve(true);
 }

@@ -11,10 +11,7 @@ import { ConfirmationModal } from './ConfirmationModal';
 export function JobCancelConfirmation() {
   const { t } = useT();
   // The prompt stays after closing, so the dialog text does not change while it fades out.
-  const [pending, setPending] = useState<{ open: boolean; prompt: string }>({
-    open: false,
-    prompt: '',
-  });
+  const [pending, setPending] = useState({ open: false, prompt: '', count: 1 });
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
 
   const settle = useCallback((confirmed: boolean) => {
@@ -26,12 +23,12 @@ export function JobCancelConfirmation() {
   useEffect(
     () =>
       registerJobCancelConfirmer(
-        ({ prompt }) =>
+        ({ prompt, count = 1 }) =>
           new Promise<boolean>((resolve) => {
             // A newer request replaces an open one; the older job keeps running.
             resolveRef.current?.(false);
             resolveRef.current = resolve;
-            setPending({ open: true, prompt });
+            setPending({ open: true, prompt, count });
           }),
       ),
     [],
@@ -41,11 +38,11 @@ export function JobCancelConfirmation() {
   return (
     <ConfirmationModal
       isOpen={pending.open}
-      title={t('jobs.cancelConfirm.title')}
+      title={t('jobs.cancelConfirm.title', { count: pending.count })}
       description={t('jobs.cancelConfirm.description', {
         prompt: jobNameForLabel(pending.prompt || t('jobs.row.untitled')),
       })}
-      confirmLabel={t('jobs.cancelConfirm.confirm')}
+      confirmLabel={t('jobs.cancelConfirm.confirm', { count: pending.count })}
       cancelLabel={t('jobs.cancelConfirm.keep')}
       tone="warning"
       onClose={() => settle(false)}

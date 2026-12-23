@@ -38,6 +38,7 @@ const studioBase = () => {
 
 // Pack downloads, git fetches, storage audits and duplicate hashing can outlast an ordinary call.
 const slowTools = new Set([
+  'studio_run',
   'studio_install_extension',
   'studio_updates',
   'studio_apply_update',
@@ -46,6 +47,7 @@ const slowTools = new Set([
   'studio_import_from_source',
 ]);
 const networkTools = new Set([
+  'studio_run',
   'studio_generate',
   'studio_retry_batch',
   'studio_available_extensions',
@@ -114,7 +116,7 @@ const failure = (text: string) => ({ content: [{ type: 'text' as const, text }],
 const server = new Server(
   { name: 'cozy-studio-mcp', version: '1.0.0' },
   {
-    capabilities: { tools: {} },
+    capabilities: { tools: { listChanged: true } },
     instructions: [
       "Cozy Studio is the user's local image studio. Call studio_status first; its server.dataFolder names the Studio that answered. Before multi-step work, read studio_guide (topic overview, then the topic for the task). It works while Studio is offline.",
       "Organize while generating. Every studio_generate sets the workspace (workspaceId, or workspaceName to find or create one), tags and collection. Reuse the names from studio_workspaces with workspaceId. Send tags: [] or collection: null only when the user asks for that. Tell the user where the results are. Keeping each workspace's Library organized is a standing recommendation: when studio_status returns organizeNotice, offer to organize one workspace at a time from unorganized.workspaces.",
@@ -124,8 +126,30 @@ const server = new Server(
     ].join('\n\n'),
   },
 );
+// Clients may list tools before Studio starts. Watch only while a client has a listing.
+let listed: string | undefined;
+let checking = false;
+const refresh = setInterval(async () => {
+  if (listed === undefined || checking) return;
+  checking = true;
+  const previous = listed;
+  try {
+    const current = JSON.stringify(await readExtensionTools());
+    if (listed === previous && current !== previous) {
+      listed = current;
+      await server.sendToolListChanged();
+    }
+  } catch {
+    /* The client may have disconnected during the request. */
+  } finally {
+    checking = false;
+  }
+}, 10000);
+refresh.unref();
+server.onclose = () => clearInterval(refresh);
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   const extensionTools = await readExtensionTools();
+  listed = JSON.stringify(extensionTools);
   return {
     tools: [
       ...extensionTools
@@ -242,7 +266,9 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
         ? `${name} did not answer within ${seconds}s. Studio may have accepted it: call studio_batch; queued or running jobs mean the retry was accepted.`
         : requestIdTools.has(name)
           ? `${name} did not answer within ${seconds}s. Studio may have accepted it: retry with the same requestId and identical input; Studio returns the accepted result instead of a duplicate.`
-          : `Studio did not answer ${name} within ${seconds}s. Call studio_status, then retry.`,
+          : name === 'studio_run'
+            ? 'Read studio_plan_run before retrying. Studio may have accepted this step.'
+            : `Studio did not answer ${name} within ${seconds}s. Call studio_status, then retry.`,
     );
   } finally {
     clearInterval(progress);

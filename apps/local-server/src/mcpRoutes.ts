@@ -1,3 +1,5 @@
+import { usableRunImage } from '../../../packages/shared/src/workflowRunReferences';
+import { workflowOperation } from './mcpWorkflowRun';
 import { readImageOutputCost } from '../../../packages/shared/src/types';
 import { readNeonCatalog } from './providers/neon/catalog';
 import { neonCost, selectedNeonModel } from '../../../packages/shared/src/providers/neon';
@@ -177,7 +179,7 @@ type WorkflowDoor = Pick<
   ExtensionHost,
   'listWorkflows' | 'findWorkflow' | 'workflowSchema' | 'buildWorkflowSpec'
 > &
-  Partial<Pick<ExtensionHost, 'workflowLabel'>>;
+  Partial<Pick<ExtensionHost, 'workflowLabel' | 'runs'>>;
 
 // Resolve once per request, with the same preference as ExtensionHost.findWorkflow. A disabled
 // installation still owns its entry. Neither it nor a view alias may invoke a legacy definition.
@@ -326,6 +328,7 @@ async function buildGenerationRequest(
     create,
     workflows,
     explicit,
+    runOwner,
   }: {
     get: HttpCall;
     post: HttpCall;
@@ -333,6 +336,7 @@ async function buildGenerationRequest(
     create: boolean;
     workflows?: WorkflowDoor;
     explicit: unknown;
+    runOwner?: string;
   },
 ): Promise<
   | {
@@ -433,7 +437,12 @@ async function buildGenerationRequest(
       error: `${workflow.workflow.labels.en.title} does not run on ${workflowProviderId}. Use a provider from supportedProviders in studio_recipes {id}.`,
       code: 'unsupported_recipe_provider',
     };
-  if (workflow?.workflow.mcp === 'ui-only' || (recipe && isRecipeUiOnly(recipe.targetRecipeId)))
+  if (runOwner && (!workflow?.workflow.runs?.agent || workflow.extensionId !== runOwner))
+    return { error: 'Workflow changed. Plan again.' };
+  if (
+    !runOwner &&
+    (workflow?.workflow.mcp === 'ui-only' || (recipe && isRecipeUiOnly(recipe.targetRecipeId)))
+  )
     return {
       error:
         'Open this workflow in Create. It does not support studio_plan_generation or studio_generate.',
@@ -640,6 +649,8 @@ async function buildGenerationRequest(
     if (!image) return { error: 'Catalog reference not found', imageId };
     if (image.isDeleted || image.sourceExists === false)
       return { error: 'Catalog reference is unavailable', imageId };
+    if (runOwner && !usableRunImage(image, input.workspaceId!, input.providerId))
+      return { error: 'Choose an available PNG, JPEG or WebP in the run workspace.', imageId };
     if (extension) sourceWorkspaces.add(image.workspaceId || 'default');
     attachments.push({
       id: image.id,
@@ -1179,6 +1190,39 @@ export function createMcpRoutes({
       return hints.length ? hints : undefined;
     };
     switch (name) {
+      case 'studio_plan_run':
+      case 'studio_run': {
+        if (!extensionHost) return c.json({ error: 'Workflow host unavailable.' }, 409);
+        try {
+          return await workflowOperation(studioMcpTools[name].schema.parse(args), extensionHost, {
+            get,
+            post,
+            image: (id) => getCatalogImage(get, id),
+            usage: (id) => (usageProviderIds.includes(id) ? readUsage(id) : Promise.resolve(null)),
+            canWrite: () => hasStudioMcpAccess(readSettings().mcpAccess, 'write'),
+            build: async (raw, key, owner) => {
+              const generation = studioMcpTools.studio_plan_generation.schema.parse(raw);
+              return buildGenerationRequest(generation, key, {
+                get,
+                post,
+                settings,
+                create: false,
+                workflows: extensionHost,
+                explicit: raw,
+                runOwner: owner,
+              });
+            },
+          });
+        } catch (error) {
+          return c.json(
+            {
+              error: error instanceof Error ? error.message : 'Review this run in Create.',
+              code: 'workflow_run_error',
+            },
+            409,
+          );
+        }
+      }
       case 'studio_status': {
         // The reads run together, each with its own limit: one slow read (a ChatGPT usage
         // request, a git fetch) leaves its field null and listed in unavailable.
@@ -1396,6 +1440,19 @@ export function createMcpRoutes({
           version: listing.version,
           enabled: listing.enabled,
           mcp: listing.workflow.mcp,
+          ...(listing.workflow.runs?.agent && {
+            runOperations: [
+              'list',
+              'plan',
+              'start',
+              'status',
+              'continue',
+              'retry',
+              'attach',
+              'cancel',
+              'export',
+            ],
+          }),
           ...(listing.workflow.views &&
             listing.workflow.aliases?.length && {
               aliases: listing.workflow.aliases,
@@ -2295,6 +2352,11 @@ export function createMcpRoutes({
         if (!response.ok) return response;
         const batch = (await response.json()) as JobBatchDetail;
         // retryable lists the failed jobs Studio can requeue, the same list the UI retries.
+        if (
+          args.expectedAttempts &&
+          JSON.stringify(args.expectedAttempts) !== JSON.stringify(batch.retryable)
+        )
+          return c.json({ error: 'Review the changed retry list.', code: 'plan_stale' }, 409);
         if (!batch.retryable.length) return c.json({ retried: 0, batch });
         const retried = await post(`/api/jobs/batches/${batch.id}/retry`, {
           requestId: args.requestId,

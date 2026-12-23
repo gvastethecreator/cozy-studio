@@ -15,7 +15,7 @@ This file runs a generation from plan to report, and compares styles, providers,
 ## Generation loop
 
 1. Build the input.
-   - For a named workflow, read `studio_recipes {id}` using its canonical ID. For an extension require `enabled: true` and `mcp: "generate"`. Check schema, supported tasks, provider features and reference limits. Direct UI-only work to Create.
+   - For a named workflow, read `studio_recipes {id}` using its canonical ID. Require an enabled extension. If it advertises `runOperations`, use [saved runs](workflows-and-recipes.md#saved-workflow-runs). Otherwise direct generation needs `mcp: "generate"`. Check schema, supported tasks, provider features and reference limits. Open Create for any remaining UI-only work.
    - Set `prompt`. Choose a workflow with [workflows-and-recipes.md](workflows-and-recipes.md) and styles with [styles-and-packs.md](styles-and-packs.md) when the request needs them. To vary a subject across the batch, use wildcard tokens from [wildcards-and-helpers.md](wildcards-and-helpers.md).
    - Set the filing fields. [organize-library.md](organize-library.md) gives the naming scheme for the workspace, tags and collection.
    - References are Library image ids in `referenceIds`. To use a local file, import it with `studio_import_reference_file`: an absolute `path` inside Allowed import folders and a stable `requestId` such as `reference-character-sheet-1`. Put the returned `catalogImageId` in `referenceIds`, with `task: "image_edit"` for an edit. Imports land in the Default workspace.

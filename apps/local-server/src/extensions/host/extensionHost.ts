@@ -21,7 +21,7 @@ import {
   type RunAction,
   type RunActionServices,
 } from './workflowActions';
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type {
@@ -351,6 +351,11 @@ export interface ExtensionHost {
     newWorkflow?: boolean,
   ): Promise<void>;
   isCodeExtension(id: string): Promise<boolean>;
+  /** Local agent discovery. No extension process or network request. */
+  agentExtensions(): Promise<
+    { id: string; title: string; description?: string; version: string; state: string }[]
+  >;
+  agentSkill(id: string): Promise<string | null>;
   /**
    * An enabled extension with a `runtime` block, for Settings and agent tools. Throws
    * `extension_disabled`, or `runtime_unavailable` when it declares no runtime or no permission.
@@ -2293,6 +2298,24 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       );
       // The new files need approval, so nothing the old ones started or asked for may stay.
       if (!options.trust.get(id)?.enabled) await stopComfyFor(id, true);
+    },
+    async agentExtensions() {
+      const { evaluated } = await listEvaluated();
+      return evaluated.map(({ installed, state }) => {
+        const { id, title, description, version } = installed.manifest;
+        return { id, title, description, version, state };
+      });
+    },
+    async agentSkill(id) {
+      const installed = await findInstalled(id);
+      if (!installed || (await evaluate(installed)).state !== 'enabled') return null;
+      // The caller supplies only a manifest id. Reject links, special files and oversized guides.
+      const file = path.join(installed.root, 'SKILL.md');
+      const info = await lstat(file).catch(() => null);
+      const limit = 16 * 1024;
+      if (!info?.isFile() || info.nlink !== 1 || info.size > limit) return null;
+      const bytes = await readFile(file).catch(() => null);
+      return bytes && bytes.length <= limit ? bytes.toString('utf8').trim() || null : null;
     },
     async isCodeExtension(id) {
       return Boolean(await findInstalled(id));

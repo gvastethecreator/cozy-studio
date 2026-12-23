@@ -202,7 +202,7 @@ async function mcpRecipeCatalog(host: WorkflowDoor | undefined) {
 function missingWorkflowMessage(workflows: WorkflowDoor | undefined, recipeId: string) {
   const label = workflows?.workflowLabel?.(recipeId);
   return label
-    ? `Workflow "${label.title.en}" (${recipeId}) is not installed; it comes from the extension "${label.extensionTitle}". Ask the user to get it in Settings > Extensions if a source publishes it. Agents cannot install extensions. Use studio_recipes for the workflows that are available.`
+    ? `Workflow "${label.title.en}" (${recipeId}) is not installed; it comes from the extension "${label.extensionTitle}". Ask the user to get it in Settings > Extensions if a source publishes it. Check studio_recipes for installed alternatives and studio_available_extensions for the download size. Only the user installs code.`
     : `Workflow "${recipeId}" is not available: no installed extension declares it. Use studio_recipes for the workflows that are available; the user can look for an extension in Settings > Extensions.`;
 }
 
@@ -444,8 +444,9 @@ async function buildGenerationRequest(
     (workflow?.workflow.mcp === 'ui-only' || (recipe && isRecipeUiOnly(recipe.targetRecipeId)))
   )
     return {
-      error:
-        'Open this workflow in Create. It does not support studio_plan_generation or studio_generate.',
+      error: workflow?.workflow.runs?.agent
+        ? 'Use studio_plan_run with workspaceId and recipeId to find saved runs. See studio_guide topic workflows-and-recipes before starting a new one.'
+        : 'Open this workflow in Create. It does not support studio_plan_generation or studio_generate.',
     };
   if (COMPILED_STYLE_FIELDS.some((key) => Object.hasOwn(input.recipeParams ?? {}, key)))
     return { error: 'Pass styles instead of compiled style fields.' };
@@ -902,6 +903,7 @@ interface Dependencies {
   publishEvent?: (type: string, payload: unknown) => void;
   /** Code extensions (ADR 0016): their manifest tools, listed and called through this door. */
   extensionHost?: Pick<ExtensionHost, 'listTools' | 'findTool' | 'callTool' | 'isCodeExtension'> &
+    Partial<Pick<ExtensionHost, 'agentExtensions' | 'agentSkill'>> &
     WorkflowDoor;
 }
 
@@ -1318,7 +1320,7 @@ export function createMcpRoutes({
             notice: `${update?.channel === 'releases' ? `Studio version ${update.latestVersion} is available.` : `Studio is ${behind} commit${behind === 1 ? '' : 's'} behind origin/main.`} Tell the user an update is available and ask before applying it with studio_apply_update, or point them to Settings > Updates.`,
           }),
           ...(total > 0 && {
-            organizeNotice: `${total} image${total === 1 ? '' : 's'} in ${workspaceCount} workspace${workspaceCount === 1 ? '' : 's'} ${total === 1 ? 'has' : 'have'} no tags or collection (see unorganized.workspaces). Recommend organizing them one workspace at a time: propose a scheme, apply only after the user confirms.`,
+            organizeNotice: `${total} image${total === 1 ? '' : 's'} in ${workspaceCount} workspace${workspaceCount === 1 ? '' : 's'} ${total === 1 ? 'has' : 'have'} no tags or collection (see unorganized.workspaces). After the task, offer once to organize one workspace at a time. Propose a scheme and apply only after confirmation.`,
           }),
         });
       }
@@ -1802,8 +1804,24 @@ export function createMcpRoutes({
           isDeleted: true,
         });
       }
-      case 'studio_extensions':
+      case 'studio_extensions': {
+        if (args.skill) {
+          const extensionId = String(args.skill);
+          const skill = await extensionHost?.agentSkill?.(extensionId);
+          if (!skill)
+            return c.json(
+              {
+                error:
+                  'No readable operating guide for this extension. Check studio_extensions {code:true} for id and state, then use studio_recipes or the listed tools. Only the user can enable code.',
+              },
+              404,
+            );
+          return c.json({ extensionId, untrusted: true, skill });
+        }
+        if (args.code)
+          return c.json({ codeExtensions: (await extensionHost?.agentExtensions?.()) ?? [] });
         return get('/api/extensions');
+      }
       case 'studio_extension_json':
         return get(`/api/extensions/${String(args.extensionId)}/files/${String(args.path)}`);
       case 'studio_user_styles':

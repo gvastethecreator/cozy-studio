@@ -6,7 +6,7 @@ import { AnimationProvider } from './lib/animation';
 import { AppContent } from './components/AppContent';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ImageConversionProvider } from './contexts/ImageConversionContext';
-import { ImageRenameProvider } from './contexts/ImageRenameContext';
+import { ImageDialogsProvider } from './contexts/ImageDialogsContext';
 import { installUiSounds } from './services/uiSounds';
 
 function StudioContent() {
@@ -15,12 +15,12 @@ function StudioContent() {
   return (
     <AnimationProvider motion={preferences.motion === 'reduced' ? 'still' : undefined}>
       <ImageConversionProvider>
-        <ImageRenameProvider>
+        <ImageDialogsProvider>
           {/* Any part of the interface loads on demand: without this, one that cannot leaves a blank page. */}
           <ErrorBoundary>
             <AppContent />
           </ErrorBoundary>
-        </ImageRenameProvider>
+        </ImageDialogsProvider>
       </ImageConversionProvider>
     </AnimationProvider>
   );

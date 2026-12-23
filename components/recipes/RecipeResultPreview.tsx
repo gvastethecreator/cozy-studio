@@ -410,6 +410,7 @@ function WorkspaceImageMenu({
             onOpenChange={onOpenChange}
             triggerRef={contextTriggerRef.current ? contextTriggerRef : triggerRef}
             anchorPoint={contextTriggerRef.current ? anchorPoint : null}
+            onOpen={model.onOpen ? () => model.onOpen!(image) : undefined}
             onReference={() => model.onUseAsSource?.(image)}
             onFavorite={() => model.onToggleFavorite?.(image.id)}
             onDownload={() => void model.handleDownload(image)}

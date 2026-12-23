@@ -213,22 +213,20 @@ it('opens full actions for an inactive thumbnail without changing selection or n
   expect(screen.getByRole('menu', { name: 'Image actions' }).style.top).toBe('88px');
   for (const name of [
     'Use as reference',
-    'Tags',
-    'Collections',
-    'Copy prompt',
-    'Copy image',
-    'Open image in new tab',
-    'Open containing folder',
-    'Download',
     'Reuse prompt and settings',
     'Generate variation',
+    'Download',
     'Move to Trash',
   ]) {
     expect(screen.getByRole('menuitem', { name })).toBeDefined();
   }
+  // Copies and the file have their own submenus, so the menu itself stays short.
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy' }));
+  await screen.findByRole('menuitem', { name: 'Copy image' });
   fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Copy prompt' }), { key: 'ArrowRight' });
   expect(select).not.toHaveBeenCalled();
-  const original = screen.getByRole('menuitem', { name: 'Open image in new tab' });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+  const original = await screen.findByRole('menuitem', { name: 'Open image in new tab' });
   expect(original.getAttribute('href')).toBe(
     new URL(images[1].sourceUrl, window.location.href).href,
   );

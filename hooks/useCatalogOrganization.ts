@@ -150,7 +150,7 @@ function showOrganizeUndoToast(results: CatalogOrganizeResult[]) {
   const summary = summarizeOrganizeResults(results);
   if (organizeToastId) removeToastFromStore(organizeToastId);
   organizeToastId = addToastToStore(summary, 'success', 8000, {
-    label: 'Undo',
+    label: t('library.organize.undo'),
     run: () => undoOrganization(operationIds, summary),
   });
 }

@@ -70,6 +70,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Activity shows one card for each request, with its images, one reason when it fails and one button to retry only the images that failed. **Edit** brings a failed request back to Create, with its settings and references.
 - In Activity, one filter menu replaces the tabs, and Cancel stops all the images of a request.
 - While images are made, the canvas keeps a place for each one and fills it as they arrive. The line below **Generate** says how many are done and, when some fail, retries only those (Create).
+- Every image has the same short menu in Create, the Library and the viewer. It opens **Organize**, moves one image to another workspace with Undo, and groups **Copy**, **Send to** and **File**.
+- **Delete** moves the selected images to the Trash (Library).
 
 ### Breaking changes and upgrade
 

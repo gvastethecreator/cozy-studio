@@ -74,11 +74,11 @@ import { StudioOffline } from './StudioOffline';
 import { MoveToWorkspaceDialog } from './MoveToWorkspaceDialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from './ui/menu';
 import { BatchActionsBar, type BatchAction, type BatchNotice } from './ui/batch-actions-bar';
+import { undoCatalogMove } from '../lib/catalogMove';
 import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../utils/fileUtils';
 import Tooltip from './StudioTooltip';
 import {
   getCatalogImageDetail,
-  moveCatalogImages,
   queryCatalogIds,
   restoreCatalogByFilter,
 } from '../services/studio-api/catalog';
@@ -87,7 +87,7 @@ import { catalogImageOriginalUrl } from '../services/studio-api/imageRecipe';
 import { buildGenerationConfigFromCatalogImage } from '../utils/catalogImageGenerationConfig';
 import { useToastUi } from '../contexts/GlobalContext';
 import { useImageConversion } from '../contexts/ImageConversionContext';
-import { useImageRename } from '../contexts/ImageRenameContext';
+import { useImageDialogs } from '../contexts/ImageDialogsContext';
 import { extensionIcon } from '../lib/extensionIcons';
 import { libraryCardTitle } from '../lib/libraryCardTitle';
 import { requestReferenceMenu } from '../lib/referenceMenuRequest';
@@ -449,9 +449,12 @@ function useImageItem(props: ImageItemProps) {
     }
   };
 
+  const openImage = () => {
+    if (itemRef.current) onImageOpen(image, itemRef.current.getBoundingClientRect());
+  };
   const handleImageOpen = (event: React.SyntheticEvent) => {
     event.stopPropagation();
-    if (itemRef.current) onImageOpen(image, itemRef.current.getBoundingClientRect());
+    openImage();
   };
 
   const handleContextMenu = (event: React.MouseEvent) => {
@@ -573,6 +576,7 @@ function useImageItem(props: ImageItemProps) {
     shouldMountActions,
     isCoarsePointer,
     labels,
+    openImage,
   };
 }
 type ImageItemModel = ReturnType<typeof useImageItem>;
@@ -1040,6 +1044,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
     onLoadFromImage,
     onRegenerate,
     onDelete,
+    openImage,
   } = model;
 
   const runDownload = (stripMetadata: boolean) => {
@@ -1176,8 +1181,9 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
           onOpenChange={setIsActionMenuOpen}
           triggerRef={actionMenuTriggerRef}
           anchorPoint={actionMenuPoint}
+          shortcuts
+          onOpen={openImage}
           onReference={() => onAddToContext(image)}
-          onFavorite={() => onToggleFavorite(image.id)}
           onDownload={handleDownload}
           onDownloadWithoutMetadata={handleDownloadWithoutMetadata}
           onCopyPrompt={handleCopyPrompt}
@@ -1446,7 +1452,7 @@ function useImageGrid(props: ImageGridProps) {
     return nextLayout;
   }, [sortedImages, gridMeasuredWidth, viewportWidth, viewMode, thumbnailSize, titleMode, gridGap]);
 
-  const openRename = useImageRename();
+  const openRename = useImageDialogs()?.rename;
   // The selection in Library order, so a template's {counter} follows what the user sees. Ids
   // from Select all that are not loaded keep their query order after the loaded ones.
   const renameOrder = useCallback(() => {
@@ -1688,7 +1694,8 @@ function useImageGrid(props: ImageGridProps) {
     };
   }, [itemHandlers]);
 
-  // Keyboard selection & card navigation (Ctrl+A, Escape, Arrow keys, Space).
+  const batchActionRef = useRef<((actionId: string) => void) | null>(null);
+  // Keyboard selection & card navigation (Ctrl+A, Escape, F2, Delete, Arrow keys, Space).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const scroller = scrollContainerRef.current;
@@ -1746,6 +1753,15 @@ function useImageGrid(props: ImageGridProps) {
           event.preventDefault();
           openRename(ids);
         }
+        return;
+      }
+      // Delete moves the selection, or the focused card, to the Trash, with Undo in its notice.
+      if (event.key === 'Delete' && !isTrash) {
+        const focusedId = card && scroller.contains(card) ? card.dataset.catalogImageId : undefined;
+        if (selectedImageCount > 0) batchActionRef.current?.('archive');
+        else if (focusedId) onDelete(focusedId);
+        else return;
+        event.preventDefault();
         return;
       }
       if (!card || !scroller.contains(card)) return;
@@ -1808,6 +1824,7 @@ function useImageGrid(props: ImageGridProps) {
     isTrash,
     layout,
     moveWorkspace,
+    onDelete,
     onDeselectAll,
     onSelectionChange,
     openRename,
@@ -2018,6 +2035,10 @@ function useImageGrid(props: ImageGridProps) {
     ],
   );
 
+  useEffect(() => {
+    batchActionRef.current = handleBatchAction;
+  }, [handleBatchAction]);
+
   const handleMoved = useCallback(
     (result: CatalogMoveResult, targetName: string) => {
       const movedIds = result.moved.map((entry) => entry.id);
@@ -2030,21 +2051,11 @@ function useImageGrid(props: ImageGridProps) {
         onUndo: () => {
           if (undoInFlightRef.current) return;
           undoInFlightRef.current = true;
-          // The server reports where each image came from, so Undo also works for images this
-          // window never loaded (Select all in All workspaces).
-          const idsBySource = new Map<string, string[]>();
-          for (const entry of result.moved) {
-            const ids = idsBySource.get(entry.fromWorkspaceId);
-            if (ids) ids.push(entry.id);
-            else idsBySource.set(entry.fromWorkspaceId, [entry.id]);
-          }
-          void Promise.all(
-            [...idsBySource].map(([sourceId, ids]) => moveCatalogImages(sourceId, ids)),
-          )
+          void undoCatalogMove(result)
             .then(
-              (results) => {
+              (undone) => {
                 onRetryCatalog?.();
-                if (results.some((undo) => undo.failed.length > 0)) {
+                if (!undone) {
                   addToast(t('library.batch.undoFailed'), 'error');
                   return;
                 }

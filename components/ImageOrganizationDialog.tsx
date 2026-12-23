@@ -63,6 +63,6 @@ export function ImageOrganizationDialog({
         />
       )}
     </TaskDialog>,
-    document.body,
+    document.fullscreenElement ?? document.body,
   );
 }

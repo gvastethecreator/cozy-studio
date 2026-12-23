@@ -198,6 +198,6 @@ export function MoveToWorkspaceDialog({
         </fieldset>
       )}
     </TaskDialog>,
-    document.body,
+    document.fullscreenElement ?? document.body,
   );
 }

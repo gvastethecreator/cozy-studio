@@ -34,7 +34,7 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
   ] as const;
 
   return (
-    <div className="mt-3 space-y-3 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-3 py-2.5">
+    <div className="mt-3 space-y-3 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-2.5">
       <dl className="space-y-2">
         {rows.map(([label, text]) => (
           <div key={label}>
@@ -54,7 +54,7 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
         variant="ghost"
         type="button"
         onClick={() => void copyDiagnostic()}
-        className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--wb-ink)]"
+        className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--wb-ink)]"
       >
         {t('subscriptionDiagnostic.copy')}
       </Button>
@@ -71,7 +71,7 @@ export function SubscriptionHttpDiagnosticNotice({ value }: { value: unknown }) 
           value={view.copyText}
           aria-label={t('subscriptionDiagnostic.aria')}
           rows={8}
-          className="w-full rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-2 font-mono text-[11px] leading-5 text-[color:var(--wb-ink)]"
+          className="w-full rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] p-2 font-mono text-[11px] leading-5 text-[color:var(--wb-ink)]"
         />
       ) : null}
     </div>

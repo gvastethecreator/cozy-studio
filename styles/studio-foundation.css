@@ -444,44 +444,8 @@ react-scan-overlay,
   }
 
   .vt-top-toolbar .studio-command-surface {
-    border: var(--wb-border-width) solid var(--border) !important;
+    border: var(--border-size) solid var(--border) !important;
     box-shadow: none !important;
-  }
-
-  .dark
-    :is(
-      [data-slot='button']:not([data-variant='outline']),
-      [data-slot='input'],
-      [data-slot='textarea'],
-      [data-slot='select-trigger'],
-      [data-slot='toggle'],
-      .studio-well,
-      .studio-control,
-      .studio-field,
-      .studio-ghost-control,
-      .create-select-field,
-      .create-tool-chip,
-      .create-composer,
-      .create-reference-area,
-      .cs-add,
-      .cs-empty
-    ):not([aria-invalid='true']) {
-    border-color: transparent;
-  }
-
-  .dark [data-slot='button'][data-variant='outline']:not([aria-invalid='true']) {
-    border-color: color-mix(in oklab, var(--foreground) 18%, transparent);
-  }
-
-  .dark
-    :is(
-      [data-slot='input'],
-      [data-slot='textarea'],
-      [data-slot='select-trigger'],
-      .studio-well,
-      .create-composer
-    ):not([aria-invalid='true']):hover {
-    border-color: transparent;
   }
 
   button:focus-visible,

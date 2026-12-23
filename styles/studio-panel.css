@@ -21,7 +21,7 @@
   min-height: 0;
   color: var(--wb-ink);
   background: var(--wb-panel);
-  border-left: 1px solid var(--border);
+  border-left: var(--border-size) solid var(--border);
   box-shadow: var(--studio-panel-shadow);
 }
 .studio-panel-header {
@@ -89,7 +89,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 8px 12px;
-  border-top: 1px solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   background: var(--wb-panel);
 }
 
@@ -112,7 +112,7 @@
 .library-details-panel {
   flex: none;
   width: 360px;
-  border-top: 1px solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   border-top-left-radius: 12px;
   transition:
     opacity var(--dur-base) var(--ease-ui),
@@ -276,7 +276,7 @@
   min-height: 0;
 }
 .studio-workbench[data-jobs-side='left'] .jobs-rail-panel {
-  border-right: 1px solid var(--border);
+  border-right: var(--border-size) solid var(--border);
   border-left: 0;
   box-shadow: var(--studio-panel-shadow-start);
 }
@@ -299,10 +299,10 @@
   background: var(--wb-panel);
 }
 .styles-catalog-panel .styles-catalog-chrome {
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 .create-side-panel .styles-catalog-panel:not([data-workspace-expanded='true']) {
-  border: 1px solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--wb-panel);
   box-shadow: var(--studio-panel-card-shadow);

@@ -853,7 +853,7 @@ function RunDialog({
         {actionLabels && prompts.length > 1 ? (
           <div className="max-h-[40vh] overflow-y-auto text-sm">
             {actionLabels.map(({ label }, i) => (
-              <details key={label + i} className="border-b border-[var(--border)] last:border-0">
+              <details key={label + i} className="border-b border-border last:border-0">
                 <summary className="cursor-pointer rounded-[var(--wb-radius)] px-2 py-2 font-medium hover:bg-[var(--wb-well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring-color)]">
                   {i + 1}. {label}
                 </summary>

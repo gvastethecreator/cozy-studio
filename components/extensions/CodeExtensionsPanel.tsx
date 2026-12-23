@@ -164,8 +164,8 @@ function ListRow({
           index === 0
             ? 'border-transparent'
             : index === 1
-              ? 'border-[color:var(--border)] @min-[44rem]/extensions:border-transparent'
-              : 'border-[color:var(--border)]',
+              ? 'border-border @min-[44rem]/extensions:border-transparent'
+              : 'border-border',
         )}
         {...data}
       >
@@ -1052,7 +1052,7 @@ export function CodeExtensionsPanel({
         </WidgetNotice>
       ) : null}
       {keptData.length ? (
-        <div className="grid gap-(--space-2) border-t border-[color:var(--border)] pt-(--space-4)">
+        <div className="grid gap-(--space-2) border-t border-border pt-(--space-4)">
           <p className="text-sm font-semibold text-[color:var(--wb-ink)]">
             {t('extensions.kept.title')}
           </p>
@@ -1060,7 +1060,7 @@ export function CodeExtensionsPanel({
             <div
               key={kept.id}
               data-kept-extension-data={kept.id}
-              className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) text-xs"
+              className="flex flex-wrap items-center justify-between gap-(--space-2) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) text-xs"
             >
               <span className="text-[color:var(--wb-ink)]">
                 {kept.id} · {formatBytes(kept.bytes)}

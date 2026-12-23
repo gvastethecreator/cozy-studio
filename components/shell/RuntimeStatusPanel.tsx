@@ -192,7 +192,7 @@ export function RuntimeStatusPanel({
       ) : (
         <ul
           aria-label={t('settings.health.tile.providers')}
-          className="m-0 flex list-none flex-col gap-1 border-t border-[color:var(--border)] p-0 pt-2"
+          className="m-0 flex list-none flex-col gap-1 border-t border-border p-0 pt-2"
         >
           {providers.map((provider) => (
             <ProviderRow
@@ -207,7 +207,7 @@ export function RuntimeStatusPanel({
         </ul>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-[color:var(--border)] pt-2">
+      <div className="flex flex-col gap-2 border-t border-border pt-2">
         <div className={ROW}>
           <span aria-hidden="true" className={ROW_ICON}>
             <ActivityIcon className="size-4.5" />
@@ -255,7 +255,7 @@ export function RuntimeStatusPanel({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-2 border-t border-[color:var(--border)] pt-3">
+      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
         <Button
           variant="secondary"
           size="sm"

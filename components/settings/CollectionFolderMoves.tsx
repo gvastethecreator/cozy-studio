@@ -113,7 +113,7 @@ export function CollectionFolderMoves({
   const note = 'text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]';
   return (
     <div
-      className="flex w-full flex-wrap items-center gap-(--space-2) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2)"
+      className="flex w-full flex-wrap items-center gap-(--space-2) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2)"
       data-collection-folder-moves={workspaceId}
     >
       {state.kind === 'loading' || state.kind === 'busy' ? (

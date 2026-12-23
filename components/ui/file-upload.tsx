@@ -417,7 +417,7 @@ export function FileUpload({
         <SkeletonBoundary name="file-upload" loading={loading} label={t('ui.loading.uploadArea')}>
           <div
             className={cn(
-              'flex flex-col items-center gap-3 rounded-lg border border-dashed border-foreground/[calc(12%*var(--border-strength))] px-5 py-6 text-center transition-[border-color] duration-(--motion-duration) ease-(--motion-ease-out) group-hover/drop:border-foreground/[calc(22%*var(--border-strength))] motion-reduce:transition-none',
+              'flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-5 py-6 text-center transition-[border-color] duration-(--motion-duration) ease-(--motion-ease-out) group-hover/drop:border-foreground/[calc(22%*var(--border-strength))] motion-reduce:transition-none',
               state === 'dragover' && 'border-signal/60 group-hover/drop:border-signal/60',
               state === 'error' && 'border-destructive/50 group-hover/drop:border-destructive/50',
             )}
@@ -479,7 +479,7 @@ export function FileUpload({
           data-slot="file-upload-panel"
           className="overflow-hidden rounded-xl bg-card shadow-(--shadow-raised)"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 py-2 ps-3 pe-2">
+          <div className="flex items-center justify-between gap-2 border-b border-border py-2 ps-3 pe-2">
             <span className="text-xs font-medium text-muted-foreground">
               {t('ui.fileUpload.count', { count: files.length })}
             </span>

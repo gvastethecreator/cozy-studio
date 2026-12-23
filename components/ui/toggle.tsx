@@ -44,7 +44,7 @@ const toggleVariants = cva(
         default:
           'bg-secondary shadow-(--control-shadow) hover:brightness-[1.12] data-pressed:bg-accent-tint data-pressed:bg-none data-pressed:shadow-(--control-shadow-press) data-pressed:hover:brightness-100',
         outline:
-          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)] hover:bg-foreground/5 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
+          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_var(--border)] hover:bg-foreground/5 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
         ghost:
           'bg-transparent hover:bg-foreground/7 data-pressed:bg-accent-tint data-pressed:shadow-(--control-shadow-press)',
       },
@@ -85,7 +85,7 @@ const LED_ONLY_PRESSED = {
   default:
     'data-pressed:bg-secondary data-pressed:shadow-(--control-shadow) data-pressed:hover:brightness-[1.12]',
   outline:
-    'data-pressed:bg-transparent data-pressed:shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)] data-pressed:hover:bg-foreground/5',
+    'data-pressed:bg-transparent data-pressed:shadow-[inset_0_0_0_var(--border-size)_var(--border)] data-pressed:hover:bg-foreground/5',
   ghost: 'data-pressed:bg-transparent data-pressed:shadow-none data-pressed:hover:bg-foreground/7',
   attached: 'data-pressed:bg-none data-pressed:shadow-none',
 } as const;
@@ -153,7 +153,7 @@ function Toggle({
           // the `--control-edge` ring: a 3:1 state cue on any page surface (1.4.11).
           !puck &&
             !ledOnly &&
-            'data-pressed:inset-ring-(length:--border-size) data-pressed:inset-ring-control-edge',
+            'data-pressed:inset-ring-(length:--control-edge-size) data-pressed:inset-ring-control-edge',
           typeof className === 'function' ? className(state) : className,
         )
       }

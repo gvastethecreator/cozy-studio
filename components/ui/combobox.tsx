@@ -46,9 +46,9 @@ const comboboxWellVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-well shadow-(--well-shadow) hover:shadow-[var(--well-shadow),inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(9%*var(--border-strength)),transparent)]',
+          'bg-well shadow-(--well-shadow) hover:shadow-[var(--well-shadow),inset_0_0_0_var(--border-size)_var(--border)]',
         outline:
-          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)] hover:shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(24%*var(--border-strength)),transparent)]',
+          'bg-transparent shadow-[inset_0_0_0_var(--border-size)_var(--border)] hover:shadow-[inset_0_0_0_var(--border-size)_var(--border)]',
       },
       size: {
         sm: 'min-h-(--control-height-sm) px-2 py-1 text-[13px]/5',
@@ -490,7 +490,7 @@ function Combobox(props: ComboboxProps) {
       {footer != null && (
         <div
           data-slot="combobox-footer"
-          className="border-t border-border/50 px-3 py-2 text-xs font-medium text-muted-foreground"
+          className="border-t border-border px-3 py-2 text-xs font-medium text-muted-foreground"
         >
           {footer}
         </div>

@@ -311,7 +311,7 @@ export function ComfyModels({
       {folder && models.length ? (
         <footer
           className={cn(
-            'flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-t border-[color:var(--border)] px-4.5 py-2 text-xs',
+            'flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4.5 py-2 text-xs',
             MUTED,
           )}
         >

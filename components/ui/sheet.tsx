@@ -367,7 +367,7 @@ function SheetContent({
   const vertical = side === 'top' || side === 'bottom';
   const panelClass = cn(
     modalSurfaceClass,
-    'pointer-events-auto fixed m-0 flex flex-col overflow-hidden border border-(--border) p-(--surface-space) shadow-(--shadow-overlay) outline-hidden select-text',
+    'pointer-events-auto fixed m-0 flex flex-col overflow-hidden p-(--surface-space) shadow-(--shadow-overlay) outline-hidden select-text',
     'transition-[transform,translate] duration-(--motion-spring-duration) ease-(--motion-spring) data-ending-style:transition-[transform,translate]! data-ending-style:duration-(--motion-duration-fast) data-ending-style:ease-(--motion-ease-out) data-swiping:transition-none data-swiping:select-none',
     'data-[entry=instant]:transition-none! data-[entry=instant]:data-ending-style:[transform:none]! motion-reduce:transition-none!',
     !vertical && 'touch-pan-y',

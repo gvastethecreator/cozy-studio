@@ -12,7 +12,7 @@
 
 .vt-top-toolbar .studio-command-surface,
 .vt-top-toolbar .studio-control {
-  border: var(--wb-border-width) solid var(--border) !important;
+  border: var(--border-size) solid var(--border) !important;
   box-shadow: none !important;
   border-radius: var(--wb-radius);
   height: 32px;
@@ -36,7 +36,7 @@
   gap: 0;
   min-height: 31px;
   background: var(--wb-bg);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 
 .workbench-tabs [role='tab'] {
@@ -46,7 +46,7 @@
   gap: 7px;
   padding: 0 13px;
   border: 0;
-  border-right: var(--wb-border-width) solid var(--border);
+  border-right: var(--border-size) solid var(--border);
   background: transparent;
   color: var(--wb-muted);
   font-size: var(--wb-font-size);
@@ -67,14 +67,14 @@
 }
 
 .studio-experience .create-tools {
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 5px;
   background: var(--wb-panel);
   box-shadow: var(--shadow-raised);
 }
 
 .studio-experience .create-stage {
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 5px;
   background: var(--wb-panel);
 }
@@ -117,7 +117,7 @@
 
 .wb-ambient.studio-popover,
 .studio-experience .recipe-control-popover {
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--radius-popup);
   background: var(--wb-popover);
   color: var(--wb-ink);
@@ -126,7 +126,7 @@
 
 .studio-experience .workbench-config {
   background: var(--wb-panel);
-  border-left: var(--wb-border-width) solid var(--border);
+  border-left: var(--border-size) solid var(--border);
 }
 
 .studio-experience .create-tools.workbench-config {
@@ -262,7 +262,7 @@
 }
 
 .studio-dialog {
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 6px;
   background: var(--wb-popover);
   color: var(--wb-ink);
@@ -283,7 +283,7 @@
 
 .studio-dialog-header {
   justify-content: space-between;
-  border-bottom-width: 1px;
+  border-bottom-width: var(--border-size);
 }
 
 .studio-dialog-body {
@@ -294,7 +294,7 @@
 
 .studio-dialog-actions {
   justify-content: flex-end;
-  border-top-width: 1px;
+  border-top-width: var(--border-size);
 }
 
 .studio-dialog-title {
@@ -331,7 +331,7 @@
 
 .studio-field,
 .studio-list-row {
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   color: var(--wb-ink);
@@ -365,7 +365,7 @@
   justify-content: center;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   color: var(--wb-ink);
@@ -437,8 +437,7 @@
   appearance: none;
   height: var(--wb-control-height);
   padding-inline: var(--space-3) var(--space-8);
-  border-width: var(--wb-border-width);
-  border-color: color-mix(in srgb, var(--wb-ink) 12%, transparent);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background-color: var(--wb-well);
   background-image: var(--wb-select-chevron);
@@ -504,7 +503,7 @@
   ) {
   min-width: 0;
   min-height: var(--wb-control-height);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   color: var(--wb-ink);
@@ -803,9 +802,9 @@
 }
 
 .studio-warning-notice {
-  border: 1px solid var(--wb-warning);
   border-radius: var(--wb-radius);
   padding: var(--space-4);
+  background: color-mix(in oklab, var(--wb-warning) 12%, transparent);
   color: var(--wb-warning);
 }
 .studio-warning-notice p {

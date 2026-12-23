@@ -357,7 +357,7 @@ function WorkflowPickerPopoverBody({
   const { t } = useT();
   return (
     <>
-      <div className="flex flex-col gap-2 border-b border-[color:var(--border)] bg-[color:var(--wb-panel)] p-(--space-3)">
+      <div className="flex flex-col gap-2 border-b border-border bg-[color:var(--wb-panel)] p-(--space-3)">
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative flex min-w-[min(16rem,100%)] flex-1 items-center">
             <SearchIcon
@@ -385,7 +385,7 @@ function WorkflowPickerPopoverBody({
               }}
               placeholder={t('create.workflow.search')}
               aria-label={t('create.workflow.search')}
-              className="h-9 w-full rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] pl-8 pr-2.5 text-sm text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
+              className="h-9 w-full rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] pl-8 pr-2.5 text-sm text-[color:var(--wb-ink)] placeholder:text-[color:var(--wb-muted)]"
             />
           </label>
 
@@ -429,7 +429,7 @@ function WorkflowPickerPopoverBody({
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={t('create.workflow.categories')}
-          className="create-workflow-nav custom-scrollbar hidden w-44 shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain border-r border-[color:var(--border)] p-(--space-2) sm:flex"
+          className="create-workflow-nav custom-scrollbar hidden w-44 shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain border-r border-border p-(--space-2) sm:flex"
         >
           {[{ id: null, label: t('create.workflow.all') }, ...categories].map((group) => (
             <button

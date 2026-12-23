@@ -61,14 +61,15 @@ const buttonVariants = cva(
           'border border-transparent bg-primary text-primary-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--primary)_90%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--primary)_84%,var(--foreground))] [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--primary),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
         destructive:
           'border border-transparent bg-destructive text-destructive-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--destructive)_88%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--destructive)_80%,var(--foreground))] [--button-glow:var(--destructive)] [--button-ink:color-mix(in_oklab,var(--highlight-color)_35%,transparent)] [--button-plinth:color-mix(in_oklab,var(--destructive),var(--shadow-color)_50%)] [--button-status-ink:currentColor]',
-        outline: `${finishLayerClass} bg-transparent text-foreground shadow-none hover:bg-foreground/6 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent`,
+        outline: `${finishLayerClass} bg-secondary text-foreground shadow-none hover:bg-foreground/6 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent`,
         secondary: `${finishLayerClass} bg-secondary text-secondary-foreground shadow-none not-aria-disabled:hover:bg-[color-mix(in_oklab,var(--secondary)_88%,var(--foreground))] not-aria-disabled:active:bg-[color-mix(in_oklab,var(--secondary)_82%,var(--foreground))]`,
         ghost:
           'text-foreground shadow-none hover:bg-foreground/7 active:bg-foreground/10 aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent',
         link: 'text-signal-text shadow-none underline-offset-4 hover:underline active:translate-y-0 active:scale-100 aria-disabled:hover:no-underline',
       },
       size: {
-        default: 'min-h-(--control-height) px-3.5 py-1.5 has-[>svg]:px-3',
+        // The padding leaves room for the 2px border: 14 and 12 px across, 6 px down.
+        default: 'min-h-(--control-height) px-[13px] py-[5px] has-[>svg]:px-[11px]',
         xs: "min-h-[calc(var(--control-height-sm)-4px)] gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
         sm: 'min-h-(--control-height-sm) gap-2 rounded-md px-3 has-[>svg]:px-2',
         lg: 'min-h-(--control-height-lg) px-5 text-[0.9375rem] has-[>svg]:px-4',

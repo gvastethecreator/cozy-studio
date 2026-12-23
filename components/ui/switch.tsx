@@ -34,7 +34,7 @@ const switchVariants = cva(
   // The thumb's side inset equals its top and bottom gap at every border width: each size's track
   // is 4 px taller than its thumb, so the gap is 2 px less the border (at a 2 px border the
   // thumb touched the top and bottom and stopped 2 px short of the end).
-  'peer group/switch relative inline-flex shrink-0 touch-manipulation items-center rounded-md border border-control-edge px-[max(0px,calc(2px-var(--border-size)))] outline-hidden transition-[background-color,box-shadow,border-color] duration-(--motion-duration) ease-(--motion-ease-out) focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) motion-reduce:transition-none',
+  'peer group/switch relative inline-flex shrink-0 touch-manipulation items-center rounded-md border-[length:var(--control-edge-size)] border-control-edge px-[max(0px,calc(2px-var(--border-size)))] outline-hidden transition-[background-color,box-shadow,border-color] duration-(--motion-duration) ease-(--motion-ease-out) focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-focus-ring focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) motion-reduce:transition-none',
   {
     variants: {
       variant: {

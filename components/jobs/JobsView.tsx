@@ -392,7 +392,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
       )}
     >
       {batchMessage && (
-        <div className="col-span-full flex max-h-32 items-start gap-2 overflow-y-auto border-b border-[color:var(--border)] bg-[color:var(--wb-panel)] py-1 pl-3 pr-1 text-xs text-[color:var(--wb-ink)]">
+        <div className="col-span-full flex max-h-32 items-start gap-2 overflow-y-auto border-b border-border bg-[color:var(--wb-panel)] py-1 pl-3 pr-1 text-xs text-[color:var(--wb-ink)]">
           <p role="status" className="min-w-0 flex-1 py-1 [overflow-wrap:anywhere]">
             {batchMessage}
           </p>
@@ -411,7 +411,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
       <aside
         aria-label={t('jobs.listLabel')}
         className={cn(
-          'flex min-h-0 flex-col bg-[color:var(--wb-panel)] lg:border-r lg:border-[color:var(--border)]',
+          'flex min-h-0 flex-col bg-[color:var(--wb-panel)] lg:border-r lg:border-border',
           showMobileDetail && 'max-lg:hidden',
         )}
       >
@@ -445,7 +445,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
           {jobHistory.error ? (
             <div
               role="alert"
-              className="space-y-2 rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_24%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-xs text-[color:var(--wb-danger)]"
+              className="space-y-2 rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-xs text-[color:var(--wb-danger)]"
             >
               <p>{jobHistory.error}</p>
               <Button
@@ -569,7 +569,7 @@ function JobsFilterHeader({
 }) {
   const { t } = useT();
   return (
-    <div className="space-y-3 border-b border-[color:var(--border)] p-4">
+    <div className="space-y-3 border-b border-border p-4">
       <Tabs
         value={segment}
         onValueChange={(value) => {
@@ -614,7 +614,7 @@ function JobsFilterHeader({
           >
             <SelectTrigger
               aria-label={t('jobs.filter.workspace')}
-              className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2.5 text-xs text-[color:var(--wb-ink)]"
+              className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-2.5 text-xs text-[color:var(--wb-ink)]"
             >
               <SelectValue />
             </SelectTrigger>
@@ -638,7 +638,7 @@ function JobsFilterHeader({
           >
             <SelectTrigger
               aria-label={t('jobs.filter.provider')}
-              className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2.5 text-xs text-[color:var(--wb-ink)]"
+              className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-2.5 text-xs text-[color:var(--wb-ink)]"
             >
               {providerFilter ? <ProviderBadge providerId={providerFilter} /> : <SelectValue />}
             </SelectTrigger>
@@ -668,7 +668,7 @@ function JobsFilterHeader({
           >
             <SelectTrigger
               aria-label={t('jobs.filter.date')}
-              className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2.5 text-xs text-[color:var(--wb-ink)]"
+              className="h-8 w-full min-w-0 truncate rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-2.5 text-xs text-[color:var(--wb-ink)]"
             >
               <SelectValue />
             </SelectTrigger>
@@ -916,7 +916,7 @@ function JobsInspectorPane({
         mobileHidden && 'max-lg:hidden',
       )}
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[color:var(--border)] px-4 py-2.5 sm:px-6">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:px-6">
         <Button
           variant="ghost"
           type="button"
@@ -974,7 +974,7 @@ function JobsInspectorPane({
               title={isFilteredToSelectedJob ? t('jobs.log.emptyForJob') : t('jobs.log.empty')}
             />
           ) : (
-            <ul className="m-0 list-none divide-y divide-[color:var(--border)] rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-0">
+            <ul className="m-0 list-none divide-y divide-[color:var(--border)] rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] p-0">
               {visibleLogs.map((entry) => (
                 <li key={entry.id} className="flex items-start gap-3 px-3 py-2 text-xs">
                   <time

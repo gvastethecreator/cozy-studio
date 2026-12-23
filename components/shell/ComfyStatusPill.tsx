@@ -160,7 +160,7 @@ export function ComfyStatusPill() {
               className={cn(
                 'flex flex-wrap items-center gap-2',
                 // The progress line already separates while starting.
-                !starting && 'border-t border-[color:var(--border)] pt-3',
+                !starting && 'border-t border-border pt-3',
               )}
             >
               {failure?.log ? <ComfyOpenLogButton /> : null}

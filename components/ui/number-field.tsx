@@ -908,8 +908,7 @@ const STEPPER_WIDTH_CLASS = {
 const stepperSurface: Record<NumberFieldStepperVariant, string> = {
   default: 'bg-well shadow-(--well-shadow)',
   quiet: 'bg-transparent',
-  outlined:
-    'shadow-[inset_0_0_0_var(--border-size)_color-mix(in_oklab,var(--foreground)_calc(15%*var(--border-strength)),transparent)]',
+  outlined: 'shadow-[inset_0_0_0_var(--border-size)_var(--border)]',
 };
 
 function StepperNumberField({

@@ -17,8 +17,15 @@
   --surface-control: oklch(0.91 0.0238 85);
   --foreground: oklch(0.145 0 0);
   --muted-foreground: oklch(0.454 0.012 85);
+  /* Every border: one width, one color. It softens an edge; the tone tells the parts apart. */
+  --border-size: 2px;
+  --border: color-mix(in oklab, var(--foreground) 1%, transparent);
+
   /* The outline of a check box, radio or switch (3:1). It is the control, not a border around it. */
   --control-edge: oklch(0.55 0 0);
+  --control-edge-size: 1px;
+  /* The outline of a color sample, so that a sample in the tone of its ground still shows. */
+  --swatch-edge: color-mix(in oklab, var(--foreground) 22%, transparent);
   --accent-tint: color-mix(in oklab, var(--signal) 20%, var(--surface-panel));
 
   /* The names that customUI parts read. */
@@ -34,7 +41,6 @@
   --secondary-foreground: var(--foreground);
   --accent-foreground: var(--foreground);
   --track-deep: var(--foreground);
-  --border: color-mix(in oklab, var(--foreground) 8%, transparent);
   --input: var(--border);
 
   /* The names that Studio views and extensions read. */
@@ -44,6 +50,7 @@
   --wb-well: var(--surface-control);
   --wb-line: var(--border);
   --wb-control-border: var(--border);
+  --wb-border-width: var(--border-size);
   /* Extensions only: Studio itself uses the names above. */
   --wb-bar: var(--surface-page);
   --wb-segment-selected: var(--accent-tint);
@@ -70,6 +77,10 @@
 
 :is(.studio-panel, .create-tools, .create-stage, .create-side-panel, .viewer-inspector) {
   --surface-group: var(--surface-page);
+}
+/* Fields that hold parts of their own. */
+.create-composer {
+  --surface-group: var(--surface-panel);
 }
 
 /* Extensions paint their stages, their picture frames and their fields with one token. On the

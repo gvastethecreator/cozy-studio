@@ -229,7 +229,7 @@ const CompactActionButton: React.FC<CompactActionButtonProps> = ({
     variant === 'danger'
       ? 'text-[color:var(--wb-danger)] hover:bg-red-500/12 hover:text-[color:var(--wb-danger)] '
       : variant === 'primary' || isActive
-        ? 'border-[color:var(--border)] bg-[color:var(--accent-tint)] text-accent-ink'
+        ? 'border-border bg-[color:var(--accent-tint)] text-accent-ink'
         : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]';
 
   return (
@@ -892,10 +892,8 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
       data-menu-open={isActionMenuOpen}
       data-caption={captionKind}
       data-selected={isSelected}
-      className={`library-card group relative flex h-full min-w-0 flex-col rounded-[var(--wb-radius)] border border-[color:var(--border)] text-left ${
-        isSelected
-          ? 'bg-accent-tint z-10'
-          : 'bg-[color:var(--wb-panel)] hover:border-[color:var(--border)]'
+      className={`library-card group relative flex h-full min-w-0 flex-col rounded-[var(--wb-radius)] border border-border text-left ${
+        isSelected ? 'bg-accent-tint z-10' : 'bg-[color:var(--wb-panel)] hover:border-border'
       }`}
       style={
         captionHeight > 0

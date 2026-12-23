@@ -735,18 +735,18 @@ function ExtensionsHeaderBar({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-(--space-3) border-b border-[color:var(--border)] pb-(--space-3)">
+      <div className="flex flex-wrap items-center justify-between gap-(--space-3) border-b border-border pb-(--space-3)">
         <div className="flex flex-wrap items-center gap-(--space-2)">
           {installed ? (
             <div className="flex flex-wrap items-center gap-(--space-2) text-[11px]">
-              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-ink)]">
+              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-ink)]">
                 {t('settings.packs.installedCount', { count: installed.extensions.length })}
               </span>
-              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-muted)]">
+              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-muted)]">
                 {t('settings.packs.styleCount', { count: installedStyleCount })}
               </span>
               {updateCount > 0 ? (
-                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-[color:color-mix(in_oklab,var(--wb-warning)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--wb-warning)_12%,transparent)] px-(--space-2) font-semibold text-[color:var(--wb-warning)]">
+                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-border bg-[color:color-mix(in_oklab,var(--wb-warning)_12%,transparent)] px-(--space-2) font-semibold text-[color:var(--wb-warning)]">
                   {t('settings.packs.updateCount', { count: updateCount })}
                 </span>
               ) : null}
@@ -894,7 +894,7 @@ function ExtensionsPackListSection({
 
       {(section === 'discover' || section === 'updates') && (
         <section
-          className="grid gap-(--space-2) border-t border-[color:var(--border)] pt-(--space-4)"
+          className="grid gap-(--space-2) border-t border-border pt-(--space-4)"
           aria-label={t('settings.packs.getMore')}
         >
           <div className="flex items-center gap-1.5">

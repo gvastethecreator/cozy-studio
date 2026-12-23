@@ -65,7 +65,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 6px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: calc(var(--wb-radius) + 2px);
   background: var(--wb-popover);
   box-shadow: var(--floating-shadow);
@@ -101,7 +101,7 @@
   grid-template-columns: 252px minmax(0, 1fr);
   flex: 1;
   min-height: 0;
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .studio-settings-nav {
   display: flex;
@@ -110,7 +110,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-3) var(--space-3);
-  border-right: var(--wb-border-width) solid var(--border);
+  border-right: var(--border-size) solid var(--border);
   background: var(--wb-panel);
 }
 .studio-settings-nav-item.studio-settings-nav-item {
@@ -245,13 +245,13 @@
   background: var(--card);
   box-shadow:
     var(--control-shadow, none),
-    inset 0 0 0 var(--wb-border-width) var(--border);
+    inset 0 0 0 var(--border-size) var(--border);
 }
 /* No `* + *`: with it, the browser restyles a whole list each time a row enters it (the Library). */
 .settings-group-body > :not(:first-child),
 .settings-group-body > fieldset > :nth-child(n + 2 of :not(legend)),
 .settings-group-body > details > .settings-row {
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .settings-row {
   display: grid;
@@ -418,7 +418,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wb-ink) 18%, transparent);
+  box-shadow: inset 0 0 0 var(--control-edge-size) var(--swatch-edge);
   transition: transform 120ms ease-out;
 }
 .settings-accent-swatch:hover > span {
@@ -471,7 +471,7 @@
   overflow: hidden;
   border-radius: 8px;
   box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--wb-ink) 14%, transparent),
+    0 0 0 var(--control-edge-size) var(--swatch-edge),
     0 1px 3px oklch(0 0 0 / 0.12);
 }
 .theme-card-dark-half {
@@ -566,7 +566,7 @@
 .studio-settings-dialog .organization-edit-row {
   min-height: var(--control-height-lg);
   padding: 6px var(--space-2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 .studio-settings-dialog .organization-edit-row .organization-count {
   min-width: 3ch;
@@ -687,7 +687,7 @@
   min-width: 0;
   gap: 6px;
   padding: 6px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
 }
 .settings-folder-levels select {
@@ -698,7 +698,7 @@
   gap: var(--space-3);
   padding: var(--space-4);
   background: var(--wb-well);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
 }
 .settings-output-preview output {
@@ -728,7 +728,7 @@
 }
 .studio-help-guide li {
   padding: var(--space-4) var(--space-4);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   counter-increment: help-step;
 }
@@ -773,7 +773,7 @@
   align-items: center;
   gap: var(--space-3);
   min-height: var(--control-height);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 @container (width < 300px) {
   .studio-help-shortcuts dl > div {
@@ -793,7 +793,7 @@
   display: inline-block;
   min-width: 1.75em;
   padding: 1px 6px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-bottom-width: 2px;
   border-radius: calc(var(--wb-radius) * 0.75);
   background: var(--wb-well);
@@ -814,7 +814,7 @@
   font-size: var(--type-xs);
 }
 .settings-provider-row + .settings-provider-row {
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .settings-provider-row[data-in-use] {
   padding-inline: var(--space-2);
@@ -896,7 +896,7 @@
 /* The keys already saved, then how to finish connecting. */
 .settings-account-auth > [data-setup]:not(:first-child) {
   padding-top: var(--space-3);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .settings-provider-row .settings-provider-attention {
   margin-top: 0;
@@ -964,7 +964,7 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
   padding-top: var(--space-3);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .settings-account-auth-row {
   display: flex;
@@ -1099,7 +1099,7 @@
 .settings-provider-advanced {
   margin-top: 4px;
   padding-top: var(--space-2);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   font-size: var(--type-xs);
   color: var(--wb-muted);
 }
@@ -1300,7 +1300,7 @@
   padding-block: 10px;
 }
 .settings-agent-prompts > li:not(:first-child) {
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .settings-agent-prompts > li:first-child {
   padding-top: 0;
@@ -1322,7 +1322,7 @@
 .settings-diagnostic-prompt-code {
   margin: 6px 0 0;
   padding: var(--space-3) var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
   color: var(--wb-ink);
@@ -1339,7 +1339,7 @@
   min-width: 0;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
   font-size: var(--type-xs);
@@ -1364,7 +1364,7 @@
 .settings-custom-provider-features button {
   min-height: 32px;
   padding: 0 var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 999px;
   background: transparent;
   color: var(--wb-muted);

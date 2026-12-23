@@ -11,11 +11,11 @@ import { cn } from '@/lib/utils';
 const separatorVariants = cva('shrink-0', {
   variants: {
     variant: {
-      default: 'bg-border/50',
+      default: 'bg-border',
       strong: 'bg-border',
       // The well color cuts the groove; a lit line under it catches the light.
       etched:
-        'bg-well data-[orientation=horizontal]:shadow-[0_var(--border-size)_0_color-mix(in_oklab,var(--foreground)_calc(7%*var(--border-strength)),transparent)] data-[orientation=vertical]:shadow-[var(--border-size)_0_0_color-mix(in_oklab,var(--foreground)_calc(7%*var(--border-strength)),transparent)]',
+        'bg-well data-[orientation=horizontal]:shadow-[0_var(--border-size)_0_var(--border)] data-[orientation=vertical]:shadow-[var(--border-size)_0_0_var(--border)]',
     },
   },
   defaultVariants: {

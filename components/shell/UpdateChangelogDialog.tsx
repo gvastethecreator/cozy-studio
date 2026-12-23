@@ -15,7 +15,7 @@ import { UpdateShowcaseView } from '../updates/UpdateShowcaseView';
 const RELEASE_PAGE = 'https://github.com/gvastethecreator/cozy-studio/releases/tag/';
 
 const NOTES_CLASS =
-  'text-xs leading-relaxed text-[color:var(--wb-ink)] [&_a]:text-[color:var(--wb-ink)] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[color:var(--border)] [&_blockquote]:pl-2 [&_code]:rounded [&_code]:bg-[color:var(--wb-well)] [&_code]:px-1 [&_h3]:mt-3 [&_h3]:text-xs [&_h3]:font-semibold [&_h4]:mt-3 [&_h4]:text-xs [&_h4]:font-semibold [&_h5]:mt-3 [&_h5]:text-xs [&_h5]:font-semibold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-1.5 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-[color:var(--wb-well)] [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-4';
+  'text-xs leading-relaxed text-[color:var(--wb-ink)] [&_a]:text-[color:var(--wb-ink)] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-2 [&_code]:rounded [&_code]:bg-[color:var(--wb-well)] [&_code]:px-1 [&_h3]:mt-3 [&_h3]:text-xs [&_h3]:font-semibold [&_h4]:mt-3 [&_h4]:text-xs [&_h4]:font-semibold [&_h5]:mt-3 [&_h5]:text-xs [&_h5]:font-semibold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-1.5 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-[color:var(--wb-well)] [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-4';
 
 export function UpdateChangelogDialog({
   open,
@@ -88,7 +88,7 @@ export function UpdateChangelogDialog({
         }
       >
         <div
-          className="update-showcase-head flex items-start justify-between gap-3 border-b border-[color:var(--border)] bg-[color:var(--wb-panel)] px-5 py-4"
+          className="update-showcase-head flex items-start justify-between gap-3 border-b border-border bg-[color:var(--wb-panel)] px-5 py-4"
           data-wide={wide || undefined}
         >
           <div className="min-w-0">
@@ -161,7 +161,7 @@ export function UpdateChangelogDialog({
               notes.map((note, index) => (
                 <section
                   key={note.version}
-                  className={index > 0 ? 'mt-3 border-t border-[color:var(--border)] pt-3' : ''}
+                  className={index > 0 ? 'mt-3 border-t border-border pt-3' : ''}
                 >
                   {notes.length > 1 ? (
                     <div className="text-2xs font-medium text-[color:var(--wb-muted)]">
@@ -188,19 +188,19 @@ export function UpdateChangelogDialog({
         {actions && (actions.error || updateStatus.error) ? (
           <p
             role="alert"
-            className="m-0 border-t border-[color:var(--border)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-5 py-2 text-2xs text-[color:var(--wb-danger)]"
+            className="m-0 border-t border-border bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] px-5 py-2 text-2xs text-[color:var(--wb-danger)]"
           >
             {actions.error ?? localizedServerText(updateStatus.errorText, updateStatus.error ?? '')}
           </p>
         ) : null}
         {blockedReason ? (
-          <p className="m-0 border-t border-[color:var(--border)] bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-5 py-2 text-2xs text-[color:var(--wb-warning)]">
+          <p className="m-0 border-t border-border bg-[color-mix(in_srgb,var(--wb-warning)_12%,transparent)] px-5 py-2 text-2xs text-[color:var(--wb-warning)]">
             {blockedReason}
           </p>
         ) : null}
 
         {actions || releaseUrl ? (
-          <div className="flex flex-col gap-2 border-t border-[color:var(--border)] bg-[color:var(--wb-well)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-t border-border bg-[color:var(--wb-well)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-1">
               {releaseUrl ? (
                 <Button

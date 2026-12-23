@@ -196,9 +196,9 @@ function StylePresetCatalogSearchSurfaceView({
       data-style-catalog-results-count={searchIndex ? results.length : -1}
       className="absolute inset-0 z-40 flex flex-col bg-[color:var(--wb-bg)]"
     >
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-[color:var(--border)] px-6">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)]">
+          <div className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] text-[color:var(--wb-ink)]">
             <Database width={17} height={17} />
           </div>
           <div className="min-w-0">
@@ -229,7 +229,7 @@ function StylePresetCatalogSearchSurfaceView({
           onClick={onClose}
           aria-label={t('styleCatalog.close')}
           data-icon-action=""
-          className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
+          className="flex size-9 items-center justify-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
         >
           <X width={16} height={16} />
         </Button>
@@ -321,7 +321,7 @@ function StyleCatalogSearchFilters({
     model;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[color:var(--border)] px-6 py-4">
+    <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-6 py-4">
       <div className="styles-catalog-search">
         <Input
           leading={<Search width={16} height={16} aria-hidden="true" />}
@@ -350,7 +350,7 @@ function StyleCatalogSearchFilters({
         onChange={setPackId}
       />
 
-      <div className="flex max-w-full flex-wrap items-center gap-1 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] p-1">
+      <div className="flex max-w-full flex-wrap items-center gap-1 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] p-1">
         {STYLE_SEARCH_TASK_FILTERS.map((filter) => (
           <Button
             variant="ghost"
@@ -431,7 +431,7 @@ function StyleCatalogSearchResults({
               variant="ghost"
               type="button"
               onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-              className="rounded-[var(--wb-radius)] border border-[color:var(--border)] px-4 py-2 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="rounded-[var(--wb-radius)] border border-border px-4 py-2 text-sm font-semibold text-[color:var(--wb-ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {t('styleCatalog.retry')}
             </Button>
@@ -468,7 +468,7 @@ function StyleCatalogSearchResults({
                   key={result.id}
                   data-style-catalog-result
                   data-style-catalog-result-id={result.id}
-                  className="group relative flex min-w-0 gap-4 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--surface-group)] p-3 transition-colors hover:border-[color:var(--border)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
+                  className="group relative flex min-w-0 gap-4 rounded-[var(--wb-radius)] border border-border bg-[color:var(--surface-group)] p-3 transition-colors hover:border-border hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)]"
                 >
                   <Button
                     variant="ghost"
@@ -502,7 +502,7 @@ function StyleCatalogSearchResults({
                       ✓
                     </span>
                   )}
-                  <div className="relative h-24 w-18 shrink-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)]">
+                  <div className="relative h-24 w-18 shrink-0 overflow-hidden rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)]">
                     {resultImage ? (
                       <>
                         <img
@@ -550,7 +550,7 @@ function StyleCatalogSearchResults({
                       {result.tags.slice(0, 5).map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-1.5 py-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]"
+                          className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-1.5 py-1 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]"
                         >
                           {tag}
                         </span>
@@ -629,7 +629,7 @@ function StyleCatalogSearchResults({
       {pageCount > 1 && (
         <nav
           aria-label={t('styleCatalog.pages')}
-          className="studio-bar flex shrink-0 items-center justify-between gap-2 border-t border-[color:var(--border)] px-3 py-2 sm:px-6"
+          className="studio-bar flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-6"
         >
           <Button
             variant="secondary"

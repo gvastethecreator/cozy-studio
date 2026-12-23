@@ -456,7 +456,7 @@ function SelectSeparator({
   );
 }
 
-const SELECT_SEPARATOR_CLASS = 'pointer-events-none -mx-1 my-1 h-(--border-size) bg-border/50';
+const SELECT_SEPARATOR_CLASS = 'pointer-events-none -mx-1 my-1 h-(--border-size) bg-border';
 // UI SDK shows an arrow only while there is more to scroll. It floats over the end of the list: in
 // the flow it would resize the list and clip the option just scrolled to.
 const SELECT_ARROW_CLASS =

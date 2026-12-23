@@ -43,7 +43,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
     <AnimatePresence>
       {!isModalOpen && !suppressed && isQueueOpen && (
         <div
-          className="studio-operations-rail studio-surface absolute inset-x-2 z-40 flex overflow-hidden rounded-md border border-[color:var(--border)] shadow-2xl sm:static sm:inset-auto sm:h-full sm:w-[304px] sm:shrink-0 sm:rounded-none sm:border-none sm:shadow-none"
+          className="studio-operations-rail studio-surface absolute inset-x-2 z-40 flex overflow-hidden rounded-md border border-border shadow-2xl sm:static sm:inset-auto sm:h-full sm:w-[304px] sm:shrink-0 sm:rounded-none sm:border-none sm:shadow-none"
           style={{
             // Narrow: over the page and under the header, which can have one or two rows.
             top: '0.5rem',

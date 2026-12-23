@@ -11,7 +11,7 @@
   z-index: 60;
   min-height: var(--control-height);
   padding: 6px var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
   color: var(--wb-ink);
@@ -45,7 +45,7 @@
   flex: 1;
 }
 /* The status bar is one quiet 30 px line: workspace and Library count on the left, providers and
-   system items on the right, groups parted by hairlines. Details live in tooltips and popovers. */
+   system items on the right, groups parted by space. Details live in tooltips and popovers. */
 .studio-status-bar {
   display: flex;
   align-items: center;
@@ -99,21 +99,10 @@
 .studio-status-workspace > svg {
   color: var(--wb-muted);
 }
-/* A hairline parts two groups. */
-.studio-status-sep,
-.studio-status-group-start::before,
-.studio-status-providers > li + li::before {
-  content: '';
-  flex-shrink: 0;
-  width: 1px;
-  height: 12px;
-  background: color-mix(in srgb, var(--wb-ink) 16%, transparent);
-}
-.studio-status-group-start::before {
-  margin-inline-end: var(--space-2);
-}
+/* Space parts two groups. */
 .studio-status-sep {
-  margin-inline: var(--space-1);
+  flex-shrink: 0;
+  width: var(--space-2);
 }
 .studio-status-providers {
   display: flex;
@@ -245,8 +234,7 @@
 .studio-status-bar[data-hide~='count'] [data-fit='count'],
 .studio-status-bar[data-hide~='others'] [data-fit='others'],
 .studio-status-bar[data-hide~='alerts'] [data-fit='alerts'],
-.studio-status-bar[data-hide~='workspace'] [data-fit='workspace'],
-.studio-status-bar[data-hide~='others'] .studio-status-providers > li::before {
+.studio-status-bar[data-hide~='workspace'] [data-fit='workspace'] {
   display: none;
 }
 
@@ -277,7 +265,7 @@
   flex-shrink: 0;
   overflow-y: auto;
   background: var(--wb-panel);
-  border-left: var(--wb-border-width) solid var(--border);
+  border-left: var(--border-size) solid var(--border);
   padding: var(--wbp-pad, 18px);
   display: flex;
   flex-direction: column;
@@ -449,7 +437,7 @@
     gap: 0;
     padding: 0;
     background: var(--wb-bg);
-    border-bottom: var(--wb-border-width) solid var(--border, #1f1f1f);
+    border-bottom: var(--border-size) solid var(--border);
   }
   .workbench-tabs button {
     flex: 1;
@@ -493,7 +481,7 @@
   min-height: 0;
   max-height: 42vh;
   overflow: hidden;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
 }
 .workbench-config [data-task-context] {
@@ -679,7 +667,7 @@
   min-height: 0;
   margin-inline-start: 0;
   overflow: hidden;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
   box-shadow: var(--shadow-overlay);
@@ -692,7 +680,7 @@
   flex: 0 0 auto;
   height: 36px;
   padding: 0 var(--panel-inset);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 .create-side-panel-head strong {
   font-size: 12px;
@@ -739,7 +727,7 @@
   min-height: 0;
   overflow: hidden;
   color: var(--create-text);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--create-radius);
   background: var(--wb-panel);
   box-shadow: var(--shadow-raised);
@@ -770,7 +758,7 @@
 .create-stage {
   display: flex;
   flex-direction: column;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--create-radius);
   background: var(--wb-panel);
   position: relative;
@@ -875,7 +863,7 @@
 .create-popover-note {
   margin-top: 6px;
   padding: var(--space-3) 9px 4px;
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   color: var(--create-muted);
   font-size: var(--wbp-label, 12px);
   line-height: 1.5;
@@ -908,7 +896,7 @@
   align-items: stretch;
   gap: 0;
   padding: 5px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 8px;
   color: var(--create-text);
   text-align: left;
@@ -1045,7 +1033,7 @@
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 6px;
   background: var(--wb-well);
   transition:
@@ -1099,7 +1087,7 @@
 .create-reference-area {
   flex-shrink: 0;
   padding: var(--space-3);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .create-reference-heading,
 .create-reference-list {
@@ -1141,7 +1129,7 @@
   flex: 0 0 80px;
   padding: 0;
   overflow: hidden;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--create-radius);
   background: var(--wb-well);
 }
@@ -1195,7 +1183,7 @@
   border-radius: 999px;
   background: var(--wb-popover);
   color: var(--wb-ink);
-  border: var(--wb-border-width) solid color-mix(in oklab, var(--wb-ink) 20%, var(--wb-panel));
+  border: var(--border-size) solid var(--border);
   box-shadow: none;
 }
 .reference-item-remove {
@@ -1209,18 +1197,13 @@
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 1px;
 }
-.create-reference-list .reference-item:hover {
-  border-color: color-mix(in srgb, var(--wb-ink) 45%, transparent);
-}
 .create-add-reference {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--wb-ink) 50%, transparent);
-  background: transparent;
+  background: var(--surface-group);
   color: var(--create-secondary);
 }
 .create-add-reference span {
@@ -1229,8 +1212,6 @@
   line-height: 1;
 }
 .create-add-reference:hover {
-  border-color: color-mix(in srgb, var(--wb-ink) 70%, transparent);
-  background: var(--wb-well);
   color: var(--create-text);
 }
 .create-output-grid {
@@ -1259,8 +1240,8 @@
   min-height: var(--studio-compact-control-height, 34px);
   align-items: center;
   gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  padding: 0 calc(var(--space-3) - 1px);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--create-radius);
   background: var(--wb-well);
   text-align: left;
@@ -1311,7 +1292,7 @@
   flex-direction: column;
   gap: var(--create-control-gap);
   padding: var(--panel-inset);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   background: var(--wb-panel);
   flex-shrink: 0;
 }
@@ -1366,7 +1347,7 @@
   gap: var(--space-2);
   padding: 0 var(--space-3);
   overflow: hidden;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--create-radius);
   background: var(--wb-well);
   box-shadow: none;
@@ -1487,7 +1468,7 @@
   gap: var(--space-2);
   min-height: var(--control-height-lg);
   padding: var(--space-2) 4px 2px var(--space-3);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
   background: var(--wb-popover);
 }
 .create-options-header h3 {
@@ -1510,7 +1491,7 @@
 }
 .create-option-group + .create-option-group {
   padding-top: var(--space-2);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 /* One group needs no title under the menu's own title; the section keeps it as its name. */
 .create-option-group:only-child > h4 {
@@ -1601,7 +1582,7 @@
   display: flex;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3) var(--space-3);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   color: var(--wb-muted);
   font-size: var(--wbp-label, 12px);
   line-height: 1.4;
@@ -1860,7 +1841,7 @@
   min-width: 0;
   max-width: 100%;
   padding: 6px var(--panel-inset);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
   background: var(--wb-panel);
 }
 .recipe-result-toolbar-row {
@@ -1916,7 +1897,7 @@
   height: 40px;
   /* Solid panel so the chevron stays readable over any image or letterbox. */
   background: var(--wb-popover);
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 var(--border-size) var(--border);
   transform: translateY(-50%);
 }
 .recipe-result-nav.is-prev {
@@ -1935,7 +1916,7 @@
   height: 14px;
   flex-shrink: 0;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-ink) 32%, transparent);
+  box-shadow: 0 0 0 var(--control-edge-size) var(--swatch-edge);
 }
 .result-background-swatch[data-viewer-background='dark'] {
   background: var(--image-ground-dark);
@@ -1950,7 +1931,7 @@
   gap: var(--stack-2);
   min-height: 112px;
   padding: var(--stack-3) var(--panel-inset);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   background: var(--wb-panel);
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
@@ -2000,7 +1981,7 @@
 .recipe-result-stage .recipe-result-strip button {
   width: 98px;
   height: 75px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 8px;
 }
 /* The inline preview keeps its own flow; the stage lays the image and thumbnails out here. */
@@ -2024,7 +2005,7 @@
   overflow: hidden auto;
   padding: var(--panel-inset) var(--stack-3);
   border-top: 0;
-  border-inline-start: var(--wb-border-width) solid var(--border);
+  border-inline-start: var(--border-size) solid var(--border);
   cursor: default;
   touch-action: pan-y;
 }
@@ -2126,7 +2107,7 @@
 .recipe-options-toggle {
   width: 100%;
   padding: 9px var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   text-align: left;
   background: var(--wb-well);
@@ -2161,7 +2142,7 @@
 .recipe-stage-tabs {
   display: flex;
   flex: 0 0 auto;
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
   padding: 6px;
   gap: 6px;
 }
@@ -2243,7 +2224,7 @@
 .recipe-result-progress {
   flex: 0 0 auto;
   padding: var(--space-3) var(--space-4);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
   color: var(--wb-muted);
   font-size: 12px;
 }
@@ -2258,7 +2239,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: 6px var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 999px;
   background: var(--wb-popover);
   box-shadow: var(--floating-shadow);
@@ -2344,7 +2325,7 @@ button.run-place[data-state='needs_review'] {
 .create-secondary-head {
   flex: none;
   padding: 8px var(--panel-inset);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 .create-panel-launchers button,
 .create-secondary-head button {
@@ -2388,7 +2369,7 @@ button.run-place[data-state='needs_review'] {
   box-shadow: none;
 }
 .recipe-detail-section {
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   overflow: hidden;
 }
@@ -2461,7 +2442,7 @@ button.run-place[data-state='needs_review'] {
 .create-pane-switch button {
   flex: 1;
   padding: 6px var(--space-2);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
 }
 .create-pane-switch [aria-selected='true'] {
@@ -2562,7 +2543,7 @@ button:disabled[data-tooltip] {
   max-height: min(280px, 60vh);
   overflow: hidden;
   padding: 7px var(--space-3);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius, 6px);
   background: var(--wb-panel);
   color: var(--wb-ink);
@@ -2751,7 +2732,7 @@ html[data-theme='paper'] .cozy-mark {
   height: var(--control-height);
   min-height: var(--control-height);
   white-space: nowrap;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   padding-inline: var(--space-2);
   color: var(--wb-ink);
@@ -2845,7 +2826,7 @@ html[data-theme='paper'] .cozy-mark {
   overflow-y: auto;
   padding: 4px;
   background: var(--wb-panel);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
 }
 .library-card-actions:has([aria-expanded='true']) {
@@ -3120,7 +3101,7 @@ html[data-theme='paper'] .cozy-mark {
   height: var(--library-caption-height, 64px);
   align-items: center;
   padding: 0 6px;
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   border-radius: 0 0 var(--wb-radius) var(--wb-radius);
   background: var(--wb-panel);
 }
@@ -3147,7 +3128,7 @@ html[data-theme='paper'] .cozy-mark {
   min-width: 0;
   overflow: hidden;
   padding: 6px var(--space-2);
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .library-card-caption-title {
   display: -webkit-box;
@@ -3303,7 +3284,7 @@ html[data-theme='paper'] .cozy-mark {
   position: relative;
   height: 100%;
   min-width: 0;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
 }
@@ -3346,7 +3327,7 @@ html[data-theme='paper'] .cozy-mark {
   flex: none;
   overflow: hidden;
   border-radius: calc(var(--wb-radius) - 2px);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-ink) 10%, transparent);
+  box-shadow: inset 0 0 0 var(--control-edge-size) var(--swatch-edge);
 }
 .library-row-name {
   display: flex;
@@ -3443,7 +3424,7 @@ html[data-theme='paper'] .cozy-mark {
 .library-row-actions .library-card-actions {
   padding: 2px;
   gap: 2px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-popover);
   box-shadow: var(--shadow-raised);
@@ -3638,7 +3619,7 @@ html[data-theme='paper'] .cozy-mark {
   gap: 6px;
   min-height: var(--control-height);
   flex: 1;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   font-size: var(--type-xs);
 }
@@ -3661,7 +3642,7 @@ html[data-theme='paper'] .cozy-mark {
   flex-shrink: 0;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-6);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 .user-style-header h2 {
   font-size: var(--type-xl);
@@ -3679,7 +3660,7 @@ html[data-theme='paper'] .cozy-mark {
 }
 .user-style-footer {
   border-bottom: 0;
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .user-style-workspace {
   display: grid;
@@ -3692,7 +3673,7 @@ html[data-theme='paper'] .cozy-mark {
   flex-direction: column;
   gap: 4px;
   padding: var(--space-4) var(--space-3);
-  border-right: var(--wb-border-width) solid var(--border);
+  border-right: var(--border-size) solid var(--border);
 }
 .user-style-navigation button {
   padding: var(--space-3);
@@ -3712,7 +3693,7 @@ html[data-theme='paper'] .cozy-mark {
 }
 .user-style-preview {
   background: var(--wb-bg);
-  border-left: var(--wb-border-width) solid var(--border);
+  border-left: var(--border-size) solid var(--border);
 }
 .user-style-form h3,
 .user-style-preview h3 {
@@ -3736,7 +3717,7 @@ html[data-theme='paper'] .cozy-mark {
   min-width: 0;
   padding: 9px var(--space-3);
   background: var(--wb-well);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   color: var(--wb-ink);
   font-size: var(--type-ui);
@@ -3760,7 +3741,7 @@ html[data-theme='paper'] .cozy-mark {
   align-items: center;
   gap: 6px;
   padding: 6px 9px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   font-size: var(--type-xs);
 }
@@ -3801,7 +3782,8 @@ html[data-theme='paper'] .cozy-mark {
 }
 .user-style-upload {
   padding: var(--space-4);
-  border: var(--wb-border-width) dashed var(--border);
+  background: var(--wb-well);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
 }
 
@@ -4238,7 +4220,7 @@ html[data-theme='paper'] .cozy-mark {
   width: 100%;
   height: var(--control-height);
   padding-inline-start: 32px;
-  border: 1px solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   color: var(--wb-ink);
@@ -4502,13 +4484,13 @@ html[data-theme='paper'] .cozy-mark {
   background: var(--card);
   box-shadow:
     var(--shadow-sm),
-    inset 0 0 0 1px var(--border);
+    inset 0 0 0 var(--border-size) var(--border);
   transition: box-shadow 160ms ease;
 }
 .workspace-items[data-view='grid'] .workspace-item:is(:hover, [data-open]) {
   box-shadow:
     var(--shadow-md),
-    inset 0 0 0 1px var(--border);
+    inset 0 0 0 var(--border-size) var(--border);
 }
 .workspace-items[data-view='grid'] .workspace-item .workspace-item-main {
   background: transparent;
@@ -4715,14 +4697,6 @@ html[data-theme='paper'] .cozy-mark {
   position: relative;
   border-radius: 12px;
   transition: background-color 0.2s ease-out;
-}
-/* A hairline between rows, straight although each row has round corners. */
-.comfy-models-rows > li + li::before {
-  position: absolute;
-  inset: -1px 8px auto;
-  height: 1px;
-  background: color-mix(in srgb, var(--border) 70%, transparent);
-  content: '';
 }
 .comfy-models-rows > li[data-state='running'] {
   background: var(--accent-tint);

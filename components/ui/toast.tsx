@@ -109,7 +109,7 @@ function ToastItem({
             ref={entry.ref}
             data-slot="toast-surface"
             className={cn(
-              'h-full rounded-xl border border-(--border) shadow-(--shadow-overlay)',
+              'h-full rounded-xl shadow-(--shadow-overlay)',
               floatingSurfaceClass,
               fade,
             )}

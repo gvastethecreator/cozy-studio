@@ -49,10 +49,7 @@
 }
 .style-chips-divider {
   flex: none;
-  width: 1px;
-  height: 18px;
-  margin-inline: 6px;
-  background: color-mix(in srgb, var(--wb-ink) 18%, transparent);
+  width: var(--space-2);
 }
 .studio-experience .style-chips > .style-chip {
   display: inline-flex;

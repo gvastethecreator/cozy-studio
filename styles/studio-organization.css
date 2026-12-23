@@ -36,7 +36,6 @@
   vertical-align: middle;
 }
 :root [data-tag-color][style] {
-  border-color: color-mix(in oklab, var(--wb-ink) 14%, transparent);
   background: var(--tag-surface);
   color: var(--tag-ink);
 }
@@ -99,7 +98,7 @@
   min-height: 0;
   aspect-ratio: 1;
   padding: 0;
-  border: 1px solid color-mix(in oklab, var(--wb-ink) 14%, transparent);
+  border: var(--control-edge-size) solid var(--swatch-edge);
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
@@ -134,7 +133,7 @@
   width: var(--control-height);
   height: var(--control-height);
   overflow: hidden;
-  border: 1px solid color-mix(in oklab, var(--wb-ink) 22%, transparent);
+  border: var(--control-edge-size) solid var(--swatch-edge);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -266,7 +265,7 @@
   display: flex;
   flex-direction: column;
   background: var(--wb-panel);
-  border: 1px solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   box-shadow: 0 0 0 100vmax var(--overlay-color);
   overflow: hidden;
@@ -307,7 +306,7 @@
 .style-example-modal aside {
   padding: var(--space-6);
   overflow: auto;
-  border-left: 1px solid var(--border);
+  border-left: var(--border-size) solid var(--border);
 }
 .style-example-modal aside :is(section, dl) {
   margin-top: var(--space-6);
@@ -427,7 +426,7 @@
   min-width: 0;
   max-width: 100%;
   padding: var(--gutter);
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 .library-find {
   position: relative;
@@ -446,7 +445,7 @@
   height: 36px;
   padding: 0 var(--space-3) 0 34px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
   cursor: text;
@@ -524,7 +523,7 @@
   background: var(--wb-well);
 }
 .library-similar-manage {
-  border-top: 1px solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   padding-top: 4px;
 }
 .library-similar-manage > summary {
@@ -680,7 +679,7 @@
   color: var(--wb-muted);
   font-size: var(--wbp-label);
   background: var(--wb-panel);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
 }
 /* Presence keeps a dismissed notice inert until its fade finishes. */
 @media (prefers-reduced-motion: no-preference) {
@@ -761,7 +760,7 @@
   min-height: 52px;
   padding: 6px var(--space-3) 6px var(--space-4);
   border-radius: calc(var(--wb-radius) + 4px);
-  border: 1px solid var(--border);
+  border: var(--border-size) solid var(--border);
   background: var(--wb-popover);
   box-shadow: var(--shadow-overlay);
   transition:
@@ -944,7 +943,7 @@
   width: 10px;
   height: 10px;
   margin-inline: 1px;
-  border: 1px solid color-mix(in oklab, var(--wb-ink) 22%, transparent);
+  border: var(--control-edge-size) solid var(--swatch-edge);
   border-radius: 999px;
 }
 .library-filter-foot {
@@ -954,7 +953,7 @@
   min-height: 40px;
   margin-top: 4px;
   padding: 6px 0 0 var(--space-2);
-  border-top: 1px solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .library-filter-foot button {
   font-size: 13px;
@@ -1079,7 +1078,7 @@
   gap: 2px;
   margin-top: 4px;
   padding: 6px var(--space-2) 2px;
-  border-top: 1px solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .library-view-row {
   display: grid;
@@ -1402,7 +1401,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
-  border-top: 1px solid color-mix(in srgb, var(--wb-ink) 10%, transparent);
+  border-top: var(--border-size) solid var(--border);
 }
 .suggest-footer > p {
   flex: 1 1 160px;

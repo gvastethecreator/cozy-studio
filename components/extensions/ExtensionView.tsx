@@ -46,7 +46,7 @@ export function ExtensionCard({
       <section
         role={tone === 'error' ? 'alert' : 'status'}
         data-extension-card={tone}
-        className="grid max-w-md gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-(--space-4)"
+        className="grid max-w-md gap-(--space-3) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] p-(--space-4)"
       >
         <div className="flex items-center gap-(--space-2) text-sm font-semibold text-[color:var(--wb-ink)]">
           <Icon

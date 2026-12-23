@@ -36,21 +36,22 @@ const trackVariants = cva(
 );
 
 const thumbVariants = cva(
-  'group relative block shrink-0 cursor-grab border border-control-edge bg-background text-signal outline-hidden transition-[filter,border-color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:shadow-xs disabled:pointer-events-none disabled:opacity-(--disabled-opacity) has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid data-dragging:cursor-grabbing data-dragging:shadow-xs motion-reduce:transition-none',
+  'group relative block shrink-0 cursor-grab border-[length:var(--control-edge-size)] border-control-edge bg-background text-signal outline-hidden transition-[filter,border-color,background-color] duration-(--motion-duration-fast) ease-(--motion-ease-out) hover:shadow-xs disabled:pointer-events-none disabled:opacity-(--disabled-opacity) has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-solid data-dragging:cursor-grabbing data-dragging:shadow-xs motion-reduce:transition-none',
   {
     variants: {
       thumbVariant: {
         theme: '',
         square: 'size-5 rounded-sm border',
         pill: 'h-8 w-4.5 rounded-full border',
-        circular: 'size-6 rounded-full border-[length:calc(var(--border-size)*1.5)]',
+        circular: 'size-6 rounded-full border-[length:calc(var(--control-edge-size)*1.5)]',
         rectangular: 'h-6 w-9 rounded-md border',
         diamond: 'size-5 rotate-45 rounded-sm border',
         notch: 'h-7 w-2.5 rounded-full border',
         capsule: 'h-5 w-10 rounded-full border',
         solid: 'size-6 rounded-full border border-primary bg-primary text-primary-foreground',
         ring: 'size-6 rounded-full border-[3px] border-primary bg-transparent',
-        glass: 'h-6 w-9 rounded-md border border-control-edge bg-background/85 backdrop-blur-md',
+        glass:
+          'h-6 w-9 rounded-md border-[length:var(--control-edge-size)] border-control-edge bg-background/85 backdrop-blur-md',
       },
     },
     defaultVariants: {
@@ -1238,7 +1239,8 @@ function MotionSlider({
   else if (controlSize <= 28) trackHeight = 'h-3';
   else trackHeight = 'h-4';
 
-  const defaultHandlerClasses = 'size-6 rounded-full border-[length:calc(var(--border-size)*1.5)]';
+  const defaultHandlerClasses =
+    'size-6 rounded-full border-[length:calc(var(--control-edge-size)*1.5)]';
   const handlerClasses =
     {
       default: defaultHandlerClasses,
@@ -1249,7 +1251,8 @@ function MotionSlider({
       diamond: 'size-5 rotate-45 rounded-sm border',
       capsule: 'h-5 w-10 rounded-full border',
       solid: 'size-6 rounded-full border border-primary bg-primary text-primary-foreground',
-      glass: 'h-6 w-9 rounded-md border border-control-edge bg-background/85 backdrop-blur-md',
+      glass:
+        'h-6 w-9 rounded-md border-[length:var(--control-edge-size)] border-control-edge bg-background/85 backdrop-blur-md',
     }[effectiveVariant] || defaultHandlerClasses;
   const formattedValue = valueFormat ? valueFormat(currentValue) : String(currentValue);
 

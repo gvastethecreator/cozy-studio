@@ -50,7 +50,7 @@
   min-height: 40px;
   padding: 3px 4px 3px 3px;
   background: var(--wb-well);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: calc(var(--wb-radius) + 2px);
 }
 
@@ -163,17 +163,16 @@
   justify-content: flex-start;
   padding: 0 var(--space-3);
   gap: var(--space-2);
-  border: var(--wb-border-width) dashed color-mix(in srgb, var(--wb-ink) 30%, transparent);
+  border: var(--border-size) solid var(--border);
   border-radius: calc(var(--wb-radius) + 2px);
   color: var(--wb-muted);
-  background: transparent;
+  background: var(--wb-well);
   font-size: var(--wb-font-size);
 }
 
 :is(.cs-add, .cs-empty):is(:hover, [aria-expanded='true']) {
   background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
   color: var(--wb-ink);
-  border-color: color-mix(in srgb, var(--wb-ink) 50%, transparent);
 }
 
 .cs-live {
@@ -200,7 +199,7 @@
 
 .cs-preview-image {
   position: relative;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   background: var(--wb-well);
   border-radius: var(--wb-radius);
   height: 212px;
@@ -250,7 +249,7 @@
   width: 26px;
   height: 26px;
   background: var(--wb-popover);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--radius-thumb);
   z-index: 1;
   color: var(--wb-ink);
@@ -324,7 +323,7 @@
 }
 
 .cs-weight-bottom {
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   margin-top: var(--space-3);
   padding-top: 9px;
   display: flex;
@@ -390,7 +389,7 @@
 
 .styles-catalog-chrome {
   flex: 0 0 auto;
-  border-bottom: var(--wb-border-width) solid var(--border);
+  border-bottom: var(--border-size) solid var(--border);
   background: var(--wb-panel);
 }
 
@@ -498,7 +497,7 @@
   margin: auto;
   padding: 0;
   overflow: auto;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--wb-panel);
   color: var(--wb-ink);
@@ -528,7 +527,7 @@
   gap: 6px;
   min-height: 30px;
   padding: 5px var(--space-2);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--radius-thumb);
   background: var(--wb-well);
   font-size: var(--wbp-label);
@@ -619,7 +618,7 @@
   align-items: flex-start;
   gap: 6px;
   border-radius: var(--wb-radius);
-  border: var(--wb-border-width) solid color-mix(in srgb, var(--wb-warning) 40%, var(--border));
+  border: var(--border-size) solid var(--border);
   background: color-mix(in srgb, var(--wb-warning) 10%, var(--wb-well));
   color: var(--wb-ink);
   font-size: var(--wbp-label);
@@ -651,7 +650,7 @@
 .cs-saved-mixes {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: var(--wb-border-width) solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 
 .cs-saved-mixes-heading {
@@ -684,7 +683,7 @@
   gap: 2px;
   padding: 2px 3px 2px 2px;
   background: var(--wb-well);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
 }
 

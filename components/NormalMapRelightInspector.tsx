@@ -153,7 +153,7 @@ function RelightHeaderBar({
   onClose: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] px-3 py-1.5 text-xs">
+    <div className="flex flex-wrap items-center justify-center gap-2 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] px-3 py-1.5 text-xs">
       <span className="inline-flex items-center gap-1.5 font-medium text-[color:var(--wb-ink)]">
         <SunIcon width={14} height={14} aria-hidden="true" />
         {t('normalRelight.title')}
@@ -204,7 +204,7 @@ function RelightControlsBar({
   onPatch: (patch: Partial<RelightSettings>) => void;
 }) {
   return (
-    <div className="flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] px-3 py-2 text-xs">
+    <div className="flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1.5">
           <span className="text-[color:var(--wb-muted)]">{t('normalRelight.light')}</span>
@@ -395,7 +395,7 @@ export const NormalMapRelightInspector: React.FC<NormalMapRelightInspectorProps>
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               onPointerLeave={() => setHoverInfo(null)}
-              className="block max-h-[calc(100vh-250px)] max-w-full cursor-crosshair rounded-[var(--wb-radius)] border border-[color:var(--border)] object-contain shadow-lg"
+              className="block max-h-[calc(100vh-250px)] max-w-full cursor-crosshair rounded-[var(--wb-radius)] border border-border object-contain shadow-lg"
             />
             {!settings.showRawNormals ? (
               <div

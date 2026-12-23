@@ -150,7 +150,7 @@
   gap: 2px;
   margin-top: 4px;
   padding-top: 4px;
-  border-top: 1px solid var(--border);
+  border-top: var(--border-size) solid var(--border);
 }
 .wildcard-chip-action {
   flex: 1 1 auto;
@@ -210,7 +210,7 @@
   max-height: 120px;
   overflow-y: auto;
   padding: var(--space-2) var(--space-4);
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: 6px;
   background: var(--wb-well);
   font-size: var(--type-sm);
@@ -301,7 +301,7 @@
 }
 .wildcard-browser-lists,
 .wildcard-browser-entries {
-  border-left: 1px solid var(--border);
+  border-left: var(--border-size) solid var(--border);
   padding-left: 12px;
 }
 .wildcard-browser-loading {
@@ -473,12 +473,11 @@
   align-items: center;
   gap: 10px 12px;
   padding: 12px;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--wb-radius);
   background: var(--wb-well);
 }
 .wildcard-import-drop {
-  border: var(--wb-border-width) dashed color-mix(in srgb, var(--wb-ink) 30%, transparent);
   transition: background-color 160ms ease;
 }
 .wildcard-import-drop[data-dragging] {
@@ -678,7 +677,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 4px 0;
-  border-top: 1px solid var(--border);
+  border-top: var(--border-size) solid var(--border);
   font-size: var(--type-sm);
   line-height: 1.6;
 }

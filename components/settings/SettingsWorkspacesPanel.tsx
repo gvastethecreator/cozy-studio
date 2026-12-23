@@ -155,7 +155,7 @@ function WorkspaceSettingsRow({
               {displayName}
             </span>
             {isDefault ? (
-              <span className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
+              <span className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
                 {t('settings.workspaces.defaultBadge')}
               </span>
             ) : null}

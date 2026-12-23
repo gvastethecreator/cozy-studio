@@ -182,7 +182,6 @@
   --control-height: 32px;
   --control-height-sm: 30px;
   --control-height-lg: 36px;
-  --border-size: 1px;
   --border-style: solid;
   --border-strength: 1;
   --border-angle: 135deg;
@@ -263,7 +262,7 @@
   --slider-thumb-width: 0.875rem;
   --slider-thumb-height: 1.5rem;
   --slider-thumb-radius: calc(var(--radius) * 0.5);
-  --slider-thumb-border-width: var(--border-size);
+  --slider-thumb-border-width: var(--control-edge-size);
   --slider-thumb-adornment-width: 1px;
   --slider-thumb-adornment-height: 0.875rem;
   --slider-thumb-adornment-radius: 1px;

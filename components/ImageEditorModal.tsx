@@ -132,7 +132,7 @@ function ImageEditorControlsPanel({
       {/* The controls scroll; the main action below them stays in view. */}
       <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 md:p-5">
         {notice ? (
-          <div className="space-y-2 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] p-3">
+          <div className="space-y-2 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] p-3">
             <p
               role="status"
               className="text-2xs font-medium leading-relaxed text-[color:var(--wb-muted)]"
@@ -269,7 +269,7 @@ function ImageEditorControlsPanel({
 
         {backgroundControl}
       </div>
-      <div className="shrink-0 border-t border-[color:var(--border)] p-4 md:px-5">
+      <div className="shrink-0 border-t border-border p-4 md:px-5">
         {/* A disabled button says nothing on its own, so name the next step. */}
         {missingStep ? (
           <p
@@ -806,7 +806,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
         aria-label={title}
         className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none border-0 bg-[color:var(--wb-bg)] gap-0 p-0 studio-image-editor"
       >
-        <div className="studio-bar flex min-h-14 w-full shrink-0 items-center gap-3 border-b border-[color:var(--border)] px-4 py-2.5 md:px-5">
+        <div className="studio-bar flex min-h-14 w-full shrink-0 items-center gap-3 border-b border-border px-4 py-2.5 md:px-5">
           <span className="grid size-9 shrink-0 place-items-center rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] shadow-[var(--shadow-raised)]">
             {requireMask ? (
               <Brush aria-hidden="true" className="size-5" />
@@ -884,7 +884,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
                 className={`fixed pointer-events-none rounded-full mix-blend-difference z-110 border ${
                   toolMode === 'eraser'
                     ? 'border-dashed border-white'
-                    : 'border-[color:var(--border)] shadow-(--shadow-overlay)'
+                    : 'border-border shadow-(--shadow-overlay)'
                 }`}
                 style={{
                   width: brushSize,

@@ -233,7 +233,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
       {exportState && (
         <div
           role={exportState.failedImages.length ? 'alert' : 'status'}
-          className="flex flex-wrap items-center gap-3 border-b border-[color:var(--border)] px-4 py-3 text-sm"
+          className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 text-sm"
         >
           <span>{exportState.message}</span>
           {exportState.failedImages.length > 0 && (

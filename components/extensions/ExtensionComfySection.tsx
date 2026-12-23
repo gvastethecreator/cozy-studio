@@ -29,7 +29,7 @@ import { ComfyLaunchGrantCard } from './ComfyLaunchGrantCard';
 const MUTED = 'text-[color:var(--wb-muted)]';
 const INK = 'text-[color:var(--wb-ink)]';
 const LIST =
-  'grid min-w-0 divide-y divide-[color:var(--border)] rounded-[var(--wb-radius)] border border-[color:var(--border)]';
+  'grid min-w-0 divide-y divide-[color:var(--border)] rounded-[var(--wb-radius)] border border-border';
 const ROW =
   'flex min-w-0 flex-wrap items-center gap-x-(--space-2) gap-y-1 px-(--space-3) py-(--space-2)';
 /** A status chip: tinted fill, no colored border. */
@@ -149,7 +149,7 @@ export function ExtensionComfySection({
     <section
       data-extension-comfy={extensionId}
       {...(grantsOnly ? { 'aria-label': title } : { 'aria-labelledby': headingId })}
-      className="grid min-w-0 gap-(--space-2) border-t border-[color:var(--border)] pt-(--space-3)"
+      className="grid min-w-0 gap-(--space-2) border-t border-border pt-(--space-3)"
     >
       {grantsOnly ? (
         // The extension's own panel shows the start; only Studio can cancel it.

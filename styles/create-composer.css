@@ -211,7 +211,7 @@
   height: var(--studio-compact-control-height, 34px);
   padding: 0;
   gap: 0;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--create-radius);
   background: var(--wb-well);
   box-shadow: none;
@@ -235,7 +235,7 @@
 .create-workspace .create-field [data-name='number-field'] button {
   height: 100%;
   border: 0;
-  border-radius: calc(var(--create-radius) - var(--wb-border-width));
+  border-radius: calc(var(--create-radius) - var(--border-size));
   background: transparent;
   box-shadow: none;
   color: var(--create-text);
@@ -255,7 +255,7 @@
   display: grid;
   height: var(--studio-compact-control-height, 34px);
   place-items: center;
-  border: var(--wb-border-width) solid var(--border);
+  border: var(--border-size) solid var(--border);
   border-radius: var(--create-radius);
   color: var(--create-muted);
   font-size: var(--type-ui);

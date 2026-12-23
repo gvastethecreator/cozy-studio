@@ -5,7 +5,7 @@
   height: 12px;
   flex-shrink: 0;
   border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--wb-ink) 22%, transparent);
+  border: var(--control-edge-size) solid var(--swatch-edge);
 }
 .library-color-options {
   display: grid;

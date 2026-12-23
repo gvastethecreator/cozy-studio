@@ -70,18 +70,18 @@ interface JobInspectorDetailProps {
 
 function toneForTimeline(item: JobInspectorTimelineItem) {
   if (item.sourceType === 'event') {
-    return 'border-[color:var(--border)] bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
+    return 'border-border bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
   }
 
   switch (item.tone) {
     case 'reasoning':
-      return 'border-[color:var(--border)] bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
+      return 'border-border bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
     case 'tool':
-      return 'border-[color:var(--border)] bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
+      return 'border-border bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
     case 'message':
       return 'border-[color-mix(in_srgb,var(--wb-success)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-success)_10%,transparent)] text-[color:var(--wb-success)]';
     default:
-      return 'border-[color:var(--border)] bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
+      return 'border-border bg-[color:var(--surface-group)] text-[color:var(--wb-ink)]';
   }
 }
 
@@ -127,7 +127,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
       : t('inspector.failure.cancelledBody');
 
   return (
-    <section className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-5">
+    <section className="rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
           <AlertCircle
@@ -143,7 +143,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
             {error && detail.job.error && !error.includes(detail.job.error.trim()) ? (
               <details className="studio-disclosure mt-2 text-[color:var(--wb-ink)]">
                 <summary>{t('inspector.failure.original')}</summary>
-                <pre className="custom-scrollbar mt-1 max-h-40 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <pre className="custom-scrollbar mt-1 max-h-40 overflow-auto rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] p-3 text-xs leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
                   {detail.job.error}
                 </pre>
               </details>
@@ -190,7 +190,7 @@ function JobStatusBanner({
     const transcriptPath = detail.turn?.transcriptPath;
 
     return (
-      <section className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] p-5">
+      <section className="rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-3">
             <Eye
@@ -213,13 +213,13 @@ function JobStatusBanner({
               </div>
 
               {hasReadableAssistantReply ? (
-                <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5 text-xs leading-5 text-[color:var(--wb-warning)]">
+                <div className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-2.5 text-xs leading-5 text-[color:var(--wb-warning)]">
                   {t('inspector.review.replyCaptured')}
                 </div>
               ) : null}
 
               {transcriptPath ? (
-                <div className="rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-warning)_20%,transparent)] bg-[color:var(--wb-well)] px-3 py-2.5">
+                <div className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-2.5">
                   <p className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-warning)]">
                     {t('inspector.transcriptPath')}
                   </p>
@@ -310,7 +310,7 @@ function RenderTextBlocks({ blocks }: { blocks: JobInspectorTextBlock[] }) {
         block.kind === 'code' ? (
           <pre
             key={`${block.kind}-${block.text}`}
-            className="custom-scrollbar overflow-x-auto rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]"
+            className="custom-scrollbar overflow-x-auto rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]"
           >
             {block.text}
           </pre>
@@ -337,12 +337,12 @@ function ArtifactTile({
   const tile = (
     <div
       className={cn(
-        'min-w-0 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] transition-colors hover:border-[color:var(--border)] hover:bg-[color:var(--wb-well)]',
+        'min-w-0 overflow-hidden rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] transition-colors hover:border-border hover:bg-[color:var(--wb-well)]',
         className,
       )}
     >
       {artifact.previewSrc ? (
-        <div className="aspect-[4/3] overflow-hidden border-b border-[color:var(--border)] bg-[color:var(--wb-well)]">
+        <div className="aspect-[4/3] overflow-hidden border-b border-border bg-[color:var(--wb-well)]">
           <img
             src={artifact.previewSrc}
             alt={artifact.label}
@@ -402,7 +402,7 @@ function OutputPreviewStrip({
           <MediaImage width={14} height={14} className="text-accent-ink" />
           <span>{title}</span>
         </div>
-        <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--border)] bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
+        <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
           {emptyMessage}
         </div>
       </div>
@@ -421,7 +421,7 @@ function OutputPreviewStrip({
         ))}
       </div>
       {artifacts.length === 0 ? (
-        <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--border)] bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
+        <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
           {emptyMessage}
         </div>
       ) : null}
@@ -438,7 +438,7 @@ function ArtifactGallery({
 }) {
   if (artifacts.length === 0) {
     return (
-      <div className="rounded-[var(--wb-radius)] border border-dashed border-[color:var(--border)] bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
+      <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
         {emptyMessage}
       </div>
     );
@@ -461,7 +461,7 @@ function FactGrid({ facts }: { facts: JobInspectorTimelineItem['facts'] }) {
       {facts.map((fact) => (
         <div
           key={`${fact.label}-${fact.value}`}
-          className="min-w-0 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-3 py-2.5"
+          className="min-w-0 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-2.5"
         >
           <dt className="text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
             {fact.label}
@@ -522,9 +522,7 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
     <article
       className={cn(
         'rounded-[var(--wb-radius)] border p-3 transition-colors',
-        isExpanded
-          ? 'border-[color:var(--border)] bg-[color:var(--wb-well)]'
-          : toneForTimeline(item),
+        isExpanded ? 'border-border bg-[color:var(--wb-well)]' : toneForTimeline(item),
       )}
     >
       <Button
@@ -534,7 +532,7 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
         aria-expanded={isExpanded}
         className="flex w-full items-start gap-3 text-left cursor-pointer"
       >
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] text-[color:var(--wb-ink)]">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] text-[color:var(--wb-ink)]">
           <TimelineIcon item={item} />
         </div>
 
@@ -576,7 +574,7 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
       </Button>
 
       {isExpanded ? (
-        <div className="mt-3 space-y-3 border-t border-[color:var(--border)] pt-3">
+        <div className="mt-3 space-y-3 border-t border-border pt-3">
           <RenderTextBlocks blocks={item.blocks} />
           <FactGrid facts={item.facts} />
 
@@ -599,7 +597,7 @@ function TimelineItemCard({ item }: { item: JobInspectorTimelineItem }) {
                   ? t('inspector.timeline.toolPayload')
                   : t('inspector.timeline.eventPayload')}
               </summary>
-              <pre className="custom-scrollbar mt-1 max-h-72 overflow-auto rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]">
+              <pre className="custom-scrollbar mt-1 max-h-72 overflow-auto rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] p-3 text-xs leading-6 text-[color:var(--wb-ink)]">
                 {item.rawJson}
               </pre>
             </details>
@@ -636,8 +634,8 @@ function JobOutputPreview({
   const pending = detail.job.status === 'queued' || detail.job.status === 'running';
   const preview = primaryOutput?.previewSrc || primaryOutput?.href;
   return (
-    <section className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[color:var(--border)] px-4 py-3">
+    <section className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] overflow-hidden">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
           <MediaImage width={14} height={14} className="text-[color:var(--wb-muted)]" />
           <span>
@@ -677,7 +675,7 @@ function JobOutputPreview({
 
       {/* The footer shows only what the header and the preview do not already say. */}
       {primaryOutput?.label || outputMeta.length > 0 || primaryOutput?.href ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--border)] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
           <div className="min-w-0">
             {primaryOutput?.label ? (
               <p className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
@@ -693,7 +691,7 @@ function JobOutputPreview({
               href={primaryOutput.href}
               target="_blank"
               rel="noreferrer"
-              className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-[color:var(--border)] hover:text-[color:var(--wb-ink)]"
+              className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-1.5 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)] transition-colors hover:border-border hover:text-[color:var(--wb-ink)]"
             >
               {t('inspector.output.open')}
             </a>
@@ -720,8 +718,8 @@ function JobReferencePreview({
     detail.job.sourceSpec?.assets.find((asset) => asset.role === 'reference') ?? null;
   if (!primaryReference) return null;
   return (
-    <section className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-[color:var(--border)] px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
+    <section className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
         <Layers3 width={14} height={14} className="text-accent-ink" />
         <span>{t('inspector.reference.title')}</span>
       </div>
@@ -733,18 +731,18 @@ function JobReferencePreview({
             alt={primaryReference.label}
             width={512}
             height={512}
-            className="h-[214px] w-full rounded-[var(--wb-radius)] border border-[color:var(--border)] object-contain"
+            className="h-[214px] w-full rounded-[var(--wb-radius)] border border-border object-contain"
             loading="lazy"
             decoding="async"
           />
         ) : (
-          <div className="flex h-[214px] items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--border)] text-sm text-[color:var(--wb-muted)]">
+          <div className="flex h-[214px] items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-border text-sm text-[color:var(--wb-muted)]">
             {t('inspector.reference.none')}
           </div>
         )}
       </div>
 
-      <div className="border-t border-[color:var(--border)] px-4 py-3 space-y-2">
+      <div className="border-t border-border px-4 py-3 space-y-2">
         <p className="truncate text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
           {primaryReference?.label ?? t('inspector.reference.unavailable')}
         </p>
@@ -781,7 +779,7 @@ function JobReferencePreview({
                     rel="noreferrer"
                     className="block size-16 shrink-0"
                   >
-                    <div className="size-16 overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)]">
+                    <div className="size-16 overflow-hidden rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)]">
                       {preview ? (
                         <img
                           src={preview}
@@ -1124,7 +1122,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
   ];
 
   return (
-    <section className="job-detail overflow-hidden rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)]">
+    <section className="job-detail overflow-hidden rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)]">
       <JobInspectorHeader
         detail={detail}
         onClearSelectedJob={onClearSelectedJob}
@@ -1142,7 +1140,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
           if (next) setActiveTab(next.id);
         }}
       >
-        <div className="border-b border-[color:var(--border)] px-5 py-2 sm:px-6">
+        <div className="border-b border-border px-5 py-2 sm:px-6">
           <TabsList
             aria-label={t('inspector.tabsLabel')}
             data-tooltip-off=""
@@ -1182,8 +1180,8 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
 
           {activeTab === 'prompt' ? (
             <div className="space-y-4">
-              <section className="rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] overflow-hidden">
-                <div className="flex items-center gap-2 border-b border-[color:var(--border)] px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
+              <section className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] overflow-hidden">
+                <div className="flex items-center gap-2 border-b border-border px-4 py-3 text-xs font-semibold tracking-normal text-[color:var(--wb-ink)]">
                   <FileText width={14} height={14} className="text-accent-ink" />
                   <span>{t('inspector.prompt.used')}</span>
                 </div>

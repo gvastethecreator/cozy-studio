@@ -23,7 +23,7 @@ const checkboxVariants = cva(
   [
     // The box carries a `--control-edge` boundary (3:1 on every page surface); checked, it fills
     // with the signal edge to edge.
-    'peer relative grid shrink-0 touch-manipulation place-items-center rounded-sm border border-control-edge text-signal-foreground outline-hidden',
+    'peer relative grid shrink-0 touch-manipulation place-items-center rounded-sm border-[length:var(--control-edge-size)] border-control-edge text-signal-foreground outline-hidden',
     // Release springs back; press sinks fast (same feel as Button).
     'transition-[translate,scale,box-shadow,background-color,border-color,color] duration-(--motion-spring-duration) ease-(--motion-spring)',
     'motion-safe:active:translate-y-(--interaction-press-translate) motion-safe:active:scale-(--interaction-press-scale) active:duration-(--motion-press-duration) active:ease-(--motion-ease-out)',

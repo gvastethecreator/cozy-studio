@@ -501,7 +501,7 @@ function ComfyInstallRow({
   const { t } = useT();
   const isConnected = install.status === 'registered';
   return (
-    <div className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2)">
+    <div className="flex flex-wrap items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2)">
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
           <span className="[overflow-wrap:anywhere]">{install.label}</span>
@@ -895,7 +895,7 @@ function OutputSourceFilesList({
         {files.map((file) => (
           <label
             key={file.relativePath}
-            className="flex cursor-pointer items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
+            className="flex cursor-pointer items-center justify-between gap-(--space-3) rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-3) py-(--space-2) transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)]"
           >
             <span className="flex min-w-0 items-center gap-(--space-2)">
               <Checkbox

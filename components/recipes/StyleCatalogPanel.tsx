@@ -851,7 +851,7 @@ function StyleCatalogGroups({
     <div className="w-full space-y-6 pb-20">
       {hasPackComponents ? (
         <div
-          className="flex w-fit flex-wrap gap-1 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-panel)] p-1"
+          className="flex w-fit flex-wrap gap-1 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] p-1"
           role="group"
           aria-label={t('styleBrowser.pack.sections')}
         >

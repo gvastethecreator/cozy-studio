@@ -185,7 +185,7 @@ export function WorkspaceAppearancePicker({
             aria-label={t('workspaces.appearance.custom')}
             placeholder={t('workspaces.appearance.customPlaceholder')}
             maxLength={16}
-            className="h-(--control-height-lg) min-w-0 flex-1 rounded-[var(--wb-radius)] border border-[color:var(--border)] bg-[color:var(--wb-well)] px-2 text-sm text-[color:var(--wb-ink)]"
+            className="h-(--control-height-lg) min-w-0 flex-1 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-2 text-sm text-[color:var(--wb-ink)]"
           />
           {emojiError ? (
             <span role="alert" className="text-2xs text-[color:var(--wb-danger)]">

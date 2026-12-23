@@ -28,6 +28,7 @@ interface StudioOverlayImageContext {
 }
 
 interface StudioOverlayEditorContext {
+  activeProviderId: string;
   isEditorOpen: StudioImageOverlaysProps['isEditorOpen'];
   closeEditor: StudioImageOverlaysProps['closeEditor'];
   imageToEdit: StudioImageOverlaysProps['imageToEdit'];
@@ -170,7 +171,7 @@ export function buildStudioOverlayController({
       onInspectJob: activity.onInspectJob,
       onClearSelectedJob: activity.onClearSelectedJob,
       onRetryJob: activity.onRetryJob,
-      activeProviderId: settingsModule.settingsDomain.settings?.defaultProviderId ?? 'chatgpt',
+      activeProviderId: editor.activeProviderId,
       handleExportLegacyWorkspaceSnapshot: vault.handleExportLegacyWorkspaceSnapshot,
       onboarding: onboarding.controller,
       chatgptUsage: onboarding.chatgptUsage,

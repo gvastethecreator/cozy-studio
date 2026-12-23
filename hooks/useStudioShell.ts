@@ -137,22 +137,20 @@ export interface StudioShellController {
  * Materialize the full Studio Shell from context + runtime seams so AppContent
  * only renders the shell instead of stitching the whole Studio inline.
  */
-function useCodexTransports(studioSettings: ReturnType<typeof useStudioSettings>) {
+function useCodexTransports(
+  studioSettings: ReturnType<typeof useStudioSettings>,
+  activeProviderId: string,
+) {
   const codexAvailableTransports = useMemo<readonly CodexExecutionTransport[] | undefined>(() => {
     const preflight = studioSettings.data.providerDomain.runtimePreflight?.providers.find(
-      (provider) =>
-        provider.providerId ===
-        (studioSettings.data.settingsDomain.settings?.defaultProviderId ?? 'chatgpt'),
+      (provider) => provider.providerId === activeProviderId,
     );
     if (!preflight?.availableRuntimeKinds) return undefined;
     return preflight.availableRuntimeKinds.filter(
       (runtimeKind): runtimeKind is CodexExecutionTransport =>
         runtimeKind === 'codex_app_server' || runtimeKind === 'subscription_http',
     );
-  }, [
-    studioSettings.data.providerDomain.runtimePreflight,
-    studioSettings.data.settingsDomain.settings?.defaultProviderId,
-  ]);
+  }, [studioSettings.data.providerDomain.runtimePreflight, activeProviderId]);
 
   const codexDefaultTransport: CodexExecutionTransport | undefined =
     codexAvailableTransports?.includes('codex_app_server')
@@ -416,8 +414,6 @@ export function useStudioShell(): StudioShellController {
     };
   }, [jobsAttentionClearedAt, studioRuntime.activity.studioJobs, language]);
 
-  const { codexAvailableTransports, codexDefaultTransport } = useCodexTransports(studioSettings);
-
   const activitySession = useStudioActivitySession({
     studioJobs: studioRuntime.activity.studioJobs,
     addToast,
@@ -493,9 +489,16 @@ export function useStudioShell(): StudioShellController {
     defaultStyleIntensity: studioSettings.data.settingsDomain.settings?.defaultStyleIntensity,
   });
 
-  const selectedProviderId = studioSettings.data.settingsDomain.settings?.defaultProviderId;
+  const selectedProviderId =
+    config.isDraftReady && studioSettings.data.settingsDomain.settings
+      ? (config.draftProviderId ?? studioSettings.data.settingsDomain.settings.defaultProviderId)
+      : undefined;
   // The initial label is not a selection. Never submit until Settings has supplied the id.
   const activeProviderId = selectedProviderId ?? 'chatgpt';
+  const { codexAvailableTransports, codexDefaultTransport } = useCodexTransports(
+    studioSettings,
+    activeProviderId,
+  );
   const { capabilities: providerCapabilities, runtimePreflight: providerRuntimePreflight } =
     studioSettings.data.providerDomain;
   const providerDefaultImageModel =
@@ -822,28 +825,25 @@ export function useStudioShell(): StudioShellController {
     ) => {
       const interactionId = image.googleInteractionId?.trim();
       if (!interactionId) return;
-      if (activeProviderId !== 'google') {
-        void studioSettings.data.settingsDomain.patch({ defaultProviderId: 'google' });
-      }
       recipe.setActiveRecipe(null);
-      config.setGenerationConfig((prev) => ({
-        ...prev,
+      config.setRecipeDraft(null, {
+        ...config.generationConfigRef.current,
+        draftProviderId: 'google',
         prompt: '',
         googleImageModel: GOOGLE_NANO_BANANA_3_MODEL,
         googleImageOptions: { previousInteractionId: interactionId },
         recipeId: null,
         recipeParams: null,
         attachments: [],
-      }));
+      });
       handleCloseModal();
       if (!isCreateRoute) handleViewChange('recipes');
       addToast(t('studio.nanoBanana.continueReady'), 'info');
     },
     [
-      activeProviderId,
-      studioSettings.data.settingsDomain.patch,
       recipe.setActiveRecipe,
-      config.setGenerationConfig,
+      config.setRecipeDraft,
+      config.generationConfigRef,
       handleCloseModal,
       isCreateRoute,
       handleViewChange,
@@ -853,13 +853,11 @@ export function useStudioShell(): StudioShellController {
 
   const handleUpscaleWithGoogle = useCallback(
     (image: Parameters<typeof buildGeneratedImageContextAttachment>[0]) => {
-      if (activeProviderId !== 'google') {
-        void studioSettings.data.settingsDomain.patch({ defaultProviderId: 'google' });
-      }
       const attachment = buildGeneratedImageContextAttachment(image);
       recipe.setActiveRecipe(null);
-      config.setGenerationConfig((prev) => ({
-        ...prev,
+      config.setRecipeDraft(null, {
+        ...config.generationConfigRef.current,
+        draftProviderId: 'google',
         prompt: '',
         imageSize: '2K',
         googleImageModel: GOOGLE_NANO_BANANA_3_MODEL,
@@ -867,16 +865,15 @@ export function useStudioShell(): StudioShellController {
         recipeId: null,
         recipeParams: null,
         attachments: [attachment],
-      }));
+      });
       handleCloseModal();
       if (!isCreateRoute) handleViewChange('recipes');
       addToast(t('studio.nanoBanana.upscaleLoaded'), 'info');
     },
     [
-      activeProviderId,
-      studioSettings.data.settingsDomain.patch,
       recipe.setActiveRecipe,
-      config.setGenerationConfig,
+      config.setRecipeDraft,
+      config.generationConfigRef,
       handleCloseModal,
       isCreateRoute,
       handleViewChange,
@@ -917,6 +914,7 @@ export function useStudioShell(): StudioShellController {
           handleExecuteEdit,
           isEditingImage,
           defaultGoogleImageModel,
+          activeProviderId,
           providerDefaultImageModel,
         },
         runtime: {
@@ -980,6 +978,7 @@ export function useStudioShell(): StudioShellController {
       handleExecuteEdit,
       isEditingImage,
       defaultGoogleImageModel,
+      activeProviderId,
       providerDefaultImageModel,
       studioRuntime.onboarding,
       handleViewChange,
@@ -1225,7 +1224,12 @@ export function useStudioShell(): StudioShellController {
         antigravityDefaultModel,
         providerDefaultImageModel,
         commandCenter: buildStudioCommandCenterProjection({
-          settings: studioSettings.data.settingsDomain.settings,
+          settings: studioSettings.data.settingsDomain.settings
+            ? {
+                ...studioSettings.data.settingsDomain.settings,
+                defaultProviderId: activeProviderId,
+              }
+            : null,
           providerCapabilities: studioSettings.data.providerDomain.capabilities,
           providerRuntimePreflight: studioSettings.data.providerDomain.runtimePreflight,
           statusItems: studioRuntime.status.diagnostics.statusItems,
@@ -1235,7 +1239,7 @@ export function useStudioShell(): StudioShellController {
           isQueueOpen: viewState.queue.isOpen,
         }),
         onSelectProvider: async (providerId) => {
-          await studioSettings.data.settingsDomain.patch({ defaultProviderId: providerId });
+          config.updateGenerationConfig('draftProviderId', providerId);
         },
         isProviderSaving: studioSettings.data.settingsDomain.isSaving,
         onOpenSettings: viewState.overlays.settings.open,
@@ -1258,7 +1262,7 @@ export function useStudioShell(): StudioShellController {
       openEditorRoute,
       studioRuntime.maintenance.verifyCodexSession,
       studioSettings.data.settingsDomain.settings,
-      studioSettings.data.settingsDomain.patch,
+      config.updateGenerationConfig,
       studioSettings.data.settingsDomain.isSaving,
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
@@ -1350,7 +1354,9 @@ export function useStudioShell(): StudioShellController {
       onToggleDebug: activitySession.debugPanel.toggle,
       usage: studioRuntime.status.diagnostics.usage,
       commandCenter: buildStudioCommandCenterProjection({
-        settings: studioSettings.data.settingsDomain.settings,
+        settings: studioSettings.data.settingsDomain.settings
+          ? { ...studioSettings.data.settingsDomain.settings, defaultProviderId: activeProviderId }
+          : null,
         providerCapabilities: studioSettings.data.providerDomain.capabilities,
         providerRuntimePreflight: studioSettings.data.providerDomain.runtimePreflight,
         statusItems: studioRuntime.status.diagnostics.statusItems,
@@ -1363,7 +1369,7 @@ export function useStudioShell(): StudioShellController {
       onToggleQueue: () => viewState.queue.setIsOpen((previous) => !previous),
       onOpenSettings: viewState.overlays.settings.open,
       onSelectProvider: async (providerId) => {
-        await studioSettings.data.settingsDomain.patch({ defaultProviderId: providerId });
+        config.updateGenerationConfig('draftProviderId', providerId);
       },
       isProviderSaving: studioSettings.data.settingsDomain.isSaving,
     }),
@@ -1394,11 +1400,12 @@ export function useStudioShell(): StudioShellController {
       viewState.overlays.compose.open,
       trashSummary?.totalCount,
       activitySession.debugPanel.toggle,
+      activeProviderId,
       studioSettings.data.settingsDomain.settings,
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
       studioSettings.data.settingsDomain.isSaving,
-      studioSettings.data.settingsDomain.patch,
+      config.updateGenerationConfig,
       studioRuntime.status.diagnostics.statusItems,
       studioRuntime.activity.studioJobs,
       queueCounts,
@@ -1439,7 +1446,16 @@ export function useStudioShell(): StudioShellController {
         unorganized: libraryFilters.unorganized ?? false,
         models: libraryFilters.models ?? false,
         color: libraryFilters.color ?? null,
-        loadedImageCount: imagesWithConfig.length,
+        pending:
+          currentView !== 'studio' ||
+          catalogQuery !== deferredCatalogQuery ||
+          activeCatalog.isLoading,
+        loadedImageCount:
+          currentView !== 'studio' ||
+          catalogQuery !== deferredCatalogQuery ||
+          activeCatalog.isLoading
+            ? null
+            : imagesWithConfig.length,
       },
       selectedImageIds: selectedImageIds.slice(0, 100),
       selectedCount: selectedImageIds.length,

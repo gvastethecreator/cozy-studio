@@ -524,6 +524,12 @@ export const en = {
     other: '{count} images failed.',
   },
   'library.batch.noChange': 'No matching images changed.',
+  'jobRetry.addBase':
+    '{provider} needs a base image for this edit. Add one in Create and plan again.',
+  'agentConfirm.filing': 'Change Library organization?',
+  'agentConfirm.apply': 'Apply',
+  'agentConfirm.checkFiling': 'Review the workspace, images and changes.',
+  'agentConfirm.creditSpend': 'This can spend ChatGPT credits.',
   'agentConfirm.generateTitle': 'Start this generation?',
   'agentConfirm.generateBody':
     'A browser agent wants to generate images. Nothing is sent until you confirm.',
@@ -2372,7 +2378,8 @@ export const en = {
   'providers.untestedHint': 'This adapter has not been tested against the live service.',
   'providers.menu.connect': 'Connect',
   'providers.menu.connectOne': 'Connect {name}: {state}',
-  'providers.menu.settings': 'Provider settings and diagnostics',
+  'providers.menu.draft': 'Only this draft',
+  'providers.menu.settings': 'Change default in Settings',
   'styleCatalog.title': 'Style Catalog',
   'styleCatalog.loaded': '{loaded} loaded / {total} presets',
   'styleCatalog.loading': 'Loading catalog…',

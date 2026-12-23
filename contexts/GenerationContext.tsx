@@ -110,6 +110,7 @@ type GenerationShellContextType = Omit<
   | 'retryReferencePersistence'
 > & {
   generationConfigRef: React.RefObject<ImageGenerationConfig>;
+  draftProviderId: ImageGenerationConfig['draftProviderId'];
   aspectRatio: ImageGenerationConfig['aspectRatio'];
 };
 type GenerationRunContextType = GenerationContextType['pipeline'];
@@ -243,6 +244,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
   const shellValue = useMemo<GenerationShellContextType>(
     () => ({
       generationConfigRef,
+      draftProviderId: configHook.generationConfig.draftProviderId,
       aspectRatio: configHook.generationConfig.aspectRatio,
       setGenerationConfig: configHook.setGenerationConfig,
       setRecipeDraft: configHook.setRecipeDraft,
@@ -262,6 +264,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     }),
     [
       generationConfigRef,
+      configHook.generationConfig.draftProviderId,
       configHook.generationConfig.aspectRatio,
       configHook.setGenerationConfig,
       configHook.setRecipeDraft,

@@ -22,7 +22,12 @@ import { getRecipeReferenceRules } from './recipeModules/composerRules';
 import { t } from './i18n';
 
 function withoutComposerDrafts<T extends Partial<ImageGenerationConfig>>(config: T) {
-  const { characterLabDraft: _draft, workflowViews: _views, ...request } = config;
+  const {
+    draftProviderId: _provider,
+    characterLabDraft: _draft,
+    workflowViews: _views,
+    ...request
+  } = config;
   return request;
 }
 

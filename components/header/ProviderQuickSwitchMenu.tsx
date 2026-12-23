@@ -134,6 +134,9 @@ export default function ProviderQuickSwitchMenu({
   return (
     <>
       <div className="space-y-0.5" role="group" aria-label={t('providers.menu.title')}>
+        <p className="px-2 pt-1.5 pb-1 text-xs text-muted-foreground">
+          {t('providers.menu.draft')}
+        </p>
         {providerOptions
           .filter((option) => !toConnect.includes(option))
           .map((option) => row(option, false))}
@@ -161,7 +164,7 @@ export default function ProviderQuickSwitchMenu({
           data-dropdown-item
           onClick={() => {
             onClose();
-            requestStudioSettingsDomain('providers');
+            requestStudioSettingsDomain('providers', 'defaultProvider');
             onOpenSettings();
           }}
           className={hasModels ? 'studio-menu-row' : 'studio-menu-row mt-1'}

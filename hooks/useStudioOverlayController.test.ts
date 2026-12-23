@@ -50,6 +50,7 @@ describe('buildStudioOverlayController', () => {
         setActiveCarouselId: (imageId) => calls.push(`carousel:${imageId}`),
       },
       editor: {
+        activeProviderId: 'chatgpt',
         editorDrafts: new Map(),
         isEditorOpen: true,
         closeEditor: () => calls.push('closeEditor'),
@@ -215,6 +216,7 @@ describe('buildStudioOverlayController', () => {
         },
       },
       editor: {
+        activeProviderId: 'chatgpt',
         editorDrafts: new Map(),
         isEditorOpen: false,
         closeEditor: () => {

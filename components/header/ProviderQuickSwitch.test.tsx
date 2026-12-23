@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CommandCenterProviderProjection } from '../../lib/commandCenterProjection';
+// Load the real lazy chunk outside the interaction clock.
+import './ProviderQuickSwitchMenu';
 import { ProviderQuickSwitch } from './ProviderQuickSwitch';
 import { takeRequestedStudioSettingsDomain } from '../../lib/studioSettingsDomains';
 
@@ -61,9 +63,12 @@ describe('ProviderQuickSwitch', () => {
     fireEvent.click(await screen.findByRole('button', { name: /grok imagine/i }));
     expect(onSelectProvider).toHaveBeenCalledWith('grok');
     fireEvent.click(screen.getByRole('button', { name: /change provider/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Provider settings and diagnostics' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change default in Settings' }));
     expect(onOpenSettings).toHaveBeenCalledOnce();
-    expect(takeRequestedStudioSettingsDomain()?.section).toBe('providers');
+    expect(takeRequestedStudioSettingsDomain()).toMatchObject({
+      section: 'providers',
+      row: 'defaultProvider',
+    });
     // A provider that cannot run yet comes last and leads to its setup instead of being chosen.
     fireEvent.click(screen.getByRole('button', { name: /change provider/i }));
     fireEvent.click(screen.getByRole('button', { name: /^connect google/i }));

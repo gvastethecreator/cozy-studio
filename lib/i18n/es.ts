@@ -541,6 +541,12 @@ export const es: Dictionary = {
     other: '{count} imágenes fallaron.',
   },
   'library.batch.noChange': 'No cambió ninguna imagen.',
+  'jobRetry.addBase':
+    '{provider} necesita una imagen base para editar. Agregala en Crear y volvé a planificar.',
+  'agentConfirm.filing': '¿Cambiar la organización de la Biblioteca?',
+  'agentConfirm.apply': 'Aplicar',
+  'agentConfirm.checkFiling': 'Revisá el espacio, las imágenes y los cambios.',
+  'agentConfirm.creditSpend': 'Esto puede gastar créditos de ChatGPT.',
   'agentConfirm.generateTitle': '¿Iniciar la generación?',
   'agentConfirm.generateBody':
     'Un agente del navegador pide generar imágenes. No se enviará nada hasta que confirmes.',
@@ -2432,7 +2438,8 @@ export const es: Dictionary = {
   'providers.untestedHint': 'Este adaptador aún no se probó con el servicio real.',
   'providers.menu.connect': 'Conectar',
   'providers.menu.connectOne': 'Conectar {name}: {state}',
-  'providers.menu.settings': 'Ajustes y diagnóstico de proveedores',
+  'providers.menu.draft': 'Solo este borrador',
+  'providers.menu.settings': 'Cambiar predeterminado en Ajustes',
   'styleCatalog.title': 'Catálogo de estilos',
   'styleCatalog.loaded': '{loaded} cargados de {total} estilos',
   'styleCatalog.loading': 'Cargando catálogo…',

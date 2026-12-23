@@ -83,6 +83,8 @@ interface CharacterLabDraft {
 }
 
 export interface ImageGenerationConfig {
+  /** Local to a saved Create draft. Absence follows the default in Settings. */
+  draftProviderId?: import('./packages/shared/src/generationContracts').GenerationProviderId;
   outputMimeType?: 'image/png' | 'image/jpeg' | 'image/gif';
   outputBackground?: 'workflow' | 'transparent';
   characterLabDraft?: CharacterLabDraft;

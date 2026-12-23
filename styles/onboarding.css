@@ -489,11 +489,6 @@
   height: 100%;
   object-fit: cover;
 }
-.ob-tiles img,
-.ob-workflow-art img {
-  outline: 1px solid color-mix(in oklab, var(--wb-ink) 10%, transparent);
-  outline-offset: -1px;
-}
 
 /* Workflows */
 .ob-offer,

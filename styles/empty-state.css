@@ -124,7 +124,6 @@
   border-radius: var(--wb-radius);
   color: var(--wb-accent-ink);
   background: color-mix(in srgb, var(--wb-accent) 11%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-accent) 18%, transparent);
 }
 .es-icon svg {
   width: 22px;
@@ -138,7 +137,6 @@
 .es[data-tone='error'] .es-icon {
   color: var(--wb-danger);
   background: color-mix(in srgb, var(--wb-danger) 11%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-danger) 18%, transparent);
 }
 .es .es-title {
   display: inline-flex;

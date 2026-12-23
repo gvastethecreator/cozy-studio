@@ -16,12 +16,12 @@
   background: var(--wb-panel);
   color: var(--wb-ink);
   font: 500 var(--type-ui) / var(--type-ui-leading) var(--wb-font);
-  box-shadow: var(--shadow-md);
   transform: translateY(calc(-100% - var(--space-4)));
   /* The global reduced-motion rule drops this travel. */
   transition: transform 150ms ease-out;
 }
 .studio-skip-link:focus-visible {
+  box-shadow: var(--shadow-md);
   transform: none;
 }
 /* Before the first workspace loads: one quiet line, or the state that says what went wrong. */
@@ -2422,6 +2422,7 @@ button.run-place[data-state='needs_review'] {
   .create-pane-switch {
   display: flex;
   gap: 4px;
+  padding-inline: var(--gutter);
 }
 .create-pane-switch button {
   flex: 1;
@@ -2681,8 +2682,10 @@ html[data-theme='paper'] .cozy-mark {
   flex: 0 0 auto;
   font-size: var(--wbp-label, 12px);
 }
-.styles-catalog-panel[data-workspace-expanded='true'] {
+/* On its own page the catalog is the page: no edge, no lift. */
+.styles-catalog-panel.create-side-panel-dialog.studio-surface[data-workspace-expanded='true'] {
   flex: 1;
+  border: 0;
   min-width: 0;
   box-shadow: none;
 }
@@ -2879,7 +2882,6 @@ html[data-theme='paper'] .cozy-mark {
   border-radius: 7px;
   color: var(--provider-color);
   background: color-mix(in oklab, var(--provider-color) 8%, light-dark(white, #17171b));
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--provider-color) 23%, transparent);
 }
 .provider-badge > .provider-mark + .provider-mark {
   margin-inline-start: -2px;

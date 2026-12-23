@@ -459,7 +459,7 @@ function CreateSidePanel({
 }) {
   return (
     <div
-      className="create-side-panel studio-surface"
+      className="create-side-panel"
       ref={footerHostRef}
       hidden={pane === 'prompt'}
       inert={pane === 'prompt'}

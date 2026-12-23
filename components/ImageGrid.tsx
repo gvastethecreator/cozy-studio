@@ -915,8 +915,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
         >
           {renderImageFrame({
             // The layout model sizes the card; the frame fills what the caption leaves.
-            frameClassName:
-              'library-card-image block h-full w-full overflow-hidden ring-1 ring-inset ring-white/10',
+            frameClassName: 'library-card-image block h-full w-full overflow-hidden',
             imageClassName: 'block h-full w-full cursor-pointer object-contain',
             style: { aspectRatio: 'auto' },
           })}

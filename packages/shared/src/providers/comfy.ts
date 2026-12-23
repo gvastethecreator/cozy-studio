@@ -3,7 +3,7 @@ import { GENERIC_DEFAULTS_FIELDS, defineProviderManifest } from './manifest';
 export const comfyProviderManifest = defineProviderManifest({
   id: 'comfy',
   label: 'ComfyUI local',
-  shortLabel: 'Comfy',
+  shortLabel: 'ComfyUI',
   runtimeKind: 'local_workflow',
   requiresLocalRuntime: true,
   facts: {

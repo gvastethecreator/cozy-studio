@@ -226,7 +226,8 @@ export function getGoogleCredentialsStore() {
 export function maskSecretHint(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
-  if (trimmed.length < 12) return 'Configured';
+  // Too short to show a part of it.
+  if (trimmed.length < 12) return '••••';
   return `${trimmed.slice(0, 4)}…${trimmed.slice(-4)}`;
 }
 

@@ -212,7 +212,7 @@ describe('composerProviderProjection', () => {
     expect(defaultProjection.generateBlock).toBeNull();
     expect(defaultProjection.execution.selectedModel).toBeNull();
     expect(defaultProjection.execution.selectedTransport).toBeNull();
-    expect(defaultProjection.execution.summary).toBe('Comfy');
+    expect(defaultProjection.execution.summary).toBe('ComfyUI');
     expect(defaultProjection.execution.sourceMessage).toBeNull();
     expect(buildComposerProviderProjection({ ...input, recipeId: null }).generateBlock).toBeNull();
     expect(resolveProviderImageSize('codex', '4K')).toBe('1K');

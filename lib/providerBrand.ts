@@ -18,11 +18,8 @@ export function providerBrandChipLabel(providerId: string) {
   return getProviderManifest(providerId)?.shortLabel ?? providerId;
 }
 
-function badgeName(manifest: ProviderManifest) {
-  const { id } = manifest;
-  if (id === 'google') return manifest.label;
-  if (id === 'comfy') return 'ComfyUI';
-  return manifest.shortLabel;
+function badgeName({ id, label, shortLabel }: ProviderManifest) {
+  return id === 'google' ? label : shortLabel;
 }
 
 export function providerBadgeInfo(providerId: string, model?: string | null, storedLabel?: string) {

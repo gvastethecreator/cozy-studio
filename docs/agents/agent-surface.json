@@ -214,7 +214,7 @@
     "POST /api/readiness/refresh": "ui: The Refresh button. `studio_providers` reads fresh readiness on each call.",
     "POST /api/references/drafts": "internal: Only the browser holding Create drafts can confirm its IndexedDB transaction. Agents read aggregate protection through studio_library_health.",
     "POST /api/references/handoff": "ui: Hands a Library image to the composer tray.",
-    "POST /api/studio/reset": "user: Rebuild Studio data. Destructive (confirm token `reset-studio`).",
+    "POST /api/studio/reset": "user: Delete everything and start over. Destructive (confirm token `reset-studio`).",
     "POST /api/style-authoring/propose": "ui: Agent-suggested style fields inside the editor; runs the analysis agent.",
     "POST /api/styles/draft": "ui: Editor draft preview.",
     "POST /api/styles/mixes": "ui: saves the style panel selection as a mix; agents pass styles to studio_generate",

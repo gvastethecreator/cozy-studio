@@ -49,6 +49,22 @@ describe('useStudioActionConfirmations', () => {
     unmount();
   });
 
+  it('asks for the typed word before a reset and names the sign-outs', () => {
+    const { props, result, unmount } = setup();
+    act(() =>
+      result.current.requestResetStudio({
+        images: 3,
+        workspaces: 2,
+        filesInside: 0,
+        filesPath: null,
+      }),
+    );
+    expect(result.current.pendingConfirmation).toMatchObject({ confirmWord: 'DELETE' });
+    expect(result.current.pendingConfirmation?.details?.at(-1)).toMatch(/ChatGPT.*xAI.*Google/);
+    expect(props.resetStudio).not.toHaveBeenCalled();
+    unmount();
+  });
+
   it('drops a late clear count when a newer confirmation opened while counting', async () => {
     let releaseCount:
       | ((page: { total: number; images: never[]; hasMore: boolean }) => void)

@@ -3,6 +3,7 @@ import { runWorkspaceDeleteLifecycle } from '../lib/workspaceLifecycle';
 import { queryCatalog } from '../services/studio-api/catalog';
 import { isStudioOfflineError } from '../services/studio-api/http';
 import { t } from '../lib/i18n';
+import { openStudioSettings } from '../lib/studioSettingsDomains';
 
 export type ConfirmationTone = 'danger' | 'warning' | 'accent';
 
@@ -13,8 +14,23 @@ export interface ConfirmationRequest {
   cancelLabel?: string;
   tone?: ConfirmationTone;
   details?: string[];
+  /** What stays, shown under its own heading beside `details`. */
+  kept?: string[];
   note?: string;
+  /** The user types this word before the confirm button works. */
+  confirmWord?: string;
+  /** Another way out, for example to save a copy first. It closes the dialog. */
+  aside?: { label: string; tip?: string; run: () => void };
   review?: { preview: string; full: string };
+}
+
+/** What the reset dialog names. Null is a value that is not known yet. */
+export interface StudioResetFacts {
+  images: number | null;
+  workspaces: number;
+  /** Files in the `outputs` folder of the data folder, which the reset deletes. */
+  filesInside: number | null;
+  filesPath: string | null;
 }
 
 interface PendingConfirmation extends ConfirmationRequest {
@@ -177,19 +193,43 @@ export function useStudioActionConfirmations({
     [emptyTrash, requestConfirmation],
   );
 
-  const requestResetStudio = useCallback(() => {
-    requestConfirmation(
-      {
-        title: t('studio.reset.confirmTitle'),
-        description: t('studio.reset.confirmBody'),
-        confirmLabel: t('studio.reset.confirmLabel'),
-        tone: 'danger',
-        details: [t('studio.reset.detailFiles'), t('studio.reset.detailCache')],
-        note: t('studio.reset.note'),
-      },
-      resetStudio,
-    );
-  }, [requestConfirmation, resetStudio]);
+  // The two lists match `apps/local-server/src/reset.ts`. Change them together.
+  const requestResetStudio = useCallback(
+    ({ images, workspaces: spaces, filesInside, filesPath }: StudioResetFacts) => {
+      requestConfirmation(
+        {
+          title: t('studio.reset.confirmTitle'),
+          description: t('studio.reset.confirmBody'),
+          confirmLabel: t('studio.reset.confirmLabel'),
+          tone: 'danger',
+          details: [
+            images === null
+              ? t('studio.reset.deleted.catalog')
+              : t('studio.reset.deleted.images', { count: images }),
+            t('studio.reset.deleted.workspaces', { count: spaces }),
+            t('studio.reset.deleted.personal'),
+            ...(filesInside === 0
+              ? []
+              : [
+                  filesInside === null || !filesPath
+                    ? t('studio.reset.deleted.folder')
+                    : t('studio.reset.deleted.files', { count: filesInside, path: filesPath }),
+                ]),
+            t('studio.reset.deleted.sessions'),
+          ],
+          kept: [t('studio.reset.kept.files'), t('studio.reset.kept.extensions')],
+          confirmWord: t('studio.reset.word'),
+          aside: {
+            label: t('studio.reset.export'),
+            tip: t('studio.reset.exportTip'),
+            run: () => openStudioSettings('library', 'libraryArchive'),
+          },
+        },
+        resetStudio,
+      );
+    },
+    [requestConfirmation, resetStudio],
+  );
 
   return {
     pendingConfirmation,

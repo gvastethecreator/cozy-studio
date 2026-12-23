@@ -573,6 +573,9 @@ export const es: Dictionary = {
   'agentConfirm.skipped': 'Omitidas: {count}',
   'confirm.cancel': 'Cancelar',
   'confirm.close': 'Cerrar la confirmación',
+  'confirm.deleted': 'Se borra',
+  'confirm.kept': 'Se conserva',
+  'confirm.typeWord': 'Escribe {word} para seguir',
   'library.batch.rehomed': {
     one: '{count} imagen fue a Outputs porque su espacio se borró.',
     other: '{count} imágenes fueron a Outputs porque su espacio se borró.',
@@ -1663,9 +1666,9 @@ export const es: Dictionary = {
   'settings.search.results': 'Resultados de búsqueda de ajustes',
   'settings.search.empty': 'Ningún ajuste coincide con esta búsqueda.',
   'settings.maintenance.rebuildHint':
-    'Revisa los cambios antes de reconstruir la carpeta de datos y la base de datos.',
-  'settings.maintenance.rebuild': 'Reconstruir datos de Studio',
-  'settings.maintenance.rebuilding': 'Reconstruyendo…',
+    'Borra tu Biblioteca y cierra las sesiones de los proveedores. Solo para un Studio atascado.',
+  'settings.maintenance.rebuild': 'Borrar todo y empezar de cero',
+  'settings.maintenance.rebuilding': 'Borrando…',
   'settings.maintenance.confirmCompact': {
     one: '¿Compactar {count} fila histórica ({bytes})? Primero se creará una copia de seguridad local de SQLite. Las imágenes originales permanecerán en tu Biblioteca.',
     other:
@@ -3071,7 +3074,7 @@ export const es: Dictionary = {
   'settings.guide.shortcut.menu': 'Abrir el menú de la imagen enfocada',
   'settings.guide.shortcut.or': 'o',
   'settings.agents.importFoldersPlaceholder': 'Una carpeta por línea, por ejemplo D:\\Imágenes',
-  'settings.maintenance.rebuildAction': 'Reconstruir…',
+  'settings.maintenance.rebuildAction': 'Borrar todo…',
   'settings.library.exportMetadataAction': 'Exportar JSON',
   'settings.output.directoryAria': 'Carpeta de salida',
   'settings.output.dataFolder': 'Carpeta de datos de Studio',
@@ -3226,7 +3229,7 @@ export const es: Dictionary = {
   'settings.health.doTip.logs': 'Conserva los 20 últimos de cada tarea. Antes pregunta.',
   'settings.health.doTip.logsOff': 'No hay registros viejos que quitar.',
   'settings.health.doTip.data':
-    'Borra la carpeta de datos de Studio y empieza una limpia. Solo para un Studio atascado. Antes pregunta.',
+    'Borra tu Biblioteca, cierra las sesiones de los proveedores y empieza de cero. Solo para un Studio atascado. Antes pregunta.',
   'settings.health.thumbnailsLabel': {
     one: '{ready} de {count} imagen tiene miniatura',
     other: '{ready} de {count} imágenes tienen miniatura',
@@ -4597,19 +4600,37 @@ export const es: Dictionary = {
     'Esto elimina el espacio con sus etiquetas y colecciones. Sus imágenes van a la Papelera, donde puedes restaurarlas.',
   'workspaces.delete.tagsNote': 'Se eliminarán sus etiquetas y colecciones.',
   'workspaces.delete.defaultProtected': 'El espacio predeterminado está protegido.',
-  'studio.reset.confirmTitle': 'Reconstruir los datos de Studio',
-  'studio.reset.confirmBody':
-    'Úsalo cuando la carpeta de datos de Studio, la cola o el índice SQLite se hayan atascado y quieras que Cozy Studio cree un espacio local limpio.',
-  'studio.reset.confirmLabel': 'Reconstruir Studio local',
-  'studio.reset.detailFiles':
-    'Se eliminarán y volverán a crear los recursos locales, las miniaturas, las referencias, las máscaras, las exportaciones, las transcripciones, los elementos archivados, los registros y la base de datos SQLite.',
-  'studio.reset.detailCache':
-    'También se borrarán la caché de la interfaz y el estado de la cola; después el diagnóstico se actualizará solo.',
-  'studio.reset.note':
-    'Si necesitas los metadatos visuales actuales del espacio, exporta antes una copia heredada del espacio. Esta reconstrucción borra del disco los archivos de la carpeta de datos de Studio.',
-  'studio.reset.done':
-    'Reconstrucción terminada. Se rehicieron la carpeta de datos de Studio, la caché de espacios y la base de datos.',
-  'studio.reset.failed': 'No se pudo reconstruir Studio',
+  'studio.reset.confirmTitle': '¿Borrar todo y empezar de cero?',
+  'studio.reset.confirmBody': 'Studio borra tu Biblioteca y crea una vacía. No se puede deshacer.',
+  'studio.reset.confirmLabel': 'Borrar todo',
+  'studio.reset.deleted.catalog':
+    'Todas las imágenes de la Biblioteca, con sus prompts, etiquetas y colecciones',
+  'studio.reset.deleted.images': {
+    one: '{count} imagen de la Biblioteca, con sus prompts, etiquetas y colecciones',
+    other: '{count} imágenes de la Biblioteca, con sus prompts, etiquetas y colecciones',
+  },
+  'studio.reset.deleted.workspaces': {
+    one: '{count} espacio, la Papelera, las referencias y los trabajos',
+    other: '{count} espacios, la Papelera, las referencias y los trabajos',
+  },
+  'studio.reset.deleted.personal': 'Tus ajustes, estilos y proveedores añadidos',
+  'studio.reset.deleted.files': {
+    one: '{count} archivo dentro de la carpeta de datos, como las imágenes importadas: {path}',
+    other: '{count} archivos dentro de la carpeta de datos, como las imágenes importadas: {path}',
+  },
+  'studio.reset.deleted.folder':
+    'Los archivos de imagen dentro de la carpeta de datos, como las imágenes importadas',
+  'studio.reset.deleted.sessions':
+    'Las sesiones de ChatGPT, Codex, xAI y Google, y la clave de Google',
+  'studio.reset.kept.files':
+    'Los archivos de imagen de otras carpetas. Studio los olvida y puedes importarlos otra vez',
+  'studio.reset.kept.extensions':
+    'Las listas de comodines, las guías, las extensiones y las claves de los demás proveedores',
+  'studio.reset.word': 'BORRAR',
+  'studio.reset.export': 'Exportar una copia antes',
+  'studio.reset.exportTip': 'Abre Ajustes, donde guardas un espacio cada vez en un ZIP.',
+  'studio.reset.done': 'Studio está vacío y listo.',
+  'studio.reset.failed': 'No se pudo borrar todo y empezar de cero.',
   'codex.localSessionAvailable': 'Sesión local de Codex disponible',
   'codex.localVerifyFailed': 'No se pudo verificar Codex local',
   'studio.source.updatedKept':

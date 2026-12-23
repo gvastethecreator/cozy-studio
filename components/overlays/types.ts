@@ -19,7 +19,10 @@ import type {
   ImageGenerationConfig,
   Workspace,
 } from '../../types';
-import type { ConfirmationRequest } from '../../hooks/useStudioActionConfirmations';
+import type {
+  ConfirmationRequest,
+  StudioResetFacts,
+} from '../../hooks/useStudioActionConfirmations';
 import type { ViewerImageList } from '../ImageCarousel';
 import type { ImageEditorDraft } from '../ImageEditorModal';
 
@@ -142,7 +145,7 @@ export interface StudioSystemOverlaysProps {
       pruneToolingLogs: (input?: { retainPerTask?: number }) => void | Promise<void>;
     };
     libraryDir: string | null;
-    onResetStudio: () => void | Promise<void>;
+    onResetStudio: (facts: StudioResetFacts) => void;
     isResettingStudio: boolean;
   };
 }

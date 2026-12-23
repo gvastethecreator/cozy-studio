@@ -19,6 +19,7 @@ import { SettingsLibraryArchivePanel } from './settings/SettingsLibraryArchivePa
 import { StudioHelpGuide } from './StudioHelpGuide';
 import { SettingsAboutPanel } from './settings/SettingsAboutPanel';
 import { ConfirmationModal } from './ConfirmationModal';
+import type { StudioResetFacts } from '../hooks/useStudioActionConfirmations';
 import {
   IconRefresh as RefreshCw,
   IconDeviceFloppyFilled as Save,
@@ -157,7 +158,7 @@ interface StudioSettingsModalProps {
     workspaceId?: string | null,
   ) => void | Promise<void>;
   maintenance: SettingsMaintenancePanelProps['maintenance'];
-  onResetStudio: () => void | Promise<void>;
+  onResetStudio: (facts: StudioResetFacts) => void;
   isResettingStudio: boolean;
 }
 
@@ -329,7 +330,7 @@ function SettingsDomainContent({
         <div className="settings-form-stack">
           <SettingsMaintenancePanel
             maintenance={maintenance}
-            onRebuild={() => void onResetStudio()}
+            onRebuild={onResetStudio}
             isRebuilding={isResettingStudio}
             disabled={isSaving}
           />

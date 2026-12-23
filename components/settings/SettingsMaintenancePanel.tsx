@@ -34,6 +34,7 @@ import { getStudioHealth } from '../../services/studio-api/runtime';
 import { formatErrorMessage } from '../../utils/runtimeLogger';
 import { InputStoreNotice } from './InputStoreNotice';
 import { SettingsDuplicatesPanel } from './SettingsDuplicatesPanel';
+import type { StudioResetFacts } from '../../hooks/useStudioActionConfirmations';
 import { useWorkspaceState } from '../../contexts/WorkspaceContext';
 import { useT } from '../../lib/i18n';
 import { BarChart, GrowthChart, TickChart, type ChartPart } from './LibraryHealthCharts';
@@ -61,7 +62,7 @@ export interface SettingsMaintenancePanelProps {
     }) => Promise<StorageMaintenanceThumbnailBackfillResult | null>;
     pruneToolingLogs: (input?: { retainPerTask?: number }) => void | Promise<void>;
   };
-  onRebuild: () => void;
+  onRebuild: (facts: StudioResetFacts) => void;
   isRebuilding: boolean;
   /** While Settings saves. */
   disabled: boolean;
@@ -721,7 +722,17 @@ export function SettingsMaintenancePanel({
               aria-label={t('settings.maintenance.rebuild')}
               data-tooltip={t('settings.health.doTip.data')}
               disabled={busy}
-              onClick={onRebuild}
+              className="text-[color:var(--wb-danger)]"
+              onClick={() =>
+                onRebuild({
+                  images: health.summaries ? spaceImages : null,
+                  workspaces: workspaces.length,
+                  filesInside: audit?.directories.outputs?.files ?? null,
+                  filesPath: audit
+                    ? `${audit.libraryDir}${audit.libraryDir.includes('\\') ? '\\' : '/'}outputs`
+                    : null,
+                })
+              }
             >
               {isRebuilding
                 ? t('settings.maintenance.rebuilding')

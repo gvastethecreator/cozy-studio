@@ -29,6 +29,9 @@ export const StudioConfirmationOverlay: React.FC<StudioConfirmationOverlayProps>
       cancelLabel={displayed?.cancelLabel}
       tone={displayed?.tone}
       details={displayed?.details}
+      kept={displayed?.kept}
+      confirmWord={displayed?.confirmWord}
+      aside={displayed?.aside}
       note={displayed?.note}
       onClose={closeConfirmation}
       onConfirm={confirmPendingAction}

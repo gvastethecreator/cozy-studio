@@ -94,6 +94,10 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - A file that is not a provider says so in one sentence, and the problems of a provider file show in your language (Settings → Providers → Add another provider).
 - ComfyUI has its full name everywhere, and a short provider key shows as “••••” (Settings → Providers).
 
+### Settings
+
+- **Delete everything and start over** replaces "Rebuild". It lists what it deletes, the sessions included, and what it keeps. You type a word to confirm, and you can export a copy first (Settings → Maintenance).
+
 ### Breaking changes and upgrade
 
 - A Git checkout of beta 1 cannot fast-forward across the second history replacement. Follow [Update a Git checkout](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-git-checkout). For a ZIP, follow [Update a portable ZIP](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-portable-zip).

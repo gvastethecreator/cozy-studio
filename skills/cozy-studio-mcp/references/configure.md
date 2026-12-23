@@ -99,23 +99,23 @@ Some providers need an API key: fal, Neon, OpenAI, Replicate, Google and xAI. Th
 
 Agents cannot do these. Tell the user where to do them.
 
-| Action                                                              | Where                                                                                     |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Sign in or out (ChatGPT, xAI, Google)                               | Settings > Providers                                                                      |
-| Default provider, model defaults, execution settings                | Settings > Providers                                                                      |
-| Output directory                                                    | Settings > Generation & output > Output folder                                            |
-| Data folder, import sources, Library ZIP backup and export          | Settings > Library                                                                        |
-| Rename or recolor tags and collections                              | Settings > Library > Tags & collections                                                   |
-| Rename or delete a workspace                                        | Settings > Workspaces. The default workspace cannot be deleted.                           |
-| Agent access, Allowed import folders                                | Settings > Agents                                                                         |
-| Add a ComfyUI provider from a preset, add ComfyUI model files       | Create > provider menu > ComfyUI models, or Settings > Providers                          |
-| Storage cleanup, thumbnail repair, log cleanup, Rebuild Studio data | Settings > Maintenance                                                                    |
-| Review duplicates and move selected copies to the Trash             | Settings > Maintenance > Exact copies > Find                                              |
-| Move images to the Trash                                            | Select them in the Library, then **Move to Trash**, or **Move to Trash** in an image menu |
-| Delete images permanently                                           | **Trash** in the navigation rail, select images, then **Delete permanently**              |
-| Private pack hub password                                           | Settings > Extensions > Style packs                                                       |
-| Provider keys                                                       | Settings > Providers > **Add key**, or `.env.local` and a restart                         |
-| Ports, Studio data folder, pack sources, worker limits              | `.env.local`, then restart Studio                                                         |
+| Action                                                            | Where                                                                                     |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Sign in or out (ChatGPT, xAI, Google)                             | Settings > Providers                                                                      |
+| Default provider, model defaults, execution settings              | Settings > Providers                                                                      |
+| Output directory                                                  | Settings > Generation & output > Output folder                                            |
+| Data folder, import sources, Library ZIP backup and export        | Settings > Library                                                                        |
+| Rename or recolor tags and collections                            | Settings > Library > Tags & collections                                                   |
+| Rename or delete a workspace                                      | Settings > Workspaces. The default workspace cannot be deleted.                           |
+| Agent access, Allowed import folders                              | Settings > Agents                                                                         |
+| Add a ComfyUI provider from a preset, add ComfyUI model files     | Create > provider menu > ComfyUI models, or Settings > Providers                          |
+| Storage cleanup, thumbnail repair, log cleanup, delete everything | Settings > Maintenance                                                                    |
+| Review duplicates and move selected copies to the Trash           | Settings > Maintenance > Exact copies > Find                                              |
+| Move images to the Trash                                          | Select them in the Library, then **Move to Trash**, or **Move to Trash** in an image menu |
+| Delete images permanently                                         | **Trash** in the navigation rail, select images, then **Delete permanently**              |
+| Private pack hub password                                         | Settings > Extensions > Style packs                                                       |
+| Provider keys                                                     | Settings > Providers > **Add key**, or `.env.local` and a restart                         |
+| Ports, Studio data folder, pack sources, worker limits            | `.env.local`, then restart Studio                                                         |
 
 Removing a style pack and applying an app update are agent tools, but they need the user's agreement first: see [SKILL.md](../SKILL.md).
 

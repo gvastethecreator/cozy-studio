@@ -556,6 +556,9 @@ export const en = {
   'agentConfirm.skipped': 'Skipped: {count}',
   'confirm.cancel': 'Cancel',
   'confirm.close': 'Close confirmation',
+  'confirm.deleted': 'It deletes',
+  'confirm.kept': 'It keeps',
+  'confirm.typeWord': 'Type {word} to continue',
   'library.batch.rehomed': {
     one: '{count} image went to Outputs because its workspace was deleted.',
     other: '{count} images went to Outputs because their workspace was deleted.',
@@ -1622,9 +1625,9 @@ export const en = {
   'settings.search.results': 'Settings search results',
   'settings.search.empty': 'No settings match this search.',
   'settings.maintenance.rebuildHint':
-    'Review before rebuilding the Studio data folder and database.',
-  'settings.maintenance.rebuild': 'Rebuild Studio data',
-  'settings.maintenance.rebuilding': 'Rebuilding…',
+    'Deletes your Library and signs you out of the providers. Only for a Studio that is stuck.',
+  'settings.maintenance.rebuild': 'Delete everything and start over',
+  'settings.maintenance.rebuilding': 'Deleting…',
   'settings.maintenance.confirmCompact': {
     one: 'Compact {count} historical rows ({bytes})? A local SQLite backup will be created first. Original images stay in your library.',
     other:
@@ -2995,7 +2998,7 @@ export const en = {
   'settings.guide.shortcut.menu': 'Open the menu of the focused image',
   'settings.guide.shortcut.or': 'or',
   'settings.agents.importFoldersPlaceholder': 'One folder per line, for example D:\\Images',
-  'settings.maintenance.rebuildAction': 'Rebuild…',
+  'settings.maintenance.rebuildAction': 'Delete all…',
   'settings.library.exportMetadataAction': 'Export JSON',
   'settings.output.directoryAria': 'Output directory',
   'settings.output.dataFolder': 'Studio data folder',
@@ -3148,7 +3151,7 @@ export const en = {
   'settings.health.doTip.logs': 'Keeps the latest 20 of each task. It asks first.',
   'settings.health.doTip.logsOff': 'There are no old logs to remove.',
   'settings.health.doTip.data':
-    'Deletes the Studio data folder and starts a clean one. Only for a Studio that is stuck. It asks first.',
+    'Deletes your Library, signs you out of the providers and starts empty. Only for a Studio that is stuck. It asks first.',
   'settings.health.thumbnailsLabel': {
     one: '{ready} of {count} image has a thumbnail',
     other: '{ready} of {count} images have a thumbnail',
@@ -4489,19 +4492,37 @@ export const en = {
     'This deletes the workspace with its tags and collections. Its images move to Trash, where you can restore them.',
   'workspaces.delete.tagsNote': 'Its tags and collections will be deleted.',
   'workspaces.delete.defaultProtected': 'The default workspace is protected.',
-  'studio.reset.confirmTitle': 'Rebuild Studio data',
+  'studio.reset.confirmTitle': 'Delete everything and start over?',
   'studio.reset.confirmBody':
-    'Use this when the Studio data folder, queue state, or SQLite index got stuck and you want Cozy Studio to recreate a clean local workspace.',
-  'studio.reset.confirmLabel': 'Rebuild local studio',
-  'studio.reset.detailFiles':
-    'Local assets, thumbnails, references, masks, exports, transcripts, archived items, logs, and the SQLite database will be deleted and recreated.',
-  'studio.reset.detailCache':
-    'The Studio UI cache and queue state will also be cleared, then diagnostics will refresh automatically.',
-  'studio.reset.note':
-    'Export a legacy workspace snapshot first if you need the current visual workspace metadata. This reset removes files in the Studio data folder from disk.',
-  'studio.reset.done':
-    'Studio reset complete. The Studio data folder, workspace cache, and database were rebuilt.',
-  'studio.reset.failed': 'Studio reset failed',
+    'Studio deletes your Library and creates an empty one. You cannot undo this.',
+  'studio.reset.confirmLabel': 'Delete everything',
+  'studio.reset.deleted.catalog':
+    'Every image in the Library, with its prompts, tags and collections',
+  'studio.reset.deleted.images': {
+    one: '{count} image in the Library, with its prompts, tags and collections',
+    other: '{count} images in the Library, with their prompts, tags and collections',
+  },
+  'studio.reset.deleted.workspaces': {
+    one: '{count} workspace, the Trash, the references and the jobs',
+    other: '{count} workspaces, the Trash, the references and the jobs',
+  },
+  'studio.reset.deleted.personal': 'Your settings, styles and added providers',
+  'studio.reset.deleted.files': {
+    one: '{count} file inside the data folder, such as imported images: {path}',
+    other: '{count} files inside the data folder, such as imported images: {path}',
+  },
+  'studio.reset.deleted.folder': 'The image files inside the data folder, such as imported images',
+  'studio.reset.deleted.sessions':
+    'The ChatGPT, Codex, xAI and Google sessions, and the Google key',
+  'studio.reset.kept.files':
+    'Image files in other folders. Studio forgets them, and you can import them again',
+  'studio.reset.kept.extensions':
+    'Wildcard lists, helpers, extensions and the keys of the other providers',
+  'studio.reset.word': 'DELETE',
+  'studio.reset.export': 'Export a copy first',
+  'studio.reset.exportTip': 'Opens Settings, where you save one workspace at a time as a ZIP.',
+  'studio.reset.done': 'Studio is empty and ready.',
+  'studio.reset.failed': 'Could not delete the data and start over.',
   'codex.localSessionAvailable': 'Local Codex session available',
   'codex.localVerifyFailed': 'Could not verify local Codex',
   'studio.source.updatedKept': 'Source image updated. Up to {count} previous references were kept.',

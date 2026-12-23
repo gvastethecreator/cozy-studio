@@ -1,15 +1,18 @@
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import React from 'react';
 import {
   IconAlertTriangleFilled as AlertTriangle,
+  IconCheck as Check,
   IconRefresh as RotateCcw,
   IconShieldExclamation as ShieldAlert,
+  IconTrash as Trash,
   IconX as X,
 } from '@tabler/icons-react';
 
-import type { ConfirmationTone } from '../hooks/useStudioActionConfirmations';
-import { t } from '../lib/i18n';
+import type { ConfirmationRequest, ConfirmationTone } from '../hooks/useStudioActionConfirmations';
+import { t, useT } from '../lib/i18n';
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -21,6 +24,9 @@ interface ConfirmationModalProps {
   confirmPendingLabel?: React.ReactNode;
   tone?: ConfirmationTone;
   details?: string[];
+  kept?: ConfirmationRequest['kept'];
+  confirmWord?: string;
+  aside?: ConfirmationRequest['aside'];
   note?: string;
   /** The facts behind the choice, as aligned rows, above the note. */
   children?: React.ReactNode;
@@ -53,6 +59,33 @@ const TONE_STYLES: Record<
   },
 };
 
+function FactList({ items, kept }: { items: string[]; kept?: boolean }) {
+  const { t } = useT();
+  const Icon = kept ? Check : Trash;
+  return (
+    <section>
+      <h3 className="mb-2 text-xs font-semibold text-[color:var(--wb-ink)]">
+        {t(kept ? 'confirm.kept' : 'confirm.deleted')}
+      </h3>
+      <ul className="space-y-2">
+        {items.map((item) => (
+          <li
+            key={item}
+            className="flex items-start gap-2 text-xs leading-relaxed text-[color:var(--wb-muted)]"
+          >
+            <Icon
+              size={14}
+              aria-hidden="true"
+              className={`mt-0.5 shrink-0 ${kept ? 'text-[color:var(--wb-success)]' : 'text-[color:var(--wb-danger)]'}`}
+            />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   isOpen,
   title,
@@ -63,6 +96,9 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmPendingLabel,
   tone = 'danger',
   details,
+  kept,
+  confirmWord,
+  aside,
   note,
   children,
   onClose,
@@ -70,6 +106,16 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
 }) => {
   const toneStyles = TONE_STYLES[tone];
   const confirmBusy = confirmStatus === 'pending';
+  const wordId = React.useId();
+  const [typed, setTyped] = React.useState('');
+  // Each opening starts empty, also when the dialog stays mounted.
+  const [wasOpen, setWasOpen] = React.useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setTyped('');
+  }
+  const wordMissing =
+    Boolean(confirmWord) && typed.trim().toLocaleUpperCase() !== confirmWord?.toLocaleUpperCase();
 
   return (
     <Dialog
@@ -115,7 +161,12 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
 
         {(details?.length || children || note) && (
           <div className="min-h-24 space-y-3 overflow-y-auto border-b border-border p-4 sm:px-6 sm:py-5">
-            {details?.length ? (
+            {kept?.length && details?.length ? (
+              <div className="space-y-4">
+                <FactList items={details} />
+                <FactList items={kept} kept />
+              </div>
+            ) : details?.length ? (
               <ul className="space-y-2">
                 {details.map((detail) => (
                   <li
@@ -137,7 +188,43 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           </div>
         )}
 
+        {confirmWord ? (
+          <form
+            className="grid shrink-0 gap-2 border-b border-border p-4 sm:px-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!wordMissing && !confirmBusy) void onConfirm();
+            }}
+          >
+            <label htmlFor={wordId} className="text-sm font-semibold text-[color:var(--wb-ink)]">
+              {t('confirm.typeWord', { word: confirmWord })}
+            </label>
+            <Input
+              id={wordId}
+              value={typed}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          </form>
+        ) : null}
+
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 sm:gap-3 sm:p-6 bg-[color:var(--wb-well)]">
+          {aside ? (
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={confirmBusy}
+              data-tooltip={aside.tip}
+              onClick={() => {
+                onClose();
+                aside.run();
+              }}
+              className="mr-auto h-(--control-height) rounded-[var(--wb-radius)] px-4 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)] max-sm:basis-full"
+            >
+              {aside.label}
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             type="button"
@@ -151,6 +238,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             variant="ghost"
             type="button"
             status={confirmStatus}
+            disabled={wordMissing}
             pendingLabel={confirmPendingLabel}
             onClick={() => void onConfirm()}
             className={`h-(--control-height) rounded-[var(--wb-radius)] px-4 text-[length:var(--wbp-label)] font-semibold tracking-normal transition-[color,background-color,border-color,opacity,box-shadow,transform] cursor-pointer ${toneStyles.button}`}

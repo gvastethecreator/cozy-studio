@@ -176,8 +176,10 @@ export interface ActiveGenerationRun {
   id: number;
   config: ImageGenerationConfig;
   startedAt: number;
-  /** Studio made a job for this run. Before that it may still ask or refuse. */
-  accepted?: boolean;
+  /** The jobs that Studio made for this run. Before that it may still ask or refuse. */
+  jobIds: readonly string[];
+  batchId: string | null;
+  workspaceId: string;
 }
 
 /** What the user set, by value: Studio rebuilds the draft object without changing it. */
@@ -237,22 +239,27 @@ export const useGenerationPipeline = ({
   const activeGenerationConfig = activeRun?.config ?? null;
   const generationStartTime = activeRun?.startedAt ?? null;
 
-  const beginRun = useCallback((configToUse: ImageGenerationConfig) => {
+  const beginRun = useCallback((configToUse: ImageGenerationConfig, workspaceId: string) => {
     const run = {
       id: ++nextRunIdRef.current,
       config: configToUse,
       startedAt: Date.now(),
+      jobIds: [],
+      batchId: null,
+      workspaceId,
     };
     setActiveRuns((runs) => [...runs, run]);
     setFailure(null);
     return run.id;
   }, []);
 
-  const acceptRun = useCallback((runId: number) => {
+  const acceptRun = useCallback((runId: number, job: StudioJob) => {
     setActiveRuns((runs) =>
-      runs.some((run) => run.id === runId && !run.accepted)
-        ? runs.map((run) => (run.id === runId ? { ...run, accepted: true } : run))
-        : runs,
+      runs.map((run) =>
+        run.id === runId
+          ? { ...run, jobIds: [...run.jobIds, job.id], batchId: job.batchId ?? run.batchId }
+          : run,
+      ),
     );
   }, []);
 
@@ -274,7 +281,11 @@ export const useGenerationPipeline = ({
       setTimeout(() => {
         runDraft = draftKey(generationConfigRef.current);
       }, 0);
-      const runId = beginRun(configToUse);
+      const workspaceId = resolveGenerationWorkspaceId(
+        activeWorkspaceIdRef.current,
+        options.workspaceId,
+      );
+      const runId = beginRun(configToUse, workspaceId);
       const panel = options.workflowPanel;
       if (panel) setPanelRuns((runs) => ({ ...runs, [panel]: { runId } }));
       const recordPanelFailure = (batchId: string, message: string) => {
@@ -296,10 +307,6 @@ export const useGenerationPipeline = ({
         setFailure({ message, batchId: runBatchId, draft: runDraft });
       };
       let runBatchId: string | null = null;
-      const workspaceId = resolveGenerationWorkspaceId(
-        activeWorkspaceIdRef.current,
-        options.workspaceId,
-      );
 
       try {
         // Validate Recipe Requirements
@@ -317,7 +324,7 @@ export const useGenerationPipeline = ({
           signal: options.signal,
           onJobCreated: (job) => {
             runBatchId = job.batchId ?? runBatchId;
-            acceptRun(runId);
+            acceptRun(runId, job);
             options.onJobCreated?.(job);
           },
           onProgress: logRef.current,
@@ -427,12 +434,13 @@ export const useGenerationPipeline = ({
         prompt,
       });
 
-      const runId = beginRun(configToUse);
+      const workspaceId = activeWorkspaceIdRef.current;
+      const runId = beginRun(configToUse, workspaceId);
 
       try {
         const outcome = await runLocalGeneration({
           ...provider,
-          workspaceId: activeWorkspaceIdRef.current,
+          workspaceId,
           config: configToUse,
           inputImage: {
             src: original.dataUrl,
@@ -441,7 +449,7 @@ export const useGenerationPipeline = ({
             localPath: original.localPath,
             catalogImageId: original.catalogImageId,
           },
-          onJobCreated: () => acceptRun(runId),
+          onJobCreated: (job) => acceptRun(runId, job),
         });
 
         if (
@@ -495,7 +503,8 @@ export const useGenerationPipeline = ({
 
   return {
     isGenerating,
-    hasAcceptedRun: activeRuns.some((run) => run.accepted),
+    hasAcceptedRun: activeRuns.some((run) => run.jobIds.length > 0),
+    activeRun,
     panelRuns,
     dismissPanelFailure,
     generationFailure: failure && failure.draft === draftKey(generationConfig) ? failure : null,

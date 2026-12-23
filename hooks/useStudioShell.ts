@@ -30,6 +30,7 @@ import { useStudioActionConfirmations } from './useStudioActionConfirmations';
 import { useStudioActivitySession } from './useStudioActivitySession';
 import { useJobsDeepLink } from './useJobsDeepLink';
 import { useExtensionOpenRequests, useSavedSettingsRequests } from './useExtensionOpenRequests';
+import { useRunProgress, type RunProgress } from './useRunProgress';
 import { useStudioOpenRequest } from './useStudioOpenRequest';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
@@ -83,6 +84,7 @@ const EMPTY_PROVIDERS: GenerationProviderCapability[] = [];
 export interface StudioShellController {
   history: ReturnType<typeof useStudioCatalogController>['historyCatalog'];
   historySelection: { id: string | null; setId: (id: string) => void };
+  runProgress: RunProgress | null;
   root: {
     toolsPanelSide: EditableStudioSettings['toolsPanelSide'];
     jobsPanelSide: EditableStudioSettings['jobsPanelSide'];
@@ -1163,6 +1165,7 @@ export function useStudioShell(): StudioShellController {
     activeCatalog.refresh,
   ]);
 
+  const runProgress = useRunProgress(pipeline.activeRun, studioRuntime.activity.studioJobs);
   const operationsRail = useMemo<StudioOperationsRailProps>(
     () => ({
       isModalOpen: modal.isModalOpen,
@@ -1199,6 +1202,7 @@ export function useStudioShell(): StudioShellController {
         isGenerating: pipeline.isGenerating,
         generationStartTime: pipeline.generationStartTime,
         generationFailure: pipeline.generationFailure,
+        runProgress,
       },
       ui: {
         setPreviewRatio: viewState.preview.setRatio,
@@ -1245,6 +1249,7 @@ export function useStudioShell(): StudioShellController {
       pipeline.isGenerating,
       pipeline.generationStartTime,
       pipeline.generationFailure,
+      runProgress,
       viewState.preview.setRatio,
       ui.setIsInteractingWithToolbar,
       ui.isKeyPopoverOpen,
@@ -1523,6 +1528,7 @@ export function useStudioShell(): StudioShellController {
     (): StudioShellController => ({
       history: historyCatalog,
       historySelection: { id: historySelectedId, setId: selectHistoryImage },
+      runProgress,
       root: {
         toolsPanelSide: studioSettings.data.settingsDomain.settings?.toolsPanelSide ?? 'left',
         jobsPanelSide: studioSettings.data.settingsDomain.settings?.jobsPanelSide ?? 'right',
@@ -1582,6 +1588,7 @@ export function useStudioShell(): StudioShellController {
       historyCatalog,
       historySelectedId,
       selectHistoryImage,
+      runProgress,
       libraryFilters,
       setLibraryFilters,
       handleDragOver,

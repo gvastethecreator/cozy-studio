@@ -10,6 +10,7 @@ import {
 import { useGenerationConfig } from '../hooks/useGenerationConfig';
 import {
   useGenerationPipeline,
+  type ActiveGenerationRun,
   type GenerationFailure,
   type GenerationOptions,
   type GenerationProviderSelection,
@@ -57,6 +58,8 @@ interface GenerationContextType {
     isGenerating: boolean;
     /** Studio made jobs for a run that is still active. */
     hasAcceptedRun: boolean;
+    /** The newest run that is still active. */
+    activeRun: ActiveGenerationRun | null;
     generationStartTime: number | null;
     /** Why the last run failed, until the draft changes. */
     generationFailure: GenerationFailure | null;
@@ -215,6 +218,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     () => ({
       isGenerating: pipelineHook.isGenerating,
       hasAcceptedRun: pipelineHook.hasAcceptedRun,
+      activeRun: pipelineHook.activeRun,
       generationStartTime: pipelineHook.generationStartTime,
       generationFailure: pipelineHook.generationFailure,
       panelRuns: pipelineHook.panelRuns,
@@ -226,6 +230,7 @@ export const GenerationProvider: React.FC<GenerationProviderProps> = ({ children
     [
       pipelineHook.isGenerating,
       pipelineHook.hasAcceptedRun,
+      pipelineHook.activeRun,
       pipelineHook.generationStartTime,
       pipelineHook.generationFailure,
       pipelineHook.panelRuns,

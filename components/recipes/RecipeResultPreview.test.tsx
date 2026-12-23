@@ -21,6 +21,7 @@ import { MODELS } from '../../constants';
 import { RecipeResultPreview } from './RecipeResultPreview';
 import { RecipeWorkbenchContext, createWorkflowPromptStore } from './recipeWorkbenchContextState';
 import type { Attachment, GeneratedImageWithConfig } from '../../types';
+import type { RunProgress } from '../../hooks/useRunProgress';
 
 // Pay Vite's first transform of the lazy menu chain here, so findByRole only waits for the render.
 beforeAll(async () => {
@@ -169,17 +170,38 @@ describe('RecipeResultPreview', () => {
 
   it('uses the stage presentation without writing draft state on select', () => {
     const onOpen = vi.fn();
-    render(<RecipeResultPreview variant="stage" images={[IMAGE]} onOpen={onOpen} isGenerating />);
+    const run: RunProgress = {
+      id: 1,
+      batchId: 'batch-1',
+      workspaceId: 'workspace-1',
+      jobIds: ['job-1', 'job-2'],
+      statuses: ['running', 'failed'],
+      done: 0,
+      isActive: true,
+      aspectRatio: '1:1',
+    };
+    render(
+      <RecipeResultPreview
+        variant="stage"
+        images={[IMAGE]}
+        onOpen={onOpen}
+        isGenerating
+        run={run}
+      />,
+    );
 
     const preview = screen.getByRole('region', { name: 'Result preview' });
     expect(preview.getAttribute('data-result-variant')).toBe('stage');
     expect(preview.getAttribute('aria-busy')).toBe('true');
-    expect(screen.getByRole('status').textContent).toContain('Generating');
+    // The canvas keeps a place for each image, until the user picks another one to look at.
+    expect(screen.getByRole('group', { name: 'Images being made' }).children).toHaveLength(2);
+    expect(screen.queryByRole('group', { name: 'Image canvas' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'View result 1' }));
     expect(screen.getByRole('button', { name: 'View result 1' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
+    expect(screen.getByRole('status').textContent).toBe('0 of 2 images');
     expect(onOpen).not.toHaveBeenCalled();
     expect(screen.queryByText('Compare reference')).toBeNull();
     expect(screen.queryByText('Result')).toBeNull();

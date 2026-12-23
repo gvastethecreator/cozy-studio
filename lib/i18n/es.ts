@@ -1585,6 +1585,15 @@ export const es: Dictionary = {
   'create.live.addToQueue': 'Poner en cola {outputSummary}',
   'create.live.readyToGenerate': 'Listo para generar',
   'create.live.queueMore': 'Puedes poner más en cola',
+  'create.run.waiting': 'Esperando turno',
+  'create.run.one': 'Creando tu resultado',
+  'create.run.progress': {
+    one: '{done} de {count} imagen',
+    other: 'Van {done} de {count} imágenes',
+  },
+  'create.run.places': 'Imágenes en proceso',
+  'create.run.back': 'Volver a la imagen',
+  'create.run.show': 'Ver las imágenes en proceso',
   'create.live.lastFailed': 'La última generación falló',
   'create.live.failedDetails': 'Detalles',
   'create.live.failedDetailsHint': 'Abrir esta generación en Actividad',
@@ -4901,7 +4910,6 @@ export const es: Dictionary = {
     other: 'Se eliminaron {count} registros de herramientas',
   },
   'recipe.result.generating': 'Generando… Tu resultado aparecerá aquí.',
-  'recipe.result.generatingShort': 'Generando tu próximo resultado',
   'recipe.result.panZoomHelp':
     'Arrastra para mover. Desplázate o pulsa + y - para hacer zoom. Pulsa 0 para ajustar la imagen.',
   'styleBrowser.advanced.selectFirst': 'Elige estilos primero',

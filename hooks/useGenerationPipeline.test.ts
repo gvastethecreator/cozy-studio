@@ -111,6 +111,9 @@ describe('active generation run projection', () => {
     id,
     config: { ...DEFAULT_GENERATION_CONFIG, prompt },
     startedAt: id * 100,
+    jobIds: [],
+    batchId: null,
+    workspaceId: 'default',
   });
 
   it('keeps the newest active run visible when an older run finishes first', () => {

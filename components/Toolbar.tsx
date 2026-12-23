@@ -174,6 +174,8 @@ export interface ToolbarProps {
   generationStartTime: number | null;
   /** Why the last run failed, until the draft changes. */
   generationFailure?: GenerationFailure | null;
+  /** How far the newest run is, one status for each image. */
+  runProgress?: RunProgress | null;
   onFileSelect: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onFilesDrop: (files: File[], replaceId?: string) => void;
   onRemoveAttachment: (id: string) => void;
@@ -213,6 +215,7 @@ const BATCH_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 import { useToastUi, useWorkspaceState } from '../contexts/GlobalContext';
 import { useComfyModelBlock } from '../hooks/useComfyModelBlock';
 import type { GenerationFailure } from '../hooks/useGenerationPipeline';
+import { runProgressText, type RunProgress } from '../hooks/useRunProgress';
 import { requestStudioOpen } from '../hooks/useStudioOpenRequest';
 import { useStudioServerLost } from '../hooks/useStudioServerLost';
 import { ComfySetupDialogSlot } from './ComfySetUpButton';
@@ -236,6 +239,7 @@ function useToolbarController(props: ToolbarProps) {
     isGenerating,
     generationStartTime,
     generationFailure,
+    runProgress,
     onFileSelect,
     onFilesDrop,
     onRemoveAttachment,
@@ -1173,6 +1177,7 @@ function useToolbarController(props: ToolbarProps) {
     isGenerating,
     generationStartTime,
     generationFailure,
+    runProgress,
     makesModel,
     outputLabel,
     outputSummary,
@@ -1629,6 +1634,7 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
     shouldShowQuickStartError,
     isGenerating,
     generationFailure,
+    runProgress,
     shortcutHint,
     usageNotice,
   } = model;
@@ -1640,7 +1646,13 @@ function ToolbarFooterStatus({ model }: { model: ToolbarModel }) {
         detail: generateBlock.message,
       }
     : isGenerating
-      ? { tone: 'is-busy', text: translate('create.live.queueMore') }
+      ? {
+          tone: 'is-busy',
+          text: runProgress?.isActive
+            ? runProgressText(runProgress)
+            : translate('create.run.waiting'),
+          detail: translate('create.live.queueMore'),
+        }
       : requirement
         ? // The prompt field already shows it after a try without a prompt.
           shouldShowQuickStartError

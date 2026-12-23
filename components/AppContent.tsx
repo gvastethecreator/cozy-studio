@@ -350,6 +350,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
           history={history}
           selectedId={selectedHistoryId}
           onSelectId={setSelectedHistoryId}
+          run={shell.runProgress}
           onToggleFavorite={handleToggleFavorite}
           onUseAsSource={handleUseAsSource}
         />
@@ -362,6 +363,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       handleUseAsSource,
       history,
       recipePageProps,
+      shell.runProgress,
       selectedHistoryId,
       setSelectedHistoryId,
       stageImages,

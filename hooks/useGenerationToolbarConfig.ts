@@ -24,6 +24,7 @@ interface GenerationToolbarActions {
   isGenerating: ToolbarProps['isGenerating'];
   generationStartTime: ToolbarProps['generationStartTime'];
   generationFailure?: ToolbarProps['generationFailure'];
+  runProgress?: ToolbarProps['runProgress'];
 }
 
 interface GenerationToolbarUiContext {

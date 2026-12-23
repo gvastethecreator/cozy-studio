@@ -36,7 +36,9 @@ import { buildCarouselThumbnailWindow } from '../../lib/imageCarouselThumbnails'
 import { useImagePanZoom } from '../../lib/imagePanZoom';
 import { useEnginePlayer } from '../../lib/animation';
 import { useImagePresentation } from '../../hooks/useImagePresentation';
+import { runProgressText, type RunProgress } from '../../hooks/useRunProgress';
 import { useHorizontalDragScroll } from '../../hooks/useHorizontalDragScroll';
+import { requestStudioOpen } from '../../hooks/useStudioOpenRequest';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { useImageConversion } from '../../contexts/ImageConversionContext';
 import type { Attachment, GeneratedImageWithConfig } from '../../types';
@@ -57,6 +59,8 @@ import {
   MenuTrigger,
 } from '../ui/menu';
 import Tooltip from '../StudioTooltip';
+import { RunPlaces, RunPlacesHeader } from './RunPlaces';
+import { useRunStage } from './useRunStage';
 import { RecipeWorkbenchContext } from './recipeWorkbenchContextState';
 import { getCatalogImageDetail } from '../../services/studio-api/catalog';
 import {
@@ -155,6 +159,7 @@ function useRecipeResultPreviewController({
   variant = 'default',
   emptyTitle = t('create.preview.emptyTitle'),
   isGenerating = false,
+  run = null,
   history,
   selectedId: externalSelectedId,
   onSelectId,
@@ -167,6 +172,7 @@ function useRecipeResultPreviewController({
   variant?: 'default' | 'stage';
   emptyTitle?: string;
   isGenerating?: boolean;
+  run?: RunProgress | null;
   history?: UseCatalogResult;
   selectedId?: string | null;
   onSelectId?: (id: string) => void;
@@ -199,6 +205,11 @@ function useRecipeResultPreviewController({
   const { image: selected, showReference: displayedReference } = presentation.value;
   const src = presentation.src;
   const isStage = variant === 'stage';
+  const runStage = useRunStage(
+    isStage ? run : null,
+    presentation.pending ? null : (selected?.id ?? null),
+    setSelectedId,
+  );
   const canCompare = Boolean(isStage && reference && selected);
   const panZoom = useImagePanZoom(isStage && Boolean(src), src);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -236,6 +247,14 @@ function useRecipeResultPreviewController({
     if (!image) return;
     setSelectedId(image.id);
     setShowReference(false);
+    runStage.close();
+  };
+
+  /** An image of the run may not be in the list of results yet: then the viewer opens it. */
+  const selectImage = (imageId: string, imageIds: string[]) => {
+    const index = images.findIndex((image) => image.id === imageId);
+    if (index >= 0) selectIndex(index);
+    else requestStudioOpen({ kind: 'image', imageId, imageIds });
   };
 
   const handleCopy = async (image?: GeneratedImageWithConfig) => {
@@ -281,6 +300,8 @@ function useRecipeResultPreviewController({
     variant,
     background,
     isGenerating,
+    run,
+    runStage,
     presentation,
     displayedReference,
     selected,
@@ -301,6 +322,7 @@ function useRecipeResultPreviewController({
     images,
     selectedIndex,
     selectIndex,
+    selectImage,
     emptyTitle,
     stripRef,
     stripDrag,
@@ -417,7 +439,8 @@ function WorkspaceImageMenu({
 
 function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewModel }) {
   useT();
-  const { isStage, variant, background, isGenerating, presentation, src, images } = model;
+  const { isStage, variant, background, isGenerating, presentation, src, images, run, runStage } =
+    model;
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuTarget, setMenuTarget] = useState<{
     image: GeneratedImageWithConfig;
@@ -457,7 +480,7 @@ function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewMode
       aria-busy={isGenerating || presentation.pending}
       data-image-transition={Boolean(presentation.previousSrc)}
       onContextMenu={(event) => {
-        if (model.selected && !model.displayedReference) {
+        if (model.selected && !model.displayedReference && !runStage.isOpen) {
           openImageMenu(model.selected, event);
         }
       }}
@@ -468,7 +491,16 @@ function RecipeResultPreviewView({ model }: { model: RecipeResultPreviewViewMode
         </div>
       )}
       {!isStage ? <RecipeResultHeading model={model} /> : null}
-      {isStage && src ? <RecipeResultToolbar model={model} menu={menu} /> : menu}
+      {run && runStage.isOpen ? (
+        <>
+          <RunPlacesHeader run={run} onBack={src ? runStage.close : undefined} />
+          {menuTarget ? menu : null}
+        </>
+      ) : isStage && src ? (
+        <RecipeResultToolbar model={model} menu={menu} />
+      ) : (
+        menu
+      )}
       <div className="recipe-result-body" data-strip-position={model.stripPosition}>
         <RecipeResultCanvas model={model} />
         {images.length > 0 && <RecipeResultStrip model={model} onImageMenu={openImageMenu} />}
@@ -486,6 +518,8 @@ export const RecipeResultPreview: React.FC<{
   variant?: 'default' | 'stage';
   emptyTitle?: string;
   isGenerating?: boolean;
+  /** The newest run of Create: the canvas keeps a place for each of its images. */
+  run?: RunProgress | null;
   history?: UseCatalogResult;
   selectedId?: string | null;
   onSelectId?: (id: string) => void;
@@ -724,7 +758,9 @@ function RecipeResultCanvas({
   model: Pick<
     RecipeResultPreviewViewModel,
     | 'isStage'
-    | 'isGenerating'
+    | 'run'
+    | 'runStage'
+    | 'selectImage'
     | 'background'
     | 'src'
     | 'navSide'
@@ -743,6 +779,13 @@ function RecipeResultCanvas({
     | 'emptyTitle'
   >;
 }): React.ReactElement {
+  const { run, runStage } = model;
+  if (run && runStage.isOpen)
+    return (
+      <div className="recipe-result-image">
+        <RunPlaces run={run} images={runStage.images} onOpenImage={model.selectImage} />
+      </div>
+    );
   const contents = <RecipeResultCanvasContents model={model} />;
   return model.isStage ? (
     <RecipeResultStageCanvas model={model}>{contents}</RecipeResultStageCanvas>
@@ -768,7 +811,8 @@ function RecipeResultStageCanvas({
     handleCanvasPointerMove,
     setNavSide,
     setCanvasFocused,
-    isGenerating,
+    run,
+    runStage,
   } = model;
 
   return (
@@ -795,16 +839,22 @@ function RecipeResultStageCanvas({
       }}
     >
       {children}
-      {isGenerating ? (
-        <div className="recipe-result-progress" role="status">
+      {run?.isActive ? (
+        <button
+          type="button"
+          className="recipe-result-progress"
+          data-tooltip={t('create.run.show')}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={runStage.show}
+        >
           <Loader
             width={14}
             height={14}
             aria-hidden="true"
             className="shrink-0 animate-spin motion-reduce:animate-none"
           />
-          {t('recipe.result.generatingShort')}
-        </div>
+          <span role="status">{runProgressText(run)}</span>
+        </button>
       ) : null}
     </div>
   );

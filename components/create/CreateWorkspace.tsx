@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import '../../styles/create-composer.css';
 import type { UseCatalogResult } from '../../hooks/useCatalogPage';
+import type { RunProgress } from '../../hooks/useRunProgress';
 import React, { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useGenerationDraft } from '../../contexts/GenerationContext';
@@ -554,6 +555,7 @@ export function CreateResults({
   history,
   selectedId,
   onSelectId,
+  run = null,
 }: Pick<
   CreateWorkspaceProps,
   | 'recipePageProps'
@@ -563,7 +565,7 @@ export function CreateResults({
   | 'history'
   | 'selectedId'
   | 'onSelectId'
-> & { title?: string }) {
+> & { title?: string; run?: RunProgress | null }) {
   const draft = useGenerationDraft();
   return (
     <RecipeResultPreview
@@ -578,6 +580,7 @@ export function CreateResults({
       onUseAsSource={onUseAsSource}
       emptyTitle={title ? t('create.workspace.resultsTitle', { title }) : undefined}
       isGenerating={recipePageProps.isGenerating}
+      run={run?.workspaceId === recipePageProps.workspaceId ? run : null}
     />
   );
 }

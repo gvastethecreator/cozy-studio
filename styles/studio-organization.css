@@ -1265,8 +1265,7 @@
   border-radius: var(--wb-radius);
   background: color-mix(in srgb, var(--wb-ink) 5%, transparent);
 }
-.suggest-card > :first-child:not(legend),
-.suggest-card > legend + * {
+.suggest-card > :nth-child(1 of :not(legend)) {
   margin-top: 7px;
 }
 .suggest-card-content {

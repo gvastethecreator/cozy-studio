@@ -247,8 +247,9 @@
     var(--control-shadow, none),
     inset 0 0 0 var(--wb-border-width) var(--wb-line);
 }
-.settings-group-body > * + *,
-.settings-group-body > fieldset > :not(legend) + *,
+/* No `* + *`: with it, the browser restyles a whole list each time a row enters it (the Library). */
+.settings-group-body > :not(:first-child),
+.settings-group-body > fieldset > :nth-child(n + 2 of :not(legend)),
 .settings-group-body > details > .settings-row {
   border-top: var(--wb-border-width) solid var(--wb-line);
 }

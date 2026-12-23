@@ -26,10 +26,11 @@ import type React from 'react';
 import { getInstalledStylePackSummary } from '../../lib/installedStylePacks';
 import { STYLE_PACK_ACCENTS, type StylePackAccent } from '../../packages/shared/src/extensions';
 import type { StyleCollection } from './styles/collections';
-import type { StyleTheme } from './StyleRecipeNavigationPanel';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 
 const FAVORITES_PACK_ID = 'favorites';
+
+export type StyleTheme = { color: string; bg: string };
 
 /** Generic accent palette for style packs and collections (ADR 0011). */
 export const STYLE_ACCENT_THEMES: Readonly<Record<StylePackAccent, StyleTheme>> = {

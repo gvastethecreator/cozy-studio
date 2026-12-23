@@ -394,15 +394,6 @@
   background: var(--wb-panel);
 }
 
-.styles-catalog-header {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px var(--panel-inset) 4px;
-}
-
 .styles-catalog-actions {
   display: flex;
   flex: 0 0 auto;
@@ -429,31 +420,6 @@
 }
 .styles-catalog-actions {
   gap: 6px;
-}
-/* Full Styles view: title, tabs, search and actions share one row; search wraps below when narrow. */
-.styles-catalog-panel .styles-catalog-header[data-search-inline='true'] {
-  flex-wrap: wrap;
-  row-gap: var(--space-2);
-}
-.styles-catalog-panel .styles-catalog-header[data-search-inline='true'] .styles-catalog-search {
-  flex: 1 1 220px;
-  max-width: 520px;
-  margin-inline-start: auto;
-}
-@container style-catalog (max-width: 760px) {
-  .styles-catalog-panel .styles-catalog-header[data-search-inline='true'] .styles-catalog-search {
-    order: 2;
-    flex-basis: 100%;
-    max-width: none;
-    margin-inline-start: 0;
-  }
-}
-
-.styles-catalog-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px var(--panel-inset) 8px;
 }
 
 /* A single customUI well; this wrapper participates only in header layout. */
@@ -483,87 +449,6 @@
   box-shadow: none;
   font-size: var(--type-ui);
   outline: none;
-}
-
-.styles-catalog-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 36px;
-  height: auto;
-  padding: 0;
-  overflow: visible;
-}
-
-.styles-catalog-tab-group {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 6px;
-  overflow-x: auto;
-}
-
-.styles-catalog-tab {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  height: var(--control-height-sm);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--wb-radius);
-  background: transparent;
-  color: var(--wb-muted);
-  font-size: var(--type-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.styles-catalog-tab:hover {
-  background: color-mix(in srgb, var(--wb-ink) 6%, transparent);
-  color: var(--wb-ink);
-}
-
-.styles-catalog-tab.is-active {
-  border-color: transparent;
-  background: var(--accent-tint);
-  color: var(--wb-ink);
-  font-weight: 600;
-}
-
-.styles-catalog-map-select {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  color: var(--wb-muted);
-  font-size: var(--wb-font-size);
-}
-
-@media (min-width: 1024px) {
-  .styles-catalog-map-select {
-    display: none;
-  }
-}
-
-.styles-catalog-map-select select {
-  min-width: 0;
-  flex: 1;
-  height: var(--control-height);
-  padding: 0 var(--space-2);
-  border: var(--wb-border-width) solid var(--wb-line);
-  border-radius: var(--wb-radius);
-  background: var(--wb-well);
-  color: var(--wb-ink);
-}
-
-@media (max-width: 1023px) {
-  .styles-catalog-tabs {
-    height: auto;
-  }
 }
 
 @media (pointer: coarse) {
@@ -627,38 +512,9 @@
   font-size: var(--wbp-label);
   font-weight: var(--font-weight-medium);
 }
-.style-preset-tile [data-style-active-image-label] {
-  top: 42px;
-  padding: 2px 6px;
-  font-size: var(--wbp-label);
-  max-width: calc(100% - 16px);
-  opacity: 0;
-}
 .style-preset-tile button:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: -3px;
-}
-
-.style-catalog-control {
-  min-height: var(--control-height);
-  height: var(--control-height);
-  gap: 5px;
-  padding: 0 var(--space-2);
-  font-size: var(--wbp-label);
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.style-catalog-control[aria-pressed='true'],
-.style-catalog-control[aria-expanded='true'] {
-  border-color: var(--border);
-  color: var(--wb-ink);
-  background: var(--accent-tint);
-  font-weight: 600;
-}
-.style-catalog-control:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 .style-catalog-icon {
   width: var(--control-height);
@@ -666,9 +522,6 @@
   height: var(--control-height);
   min-height: var(--control-height);
   padding: 0;
-}
-.style-catalog-menu-action {
-  justify-content: flex-start;
 }
 .style-detail-dialog {
   width: min(440px, calc(100vw - 24px));
@@ -758,9 +611,6 @@
   :is(.cs-weight, .cs-preview)[data-keyboard] {
     transition: none;
   }
-}
-.style-preset-tile:is(:hover, :focus-within) [data-style-active-image-label] {
-  opacity: 1;
 }
 
 /* Keep the virtual grid's 3:4 + 36px compact single-row footer contract. */

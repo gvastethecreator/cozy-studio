@@ -5,16 +5,12 @@ export interface StyleRuntimePackLoadRequest {
 }
 
 export interface ResolveStyleRuntimePackLoadRequestOptions {
-  isPackLandingOpen: boolean;
   currentPackId: string;
-  activeStyleCollectionId: string | null;
   activeCollectionSourcePackIds: readonly string[];
   isGlobalStyleBrowseTab: boolean;
   favoritesCount: number;
-  isGlobalStyleSearchActive: boolean;
   runtimePackIds: readonly string[];
   favoritesPackId: string;
-  visibleCollectionSourcePackIds?: readonly string[];
 }
 
 const VIRTUAL_PACK_IDS = new Set([
@@ -39,38 +35,21 @@ function listNumericPackIds(packIds: readonly string[]) {
   return uniquePackIds(packIds.filter(isStyleThumbnailPackId));
 }
 
-/**
- * Landing needs thumbnail projections for folder covers. Runtime pack modules
- * stay unloaded until the user selects a pack, a collection, or a browse tab.
- */
+/** Pack modules stay unloaded until the user opens a pack, a collection or a tab that needs all. */
 export function resolveStyleRuntimePackLoadRequest({
-  isPackLandingOpen,
   currentPackId,
-  activeStyleCollectionId,
   activeCollectionSourcePackIds,
   isGlobalStyleBrowseTab,
   favoritesCount,
-  isGlobalStyleSearchActive,
   runtimePackIds,
   favoritesPackId,
-  visibleCollectionSourcePackIds = [],
 }: ResolveStyleRuntimePackLoadRequestOptions): StyleRuntimePackLoadRequest {
-  if (isPackLandingOpen) {
-    return {
-      requiredPackIds: [],
-      loadAll: false,
-      requiredThumbnailPackIds: listNumericPackIds(visibleCollectionSourcePackIds),
-    };
-  }
-
   const requiredPackIds = runtimePackIds.includes(currentPackId)
     ? [currentPackId, ...activeCollectionSourcePackIds]
     : [...activeCollectionSourcePackIds];
 
   const loadAll =
-    isGlobalStyleBrowseTab ||
-    (currentPackId === favoritesPackId && favoritesCount > 0) ||
-    (isGlobalStyleSearchActive && !activeStyleCollectionId);
+    isGlobalStyleBrowseTab || (currentPackId === favoritesPackId && favoritesCount > 0);
 
   return {
     requiredPackIds,

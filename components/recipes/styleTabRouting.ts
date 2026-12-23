@@ -2,7 +2,6 @@ export const FAVORITES_PACK_ID = 'favorites';
 export const ALL_STYLE_CARDS_TAB_ID = 'all_cards';
 /** Every style under a heading for its pack and category; the grouped layout of "All". */
 export const ALL_STYLE_CATEGORIES_TAB_ID = 'all_categories';
-export const STYLE_PACKS_TAB_ID = 'packs';
 export const STYLE_RECIPE_HASH_PREFIX = 'recipes';
 export const STYLE_COLLECTION_TAB_PREFIX = 'collection/';
 export const STYLE_FAMILY_TAB_PREFIX = 'family/';

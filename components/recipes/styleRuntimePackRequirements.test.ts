@@ -7,13 +7,10 @@ function createOptions(
   overrides: Partial<Parameters<typeof resolveStyleRuntimePackLoadRequest>[0]> = {},
 ) {
   return {
-    isPackLandingOpen: false,
     currentPackId: 'fixture_a',
-    activeStyleCollectionId: null,
     activeCollectionSourcePackIds: [],
     isGlobalStyleBrowseTab: false,
     favoritesCount: 0,
-    isGlobalStyleSearchActive: false,
     runtimePackIds,
     favoritesPackId: 'favorites',
     ...overrides,
@@ -21,36 +18,6 @@ function createOptions(
 }
 
 describe('resolveStyleRuntimePackLoadRequest', () => {
-  test('does not request runtime packs while the landing surface is open', () => {
-    expect(
-      resolveStyleRuntimePackLoadRequest(
-        createOptions({
-          isPackLandingOpen: true,
-          currentPackId: 'fixture_a',
-        }),
-      ),
-    ).toEqual({
-      requiredPackIds: [],
-      loadAll: false,
-      requiredThumbnailPackIds: [],
-    });
-  });
-
-  test('requests landing thumbs from visible family source packs only', () => {
-    expect(
-      resolveStyleRuntimePackLoadRequest(
-        createOptions({
-          isPackLandingOpen: true,
-          visibleCollectionSourcePackIds: ['fixture_e', 'favorites', 'fixture_p'],
-        }),
-      ),
-    ).toEqual({
-      requiredPackIds: [],
-      loadAll: false,
-      requiredThumbnailPackIds: ['fixture_e', 'fixture_p'],
-    });
-  });
-
   test('requests only the explicitly selected runtime pack', () => {
     expect(
       resolveStyleRuntimePackLoadRequest(
@@ -70,7 +37,6 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
       resolveStyleRuntimePackLoadRequest(
         createOptions({
           currentPackId: 'collection_capture_reality',
-          activeStyleCollectionId: 'capture_reality',
           activeCollectionSourcePackIds: ['fixture_a', 'fixture_b'],
         }),
       ),
@@ -125,61 +91,11 @@ describe('resolveStyleRuntimePackLoadRequest', () => {
     });
   });
 
-  test('loads every runtime pack for global search without an active collection', () => {
-    expect(
-      resolveStyleRuntimePackLoadRequest(
-        createOptions({
-          currentPackId: 'fixture_a',
-          isGlobalStyleSearchActive: true,
-        }),
-      ),
-    ).toEqual({
-      requiredPackIds: ['fixture_a'],
-      loadAll: true,
-      requiredThumbnailPackIds: ['fixture_a', 'fixture_b', 'fixture_c'],
-    });
-  });
-
-  test('keeps collection source packs scoped during collection search', () => {
-    expect(
-      resolveStyleRuntimePackLoadRequest(
-        createOptions({
-          currentPackId: 'collection_capture_reality',
-          activeStyleCollectionId: 'capture_reality',
-          activeCollectionSourcePackIds: ['fixture_a', 'fixture_b'],
-          isGlobalStyleSearchActive: true,
-        }),
-      ),
-    ).toEqual({
-      requiredPackIds: ['fixture_a', 'fixture_b'],
-      loadAll: false,
-      requiredThumbnailPackIds: ['fixture_a', 'fixture_b'],
-    });
-  });
-
   test('does not load runtime packs for the user styles surface', () => {
     expect(
       resolveStyleRuntimePackLoadRequest(
         createOptions({
           currentPackId: 'user-styles',
-        }),
-      ),
-    ).toEqual({
-      requiredPackIds: [],
-      loadAll: false,
-      requiredThumbnailPackIds: [],
-    });
-  });
-
-  test('landing mode takes precedence over global browse and search', () => {
-    expect(
-      resolveStyleRuntimePackLoadRequest(
-        createOptions({
-          isPackLandingOpen: true,
-          currentPackId: 'favorites',
-          favoritesCount: 3,
-          isGlobalStyleBrowseTab: true,
-          isGlobalStyleSearchActive: true,
         }),
       ),
     ).toEqual({

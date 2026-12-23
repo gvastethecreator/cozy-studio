@@ -8,13 +8,8 @@ import { runtimeLogger } from '../../utils/runtimeLogger';
 import { AnimatePresence } from '../../lib/gsapMotion';
 import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
 import {
-  IconHeart as Heart,
-  IconHeartFilled as HeartSolid,
-  IconLayoutGridFilled as LayoutGrid,
-  IconStack2Filled as Layers,
   IconPlayerPlayFilled as Play,
   IconAdjustmentsHorizontalFilled as SlidersHorizontal,
-  IconSparklesFilled as Sparkles,
   IconX as X,
 } from '@tabler/icons-react';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +23,6 @@ import { styleCategoryImageKey } from '../../lib/recipeAssetKeys';
 import { PROVIDER_NOT_READY, type ProviderReadiness } from '../../lib/providerReadiness';
 import { hasStylePresetIdentity } from '../../lib/recipeIdentity';
 import {
-  getStyleLandingFolder,
   INSTALLED_STYLE_COLLECTION_FAMILIES,
   stylePackIdsCopyingFrom,
   stylePackIdsWithArchivedPresets,
@@ -72,11 +66,9 @@ import type { ArchivedStylePresetEntry } from './archivedStylePresets';
 import { resolveStyleRuntimePackLoadRequest } from './styleRuntimePackRequirements';
 import {
   getStyleCollectionIdFromTabId,
-  getStyleCollectionTabId,
   getStyleTabHash as getStyleTabHashForRoute,
   normalizeStyleTabId as normalizeStyleTabRouteId,
   readStyleTabIdFromHash as readStyleTabIdFromRouteHash,
-  STYLE_PACKS_TAB_ID,
   STYLE_RECIPE_HASH_PREFIX,
   type StyleTabId,
   type StyleTabRouteOptions,
@@ -105,17 +97,10 @@ import { useStyleBrowserNavigation } from './useStyleBrowserNavigation';
 import { projectActiveStylePack } from './styleActivePackProjection';
 import { groupStyleResultImagesByPreset } from './styleResultImagesByPreset';
 import {
-  PERSONAL_PACK_THEMES,
   STYLE_ACCENT_THEMES,
-  getStyleCollectionIcon,
   getStyleCollectionTheme,
   getStylePackTheme,
 } from './styleNavigationPresentation';
-import { getPackIcon } from './stylePackIcons';
-import type {
-  StyleRecipeNavigationItem,
-  StyleRecipeNavigationSection,
-} from './StyleRecipeNavigationPanel';
 import type { StylePresetSourceProvenance, StylePresetVisualState } from './StylePresetCardSurface';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import {
@@ -205,18 +190,6 @@ const USER_STYLE_PACK_SUMMARY = {
 const MAX_STYLE_REFERENCE_IMAGES = 5;
 const MAX_SELECTED_STYLE_SLOTS = 5;
 type StyleCollectionsModule = typeof import('./styles/collections');
-
-interface StylePanelVisibility {
-  references: boolean;
-  navigation: boolean;
-  slots: boolean;
-}
-
-const DEFAULT_STYLE_PANEL_VISIBILITY: StylePanelVisibility = {
-  references: true,
-  navigation: true,
-  slots: true,
-};
 
 const CompactStyleSelector = React.lazy(() =>
   import('./CompactStyleSelector').then((module) => ({
@@ -375,9 +348,6 @@ function useStyleCatalogLayout(
     columnPreference === 'auto' ? autoFitColumns : fitColumns,
   );
   const [isDisplayOptionsOpen, setIsDisplayOptionsOpen] = useState(false);
-  const [stylePanelVisibility, setStylePanelVisibility] = useLocalStorage<
-    Partial<StylePanelVisibility>
-  >('styles-panel-visibility', DEFAULT_STYLE_PANEL_VISIBILITY);
   const [inspectedStyle, setInspectedStyle] = useState<{
     preset: StyleRuntimePreset;
     packId: string;
@@ -428,21 +398,6 @@ function useStyleCatalogLayout(
     },
     [currentPackId, writeStyleTabHash, workbench.openStyles],
   );
-  const isStyleNavigationPanelOpen = Boolean(
-    stylePanelVisibility.navigation ?? DEFAULT_STYLE_PANEL_VISIBILITY.navigation,
-  );
-  const toggleStylePanel = useCallback(
-    (panel: keyof StylePanelVisibility) => {
-      setStylePanelVisibility((current) => {
-        const normalized = { ...DEFAULT_STYLE_PANEL_VISIBILITY, ...current };
-        return {
-          ...normalized,
-          [panel]: !normalized[panel],
-        };
-      });
-    },
-    [setStylePanelVisibility],
-  );
   const styleScrollRootRef = useRef<HTMLDivElement>(null);
   const displayOptionsRef = useRef<HTMLButtonElement>(null);
   const displayOptionsId = React.useId();
@@ -472,8 +427,6 @@ function useStyleCatalogLayout(
     catalogRootRef,
     closeStyleCatalog,
     openStyleCatalog,
-    isStyleNavigationPanelOpen,
-    toggleStylePanel,
     styleScrollRootRef,
     displayOptionsRef,
     displayOptionsId,
@@ -613,7 +566,7 @@ function useStylesBrowserController({
   defaultStyleIntensity,
   defaultStyleReferenceMode,
 }: StylesBrowserProps) {
-  const { t, language } = useT();
+  const { t } = useT();
   const { addToast } = useToastUi();
   const workbench = React.useContext(RecipeWorkbenchContext);
   const workflowPromptOnly = catalogOnly || Boolean(onApplyWorkflowStyle);
@@ -790,8 +743,6 @@ function useStylesBrowserController({
     catalogRootRef,
     closeStyleCatalog,
     openStyleCatalog,
-    isStyleNavigationPanelOpen,
-    toggleStylePanel,
     styleScrollRootRef,
     displayOptionsRef,
     displayOptionsId,
@@ -973,23 +924,14 @@ function useStylesBrowserController({
   const styleRuntimePackLoadRequest = useMemo(
     () =>
       resolveStyleRuntimePackLoadRequest({
-        isPackLandingOpen: false,
         currentPackId,
-        activeStyleCollectionId,
         activeCollectionSourcePackIds: activeStyleCollection?.sourcePackIds ?? [],
         isGlobalStyleBrowseTab,
         favoritesCount: favorites.length,
-        isGlobalStyleSearchActive: false,
         runtimePackIds: styleRuntimePackIds(),
         favoritesPackId: FAVORITES_PACK_ID,
       }),
-    [
-      activeStyleCollection,
-      activeStyleCollectionId,
-      currentPackId,
-      favorites.length,
-      isGlobalStyleBrowseTab,
-    ],
+    [activeStyleCollection, currentPackId, favorites.length, isGlobalStyleBrowseTab],
   );
   const {
     loadedStylePacksById,
@@ -1008,7 +950,6 @@ function useStylesBrowserController({
   const prefetchStyleTab = useCallback(
     (tabId: StyleTabId) => {
       const normalizedTabId = normalizeStyleTabRouteId(tabId, styleTabRouteOptions());
-      if (normalizedTabId === STYLE_PACKS_TAB_ID) return;
       if (
         normalizedTabId === ALL_STYLE_CATEGORIES_TAB_ID ||
         normalizedTabId === ALL_STYLE_CARDS_TAB_ID
@@ -1757,164 +1698,7 @@ function useStylesBrowserController({
     ],
   );
 
-  const currentStyleTabId = currentPackId;
   const workspaceStyleCount = useWorkspaceStyleCount(projectStyles.scope);
-  const styleRecipeNavigationSections = useMemo<StyleRecipeNavigationSection[]>(() => {
-    const browseItems: StyleRecipeNavigationItem[] = [
-      {
-        id: 'browse:all_categories',
-        label: t('styleBrowser.landing.allCategories'),
-        caption: t('styleBrowser.landing.global'),
-        countLabel: `${globalStyleCategoryCount}`,
-        tabId: ALL_STYLE_CATEGORIES_TAB_ID,
-        theme: STYLE_ACCENT_THEMES.blue,
-        icon: <Layers width={14} height={14} />,
-      },
-      {
-        id: 'browse:all_cards',
-        label: t('styleBrowser.tabs.all'),
-        caption: t('styleBrowser.landing.global'),
-        countLabel: `${globalStylePresetCount}`,
-        tabId: ALL_STYLE_CARDS_TAB_ID,
-        theme: STYLE_ACCENT_THEMES.amber,
-        icon: <LayoutGrid width={14} height={14} />,
-      },
-    ];
-    const workspaceCollection = projectStyles.collection;
-    const personalItems: StyleRecipeNavigationItem[] = [
-      // The workspace's project styles open as a collection tab, so the tab menu names them.
-      ...(workspaceCollection
-        ? [
-            {
-              id: `collection:${workspaceCollection.id}`,
-              label: workspaceCollection.title,
-              caption: projectStyles.workspaceName,
-              countLabel: workspaceStyleCount === null ? '…' : `${workspaceStyleCount}`,
-              tabId: getStyleCollectionTabId(workspaceCollection.id),
-              theme: getStyleCollectionTheme(workspaceCollection),
-              icon: getStyleCollectionIcon(workspaceCollection.icon, 14),
-            } satisfies StyleRecipeNavigationItem,
-          ]
-        : []),
-      {
-        id: 'personal:my_styles',
-        label: t('settings.group.userStyles'),
-        caption: t('styleBrowser.landing.personal'),
-        countLabel: `${userStylePresets.length}`,
-        tabId: USER_STYLE_PACK_ID,
-        theme: PERSONAL_PACK_THEMES[USER_STYLE_PACK_ID],
-        icon: <Sparkles width={14} height={14} />,
-      },
-      {
-        id: 'personal:favorites',
-        label: t('library.favorites'),
-        caption: t('styleBrowser.landing.personal'),
-        countLabel: `${favorites.length}`,
-        tabId: FAVORITES_PACK_ID,
-        theme: PERSONAL_PACK_THEMES[FAVORITES_PACK_ID],
-        icon: <HeartSolid width={14} height={14} />,
-      },
-      {
-        id: 'personal:recent',
-        label: recentStyles.collection.title,
-        caption: t('styleBrowser.landing.personal'),
-        countLabel: recentStyles.count,
-        tabId: getStyleCollectionTabId('recent'),
-        theme: getStyleCollectionTheme(recentStyles.collection),
-        icon: getStyleCollectionIcon('clock', 14),
-      },
-    ];
-
-    const collectionSections =
-      styleCollectionsModule?.STYLE_COLLECTION_FAMILIES.map((family) => {
-        // Only collections that installed packs contribute styles to.
-        const collections = styleCollectionsModule.STYLE_COLLECTIONS.filter(
-          (collection) =>
-            collection.familyId === family.id &&
-            collection.id !== 'my_styles' &&
-            collection.id !== 'favorites' &&
-            (getStyleLandingFolder(collection.id)?.presetCount ?? 0) > 0,
-        );
-        return {
-          id: family.id,
-          title: family.title,
-          items: collections.map((collection) => ({
-            id: `collection:${collection.id}`,
-            label: collection.title,
-            caption: family.title,
-            countLabel: `${getStyleLandingFolder(collection.id)?.presetCount ?? 0}`,
-            tabId: getStyleCollectionTabId(collection.id),
-            theme: getStyleCollectionTheme(collection),
-            icon: getStyleCollectionIcon(collection.icon, 14),
-          })),
-        } satisfies StyleRecipeNavigationSection;
-      }).filter((section) => section.items.length > 0) ?? [];
-
-    return [
-      { id: 'browse', title: t('styleBrowser.landing.browse.title'), items: browseItems },
-      { id: 'personal', title: t('styleBrowser.landing.personal'), items: personalItems },
-      ...collectionSections,
-      {
-        id: 'source',
-        title: t('styleBrowser.landing.source'),
-        items: STYLE_RUNTIME_PACK_SUMMARIES.map((pack) => {
-          const theme = getStylePackTheme(pack.id);
-          return {
-            id: `source:${pack.id}`,
-            label: pack.name,
-            caption: t('styleBrowser.landing.sourcePack'),
-            countLabel: `${pack.presetCount}`,
-            tabId: pack.id,
-            theme,
-            icon: getPackIcon(pack.id),
-          } satisfies StyleRecipeNavigationItem;
-        }),
-      },
-    ];
-  }, [
-    favorites.length,
-    recentStyles.collection,
-    recentStyles.count,
-    globalStyleCategoryCount,
-    globalStylePresetCount,
-    projectStyles.collection,
-    projectStyles.workspaceName,
-    styleCollectionsModule,
-    userStylePresets.length,
-    workspaceStyleCount,
-    language,
-  ]);
-  const styleTabNavigationItems = useMemo(
-    () => [
-      {
-        id: STYLE_PACKS_TAB_ID,
-        label: t('workspaces.info.collections'),
-        description: t('styleBrowser.landing.catalogHome'),
-        icon: getStyleCollectionIcon('layers', 14),
-      },
-      ...styleRecipeNavigationSections.flatMap((section) =>
-        section.items.map((item) => ({
-          id: item.tabId,
-          label: item.label,
-          icon: item.icon,
-          description:
-            section.id === 'source'
-              ? t('styleBrowser.landing.sourcePack')
-              : section.id === 'personal' || section.id === 'browse'
-                ? item.caption
-                : t('styleBrowser.landing.collectionIn', { title: section.title }),
-        })),
-      ),
-    ],
-    [styleRecipeNavigationSections, language],
-  );
-  const currentStyleTabIndex = Math.max(
-    0,
-    styleTabNavigationItems.findIndex((item) => item.id === currentStyleTabId),
-  );
-  const previousStyleTab = styleTabNavigationItems[currentStyleTabIndex - 1] ?? null;
-  const nextStyleTab = styleTabNavigationItems[currentStyleTabIndex + 1] ?? null;
-
   const styleDetail = inspectedStyle ? (
     <StylePreviewDetail
       model={{
@@ -2000,15 +1784,9 @@ function useStylesBrowserController({
     getStyleTabHash,
     favorites,
     userStylePresets,
-    isStyleNavigationPanelOpen,
     prefetchStyleTab,
-    toggleStylePanel,
     userStyleError,
     refreshUserStyles,
-    previousStyleTab,
-    currentStyleTabId,
-    styleTabNavigationItems,
-    nextStyleTab,
     styleRuntimePackLoadRequest,
     onlyArchivedFavoritesSelected,
     unsearchedFavoritesRoute,
@@ -2021,7 +1799,6 @@ function useStylesBrowserController({
     userStylePack,
     loadStyleRuntimePacks,
     setStyleScrollWidth,
-    styleRecipeNavigationSections,
     styleCategories,
     activeCategory: effectiveCategory,
     chooseStyleCategory,

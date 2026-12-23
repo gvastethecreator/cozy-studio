@@ -445,7 +445,7 @@
   background: color-mix(in srgb, var(--wb-ink) 8%, transparent);
 }
 
-.wb :is(.studio-settings-dialog, .styles-catalog-map-select) select:not([multiple]):not([size]) {
+.wb .studio-settings-dialog select:not([multiple]):not([size]) {
   appearance: none;
   height: var(--wb-control-height);
   padding-inline: var(--space-3) var(--space-8);

@@ -22,7 +22,7 @@ import {
 } from '../../lib/stylePresetVisuals';
 import { getStyleRuntimePresetDisplayName, type StyleRuntimePreset } from './stylesData';
 import type { StyleCollectionRuntimePreset } from './styles/collections';
-import type { StyleTheme } from './StyleRecipeNavigationPanel';
+import type { StyleTheme } from './styleNavigationPresentation';
 
 const EMPTY_IMAGES: GeneratedImageWithConfig[] = [];
 

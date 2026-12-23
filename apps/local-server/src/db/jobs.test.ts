@@ -16,15 +16,17 @@ describe('getJobStatus', () => {
     const sqlite = new DatabaseSync(':memory:');
     const db = { query: (sql: string) => sqlite.prepare(sql) } as unknown as Database;
     sqlite.exec(`
-      CREATE TABLE jobs (id TEXT, status TEXT, error TEXT, updated_at TEXT);
+      CREATE TABLE jobs (id TEXT, status TEXT, error TEXT, updated_at TEXT, provider_id TEXT);
       CREATE TABLE job_events (id INTEGER PRIMARY KEY, job_id TEXT, type TEXT, message TEXT, metadata TEXT);
-      INSERT INTO jobs VALUES ('job-1', 'completed', NULL, '2026-11-02T00:00:00.000Z');
+      INSERT INTO jobs VALUES ('job-1', 'completed', NULL, '2026-11-02T00:00:00.000Z', NULL);
+      INSERT INTO jobs VALUES ('missing-base', 'failed', 'Google image_edit task requires an input or external_output asset', '2026-11-02T00:00:00.000Z', 'neon');
       INSERT INTO job_events (job_id, type, message) VALUES
         ('job-1', 'asset.created', 'Asset imported.'),
         ('job-1', 'asset.dimensions.info', 'Requested image size 1024x1024; provider returned 1024x1536. Original dimensions preserved.'),
         ('job-2', 'asset.dimensions.info', 'Another job.');
     `);
 
+    expect(getJobStatus('missing-base', db)?.error).toMatch(/^neon .*Add the base image/);
     expect(getJobStatus('job-1', db)).toEqual({
       id: 'job-1',
       status: 'completed',

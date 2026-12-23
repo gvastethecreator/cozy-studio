@@ -1,3 +1,4 @@
+import { missingEditMessage } from '../../../../../packages/shared/src/jobBatches';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect } from 'effect';
 import {
@@ -165,12 +166,13 @@ function createGoogleAssetPart(
 function assertGoogleRequestBodySupportsTask(
   task: GenerationTaskKind,
   payload: HostedImageApiCompiledPayload,
+  provider = 'Google',
 ) {
   if (
     task === 'image_edit' &&
     !payload.assets.some((asset) => asset.role === 'input' || asset.role === 'external_output')
   ) {
-    throw new Error('Google image_edit task requires an input or external_output asset.');
+    throw new Error(missingEditMessage(provider));
   }
 }
 
@@ -289,8 +291,9 @@ export function createGeminiContentBody(
   readFile: ReadLocalFile,
   imageSize: string | null,
   responseModalities: string[],
+  provider = 'Google',
 ) {
-  assertGoogleRequestBodySupportsTask(task, payload);
+  assertGoogleRequestBodySupportsTask(task, payload, provider);
 
   const assetParts = payload.assets.map((asset) => ({
     part: createGoogleAssetPart(asset, readFile),

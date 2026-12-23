@@ -1,3 +1,4 @@
+import { missingEditInput } from '../packages/shared/src/jobBatches';
 import type { Job, JobSummary } from '../packages/shared/src';
 import { canResumeStudioJob } from '../packages/shared/src/jobRecovery';
 import { localizedServerText } from './serverText';
@@ -8,10 +9,11 @@ export { canResumeStudioJob };
 const RETRYABLE_JOB_STATUSES = new Set<Job['status']>(['failed', 'cancelled']);
 
 export function canRetryStudioJob(
-  job: Pick<Job, 'status' | 'providerId' | 'execution' | 'batchId'>,
+  job: Pick<Job, 'status' | 'providerId' | 'execution' | 'batchId'> & { error?: string | null },
 ) {
   return (
     RETRYABLE_JOB_STATUSES.has(job.status) &&
+    !missingEditInput(job.error) &&
     !(job.batchId && job.status === 'cancelled') &&
     (job.providerId !== 'codex' || Boolean(job.execution?.providerOptions?.codex)) &&
     (job.providerId !== 'chatgpt' || Boolean(job.execution?.providerOptions?.chatgpt))
@@ -37,7 +39,11 @@ export function jobErrorNeedsAccount(error: string | null | undefined) {
  * A job error as the user reads it. Older jobs stored a proxy's HTML error page in `error`;
  * the page is cut and named instead of shown.
  */
-export function readableJobError(job: Pick<Job, 'status' | 'error' | 'errorText'>) {
+export function readableJobError(
+  job: Pick<Job, 'status' | 'error' | 'errorText'> & { providerId?: string | null },
+) {
+  if (missingEditInput(job.error))
+    return t('jobRetry.addBase', { provider: job.providerId ?? '—' });
   const error = job.error && localizedServerText(job.errorText, job.error).trim();
   if (!error) return job.status === 'needs_review' ? t('jobRetry.noConfirmedImage') : null;
   const page = error.search(/<!doctype html|<html/i);

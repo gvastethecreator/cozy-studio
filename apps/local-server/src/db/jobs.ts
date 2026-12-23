@@ -1,3 +1,4 @@
+import { missingEditInput, missingEditMessage } from '../../../../packages/shared/src/jobBatches';
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
 import { runHandoff, type RunOwner } from '../extensions/host/workflowRuns';
@@ -49,6 +50,13 @@ function parseJson<T>(value: unknown, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function jobError(error: unknown, provider: unknown) {
+  const message = nullableString(error);
+  return missingEditInput(message)
+    ? missingEditMessage(nullableString(provider) ?? 'Provider')
+    : message;
 }
 
 function nullableString(value: unknown) {
@@ -130,7 +138,7 @@ export function mapJobRow(row: Record<string, unknown>): Job {
     expandedPrompt: nullableString(row.expanded_prompt),
     // Empty when it equals the original prompt (migration 24 stores each prompt once).
     finalPromptUsed: String(row.final_prompt_used || row.original_prompt),
-    error: nullableString(row.error),
+    error: jobError(row.error, row.provider_id),
     errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
@@ -157,7 +165,7 @@ export function mapJobSummaryRow(row: Record<string, unknown>): JobSummary {
     aspectRatio: nullableString(row.aspect_ratio),
     status: row.status as JobSummary['status'],
     execution: parseJson<JobExecutionOptions | null>(row.execution_json, null),
-    error: nullableString(row.error),
+    error: jobError(row.error, row.provider_id),
     errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
@@ -498,7 +506,7 @@ export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
   const { workspaceId, recipeId, runId, extensionId, ownerKey } = owner;
   const rows = getDb(db)
     .query(`
-    SELECT id, attempt, status, provider_id AS providerId, finalization_catalog_id AS catalogId,
+    SELECT id, attempt, status, substr(error,1,500) AS error, provider_id AS providerId, finalization_catalog_id AS catalogId,
       json_extract(source_spec_json,'$.recipeParams.runItemId') AS runItemId,
       json_extract(source_spec_json,'$.recipeParams.dispatchId') AS dispatchId,
       json_type(source_spec_json,'$.recipeParams.correctionMode') AS correction
@@ -515,7 +523,7 @@ export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
   `)
     .all(workspaceId, recipeId, after, extensionId, ownerKey, runId, runId) as (Pick<
     ExtensionRunJob,
-    'id' | 'attempt' | 'status' | 'providerId' | 'catalogId'
+    'id' | 'attempt' | 'status' | 'providerId' | 'catalogId' | 'error'
   > & { runItemId: unknown; dispatchId: unknown; correction: string | null })[];
   return {
     jobs: rows.slice(0, 100).map(({ runItemId, dispatchId, correction, ...row }) => ({
@@ -536,10 +544,13 @@ export function listRunJobs(owner: RunOwner, after = '', db?: Database) {
 
 export function getJobStatus(id: string, db?: Database) {
   const row = getDb(db)
-    .query(`SELECT id, status, error, updated_at, ${JOB_ERROR_TEXT} FROM jobs WHERE id = ?`)
+    .query(
+      `SELECT id, status, provider_id, error, updated_at, ${JOB_ERROR_TEXT} FROM jobs WHERE id = ?`,
+    )
     .get(id) as {
     id: string;
     status: Job['status'];
+    provider_id: string | null;
     error: string | null;
     error_text: string | null;
     updated_at: string;
@@ -553,7 +564,7 @@ export function getJobStatus(id: string, db?: Database) {
   return {
     id: row.id,
     status: row.status,
-    error: row.error,
+    error: jobError(row.error, row.provider_id),
     errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     updatedAt: row.updated_at,
     notices: notices.map((notice) => notice.message),

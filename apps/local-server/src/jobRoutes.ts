@@ -1,3 +1,4 @@
+import { missingEditInput, missingEditMessage } from '../../../packages/shared/src/jobBatches';
 import { serverText } from '../../../packages/shared/src/serverMessages';
 import { Hono } from 'hono';
 import { Exit, Schema } from 'effect';
@@ -257,6 +258,8 @@ export function createJobRoutes(
     }
 
     const providerId = resolveJobProviderId(job);
+    if (missingEditInput(job.error))
+      return c.json({ code: 'missing_edit_input', error: missingEditMessage(providerId) }, 400);
     const retryHooks = getProviderAdapter(providerId)?.retry;
     const storedOptions = job.execution?.providerOptions as Record<string, unknown> | undefined;
     if (

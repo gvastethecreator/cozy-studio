@@ -1,3 +1,4 @@
+import { missingEditInput, missingEditMessage } from '../../../packages/shared/src/jobBatches';
 import {
   errorServerText,
   serverText,
@@ -274,6 +275,15 @@ export function createJobBatchRoutes({
         request.items.some((item) => item.jobId === job.id && item.attempt === job.attempt) &&
         job.status === 'failed',
     );
+    const incomplete = precheckedFailed.find((job) => missingEditInput(job.error));
+    if (incomplete)
+      return c.json(
+        {
+          code: 'missing_edit_input',
+          error: missingEditMessage(incomplete.providerId ?? 'Provider'),
+        },
+        400,
+      );
     for (const providerId of new Set(precheckedFailed.map((job) => job.providerId))) {
       const blocker = await resolveProviderExecutionBlocker(providerId ?? 'codex');
       if (blocker) return c.json(blocker, 400);

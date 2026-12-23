@@ -10,6 +10,15 @@ describe('canRetryStudioJob', () => {
     expect(canRetryStudioJob({ ...job, status: 'needs_review' })).toBe(false);
     expect(canRetryStudioJob({ ...job, status: 'completed' })).toBe(false);
     expect(canRetryStudioJob({ ...job, status: 'failed' })).toBe(true);
+    const missing = {
+      status: 'failed' as const,
+      providerId: 'neon' as const,
+      execution: null,
+      error: 'Google image_edit task requires an input or external_output asset',
+    };
+    expect(canRetryStudioJob(missing)).toBe(false);
+    expect(readableJobError(missing)).toContain('neon');
+    expect(canRetryStudioJob({ ...missing, error: 'Temporary provider error' })).toBe(true);
     expect(canRetryStudioJob({ ...job, status: 'cancelled' })).toBe(true);
     expect(canRetryStudioJob({ providerId: 'codex', status: 'failed', execution: null })).toBe(
       false,

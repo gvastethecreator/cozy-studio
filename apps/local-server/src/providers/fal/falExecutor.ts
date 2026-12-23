@@ -1,3 +1,4 @@
+import { missingEditMessage } from '../../../../../packages/shared/src/jobBatches';
 import { DEFAULT_FAL_IMAGE_MODEL } from '../../../../../packages/shared/src/providerImageInputs';
 import { resolveCodexHttpImageSize } from '../../../../../packages/shared/src/codexExecutionContract';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
@@ -98,7 +99,7 @@ function assertFalRequestBodySupportsTask(
   requestBody: Record<string, unknown>,
 ) {
   if (task === 'image_edit' && typeof requestBody.image_url !== 'string') {
-    throw new Error('fal.ai image_edit task requires an input or external_output asset.');
+    throw new Error(missingEditMessage('fal.ai'));
   }
 }
 

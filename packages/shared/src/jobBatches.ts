@@ -45,9 +45,21 @@ export interface JobAttemptRecord {
   job: Job;
   metrics?: JobMetricSummary;
 }
-export function canRetryFailedBatchItem(job: Pick<Job, 'status' | 'providerId' | 'execution'>) {
+export function missingEditInput(error?: string | null) {
+  return Boolean(error?.includes('image_edit task requires an input or external_output asset'));
+}
+export function missingEditMessage(provider: string) {
+  return (
+    provider +
+    ' image_edit task requires an input or external_output asset. Add the base image in Create and plan again.'
+  );
+}
+export function canRetryFailedBatchItem(
+  job: Pick<Job, 'status' | 'providerId' | 'execution'> & { error?: string | null },
+) {
   return (
     job.status === 'failed' &&
+    !missingEditInput(job.error) &&
     (job.providerId !== 'codex' || Boolean(job.execution?.providerOptions?.codex)) &&
     (job.providerId !== 'chatgpt' || Boolean(job.execution?.providerOptions?.chatgpt))
   );

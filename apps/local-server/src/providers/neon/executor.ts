@@ -145,6 +145,7 @@ export function createNeonExecutor(
                 },
                 size === '512px' ? '512' : size,
                 ['TEXT', 'IMAGE'],
+                'Neon',
               );
         // A lost response may already have been billed. Never replay the POST automatically.
         const response = yield* providerFetch((input, init) => fetch(input, init), origin + path, {

@@ -86,6 +86,11 @@ for (const theme of SURFACE_THEMES) {
         accentScope,
         ratio('text on selected tint', colors.foreground, colors.accentTint, 4.5),
       );
+      const onTint = mixOklab(colors.foreground, colors.accentTint, 0.04);
+      record(
+        accentScope,
+        ratio('muted text on a selected row control', colors.mutedForeground, onTint, 4.5),
+      );
       record(accentScope, ratio('selected tint vs panel', colors.accentTint, colors.panel, 1.25));
     }
     // Tone does the separating, because borders are almost invisible: each rung must differ from the

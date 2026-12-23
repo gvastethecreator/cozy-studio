@@ -79,6 +79,16 @@
   --surface-group: var(--surface-page);
 }
 
+/* A selected row or card is a surface too: its fields and buttons step from the accent tint. */
+:is(.settings-provider-row[data-in-use], .job-card[data-selected]) {
+  --surface-control: color-mix(in oklab, var(--foreground) 4%, var(--accent-tint));
+  --secondary: var(--surface-control);
+  --muted: var(--surface-control);
+  --accent: var(--surface-control);
+  --well: var(--surface-control);
+  --wb-well: var(--surface-control);
+}
+
 /* Extensions paint their stages, their picture frames and their fields with one token. On the
    view it is a group; inside a control it is the control tone, so both land on the right rung. */
 [data-extension-view] {

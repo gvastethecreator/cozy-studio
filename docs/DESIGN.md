@@ -36,6 +36,7 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 
 - The same rank has the same tone in every view. A field is always the control tone, never darker in one view and lighter in another.
 - A group inside a surface uses `--surface-group`, one step down: the panel tone in a dialog or on the page, and the page tone inside a panel.
+- A selected row or card is a surface too: a field or button on it steps from the accent tint, not from the theme. Add a new one to the list in `styles/surfaces.css`.
 - A bar has no tone of its own. It shows the surface that it belongs to.
 - The top bar, the rail and the status bar have no border on any side, at any width. The status bar is 30px high: a 24px item, with 2px of padding above and below.
 - A border is `var(--border-size)` wide (2px) in `var(--border)` (1% of the text color), and there is no other width or color. It only softens an edge, so the tone must say "field", "card" or "selected". Part two groups with space, not with a line. Floating surfaces get their border from `--shadow-overlay`.

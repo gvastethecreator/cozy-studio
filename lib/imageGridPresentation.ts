@@ -11,7 +11,7 @@ export const MAX_THUMBNAIL_SIZE = 320;
 export const THUMBNAIL_SIZE_STEP = 8;
 export const IMAGE_GRID_COLUMN_GAP = 16;
 /** The Library gap per Spacing preference: the value of `--space-4` in each preset. */
-export const IMAGE_GRID_GAP_BY_SPACING = { tight: 14, comfortable: 16, spacious: 20 } as const;
+export const IMAGE_GRID_GAP_BY_SPACING = { tight: 12, comfortable: 16, spacious: 20 } as const;
 /** Caption block under a Grid or Mosaic card image, in px: one muted prompt line. */
 export const IMAGE_GRID_CAPTION_HEIGHT = 36;
 /** Cards view: a title line, a file line (size, weight, format) and a badge line. */

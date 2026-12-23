@@ -62,7 +62,7 @@ export interface JobsViewProps {
 const EMPTY_LOGS: LogEntry[] = [];
 /** Each inspector panel scrolls on its own; the focus ring sits inside the clipped pane. */
 const INSPECTOR_PANEL_CLASS =
-  'custom-scrollbar min-h-0 flex-1 overflow-y-auto rounded-none p-4 focus-visible:-outline-offset-(--focus-ring-width) sm:p-6';
+  'custom-scrollbar -mr-(--gutter) min-h-0 flex-1 overflow-y-auto rounded-none p-0 pr-(--gutter-scroll) [scrollbar-gutter:stable] focus-visible:-outline-offset-(--focus-ring-width)';
 
 type DateWindow = 'all' | '24h' | '7d';
 type SegmentSelection =
@@ -387,12 +387,12 @@ export const JobsView: React.FC<JobsViewProps> = ({
     <div
       data-jobs-view
       className={cn(
-        'grid h-full min-h-0 flex-1 grid-cols-1 overflow-hidden bg-[color:var(--wb-bg)] lg:grid-cols-[minmax(340px,410px)_minmax(0,1fr)]',
+        'grid h-full min-h-0 flex-1 grid-cols-1 gap-(--gutter) overflow-hidden p-(--gutter) bg-[color:var(--wb-bg)] lg:grid-cols-[minmax(340px,410px)_minmax(0,1fr)]',
         batchMessage ? 'grid-rows-[auto_minmax(0,1fr)]' : 'grid-rows-1',
       )}
     >
       {batchMessage && (
-        <div className="col-span-full flex max-h-32 items-start gap-2 overflow-y-auto border-b border-border bg-[color:var(--wb-panel)] py-1 pl-3 pr-1 text-xs text-[color:var(--wb-ink)]">
+        <div className="col-span-full flex max-h-32 items-start gap-2 overflow-y-auto rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)] py-1 pl-3 pr-1 text-xs text-[color:var(--wb-ink)]">
           <p role="status" className="min-w-0 flex-1 py-1 [overflow-wrap:anywhere]">
             {batchMessage}
           </p>
@@ -411,7 +411,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
       <aside
         aria-label={t('jobs.listLabel')}
         className={cn(
-          'flex min-h-0 flex-col bg-[color:var(--wb-panel)] lg:border-r lg:border-border',
+          'flex min-h-0 flex-col overflow-hidden rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-panel)]',
           showMobileDetail && 'max-lg:hidden',
         )}
       >
@@ -432,7 +432,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
           loadedSummaryText={loadedSummaryText}
         />
 
-        <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+        <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-(--panel-inset)">
           {segment === 'review' && filteredJobs.length > 1 ? (
             <QueueReviewBulkBar
               jobs={filteredJobs}
@@ -569,7 +569,7 @@ function JobsFilterHeader({
 }) {
   const { t } = useT();
   return (
-    <div className="space-y-3 border-b border-border p-4">
+    <div className="space-y-2 border-b border-border p-(--panel-inset)">
       <Tabs
         value={segment}
         onValueChange={(value) => {
@@ -681,9 +681,9 @@ function JobsFilterHeader({
         </div>
       </div>
 
-      <p className="m-0 min-h-4 text-xs tabular-nums text-[color:var(--wb-muted)]">
-        {loadedSummaryText ?? '\u00A0'}
-      </p>
+      {loadedSummaryText ? (
+        <p className="m-0 text-xs tabular-nums text-[color:var(--wb-muted)]">{loadedSummaryText}</p>
+      ) : null}
     </div>
   );
 }
@@ -912,11 +912,11 @@ function JobsInspectorPane({
         if (value === 'details' || value === 'log') setActiveTab(value);
       }}
       className={cn(
-        'jobs-inspector flex min-h-0 flex-1 flex-col overflow-hidden',
+        'jobs-inspector flex min-h-0 flex-1 flex-col gap-(--gutter)',
         mobileHidden && 'max-lg:hidden',
       )}
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:px-6">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <Button
           variant="ghost"
           type="button"

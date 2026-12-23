@@ -43,13 +43,13 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
     <AnimatePresence>
       {!isModalOpen && !suppressed && isQueueOpen && (
         <div
-          className="studio-operations-rail studio-surface absolute inset-x-2 z-40 flex overflow-hidden rounded-md border border-border shadow-2xl sm:static sm:inset-auto sm:h-full sm:w-[304px] sm:shrink-0 sm:rounded-none sm:border-none sm:shadow-none"
+          className="studio-operations-rail studio-surface absolute z-40 flex overflow-hidden rounded-[var(--wb-radius)] border border-border sm:static sm:w-[304px] sm:self-stretch"
           style={{
             // Narrow: over the page and under the header, which can have one or two rows.
-            top: '0.5rem',
+            top: 'var(--gutter)',
             bottom: hasGenerationDock
-              ? 'calc(var(--studio-mobile-dock-height) + 0.5rem)'
-              : 'max(0.75rem, var(--studio-mobile-safe-bottom))',
+              ? 'calc(var(--studio-mobile-dock-height) + var(--gutter))'
+              : 'max(var(--gutter), var(--studio-mobile-safe-bottom))',
           }}
         >
           <React.Suspense

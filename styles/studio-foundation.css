@@ -255,9 +255,13 @@ react-scan-overlay,
     --studio-mobile-dock-height: calc(106px + var(--studio-mobile-safe-bottom));
     --studio-recipe-dock-space: 11rem;
     --studio-chrome-block: 350px;
-    /* Layout scale: one page gutter, one panel inset, and a 4/8/12/16/24 stack. */
-    --gutter: 16px;
+    /* Layout scale: one gap between the bars, the panels and the work area on every side; one
+       inset inside a panel; and a 4/8/12/16/24 stack. A narrow window makes both smaller. */
+    --gutter: 12px;
     --panel-inset: 12px;
+    /* A scroller keeps its scrollbar inside the gutter, so both sides of its content match. */
+    --scrollbar-size: 10px;
+    --gutter-scroll: max(0px, calc(var(--gutter) - var(--scrollbar-size)));
     --stack-1: 4px;
     --stack-2: 8px;
     --stack-3: 12px;
@@ -266,15 +270,17 @@ react-scan-overlay,
     --content-max: 640px;
   }
 
-  @media (min-width: 1280px) {
+  @media (max-width: 1023px) {
     :root {
-      --gutter: 20px;
+      --gutter: 8px;
+      --panel-inset: 8px;
     }
   }
 
-  @media (min-width: 1920px) {
+  /* Touch screens draw the scrollbar over the content. */
+  @media (pointer: coarse) {
     :root {
-      --gutter: 24px;
+      --scrollbar-size: 0px;
     }
   }
 

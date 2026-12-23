@@ -4,7 +4,7 @@
 .studio-toolbar-shell.vt-top-toolbar,
 .vt-top-toolbar.studio-toolbar-shell {
   min-height: 44px;
-  padding: 6px var(--panel-inset);
+  padding: 6px var(--gutter);
   gap: var(--space-2);
   background: var(--wb-bg);
   color: var(--wb-ink);

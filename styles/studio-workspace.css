@@ -54,7 +54,8 @@
   min-height: 30px;
   height: 30px;
   flex-shrink: 0;
-  padding: 2px var(--space-3);
+  /* A quiet item lines up with the content by its text, not by its unseen edge. */
+  padding: 2px max(0px, calc(var(--gutter) - var(--space-2)));
   background: var(--wb-bg);
   color: var(--wb-muted, #a6a6a6);
   overflow: visible;
@@ -240,7 +241,7 @@
 @media (max-width: 639px) {
   .studio-status-bar.studio-bar {
     gap: 2px;
-    padding-inline: 6px;
+    padding-inline: calc(var(--gutter) - 6px);
   }
   .studio-status-bar :is(.studio-status-item, .studio-status-provider) {
     padding-inline: 6px;
@@ -432,10 +433,9 @@
 @media (max-width: 1023px) {
   .workbench-tabs {
     display: flex;
-    gap: 0;
-    padding: 0;
-    background: var(--wb-bg);
-    border-bottom: var(--border-size) solid var(--border);
+    gap: 4px;
+    padding: var(--gutter) var(--gutter) 0;
+    border-bottom: 0;
   }
   .workbench-tabs button {
     flex: 1;
@@ -448,8 +448,6 @@
   }
   .create-workspace {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-    padding: var(--gutter);
   }
   .workbench-config,
   .create-tools,
@@ -609,18 +607,22 @@
 }
 .studio-operations-rail {
   flex: 0 0 304px;
+  margin: var(--gutter) var(--gutter) var(--gutter) 0;
 }
 .studio-workbench[data-jobs-side='left'] .studio-operations-rail {
   order: -1;
+  margin-inline: var(--gutter) 0;
 }
 @media (max-width: 639px) {
   .studio-operations-rail {
-    width: min(304px, calc(100% - 16px));
+    width: min(304px, calc(100% - 2 * var(--gutter)));
+    margin: 0;
     left: auto;
-    right: 8px;
+    right: var(--gutter);
   }
   .studio-workbench[data-jobs-side='left'] .studio-operations-rail {
-    left: 8px;
+    margin: 0;
+    left: var(--gutter);
     right: auto;
   }
 }
@@ -2168,9 +2170,9 @@
   .create-side-panel {
     position: absolute;
     z-index: var(--layer-overlay);
-    inset-block: 8px 12px;
-    left: 10px;
-    width: min(360px, calc(100% - 20px));
+    inset-block: var(--gutter);
+    left: var(--gutter);
+    width: min(360px, calc(100% - 2 * var(--gutter)));
   }
 }
 
@@ -2414,7 +2416,7 @@ button.run-place[data-state='needs_review'] {
   min-height: 0;
   min-width: 0;
   height: 100%;
-  gap: var(--space-2);
+  gap: var(--gutter);
 }
 .create-workspace:is([data-layout='single'], [data-layout='split']):has(
     .create-side-panel:not(:empty)
@@ -2422,7 +2424,6 @@ button.run-place[data-state='needs_review'] {
   .create-pane-switch {
   display: flex;
   gap: 4px;
-  padding-inline: var(--gutter);
 }
 .create-pane-switch button {
   flex: 1;
@@ -2673,7 +2674,7 @@ html[data-theme='paper'] .cozy-mark {
   .create-side-panel:not(:empty) {
   display: flex;
   position: absolute;
-  inset: var(--gutter);
+  inset: 0;
   width: auto;
   height: auto;
   box-shadow: none;
@@ -3625,7 +3626,7 @@ html[data-theme='paper'] .cozy-mark {
   justify-content: space-between;
   flex-shrink: 0;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-6);
+  padding: var(--panel-inset);
   border-bottom: var(--border-size) solid var(--border);
 }
 .user-style-header h2 {
@@ -3656,7 +3657,7 @@ html[data-theme='paper'] .cozy-mark {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: var(--space-4) var(--space-3);
+  padding: var(--panel-inset);
   border-right: var(--border-size) solid var(--border);
 }
 .user-style-navigation button {
@@ -3876,7 +3877,7 @@ html[data-theme='paper'] .cozy-mark {
   gap: 6px;
   flex: 0 0 60px;
   width: 60px;
-  padding: 6px var(--space-2);
+  padding: 0 var(--space-2) 6px;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -3902,6 +3903,8 @@ html[data-theme='paper'] .cozy-mark {
   justify-content: center;
   height: 44px;
   min-height: 44px;
+  /* The logo sits in the row of the top bar; the first item starts level with the work area. */
+  margin-bottom: calc(var(--gutter) - 6px);
   align-items: center;
   overflow: visible;
 }
@@ -4126,8 +4129,12 @@ html[data-theme='paper'] .cozy-mark {
   }
   .studio-mobile-navigation {
     display: flex;
-    padding: 4px var(--space-2);
+    padding-block: 4px;
     background: var(--wb-bg);
+  }
+  /* The icon starts where the title of the view starts. */
+  .studio-mobile-navigation > button {
+    padding-inline: var(--gutter);
   }
   .studio-context-header {
     flex-wrap: wrap;

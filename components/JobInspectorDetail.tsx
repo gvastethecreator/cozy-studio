@@ -127,7 +127,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
       : t('inspector.failure.cancelledBody');
 
   return (
-    <section className="rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-5">
+    <section className="rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-(--panel-inset)">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
           <AlertCircle
@@ -190,7 +190,7 @@ function JobStatusBanner({
     const transcriptPath = detail.turn?.transcriptPath;
 
     return (
-      <section className="rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] p-5">
+      <section className="rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-warning)_10%,transparent)] p-(--panel-inset)">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-3">
             <Eye
@@ -1140,7 +1140,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
           if (next) setActiveTab(next.id);
         }}
       >
-        <div className="border-b border-border px-5 py-2 sm:px-6">
+        <div className="border-b border-border px-(--panel-inset) py-2">
           <TabsList
             aria-label={t('inspector.tabsLabel')}
             data-tooltip-off=""
@@ -1159,7 +1159,7 @@ export const JobInspectorDetail: React.FC<JobInspectorDetailProps> = ({
           key={activeTab}
           value={activeTab}
           data-inspector-tab={activeTab}
-          className="space-y-5 rounded-none p-5 focus-visible:-outline-offset-(--focus-ring-width) sm:p-6"
+          className="space-y-(--panel-inset) rounded-none p-(--panel-inset) focus-visible:-outline-offset-(--focus-ring-width)"
         >
           {activeTab === 'outputs' ? (
             <>

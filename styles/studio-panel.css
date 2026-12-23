@@ -1,16 +1,14 @@
 /*
- * Shared docked panel look: a raised sheet with layers: the panel tone flush to the window edge,
- * a soft shadow toward the content and sentence-case section headings. Users:
+ * Shared docked panel look: a card in the panel tone, one gutter from the bars and the work area,
+ * with sentence-case section headings. Users:
  * the Library details panel, the image viewer Inspector, the Jobs rail and the docked style catalog.
  */
 :root {
   --studio-panel-shadow: -20px 0 40px -32px rgb(0 0 0 / 0.45);
-  --studio-panel-shadow-start: 20px 0 40px -32px rgb(0 0 0 / 0.45);
   --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -18px rgb(0 0 0 / 0.35);
 }
 :root.dark {
   --studio-panel-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.75);
-  --studio-panel-shadow-start: 24px 0 48px -24px rgb(0 0 0 / 0.75);
   --studio-panel-card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.8);
 }
 .studio-panel {
@@ -21,16 +19,17 @@
   min-height: 0;
   color: var(--wb-ink);
   background: var(--wb-panel);
-  border-left: var(--border-size) solid var(--border);
-  box-shadow: var(--studio-panel-shadow);
+  border: var(--border-size) solid var(--border);
+  border-radius: var(--wb-radius);
+  box-shadow: var(--studio-panel-card-shadow);
 }
 .studio-panel-header {
   display: flex;
   flex: none;
   align-items: center;
   gap: 4px;
-  min-height: 48px;
-  padding: 0 8px 0 16px;
+  min-height: 44px;
+  padding: 0 calc(var(--panel-inset) - 8px) 0 var(--panel-inset);
 }
 .studio-panel-title {
   flex: 1;
@@ -87,7 +86,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: 8px 12px;
+  padding: 8px var(--panel-inset);
   border-top: var(--border-size) solid var(--border);
   background: var(--wb-panel);
 }
@@ -111,8 +110,8 @@
 .library-details-panel {
   flex: none;
   width: 360px;
-  border-top: var(--border-size) solid var(--border);
-  border-top-left-radius: 12px;
+  margin: 0 var(--gutter) var(--gutter) 0;
+  overflow: hidden;
   transition:
     opacity var(--dur-base) var(--ease-ui),
     transform 220ms var(--ease-ui);
@@ -134,7 +133,7 @@
   flex: none;
   place-items: center;
   height: 248px;
-  margin: 0 16px;
+  margin: 0 var(--panel-inset);
   overflow: hidden;
   border-radius: var(--wb-radius);
   background: var(--wb-well);
@@ -153,21 +152,21 @@
   box-shadow: none;
 }
 .studio-panel .studio-panel-details .viewer-inspector-scroll {
-  padding-inline: 16px;
+  padding-inline: var(--panel-inset);
   overflow: visible;
 }
 /* Quiet buttons line up by their text or icon, not by their unseen edge. */
 .library-details-panel .studio-panel-footer {
-  padding-inline: 6px;
+  padding-inline: 4px;
 }
 .library-details-panel .studio-panel-footer > .viewer-button-row {
-  margin-inline-start: 10px;
+  margin-inline-start: calc(var(--panel-inset) - 6px);
 }
 .library-details-panel :is(.viewer-favorite, .viewer-section-tools, .viewer-organize-edit) {
   margin-inline-end: -6px;
 }
 .library-details-panel .studio-panel-body > :not(.studio-panel-details, .studio-panel-preview) {
-  margin-inline: 16px;
+  margin-inline: var(--panel-inset);
 }
 .library-details-panel .studio-panel-body > :first-child:not(.studio-panel-preview) {
   margin-top: 0;
@@ -269,21 +268,11 @@
     }
   }
 }
-/* Jobs rail: docked on either side; the shadow falls toward the content. */
-.jobs-rail-panel {
-  min-height: 0;
-}
-.studio-workbench[data-jobs-side='left'] .jobs-rail-panel {
-  border-right: var(--border-size) solid var(--border);
-  border-left: 0;
-  box-shadow: var(--studio-panel-shadow-start);
-}
-/* Phones: the rail is a floating card that has its own frame. */
-@media (max-width: 639px) {
-  .studio-workbench .jobs-rail-panel {
-    border: 0;
-    box-shadow: none;
-  }
+/* Jobs rail: `.studio-operations-rail` draws its frame. */
+.studio-workbench .jobs-rail-panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* Docked style catalog in Create: the card form of the panel look. The inner surface lets the
@@ -321,10 +310,10 @@
 @container (max-width: 760px) {
   .library-details-panel {
     position: absolute;
-    inset-block: 0;
-    right: 0;
-    width: min(340px, 92%);
-    border-top-left-radius: 12px;
+    inset-block: 0 var(--gutter);
+    right: var(--gutter);
+    width: min(340px, calc(100% - 2 * var(--gutter)));
+    margin: 0;
     box-shadow: -16px 0 40px -16px rgb(0 0 0 / 0.45);
   }
 }

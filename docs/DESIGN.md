@@ -44,6 +44,23 @@ customUI owns light and dark surfaces, state colors, borders, shape, depth, typo
 - Do not write a literal color or a new mix as a ground. The accent tint (`--accent-tint`) means state or selection only.
 - `--card`, `--popover`, `--secondary`, `--well`, `--wb-panel`, `--wb-well` and the other names in that file point to a rung. Extensions read the `--wb-*` names, so keep them.
 
+### Spacing between bars, panels and the work area
+
+Two tokens in `styles/studio-foundation.css` set every distance. Both are 12px, and 8px on a window narrower than 1024px.
+
+| Token           | Use it for                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| `--gutter`      | The gap between a bar and the content on every side, and the gap between two panels or image cards  |
+| `--panel-inset` | The padding inside a panel: its header, body and footer. The Settings content uses twice this value |
+
+- A view does not write its own distance. If one value has to win, choose the smaller one.
+- Every side panel is a card one gutter from the bars: the Create columns, the Library details, Activity and both parts of Jobs. A panel does not touch a bar.
+- The first item of a bar starts on the same line as the content under it. A quiet item lines up by its text or icon, because its edge does not show. The logo sits in the row of the top bar, and the first item of the rail starts level with the work area.
+- A scroller keeps its scrollbar inside the gutter: `padding-inline-end: var(--gutter-scroll)` with `scrollbar-gutter: stable`. Both sides of its content then match.
+- A toolbar over a scroller owns the gap under it. The scroller adds no second one.
+- Do not reserve a strip for text that is not there. Dense lists keep their own smaller steps (`--stack-1` to `--stack-3`).
+- Extension pages can read `--gutter` and `--panel-inset`.
+
 ### Hover, press and focus
 
 `styles/state-layer.css` gives every control the same answer: a thin layer of the text color over its own ground, stronger while it is pressed, in 140 ms.

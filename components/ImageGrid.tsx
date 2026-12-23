@@ -3193,7 +3193,7 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
       onBlurCapture={handleBlurCapture}
       style={{ overflowAnchor: 'none' }}
       data-view={viewMode}
-      className={`library-scroller custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-(--gutter) pt-(--gutter) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
+      className={`library-scroller custom-scrollbar relative min-h-0 flex-1 overflow-y-auto pl-(--gutter) pr-(--gutter-scroll) ${barOpen ? 'pb-24' : 'pb-(--gutter)'}`}
     >
       <div ref={surfaceRef} className="library-grid-surface relative min-h-full">
         <div

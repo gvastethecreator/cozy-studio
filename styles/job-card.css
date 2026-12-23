@@ -278,7 +278,7 @@
 .job-detail-header {
   display: grid;
   gap: 14px;
-  padding: 18px 24px;
+  padding: var(--panel-inset);
   border-bottom: var(--border-size) solid var(--border);
 }
 .job-detail-title {
@@ -334,11 +334,6 @@
   .job-detail-actions {
     justify-content: flex-end;
     max-width: 420px;
-  }
-}
-@container job-detail (max-width: 520px) {
-  .job-detail-header {
-    padding: 16px;
   }
 }
 
@@ -399,7 +394,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 12px 8px;
+  padding: 0 var(--panel-inset) 8px;
 }
 .activity-chips > button {
   gap: 6px;

@@ -150,8 +150,9 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
-  --settings-pad-top: 24px;
-  padding: var(--settings-pad-top) clamp(16px, 3vw, 40px) 40px;
+  /* A reading page: twice the inset of a panel. */
+  --settings-pad-top: calc(2 * var(--panel-inset));
+  padding: var(--settings-pad-top);
   background: var(--wb-bg);
 }
 /* A sticky header sticks inside the padding, so it must take the top padding back or the list

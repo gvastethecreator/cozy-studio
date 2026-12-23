@@ -220,6 +220,9 @@
   background: color-mix(in srgb, var(--wb-danger) 12%, transparent);
   font-size: var(--type-sm);
 }
+.settings-problem[data-tone='info'] {
+  background: var(--accent-tint);
+}
 .settings-problem > svg {
   flex: none;
   color: var(--wb-danger);
@@ -712,6 +715,7 @@
 .settings-output-preview {
   display: grid;
   gap: var(--space-3);
+  margin-block: var(--space-2) var(--space-3);
   padding: var(--space-4);
   background: var(--wb-well);
   border: var(--border-size) solid var(--border);
@@ -817,6 +821,111 @@
   font-family: var(--wb-mono, monospace);
   font-size: var(--type-xs);
   text-align: center;
+}
+
+/* Lists in Settings share one row: mark, name and detail, actions. A thin line parts the rows. */
+.settings-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.settings-list-row {
+  container-type: inline-size;
+  min-width: 0;
+  font-size: var(--type-xs);
+}
+.settings-list-row + .settings-list-row {
+  border-top: var(--border-size) solid var(--border);
+}
+.settings-list-row-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.5rem;
+  padding-block: var(--space-2);
+}
+.settings-list-row-line[data-mark] {
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+}
+.settings-list-row-line[data-mark] > :first-child {
+  justify-self: center;
+}
+.settings-list-row-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.settings-list-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  min-width: 0;
+  color: var(--wb-ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.settings-list-row-detail {
+  color: var(--wb-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.settings-list-row-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* Narrow: the actions take their own line, so no name is squeezed. */
+@container (max-width: 34rem) {
+  .settings-list-row-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-list-row-line[data-mark] {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .settings-list-row-action {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .settings-list-row-line[data-mark] > .settings-list-row-action {
+    grid-column: 2;
+  }
+}
+.settings-pack-thumb {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: var(--wb-radius);
+  background: var(--wb-well);
+  color: var(--wb-muted);
+}
+.settings-pack-thumb > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.settings-list-row-line:has(> .settings-pack-thumb) {
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+}
+/* A tag of a row: it is not a control, so it has no fill of its own. */
+.settings-list-tag {
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  font-weight: 400;
+}
+.settings-list-tag[data-active] {
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--wb-ink);
+  font-weight: 600;
 }
 
 /* Providers: one row each. The model of the one in use sits in its row. */

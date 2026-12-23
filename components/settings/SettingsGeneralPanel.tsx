@@ -50,7 +50,7 @@ export function SettingsGeneralPanel({
   const available = groups.some((group) => group.items.some((item) => item.value === preferred));
   return (
     <div className="settings-form-stack">
-      <SettingsGroup id="general.language">
+      <SettingsGroup id="general.startup">
         <SettingsRow id="language">
           <Select<string>
             modal={false}
@@ -84,8 +84,6 @@ export function SettingsGeneralPanel({
             </SelectContent>
           </Select>
         </SettingsRow>
-      </SettingsGroup>
-      <SettingsGroup id="general.startup">
         <SettingsRow id="startupWorkflow">
           <Select<string>
             modal={false}

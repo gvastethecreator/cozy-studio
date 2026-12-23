@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { previewImageUrl } from '../../services/studio-api/extensions';
 import type { StylePackPreviewResponse } from '../../packages/shared/src/extensions';
 import { getPackIcon } from '../recipes/stylePackIcons';
+import { SettingsListRow } from './SettingsLayout';
 
 /** A pack the browser can show, installed or published by a remote source. */
 export interface BrowsablePack {
@@ -87,21 +88,66 @@ function usePackPreview(pack: BrowsablePack, eager = false) {
   return { ref, state, retry };
 }
 
-function PackCover({
+function packCover(state: PreviewState) {
+  return state.status === 'ready' && state.value.preview.cover
+    ? previewImageUrl(state.value.imageBase, state.value.preview.cover)
+    : null;
+}
+
+/** An installed pack: its cover and name open it, and an update waits beside them. */
+function PackRow({
   pack,
   onOpen,
-  compact,
+  action,
 }: {
   pack: BrowsablePack;
   onOpen: () => void;
-  compact: boolean;
+  action?: ReactNode;
 }) {
   const { t } = useT();
   const { ref, state } = usePackPreview(pack);
-  const cover =
-    state.status === 'ready' && state.value.preview.cover
-      ? previewImageUrl(state.value.imageBase, state.value.preview.cover)
-      : null;
+  const cover = packCover(state);
+  return (
+    <SettingsListRow
+      data-pack-cover="compact"
+      mark={
+        <span
+          ref={(element) => {
+            ref.current = element;
+          }}
+          className="settings-pack-thumb"
+        >
+          {cover ? (
+            <img src={cover} alt="" loading="lazy" />
+          ) : (
+            getPackIcon(pack.packId, 18, pack.icon)
+          )}
+        </span>
+      }
+      name={pack.title}
+      detail={pack.subtitle}
+      action={
+        <>
+          {action}
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            onClick={onOpen}
+            aria-label={t('settings.packs.open', { name: pack.title })}
+          >
+            {t('settings.packs.view')}
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+function PackCover({ pack, onOpen }: { pack: BrowsablePack; onOpen: () => void }) {
+  const { t } = useT();
+  const { ref, state } = usePackPreview(pack);
+  const cover = packCover(state);
   return (
     <Button
       variant="ghost"
@@ -111,12 +157,10 @@ function PackCover({
       type="button"
       onClick={onOpen}
       aria-label={t('settings.packs.open', { name: pack.title })}
-      data-pack-cover={compact ? 'compact' : 'grid'}
-      className={`studio-list-row group grid w-full min-w-0 h-auto overflow-hidden text-left ${compact ? 'grid-cols-[56px_minmax(0,1fr)] items-center gap-(--space-2) p-(--space-2)' : 'grid-cols-1 content-start p-0'}`}
+      data-pack-cover="grid"
+      className="studio-list-row group grid h-auto w-full min-w-0 grid-cols-1 content-start overflow-hidden p-0 text-left"
     >
-      <span
-        className={`relative block overflow-hidden bg-[color:var(--wb-well)] ${compact ? 'size-14 rounded-[var(--wb-radius)]' : 'aspect-[4/3]'}`}
-      >
+      <span className="relative block aspect-[4/3] overflow-hidden bg-[color:var(--wb-well)]">
         {cover ? (
           <img
             src={cover}
@@ -151,25 +195,35 @@ function PackCover({
   );
 }
 
+export function PackList({
+  packs,
+  onOpen,
+  action,
+}: {
+  packs: readonly BrowsablePack[];
+  onOpen: (pack: BrowsablePack) => void;
+  action: (pack: BrowsablePack) => ReactNode;
+}) {
+  return (
+    <ul className="settings-list">
+      {packs.map((pack) => (
+        <PackRow key={pack.key} pack={pack} onOpen={() => onOpen(pack)} action={action(pack)} />
+      ))}
+    </ul>
+  );
+}
+
 export function PackCoverGrid({
   packs,
   onOpen,
-  compact = false,
 }: {
   packs: readonly BrowsablePack[];
-  compact?: boolean;
   onOpen: (pack: BrowsablePack) => void;
 }) {
   return (
-    <div
-      className={
-        compact
-          ? 'grid gap-(--space-2)'
-          : 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-(--space-2)'
-      }
-    >
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-(--space-2)">
       {packs.map((pack) => (
-        <PackCover key={pack.key} pack={pack} compact={compact} onOpen={() => onOpen(pack)} />
+        <PackCover key={pack.key} pack={pack} onOpen={() => onOpen(pack)} />
       ))}
     </div>
   );
@@ -179,10 +233,13 @@ export function PackCoverGrid({
 export function PackDetail({
   pack,
   actions,
+  note,
   onBack,
 }: {
   pack: BrowsablePack;
   actions?: ReactNode;
+  /** Why the pack has no actions here. */
+  note?: string | null;
   onBack: () => void;
 }) {
   const { t } = useT();
@@ -213,6 +270,7 @@ export function PackDetail({
           <span>{pack.title}</span>
         </h3>
         <p className="text-xs studio-muted">{pack.subtitle}</p>
+        {note ? <p className="text-xs studio-muted">{note}</p> : null}
         {preview?.description ? (
           <p className="mt-(--space-2) text-sm">{preview.description}</p>
         ) : null}

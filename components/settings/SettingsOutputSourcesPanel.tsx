@@ -20,7 +20,7 @@ import type {
   RegisterExternalOutputSourceInput,
 } from '../../packages/shared/src/outputSources';
 import { formatBytes, useT } from '../../lib/i18n';
-import { SettingsInfo, SettingsProblem } from './SettingsLayout';
+import { SettingsInfo, SettingsListRow, SettingsProblem } from './SettingsLayout';
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import Tooltip from '../StudioTooltip';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
@@ -210,7 +210,7 @@ export function SettingsOutputSourcesPanel({
         )}
       </div>
 
-      <div className="space-y-(--space-3)">
+      <ul className="settings-list">
         {outputSources?.registry.sources.map((source) => (
           <RegisteredOutputSourceRow
             key={source.id}
@@ -238,58 +238,55 @@ export function SettingsOutputSourcesPanel({
         ))}
 
         {outputSourceCandidates.map((candidate) => (
-          <div
+          <SettingsListRow
             key={candidate.id}
-            className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-2) px-(--space-3) py-(--space-2)"
-          >
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-ink)]">
-                <span>{candidate.label}</span>
-                <span className="text-[color:var(--wb-dim)]">
-                  {t(`settings.importSources.status.${candidate.status}`)}
-                </span>
-              </div>
-              <div className="break-all font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-                {candidate.path}
-              </div>
-            </div>
-            <Button
-              variant="secondary"
-              type="button"
-              aria-label={t('settings.importSources.registerLabel', { label: candidate.label })}
-              onClick={() => handleRegisterOutputSource(candidate)}
-              disabled={
-                isRegisteringOutputSource ||
-                candidate.status !== 'detected' ||
-                candidate.isInsideStudioLibrary
-              }
-            >
-              {t('settings.importSources.register')}
-            </Button>
-          </div>
-        ))}
-
-        {outputSources &&
-        outputSources.registry.sources.length === 0 &&
-        outputSourceCandidates.length === 0 ? (
-          <EmptyState
-            size="compact"
-            className="rounded-[var(--wb-radius)]"
-            title={t('settings.importSources.none')}
-            actions={
-              onRefreshOutputSources
-                ? [
-                    {
-                      label: t('emptyState.settings.scanAgain'),
-                      variant: 'secondary',
-                      onClick: () => void onRefreshOutputSources({ probe: true }),
-                    },
-                  ]
-                : undefined
+            name={candidate.label}
+            badge={
+              <span className="settings-list-tag">
+                {t(`settings.importSources.status.${candidate.status}`)}
+              </span>
+            }
+            detail={<span className="font-mono">{candidate.path}</span>}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                aria-label={t('settings.importSources.registerLabel', { label: candidate.label })}
+                onClick={() => handleRegisterOutputSource(candidate)}
+                disabled={
+                  isRegisteringOutputSource ||
+                  candidate.status !== 'detected' ||
+                  candidate.isInsideStudioLibrary
+                }
+              >
+                {t('settings.importSources.register')}
+              </Button>
             }
           />
-        ) : null}
-      </div>
+        ))}
+      </ul>
+
+      {outputSources &&
+      outputSources.registry.sources.length === 0 &&
+      outputSourceCandidates.length === 0 ? (
+        <EmptyState
+          size="compact"
+          className="rounded-[var(--wb-radius)]"
+          title={t('settings.importSources.none')}
+          actions={
+            onRefreshOutputSources
+              ? [
+                  {
+                    label: t('emptyState.settings.scanAgain'),
+                    variant: 'secondary',
+                    onClick: () => void onRefreshOutputSources({ probe: true }),
+                  },
+                ]
+              : undefined
+          }
+        />
+      ) : null}
       <p className="settings-note mt-(--space-3)">
         <button
           type="button"
@@ -379,7 +376,7 @@ function ComfyInstallsCard({
 
   return (
     <div
-      className="studio-list-row mb-(--space-4) grid min-w-0 gap-(--space-3) p-(--space-3)"
+      className="mb-(--space-3) grid min-w-0 gap-(--space-3) border-b border-border pb-(--space-3)"
       data-testid="comfyui-settings-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
@@ -781,19 +778,21 @@ function RegisteredOutputSourceRow({
               .join(' ');
 
   return (
-    <div className="studio-list-row min-w-0 p-(--space-3)">
-      <div className="flex flex-wrap items-start justify-between gap-(--space-3)">
-        <div className="min-w-0 flex-1 basis-48">
-          <div className="text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
-            {source.label}
-          </div>
-          <div className="font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] [overflow-wrap:anywhere]">
-            {source.path}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-(--space-2)">
+    <SettingsListRow
+      name={source.label}
+      detail={
+        <>
+          <span className="font-mono">{source.path}</span>
+          <span role="status" className="block">
+            {fileStatus}
+          </span>
+        </>
+      }
+      action={
+        <>
           <Button
             variant="secondary"
+            size="sm"
             type="button"
             onClick={onLoadFiles}
             disabled={isScanning || isImporting}
@@ -809,6 +808,7 @@ function RegisteredOutputSourceRow({
             <Tooltip content={t('settings.importSources.importNewHint')} position="top">
               <Button
                 variant="secondary"
+                size="sm"
                 type="button"
                 onClick={onImportAllNew}
                 disabled={isImporting || isScanning}
@@ -824,6 +824,7 @@ function RegisteredOutputSourceRow({
           ) : null}
           <Button
             variant="default"
+            size="sm"
             type="button"
             onClick={onImportSelected}
             disabled={isImporting || isScanning || selected.length === 0}
@@ -837,12 +838,9 @@ function RegisteredOutputSourceRow({
               ? t('settings.importSources.importCount', { count: String(selected.length) })
               : t('settings.importSources.import')}
           </Button>
-        </div>
-      </div>
-
-      <p role="status" className="mt-(--space-2) text-xs text-[color:var(--wb-muted)]">
-        {fileStatus}
-      </p>
+        </>
+      }
+    >
       {files.length > 0 ? (
         <OutputSourceFilesList
           sourceId={source.id}
@@ -857,7 +855,7 @@ function RegisteredOutputSourceRow({
           onToggleFile={onToggleFile}
         />
       ) : null}
-    </div>
+    </SettingsListRow>
   );
 }
 

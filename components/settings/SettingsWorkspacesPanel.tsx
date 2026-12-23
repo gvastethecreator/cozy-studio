@@ -19,7 +19,7 @@ import type { Workspace } from '../../types';
 import { WorkspaceAppearancePicker } from '../workspaces/WorkspaceAppearancePicker';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
 import { CollectionFolderMoves } from './CollectionFolderMoves';
-import { SettingsGroup, SettingsRow } from './SettingsLayout';
+import { SettingsGroup, SettingsListRow, SettingsRow } from './SettingsLayout';
 
 function workspaceFolderPath({
   workspace,
@@ -107,129 +107,128 @@ function WorkspaceSettingsRow({
 
   if (editing) {
     return (
-      <form
-        className="studio-list-row flex flex-wrap items-center gap-(--space-2) px-(--space-3) py-(--space-2)"
-        onSubmit={handleSave}
-        onKeyDown={(event) => {
-          if (
-            event.key !== 'Escape' ||
-            event.defaultPrevented ||
-            event.nativeEvent.isComposing ||
-            !event.currentTarget.contains(event.target as Node)
-          )
-            return;
-          event.preventDefault();
-          event.stopPropagation();
-          finishEditing();
-        }}
-      >
-        {appearanceControl}
-        <Input
-          aria-label={t('settings.workspaces.renameLabel', { name: displayName })}
-          value={draftName}
-          maxLength={80}
-          autoFocus
-          onChange={(event) => setDraftName(event.target.value)}
-          className="flex-[1_1_8rem]"
-        />
-        <Button variant="default" type="submit" disabled={!draftName.trim()}>
-          {t('settings.workspaces.save')}
-        </Button>
-        <Button variant="secondary" type="button" onClick={finishEditing}>
-          {t('settings.workspaces.cancel')}
-        </Button>
-      </form>
+      <li className="settings-list-row">
+        <form
+          className="flex min-h-14 flex-wrap items-center gap-(--space-2) py-(--space-2)"
+          onSubmit={handleSave}
+          onKeyDown={(event) => {
+            if (
+              event.key !== 'Escape' ||
+              event.defaultPrevented ||
+              event.nativeEvent.isComposing ||
+              !event.currentTarget.contains(event.target as Node)
+            )
+              return;
+            event.preventDefault();
+            event.stopPropagation();
+            finishEditing();
+          }}
+        >
+          {appearanceControl}
+          <Input
+            aria-label={t('settings.workspaces.renameLabel', { name: displayName })}
+            value={draftName}
+            maxLength={80}
+            autoFocus
+            onChange={(event) => setDraftName(event.target.value)}
+            className="flex-[1_1_8rem]"
+          />
+          <Button variant="default" type="submit" disabled={!draftName.trim()}>
+            {t('settings.workspaces.save')}
+          </Button>
+          <Button variant="secondary" type="button" onClick={finishEditing}>
+            {t('settings.workspaces.cancel')}
+          </Button>
+        </form>
+      </li>
     );
   }
 
   return (
-    <div
-      className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) px-(--space-3) py-(--space-3)"
+    <SettingsListRow
       data-settings-workspace-id={workspace.id}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-(--space-3)">
-        {appearanceControl}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-(--space-2)">
-            <span className="min-w-0 break-words font-medium text-[color:var(--wb-ink)]">
-              {displayName}
+      mark={appearanceControl}
+      name={displayName}
+      badge={
+        <>
+          {isDefault ? (
+            <span className="settings-list-tag">{t('settings.workspaces.defaultBadge')}</span>
+          ) : null}
+          {isActive ? (
+            <span className="settings-list-tag" data-active>
+              {t('settings.workspaces.activeBadge')}
             </span>
-            {isDefault ? (
-              <span className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-medium text-[color:var(--wb-muted)]">
-                {t('settings.workspaces.defaultBadge')}
-              </span>
-            ) : null}
-            {isActive ? (
-              <span className="rounded-[var(--wb-radius)] bg-[color:var(--accent-tint)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
-                {t('settings.workspaces.activeBadge')}
-              </span>
-            ) : null}
-          </div>
-          <div className="mt-0.5 font-mono text-[length:var(--wbp-label)] text-[color:var(--wb-muted)] wrap-anywhere">
-            {/* A long path breaks after a separator, not in the middle of a name. */}
-            {folderPath.split(/(?<=[\\/])/).map((part, index) => (
-              <Fragment key={index}>
-                {part}
-                <wbr />
-              </Fragment>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-(--space-2)">
-        <label
-          className="flex items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]"
-          data-tooltip={t(
-            usesWorkspaceTopFolder
-              ? 'settings.workspaces.collectionFoldersHint'
-              : 'settings.workspaces.collectionFoldersOff',
-          )}
-        >
-          <Switch
-            aria-label={t('settings.workspaces.collectionFoldersLabel', { name: displayName })}
-            checked={workspace.collectionFolders === true}
-            disabled={!usesWorkspaceTopFolder}
-            onCheckedChange={(checked) =>
-              void onSetCollectionFolders?.(workspace.id, checked).then(
-                (saved) => saved && checked && setMovesSignal((signal) => signal + 1),
-              )
-            }
-          />
-          {t('settings.workspaces.collectionFolders')}
-        </label>
-        {onSwitch ? (
-          // The active row keeps its button, so the rows stay aligned and it says why it is off.
-          <span data-tooltip={isActive ? t('settings.workspaces.alreadyOpen') : undefined}>
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={isActive}
-              aria-description={isActive ? t('settings.workspaces.alreadyOpen') : undefined}
-              onClick={() => onSwitch(workspace.id)}
-            >
-              {t('settings.workspaces.switch')}
-            </Button>
-          </span>
-        ) : null}
-        <Button
-          variant="secondary"
-          type="button"
-          ref={editButton}
-          aria-label={`${t('settings.workspaces.edit')} ${displayName}`}
-          onClick={() => {
-            setDraftName(displayName);
-            setEditing(true);
-          }}
-        >
-          {t('settings.workspaces.edit')}
-        </Button>
-      </div>
+          ) : null}
+        </>
+      }
+      // A long path breaks after a separator, not in the middle of a name.
+      detail={
+        <span className="font-mono">
+          {folderPath.split(/(?<=[\\/])/).map((part, index) => (
+            <Fragment key={index}>
+              {part}
+              <wbr />
+            </Fragment>
+          ))}
+        </span>
+      }
+      action={
+        <>
+          <label
+            className="flex items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]"
+            data-tooltip={t(
+              usesWorkspaceTopFolder
+                ? 'settings.workspaces.collectionFoldersHint'
+                : 'settings.workspaces.collectionFoldersOff',
+            )}
+          >
+            <Switch
+              aria-label={t('settings.workspaces.collectionFoldersLabel', { name: displayName })}
+              checked={workspace.collectionFolders === true}
+              disabled={!usesWorkspaceTopFolder}
+              onCheckedChange={(checked) =>
+                void onSetCollectionFolders?.(workspace.id, checked).then(
+                  (saved) => saved && checked && setMovesSignal((signal) => signal + 1),
+                )
+              }
+            />
+            {t('settings.workspaces.collectionFolders')}
+          </label>
+          {onSwitch ? (
+            // The active row keeps its button, so the rows stay aligned and it says why it is off.
+            <span data-tooltip={isActive ? t('settings.workspaces.alreadyOpen') : undefined}>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={isActive}
+                aria-description={isActive ? t('settings.workspaces.alreadyOpen') : undefined}
+                onClick={() => onSwitch(workspace.id)}
+              >
+                {t('settings.workspaces.switch')}
+              </Button>
+            </span>
+          ) : null}
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            ref={editButton}
+            aria-label={`${t('settings.workspaces.edit')} ${displayName}`}
+            onClick={() => {
+              setDraftName(displayName);
+              setEditing(true);
+            }}
+          >
+            {t('settings.workspaces.edit')}
+          </Button>
+        </>
+      }
+    >
       {workspace.collectionFolders && usesWorkspaceTopFolder ? (
-        <div className="basis-full">
-          <CollectionFolderMoves workspaceId={workspace.id} openSignal={movesSignal} />
-        </div>
+        <CollectionFolderMoves workspaceId={workspace.id} openSignal={movesSignal} />
       ) : null}
-    </div>
+    </SettingsListRow>
   );
 }
 
@@ -299,7 +298,7 @@ export function SettingsWorkspacesPanel({
                 {t('settings.workspaces.create')}
               </Button>
             </form>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-2)">
+            <ul className="settings-list">
               {workspaces.map((workspace) => (
                 <WorkspaceSettingsRow
                   key={workspace.id}
@@ -317,7 +316,7 @@ export function SettingsWorkspacesPanel({
                   onSetCollectionFolders={setWorkspaceCollectionFolders}
                 />
               ))}
-            </div>
+            </ul>
           </div>
         </SettingsRow>
       </SettingsGroup>

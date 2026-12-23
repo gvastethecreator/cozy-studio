@@ -104,6 +104,10 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Arrow keys move through the sections of Settings, and **Tab** goes straight to the content.
 - Every part of Settings that cannot load says so in its place, with one **Retry** button. The Refresh button of the header is gone.
 - **Duplicate images** says which workspace it searches (Settings → Maintenance).
+- Lists in Settings share one row shape, with a thin line between rows and buttons that look like buttons.
+- **Style packs** in Settings has one header. A pack with a new version has its update button in its row, and the search shows from seven packs up.
+- Settings no longer repeats a group title in the row below it. Language and startup share one group.
+- Spanish texts say "espacio" and "Crear" where some said "workspace" and "Create".
 
 ### Breaking changes and upgrade
 

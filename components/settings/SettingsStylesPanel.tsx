@@ -24,7 +24,7 @@ import { useUserStyleLibrary } from '../recipes/useUserStyleLibrary';
 import { suggestWorkspaceProjectPacks } from '../recipes/workspaceStyleScope';
 import { WorkspaceStyleScopeDialog } from '../recipes/WorkspaceStyleScopeDialog';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
-import { SettingsProblem } from './SettingsLayout';
+import { SettingsGroup, SettingsListRow, SettingsProblem, SettingsRow } from './SettingsLayout';
 
 const UserStyleEditorSurface = lazy(() =>
   import('../recipes/UserStyleEditorSurface').then((module) => ({
@@ -70,95 +70,84 @@ export function SettingsUserStylesPanel() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3)">
-      <div className="flex flex-wrap items-center justify-between gap-(--space-2)">
-        {library.loading ? (
-          <span role="status" className="settings-note">
-            {t('settings.styles.loading')}
-          </span>
-        ) : (
-          <span className="settings-note">
-            {library.presets.length > 0 ? String(library.presets.length) : ''}
-          </span>
-        )}
+    <SettingsGroup
+      id="styles.user"
+      action={
         <Button
           variant="secondary"
+          size="sm"
           type="button"
           onClick={() => void library.open({ kind: 'create' })}
         >
           <Plus width={15} height={15} aria-hidden="true" />
-          {t('settings.styles.newStyle')}
+          <span className="max-sm:sr-only">{t('settings.styles.newStyle')}</span>
         </Button>
-      </div>
+      }
+    >
+      <SettingsRow id="userStyles" layout="stack">
+        {library.error ? (
+          <SettingsProblem onRetry={() => void library.refresh()} busy={library.loading}>
+            {library.error}
+          </SettingsProblem>
+        ) : null}
 
-      {library.error ? (
-        <SettingsProblem onRetry={() => void library.refresh()} busy={library.loading}>
-          {library.error}
-        </SettingsProblem>
-      ) : null}
+        {library.presets.length === 0 && !library.error ? (
+          <p role="status" className="settings-note">
+            {t(library.loading ? 'settings.styles.loading' : 'settings.styles.emptyUserStyles')}
+          </p>
+        ) : null}
 
-      {!library.loading && !library.error && library.presets.length === 0 ? (
-        <p
-          role="status"
-          className="studio-list-row p-(--space-3) text-sm text-[color:var(--wb-muted)]"
-        >
-          {t('settings.styles.emptyUserStyles')}
-        </p>
-      ) : null}
-
-      {library.presets.length > 0 ? (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-2)">
-          {library.presets.map((style) => (
-            <div
-              key={style.id}
-              className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) px-(--space-3) py-(--space-3)"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-medium text-[color:var(--wb-ink)]">{style.name}</div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-                  <span>{style.category}</span>
-                  {style.tags.length > 0 ? (
-                    <span>· {style.tags.slice(0, 4).join(', ')}</span>
-                  ) : null}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-(--space-2)">
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={busyId !== null}
-                  aria-label={`${t('settings.styles.edit')} ${style.name}`}
-                  onClick={() => void library.open({ kind: 'edit', styleId: style.id })}
-                >
-                  <Edit width={14} height={14} aria-hidden="true" />
-                  {t('settings.styles.edit')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={busyId !== null}
-                  aria-label={`${t('settings.styles.duplicate')} ${style.name}`}
-                  onClick={() => void handleDuplicate(style)}
-                >
-                  <Copy width={14} height={14} aria-hidden="true" />
-                  {t('settings.styles.duplicate')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={busyId !== null}
-                  aria-label={`${t('settings.styles.archive')} ${style.name}`}
-                  className="text-[color:var(--wb-danger)]"
-                  onClick={() => setPendingArchive(style)}
-                >
-                  <Trash width={14} height={14} aria-hidden="true" />
-                  {t('settings.styles.archive')}
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
+        {library.presets.length > 0 ? (
+          <ul className="settings-list">
+            {library.presets.map((style) => (
+              <SettingsListRow
+                key={style.id}
+                name={style.name}
+                detail={[style.category, style.tags.slice(0, 4).join(', ')]
+                  .filter(Boolean)
+                  .join(' · ')}
+                action={
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      type="button"
+                      disabled={busyId !== null}
+                      aria-label={`${t('settings.styles.edit')} ${style.name}`}
+                      onClick={() => void library.open({ kind: 'edit', styleId: style.id })}
+                    >
+                      <Edit width={14} height={14} aria-hidden="true" />
+                      {t('settings.styles.edit')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      disabled={busyId !== null}
+                      aria-label={`${t('settings.styles.duplicate')} ${style.name}`}
+                      data-tooltip={t('settings.styles.duplicate')}
+                      onClick={() => void handleDuplicate(style)}
+                    >
+                      <Copy width={14} height={14} aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      disabled={busyId !== null}
+                      aria-label={`${t('settings.styles.archive')} ${style.name}`}
+                      data-tooltip={t('settings.styles.archive')}
+                      onClick={() => setPendingArchive(style)}
+                    >
+                      <Trash width={14} height={14} aria-hidden="true" />
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </ul>
+        ) : null}
+      </SettingsRow>
 
       {library.session ? (
         <Suspense fallback={null}>
@@ -191,7 +180,7 @@ export function SettingsUserStylesPanel() {
           if (pendingArchive) void handleArchive(pendingArchive);
         }}
       />
-    </div>
+    </SettingsGroup>
   );
 }
 
@@ -224,67 +213,68 @@ export function SettingsWorkspaceStylesPanel() {
     : [];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-2)">
+    <>
       {packs.length === 0 ? (
-        <p
-          role="status"
-          className="studio-list-row p-(--space-3) text-sm text-[color:var(--wb-muted)]"
-        >
+        <p role="status" className="settings-note">
           {t('settings.styles.noInstalledPacks')}
         </p>
       ) : null}
-      {orderedWorkspaces.map((workspace) => {
-        const displayName = workspace.name || t('settings.workspaces.defaultName');
-        const scope = workspace.styleScope ?? [];
-        const missingPacks = [
-          ...new Set(scope.map((ref) => ref.packId).filter((id) => !installedIds.has(id))),
-        ];
-        const isActive = workspace.id === activeWorkspaceId;
-        return (
-          <div
-            key={workspace.id}
-            className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) px-(--space-3) py-(--space-3)"
-          >
-            <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-(--space-3)">
-              <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-(--space-2)">
-                  <span className="font-medium text-[color:var(--wb-ink)] [overflow-wrap:anywhere]">
-                    {displayName}
+      <ul className="settings-list">
+        {orderedWorkspaces.map((workspace) => {
+          const displayName = workspace.name || t('settings.workspaces.defaultName');
+          const scope = workspace.styleScope ?? [];
+          const missingPacks = [
+            ...new Set(scope.map((ref) => ref.packId).filter((id) => !installedIds.has(id))),
+          ];
+          return (
+            <SettingsListRow
+              key={workspace.id}
+              mark={
+                <WorkspaceMark
+                  accent={workspace.accent}
+                  emoji={workspace.emoji}
+                  size="md"
+                  keepEmpty
+                />
+              }
+              name={displayName}
+              badge={
+                workspace.id === activeWorkspaceId ? (
+                  <span className="settings-list-tag" data-active>
+                    {t('settings.workspaces.activeBadge')}
                   </span>
-                  {isActive ? (
-                    <span className="rounded-[var(--wb-radius)] bg-[color:var(--accent-tint)] px-(--space-2) py-0.5 text-[length:var(--wbp-label)] font-semibold text-[color:var(--wb-ink)]">
-                      {t('settings.workspaces.activeBadge')}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]">
-                  <span>
-                    {scope.length > 0
-                      ? t('settings.styles.linkedCount', { count: scope.length })
-                      : t('settings.styles.noLinkedStyles')}
-                  </span>
+                ) : null
+              }
+              detail={
+                <>
+                  {scope.length > 0
+                    ? t('settings.styles.linkedCount', { count: scope.length })
+                    : t('settings.styles.noLinkedStyles')}
                   {missingPacks.length > 0 ? (
                     <span className="text-[color:var(--wb-warning)]">
-                      · {t('settings.styles.missingPacks', { count: missingPacks.length })}
+                      {' · '}
+                      {t('settings.styles.missingPacks', { count: missingPacks.length })}
                     </span>
                   ) : null}
-                </div>
-              </div>
-            </div>
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={packs.length === 0 && scope.length === 0}
-              aria-label={`${t('settings.styles.linkStyles')} ${displayName}`}
-              onClick={() => setEditingWorkspace(workspace)}
-            >
-              <LinkIcon width={14} height={14} aria-hidden="true" />
-              {t('settings.styles.linkStyles')}
-            </Button>
-          </div>
-        );
-      })}
+                </>
+              }
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={packs.length === 0 && scope.length === 0}
+                  aria-label={`${t('settings.styles.linkStyles')} ${displayName}`}
+                  onClick={() => setEditingWorkspace(workspace)}
+                >
+                  <LinkIcon width={14} height={14} aria-hidden="true" />
+                  {t('settings.styles.linkStyles')}
+                </Button>
+              }
+            />
+          );
+        })}
+      </ul>
 
       {editingWorkspace ? (
         <WorkspaceStyleScopeDialog
@@ -296,6 +286,6 @@ export function SettingsWorkspaceStylesPanel() {
           onClose={() => setEditingWorkspace(null)}
         />
       ) : null}
-    </div>
+    </>
   );
 }

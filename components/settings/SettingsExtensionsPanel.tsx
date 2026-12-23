@@ -1,16 +1,19 @@
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
-import { CozyLoader as LoaderCircle } from '../CozyMascot';
-import { IconRefresh as RefreshCw, IconSearchFilled as Search } from '@tabler/icons-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  IconDownload as Download,
+  IconRefresh as RefreshCw,
+  IconSearchFilled as Search,
+} from '@tabler/icons-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatBytes, t, useT } from '../../lib/i18n';
 import { AnimatePresence, MotionDiv } from '../../lib/gsapMotion';
 import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { ConfirmationModal } from '../ConfirmationModal';
-import { SettingsInfo } from './SettingsLayout';
+import { SettingsGroup, SettingsInfo, SettingsProblem, SettingsRow } from './SettingsLayout';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
-import { PackCoverGrid, PackDetail, type BrowsablePack } from './StylePackBrowser';
+import { PackCoverGrid, PackDetail, PackList, type BrowsablePack } from './StylePackBrowser';
 import {
   forgetExtensionHub,
   getExtensionHub,
@@ -56,44 +59,25 @@ function InstalledPacksSection({
   listing,
   packs,
   onOpen,
+  updateAction,
 }: {
   listing: InstalledListing | null;
   packs: readonly BrowsablePack[];
   onOpen: (pack: BrowsablePack) => void;
+  updateAction: (pack: BrowsablePack) => ReactNode;
 }) {
   if (!listing) {
-    return <p className="text-xs studio-muted">{t('settings.packs.loading')}</p>;
+    return <p className="settings-note">{t('settings.packs.loading')}</p>;
   }
-  const { extensions, origins, invalid } = listing;
-  const localFolders = [
-    ...new Set(
-      extensions
-        .map((item) => origins[item.id])
-        .filter((origin): origin is ExtensionOrigin => origin?.from === 'local')
-        .map((origin) => origin.folder),
-    ),
-  ];
-
+  const { extensions, invalid } = listing;
   return (
     <section className="grid gap-(--space-2)" aria-label={t('settings.packs.installedLabel')}>
-      {extensions.length === 0 ? (
-        <p className="studio-list-row p-(--space-3) text-xs">{t('settings.packs.empty')}</p>
+      {packs.length ? (
+        <PackList packs={packs} onOpen={onOpen} action={updateAction} />
       ) : (
-        <>
-          {localFolders.map((folder) => (
-            <div key={folder} className="flex items-center gap-1.5 text-xs studio-muted">
-              <span className="font-mono break-all">{folder}</span>
-              <SettingsInfo text={t('settings.packs.folderHint', { folder })} label={folder} />
-            </div>
-          ))}
-          {packs.length ? (
-            <PackCoverGrid packs={packs} onOpen={onOpen} compact />
-          ) : (
-            <p role="status" className="studio-muted">
-              {t('settings.packs.emptyInstalled')}
-            </p>
-          )}
-        </>
+        <p role="status" className="settings-note">
+          {t(extensions.length === 0 ? 'settings.packs.empty' : 'settings.packs.emptyInstalled')}
+        </p>
       )}
       {invalid.length > 0 ? (
         <details className="text-xs [overflow-wrap:anywhere]">
@@ -149,7 +133,7 @@ function PrivateHubSection({ onChanged }: { onChanged: () => Promise<void> }) {
         <SettingsInfo text={t('settings.packs.privateHint')} label={t('settings.packs.private')} />
       </summary>
       {hub?.configured ? (
-        <div className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) p-(--space-3)">
+        <div className="flex flex-wrap items-center justify-between gap-(--space-3) pt-(--space-2)">
           <span className="min-w-0 text-xs">
             {t('settings.packs.unlocked')}{' '}
             {hub.url && <strong className="break-all">{hub.url}</strong>}
@@ -362,7 +346,7 @@ function BulkInstallControl({
   return (
     <>
       {count > 1 ? (
-        <div className="studio-list-row flex flex-wrap items-center gap-(--space-3) p-(--space-3) text-xs">
+        <div className="flex flex-wrap items-center gap-(--space-3) text-xs">
           <Button
             variant={updates ? 'default' : 'secondary'}
             type="button"
@@ -509,6 +493,8 @@ export function SettingsExtensionsPanel() {
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Trying again reads the lists; an install that failed starts again from its own button.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [removing, setRemoving] = useState<ExtensionManifest | null>(null);
   const [needsReload, setNeedsReload] = useState(false);
   const [withCards, setWithCards] = useState<Record<string, boolean>>({});
@@ -521,6 +507,7 @@ export function SettingsExtensionsPanel() {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setLoadFailed(false);
     try {
       const [installedResult, availableResult] = await Promise.allSettled([
         reloadInstalledStylePacks(),
@@ -538,7 +525,10 @@ export function SettingsExtensionsPanel() {
         setTokenConfigured(availableResult.value.tokenConfigured);
       }
       const failure = [installedResult, availableResult].find((item) => item.status === 'rejected');
-      if (failure?.status === 'rejected') setError(errorText(failure.reason));
+      if (failure?.status === 'rejected') {
+        setError(errorText(failure.reason));
+        setLoadFailed(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -638,162 +628,157 @@ export function SettingsExtensionsPanel() {
     />
   ) : null;
 
-  const installedStyleCount = (installed?.extensions ?? []).reduce(
-    (total, item) => total + item.stylePack.presetCount,
-    0,
-  );
+  const updateAction = (pack: BrowsablePack) => {
+    const update = (sources ?? [])
+      .flatMap((source) => source.extensions.map((extension) => ({ source, extension })))
+      .find(
+        ({ extension }) => extension.updateAvailable && pack.key === `installed:${extension.id}`,
+      );
+    if (!update) return null;
+    const { source, extension } = update;
+    return (
+      <Button
+        variant="secondary"
+        size="sm"
+        type="button"
+        disabled={busyId !== null}
+        onClick={() =>
+          void run(extension.id, () =>
+            installExtension(
+              source.id,
+              extension.id,
+              packInstallState(extension, withCards).layers,
+            ),
+          )
+        }
+      >
+        <Download aria-hidden="true" />
+        {busyId === extension.id
+          ? t('settings.packs.installing')
+          : t('settings.packs.updateTo', { version: extension.version })}
+      </Button>
+    );
+  };
+  const openOrigin = openInstalled && installed?.origins[openInstalled.id];
 
   return (
-    <div className="grid gap-(--space-4)">
-      <ConfirmationModal
-        isOpen={removing !== null}
-        title={t('extensions.confirm.removeTitle', { name: removing?.title ?? '' })}
-        description={t('settings.packs.removeDetail')}
-        confirmLabel={t('extensions.action.remove')}
-        onClose={() => setRemoving(null)}
-        onConfirm={() => {
-          if (!removing) return;
-          setRemoving(null);
-          return run(removing.id, () => removeExtension(removing.id));
-        }}
-      />
-      <ExtensionsHeaderBar
-        installed={installed}
-        installedStyleCount={installedStyleCount}
-        updateCount={updateCount}
-        loading={loading}
-        needsReload={needsReload}
-        error={error}
-        onRefresh={() => void refresh()}
-      />
-      <AnimatePresence mode="wait">
-        {openPack ? (
-          <MotionDiv
-            key={openPack.key}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.15 }}
-          >
-            <PackDetail pack={openPack} onBack={() => setOpenKey(null)} actions={packActions} />
-          </MotionDiv>
-        ) : (
-          <MotionDiv
-            key="pack-list"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="grid gap-(--space-4)"
-          >
-            <ExtensionsPackListSection
-              section={section}
-              onSectionChange={setSection}
-              query={query}
-              onQueryChange={setQuery}
-              installed={installed}
-              installedPacks={installedPacks.filter(matches)}
-              sources={sources}
-              discoveryCount={discoveryCount}
-              updateCount={updateCount}
-              tokenConfigured={tokenConfigured}
-              sectionRemotePacks={sectionRemotePacks}
-              installableCount={installable.length}
-              bulkBytes={bulkBytes}
-              busyId={busyId}
-              bulkWithCards={bulkWithCards}
-              setBulkWithCards={setBulkWithCards}
-              bulkProgress={bulkProgress}
-              error={error}
-              onInstallAll={installAll}
-              onRefresh={refresh}
-              onOpenPack={(key) => setOpenKey(key)}
-            />
-          </MotionDiv>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function ExtensionsHeaderBar({
-  installed,
-  installedStyleCount,
-  updateCount,
-  loading,
-  needsReload,
-  error,
-  onRefresh,
-}: {
-  installed: InstalledListing | null;
-  installedStyleCount: number;
-  updateCount: number;
-  loading: boolean;
-  needsReload: boolean;
-  error: string | null;
-  onRefresh: () => void;
-}) {
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-(--space-3) border-b border-border pb-(--space-3)">
-        <div className="flex flex-wrap items-center gap-(--space-2)">
-          {installed ? (
-            <div className="flex flex-wrap items-center gap-(--space-2) text-[11px]">
-              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-ink)]">
-                {t('settings.packs.installedCount', { count: installed.extensions.length })}
-              </span>
-              <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-(--space-2) font-medium text-[color:var(--wb-muted)]">
-                {t('settings.packs.styleCount', { count: installedStyleCount })}
-              </span>
-              {updateCount > 0 ? (
-                <span className="inline-flex h-5 items-center rounded-[var(--wb-radius)] border border-border bg-[color:color-mix(in_oklab,var(--wb-warning)_12%,transparent)] px-(--space-2) font-semibold text-[color:var(--wb-warning)]">
-                  {t('settings.packs.updateCount', { count: updateCount })}
-                </span>
-              ) : null}
+    <SettingsGroup
+      id="styles.packs"
+      action={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          aria-label={t('settings.providers.checkAgain')}
+          data-tooltip={t('settings.providers.checkAgain')}
+          disabled={loading}
+          onClick={() => void refresh()}
+        >
+          <RefreshCw
+            width={15}
+            height={15}
+            aria-hidden="true"
+            className={loading ? 'animate-spin motion-reduce:animate-none' : undefined}
+          />
+        </Button>
+      }
+    >
+      <SettingsRow id="stylePacks" layout="stack">
+        <div className="grid gap-(--space-3)">
+          <ConfirmationModal
+            isOpen={removing !== null}
+            title={t('extensions.confirm.removeTitle', { name: removing?.title ?? '' })}
+            description={t('settings.packs.removeDetail')}
+            confirmLabel={t('extensions.action.remove')}
+            onClose={() => setRemoving(null)}
+            onConfirm={() => {
+              if (!removing) return;
+              setRemoving(null);
+              return run(removing.id, () => removeExtension(removing.id));
+            }}
+          />
+          {needsReload ? (
+            <div role="status" className="settings-problem" data-tone="info">
+              <span>{t('settings.packs.reload')}</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={() => window.location.reload()}
+              >
+                {t('settings.modules.reloadNow')}
+              </Button>
             </div>
           ) : null}
+          {error ? (
+            <SettingsProblem onRetry={loadFailed ? () => void refresh() : null} busy={loading}>
+              {error}
+            </SettingsProblem>
+          ) : null}
+          <AnimatePresence mode="wait">
+            {openPack ? (
+              <MotionDiv
+                key={openPack.key}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.15 }}
+              >
+                <PackDetail
+                  pack={openPack}
+                  onBack={() => setOpenKey(null)}
+                  actions={packActions}
+                  note={
+                    openOrigin?.from === 'local'
+                      ? t('settings.packs.folderHint', { folder: openOrigin.folder })
+                      : null
+                  }
+                />
+              </MotionDiv>
+            ) : (
+              <MotionDiv
+                key="pack-list"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="grid gap-(--space-3)"
+              >
+                <ExtensionsPackListSection
+                  section={section}
+                  onSectionChange={setSection}
+                  query={query}
+                  onQueryChange={setQuery}
+                  installed={installed}
+                  installedPacks={installedPacks.filter(matches)}
+                  sources={sources}
+                  discoveryCount={discoveryCount}
+                  updateCount={updateCount}
+                  tokenConfigured={tokenConfigured}
+                  sectionRemotePacks={sectionRemotePacks}
+                  installableCount={installable.length}
+                  bulkBytes={bulkBytes}
+                  busyId={busyId}
+                  bulkWithCards={bulkWithCards}
+                  setBulkWithCards={setBulkWithCards}
+                  bulkProgress={bulkProgress}
+                  error={error}
+                  onInstallAll={installAll}
+                  onRefresh={refresh}
+                  onOpenPack={(key) => setOpenKey(key)}
+                  updateAction={updateAction}
+                />
+              </MotionDiv>
+            )}
+          </AnimatePresence>
         </div>
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={onRefresh}
-          disabled={loading}
-          className="flex items-center gap-(--space-2) px-(--space-3)"
-        >
-          {loading ? (
-            <LoaderCircle size={13} className="animate-spin motion-reduce:animate-none" />
-          ) : (
-            <RefreshCw width={13} height={13} />
-          )}
-          {t('settings.providers.checkAgain')}
-        </Button>
-      </div>
-
-      {needsReload ? (
-        <div
-          role="status"
-          className="studio-list-row flex flex-wrap items-center justify-between gap-(--space-3) p-(--space-3)"
-        >
-          <span className="text-xs">{t('settings.packs.reload')}</span>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => window.location.reload()}
-            className="px-(--space-3)"
-          >
-            {t('settings.modules.reloadNow')}
-          </Button>
-        </div>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="text-xs text-[color:var(--wb-danger)]">
-          {error}
-        </p>
-      ) : null}
-    </>
+      </SettingsRow>
+    </SettingsGroup>
   );
 }
+
+/** From this many packs on, reading the list is slower than searching it. */
+const SEARCH_FROM = 7;
 
 function ExtensionsPackListSection({
   section,
@@ -817,6 +802,7 @@ function ExtensionsPackListSection({
   onInstallAll,
   onRefresh,
   onOpenPack,
+  updateAction,
 }: {
   section: 'installed' | 'discover' | 'updates';
   onSectionChange: (section: 'installed' | 'discover' | 'updates') => void;
@@ -839,11 +825,21 @@ function ExtensionsPackListSection({
   onInstallAll: () => Promise<void>;
   onRefresh: () => Promise<void>;
   onOpenPack: (key: string) => void;
+  updateAction: (pack: BrowsablePack) => ReactNode;
 }) {
+  const total =
+    section === 'installed'
+      ? (installed?.extensions.length ?? 0)
+      : section === 'updates'
+        ? updateCount
+        : discoveryCount;
   return (
     <>
       <div className="settings-sticky-header grid gap-(--space-3)">
-        <nav aria-label={t('settings.packs.sections')} className="flex flex-wrap gap-(--space-2)">
+        <nav
+          aria-label={t('settings.packs.sections')}
+          className="flex flex-wrap items-center gap-(--space-2)"
+        >
           {(
             [
               [
@@ -854,53 +850,27 @@ function ExtensionsPackListSection({
                 'discover',
                 t('settings.packs.discoverTab', { count: sources ? discoveryCount : '…' }),
               ],
-              ['updates', t('settings.packs.updatesTab', { count: sources ? updateCount : '…' })],
+              ...(updateCount > 0 || section === 'updates'
+                ? [['updates', t('settings.packs.updatesTab', { count: updateCount })] as const]
+                : []),
             ] as const
           ).map(([id, label]) => (
             <Button
               key={id}
               type="button"
-              variant="secondary"
+              variant="ghost"
               aria-pressed={section === id}
               data-pack-section={id}
-              className="min-h-(--control-height) font-normal aria-pressed:bg-[color:var(--accent-tint)]"
-              onClick={() => onSectionChange(id)}
+              className="font-normal aria-pressed:bg-[color:var(--accent-tint)] aria-pressed:font-semibold"
+              onClick={() => {
+                onSectionChange(id);
+                onQueryChange('');
+              }}
             >
               {label}
             </Button>
           ))}
-        </nav>
-        <div className="styles-catalog-search">
-          <Input
-            type="search"
-            aria-label={t('settings.packs.search')}
-            placeholder={t('settings.packs.search')}
-            data-tooltip={t('settings.packs.searchHint')}
-            leading={<Search width={16} height={16} aria-hidden="true" />}
-            containerClassName="styles-catalog-search-well"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            onClear={() => onQueryChange('')}
-          />
-        </div>
-      </div>
-      {section === 'installed' && (installed || !error) && (
-        <InstalledPacksSection
-          listing={installed}
-          packs={installedPacks}
-          onOpen={(pack) => onOpenPack(pack.key)}
-        />
-      )}
-
-      {(section === 'discover' || section === 'updates') && (
-        <section
-          className="grid gap-(--space-2) border-t border-border pt-(--space-4)"
-          aria-label={t('settings.packs.getMore')}
-        >
-          <div className="flex items-center gap-1.5">
-            <h3 className="text-sm font-semibold">
-              {section === 'updates' ? t('settings.packs.updates') : t('settings.packs.discover')}
-            </h3>
+          {section !== 'installed' ? (
             <SettingsInfo
               text={[
                 t('settings.packs.installHint'),
@@ -908,12 +878,37 @@ function ExtensionsPackListSection({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              label={
-                section === 'updates' ? t('settings.packs.updates') : t('settings.packs.discover')
-              }
+              label={t('settings.packs.getMore')}
+            />
+          ) : null}
+        </nav>
+        {total >= SEARCH_FROM ? (
+          <div className="styles-catalog-search">
+            <Input
+              type="search"
+              aria-label={t('settings.packs.search')}
+              placeholder={t('settings.packs.search')}
+              data-tooltip={t('settings.packs.searchHint')}
+              leading={<Search width={16} height={16} aria-hidden="true" />}
+              containerClassName="styles-catalog-search-well"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              onClear={() => onQueryChange('')}
             />
           </div>
+        ) : null}
+      </div>
+      {section === 'installed' && (installed || !error) && (
+        <InstalledPacksSection
+          listing={installed}
+          packs={installedPacks}
+          onOpen={(pack) => onOpenPack(pack.key)}
+          updateAction={updateAction}
+        />
+      )}
 
+      {(section === 'discover' || section === 'updates') && (
+        <section className="grid gap-(--space-3)" aria-label={t('settings.packs.getMore')}>
           <BulkInstallControl
             updates={section === 'updates'}
             count={installableCount}

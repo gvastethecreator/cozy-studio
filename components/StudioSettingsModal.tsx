@@ -299,16 +299,8 @@ function SettingsDomainContent({
     case 'styles':
       return (
         <div className="settings-form-stack">
-          <SettingsGroup id="styles.packs">
-            <SettingsRow id="stylePacks" layout="stack">
-              <SettingsExtensionsPanel />
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="styles.user">
-            <SettingsRow id="userStyles" layout="stack">
-              <SettingsUserStylesPanel />
-            </SettingsRow>
-          </SettingsGroup>
+          <SettingsExtensionsPanel />
+          <SettingsUserStylesPanel />
           <SettingsGroup id="styles.workspace">
             <SettingsRow id="workspaceStyles" layout="stack">
               <SettingsWorkspaceStylesPanel />

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { createContext, useContext, useEffect, useId } from 'react';
 import {
   IconArchiveFilled as Archive,
@@ -15,7 +15,6 @@ import {
   IconHelpCircleFilled as HelpCircle,
   IconInfoCircleFilled as InfoCircle,
   IconKeyFilled as KeyFilled,
-  IconLanguage as ChatBubbleTranslate,
   IconLayoutNavbarFilled as WindowTabs,
   IconNetwork as Network,
   IconPaletteFilled as Palette,
@@ -94,6 +93,43 @@ export function SettingsProblem({
   );
 }
 
+/**
+ * One item of a `.settings-list`: its mark, its name and detail, its actions. A thin line parts the
+ * items, as in Providers; `children` go under the line of the item they belong to.
+ */
+export function SettingsListRow({
+  mark,
+  name,
+  badge,
+  detail,
+  action,
+  children,
+  ...props
+}: Omit<ComponentProps<'li'>, 'name'> & {
+  mark?: ReactNode;
+  name: ReactNode;
+  badge?: ReactNode;
+  detail?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <li className="settings-list-row" {...props}>
+      <div className="settings-list-row-line" data-mark={mark ? '' : undefined}>
+        {mark}
+        <div className="settings-list-row-text">
+          <div className="settings-list-row-name">
+            <span>{name}</span>
+            {badge}
+          </div>
+          {detail ? <div className="settings-list-row-detail">{detail}</div> : null}
+        </div>
+        {action ? <div className="settings-list-row-action">{action}</div> : null}
+      </div>
+      {children}
+    </li>
+  );
+}
+
 type IconComponent = typeof Book;
 
 const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
@@ -106,7 +142,6 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   extensions: Component,
   maintenance: Server,
   about: InfoCircle,
-  language: ChatBubbleTranslate,
   startup: Flash,
   styles: Palette,
   userStyles: Wand,

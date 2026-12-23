@@ -243,9 +243,6 @@ export function SettingsWildcardsPanel() {
         }
       >
         <SettingsRow id="wildcardSources" layout="stack">
-          {sources?.length ? (
-            <p className="text-xs text-muted-foreground">{t('wildcards.browser.starterCopy')}</p>
-          ) : null}
           {sources === null ? (
             problem?.kind === 'load' ? (
               <EmptyState

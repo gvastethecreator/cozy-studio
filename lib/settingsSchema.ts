@@ -16,7 +16,6 @@ export type SettingsIconName =
   | 'extensions'
   | 'maintenance'
   | 'about'
-  | 'language'
   | 'startup'
   | 'styles'
   | 'userStyles'
@@ -77,12 +76,6 @@ type GroupDefinition = {
 };
 
 export const SETTINGS_GROUPS = [
-  {
-    id: 'general.language',
-    section: 'general',
-    labelKey: 'settings.language.heading',
-    icon: 'language',
-  },
   {
     id: 'general.startup',
     section: 'general',
@@ -287,7 +280,7 @@ type RowDefinition = {
 export const SETTINGS_ROWS = [
   {
     id: 'language',
-    group: 'general.language',
+    group: 'general.startup',
     labelKey: 'settings.language.label',
     tooltipKey: 'settings.language.hint',
     keywords: ['english', 'spanish', 'español', 'translation', 'idioma', 'traducción'],
@@ -685,6 +678,7 @@ export const SETTINGS_ROWS = [
     group: 'workspaces.list',
     labelKey: 'settings.row.workspacesList',
     tooltipKey: 'settings.tip.workspacesList',
+    namesGroup: true,
     keywords: [
       'workspace',
       'rename',
@@ -794,6 +788,7 @@ export const SETTINGS_ROWS = [
     group: 'wildcards.sources',
     labelKey: 'settings.row.wildcardSources',
     tooltipKey: 'settings.tip.wildcardSources',
+    namesGroup: true,
     keywords: [
       'wildcards',
       'lists',
@@ -811,6 +806,7 @@ export const SETTINGS_ROWS = [
     group: 'helpers.list',
     labelKey: 'settings.row.helperList',
     tooltipKey: 'settings.tip.helperList',
+    namesGroup: true,
     keywords: [
       'helpers',
       'guides',

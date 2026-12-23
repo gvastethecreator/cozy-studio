@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueuePanel } from './QueuePanel';
 import { QueueBatchCard } from './QueueBatchCard';
 import { useJobHistory } from '../hooks/useJobHistory';
+import type { CatalogImage } from '../packages/shared/src';
+import { queryCatalog } from '../services/studio-api/catalog';
 import {
   getStudioJobBatchSummary,
   markStudioJobFailed,
@@ -16,6 +18,9 @@ vi.mock('../hooks/useJobHistory', () => ({ useJobHistory: vi.fn() }));
 vi.mock('../hooks/useWorkerDiagnostics', () => ({
   useWorkerDiagnostics: () => ({ status: null, error: false }),
 }));
+vi.mock('../services/studio-api/catalog', () => ({
+  queryCatalog: vi.fn(async () => ({ images: [], total: 0, hasMore: false })),
+}));
 vi.mock('../services/studio-api/jobs', () => ({
   getStudioJobBatchSummary: vi.fn(),
   markStudioJobFailed: vi.fn(async () => ({})),
@@ -24,7 +29,7 @@ vi.mock('../services/studio-api/jobs', () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  window.sessionStorage.removeItem('cozy-studio-jobs-view');
+  window.sessionStorage.removeItem('cozy-studio-activity-view');
   window.localStorage.removeItem('studio-jobs-history-cleared-at');
   window.localStorage.removeItem('studio-jobs-attention-cleared-at');
 });
@@ -72,6 +77,13 @@ describe('summarizePersistentJobs', () => {
   });
 });
 
+/** Chooses what the list shows, in the filter menu. */
+async function show(view: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Filter activity' }));
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: new RegExp('^' + view) }));
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+}
+
 describe('QueuePanel views', () => {
   it('keeps review backlog separate and preserves job inspection and recovery', async () => {
     const review = Array.from({ length: 25 }, (_, index) => ({
@@ -108,14 +120,14 @@ describe('QueuePanel views', () => {
       React.createElement(QueuePanel, {
         onInspectJob: inspect,
         onRetryServerJob: retry,
-        onCancelServerJob: cancel,
+        onCancelServerJobs: cancel,
       }),
     );
     expect(screen.getByText('Queued image')).toBeTruthy();
-    expect(screen.queryByText('Review image 0')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel job: Queued image' }));
-    expect(cancel).toHaveBeenCalledWith('queued');
-    fireEvent.click(screen.getByRole('button', { name: /Review\s*25/ }));
+    expect(cancel).toHaveBeenCalledWith(['queued']);
+    // One request in Review leads to the whole Review list, where nothing is asked for again.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Review' })[0]!);
     expect(screen.queryByText('Queued image')).toBeNull();
     expect(screen.getAllByRole('article')).toHaveLength(20);
     expect(getStudioJobBatchSummary).not.toHaveBeenCalled();
@@ -126,60 +138,31 @@ describe('QueuePanel views', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all jobs in Review' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mark 25 as failed' }));
     const confirm = screen.getByRole('dialog', { name: 'Mark 25 jobs as failed?', hidden: true });
-    fireEvent.click(
-      within(confirm).getByRole('button', { name: 'Mark 25 as failed', hidden: true }),
-    );
-    await vi.waitFor(() => expect(markStudioJobFailed).toHaveBeenCalledTimes(25));
+    await act(async () => {
+      fireEvent.click(
+        within(confirm).getByRole('button', { name: 'Mark 25 as failed', hidden: true }),
+      );
+    });
+    expect(markStudioJobFailed).toHaveBeenCalledTimes(25);
     expect(vi.mocked(markStudioJobFailed).mock.calls.map(([id]) => id)).toEqual(
       review.map(({ id }) => id),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Inspect job: Review image 0' }));
     expect(inspect).toHaveBeenCalledWith('review-0');
-    fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Retry job: Failed image' }));
+    await show('Failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry 1 image' }));
     expect(retry).toHaveBeenCalledWith('failed', 3);
     fireEvent.click(screen.getByRole('button', { name: 'Load older jobs' }));
     expect(state.loadMore).toHaveBeenCalledOnce();
     state.error = 'Connection lost';
-    fireEvent.click(screen.getByRole('button', { name: /Active\s*1/ }));
-    rerender(React.createElement(QueuePanel, { onInspectJob: inspect, onCancelServerJob: cancel }));
+    await show('In progress');
+    rerender(
+      React.createElement(QueuePanel, { onInspectJob: inspect, onCancelServerJobs: cancel }),
+    );
     expect(screen.getByRole('alert').textContent).toContain('Connection lost');
     expect(screen.getByText('Queued image')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Refresh jobs' }));
     expect(state.retry).toHaveBeenCalledOnce();
-  });
-
-  it('opens Review when nothing is running and jobs need a decision', () => {
-    const review = {
-      ...job('review-only', 'needs_review'),
-      originalPrompt: 'Review image only',
-    };
-    vi.mocked(useJobHistory).mockReturnValue({
-      key: '',
-      page: null,
-      open: [review],
-      history: [],
-      nextCursor: null,
-      seenHistoryIds: [],
-      knownAtRequest: [],
-      workspaces: [],
-      loading: false,
-      error: null,
-      loadMore: vi.fn(),
-      retry: vi.fn(),
-    });
-    render(
-      React.createElement(QueuePanel, {
-        onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
-      }),
-    );
-    expect(screen.getByRole('button', { name: /Review\s*1/ }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
-    expect(screen.getByText('Review image only')).toBeTruthy();
-    expect(screen.queryByText('1 need review')).toBeNull();
-    expect(screen.queryByText('No jobs running or queued')).toBeNull();
   });
 
   it('keeps cleared review requests hidden after reopening the panel', () => {
@@ -204,20 +187,19 @@ describe('QueuePanel views', () => {
     const { unmount } = render(
       React.createElement(QueuePanel, {
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+        onCancelServerJobs: vi.fn(),
       }),
     );
     expect(screen.getByText('Review image only')).toBeTruthy();
-    expect(screen.queryByLabelText('Job list options')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear finished and review jobs' }));
     expect(screen.queryByText('Review image only')).toBeNull();
     unmount();
-    render(React.createElement(QueuePanel, { onInspectJob: vi.fn(), onCancelServerJob: vi.fn() }));
-    fireEvent.click(screen.getByRole('button', { name: /Review\s*0/ }));
+    render(React.createElement(QueuePanel, { onInspectJob: vi.fn(), onCancelServerJobs: vi.fn() }));
     expect(screen.queryByText('Review image only')).toBeNull();
+    expect(screen.getByText('Nothing here yet')).toBeTruthy();
   });
 
-  it('hides prior finished jobs, preserves later results, and restores history', () => {
+  it('hides prior finished jobs, preserves later results, and restores history', async () => {
     const state: ReturnType<typeof useJobHistory> = {
       key: '',
       page: null,
@@ -236,10 +218,9 @@ describe('QueuePanel views', () => {
     const { rerender } = render(
       React.createElement(QueuePanel, {
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+        onCancelServerJobs: vi.fn(),
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'History' }));
     expect(screen.getByRole('button', { name: 'Inspect job: Prompt' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear finished and review jobs' }));
     expect(screen.queryByRole('button', { name: 'Inspect job: Prompt' })).toBeNull();
@@ -254,7 +235,7 @@ describe('QueuePanel views', () => {
     rerender(
       React.createElement(QueuePanel, {
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+        onCancelServerJobs: vi.fn(),
       }),
     );
     expect(screen.getByRole('button', { name: 'Inspect job: Future result' })).toBeTruthy();
@@ -263,13 +244,13 @@ describe('QueuePanel views', () => {
     rerender(
       React.createElement(QueuePanel, {
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+        onCancelServerJobs: vi.fn(),
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /Review\s*1/ }));
+    await show('To review');
     expect(screen.getByRole('button', { name: 'Inspect job: Future result' })).toBeTruthy();
+    await show('Everything');
     fireEvent.click(screen.getByRole('button', { name: 'Show cleared jobs' }));
-    fireEvent.click(screen.getByRole('button', { name: 'History' }));
     expect(screen.getByRole('button', { name: 'Inspect job: Prompt' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Show cleared jobs' })).toBeNull();
   });
@@ -298,87 +279,34 @@ describe('QueuePanel views', () => {
     render(
       React.createElement(QueuePanel, {
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+        onCancelServerJobs: vi.fn(),
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Clear finished and review jobs' }));
     expect(screen.getByText('Running image')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Review\s*0/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    expect(screen.queryByText('Review image')).toBeNull();
     expect(screen.queryByText('Completed image')).toBeNull();
     expect(screen.queryByText('Failed image')).toBeNull();
     expect(window.localStorage.getItem('studio-jobs-attention-cleared-at')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show cleared jobs' }));
     expect(screen.getByText('Failed image')).toBeTruthy();
     expect(screen.getByText('Completed image')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Review\s*1/ }));
     expect(screen.getByText('Review image')).toBeTruthy();
   });
 
-  it('keeps the recent-result viewer keyboard-contained and closes it with Escape', async () => {
-    vi.mocked(useJobHistory).mockReturnValue({
-      key: '',
-      page: null,
-      open: [],
-      history: [],
-      nextCursor: null,
-      seenHistoryIds: [],
-      knownAtRequest: [],
-      workspaces: [],
-      loading: false,
-      error: null,
-      loadMore: vi.fn(),
-      retry: vi.fn(),
-    });
-    const closePanel = vi.fn();
+  it('takes the focus when it opens and closes with Escape', () => {
+    vi.mocked(useJobHistory).mockReturnValue(historyState());
+    const onClose = vi.fn();
     render(
       React.createElement(QueuePanel, {
-        results: [
-          {
-            id: 'first',
-            src: '/first.png',
-            fullSrc: '/first.png',
-            prompt: 'First result',
-            jobId: null,
-            recipeId: null,
-            createdAt: '',
-          },
-          {
-            id: 'second',
-            src: '/second.png',
-            fullSrc: '/second.png',
-            prompt: 'Second result',
-            jobId: null,
-            recipeId: null,
-            createdAt: '',
-          },
-        ],
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
-        onClose: closePanel,
+        onCancelServerJobs: vi.fn(),
+        onClose,
       }),
     );
-
-    const jobsPanel = screen.getByRole('region', { name: 'Activity' });
-    expect(document.activeElement).toBe(jobsPanel);
-
-    fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(screen.getByText('Recent images · current workspace'));
-    fireEvent.click(screen.getByRole('button', { name: 'First result' }));
-    const viewer = screen.getByRole('dialog', { name: 'Recent result viewer' });
-    expect(viewer.getAttribute('aria-modal')).toBe('true');
-    expect(viewer.hasAttribute('data-open')).toBe(true);
-    viewer.focus();
-    fireEvent.keyDown(viewer, { key: 'ArrowRight' });
-    expect(screen.getByText('2 / 2')).toBeTruthy();
-    fireEvent.keyDown(viewer, { key: 'Escape' });
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Recent result viewer' })).toBeNull(),
-    );
-    expect(closePanel).not.toHaveBeenCalled();
-    jobsPanel.focus();
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Activity' }));
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(closePanel).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('keeps bulk mark-failed open while settling and preserves selection changes made meanwhile', async () => {
@@ -397,10 +325,11 @@ describe('QueuePanel views', () => {
     render(
       React.createElement(QueuePanel, {
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+        onCancelServerJobs: vi.fn(),
       }),
     );
 
+    await show('To review');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all jobs in Review' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select job: Review review-d' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mark 3 as failed' }));
@@ -485,7 +414,7 @@ describe('QueuePanel batch and rail state', () => {
     vi.mocked(retryStudioJobBatch).mockRejectedValueOnce(new Error('Network lost'));
     const props = {
       onInspectJob: vi.fn(),
-      onCancelServerJob: vi.fn(),
+      onCancelServerJobs: vi.fn(),
       serverJobs: [],
     };
     const { rerender } = render(
@@ -564,23 +493,45 @@ describe('QueuePanel batch and rail state', () => {
     ).toBe(true);
   });
 
-  it('reads a saved History view as Active in the rail', async () => {
-    window.sessionStorage.setItem('cozy-studio-jobs-view', 'history');
-    vi.mocked(useJobHistory).mockReturnValue(
-      historyState({ open: [{ ...job('active', 'running'), originalPrompt: 'Rail image' }] }),
-    );
-    render(
-      React.createElement(QueuePanel, {
-        mode: 'rail',
-        onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+  it('shows one card per batch and retries only what failed', async () => {
+    const jobs = (['completed', 'failed', 'failed', 'needs_review'] as const).map(
+      (status, index) => ({
+        ...job(`member-${index}`, status),
+        batchId: 'batch-mixed',
+        originalPrompt: 'A paper dragon',
+        error: status === 'completed' ? null : 'The service is off. It answered 503.',
+        createdAt: `2026-07-18T00:00:0${index}.000Z`,
       }),
     );
-    expect(screen.getByRole('button', { name: /Active/ }).getAttribute('aria-pressed')).toBe(
-      'true',
+    vi.mocked(useJobHistory).mockReturnValue(
+      historyState({ open: [jobs[3]!], history: jobs.slice(0, 3) }),
     );
-    expect(await screen.findByText('Rail image')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'History' })).toBeNull();
+    const retryable = [
+      { jobId: 'member-1', attempt: 1 },
+      { jobId: 'member-2', attempt: 1 },
+    ];
+    const summary = batch('batch-mixed', retryable);
+    vi.mocked(getStudioJobBatchSummary).mockResolvedValue({
+      ...summary,
+      requestedCount: 4,
+      counts: { ...summary.counts, needs_review: 1 },
+    });
+    vi.mocked(queryCatalog).mockResolvedValue({
+      images: [{ id: 'image-0', jobId: 'member-0', publicUrl: '/image-0.png' } as CatalogImage],
+      total: 1,
+      hasMore: false,
+    });
+    vi.mocked(retryStudioJobBatch).mockResolvedValue({} as never);
+    render(React.createElement(QueuePanel, { onInspectJob: vi.fn(), onCancelServerJobs: vi.fn() }));
+    const card = within(screen.getByRole('article'));
+    expect(await card.findByRole('button', { name: 'Open the image' })).toBeTruthy();
+    // One reason for the whole request, in its first sentence.
+    expect(card.getAllByText(/The service is off/)).toHaveLength(1);
+    expect(card.getByText(/2 of 4 failed/)).toBeTruthy();
+    expect(card.getByText('1 to review')).toBeTruthy();
+    fireEvent.click(await card.findByRole('button', { name: 'Retry 2 images' }));
+    await waitFor(() => expect(retryStudioJobBatch).toHaveBeenCalledOnce());
+    expect(vi.mocked(retryStudioJobBatch).mock.calls[0]![1].items).toEqual(retryable);
   });
 
   it('counts failed jobs from the history counts, not the recent job cap', () => {
@@ -611,10 +562,10 @@ describe('QueuePanel batch and rail state', () => {
       React.createElement(QueuePanel, {
         serverJobs: completed,
         onInspectJob: vi.fn(),
-        onCancelServerJob: vi.fn(),
+        onCancelServerJobs: vi.fn(),
       }),
     );
-    const tab = screen.getByRole('button', { name: /Failed\s*25/ });
-    expect(tab.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: '25 older failures' }));
+    expect(screen.getByRole('button', { name: 'Remove filter: Failed' })).toBeTruthy();
   });
 });

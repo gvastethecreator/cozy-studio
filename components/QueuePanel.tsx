@@ -1,29 +1,18 @@
-import { Field, FieldLabel } from '@/components/ui/field';
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  IconChevronLeft as ChevronLeft,
-  IconChevronRight as ChevronRight,
-  IconStack2Filled as Layers,
-  IconListDetailsFilled as JobsIcon,
-  IconArrowsMaximize as Maximize2,
+  IconArrowsMaximize as OpenJobs,
   IconCircleXFilled as XCircle,
+  IconClearAll as ClearAll,
+  IconFilter as Filter,
+  IconStack2Filled as Layers,
   IconX as X,
 } from '@tabler/icons-react';
 
+import { ActivityRequestCard } from './activity/ActivityRequestCard';
+import { groupActivityRequests, isActiveJob } from './activity/activityRequests';
 import { ProviderBadge } from './ProviderBadge';
-import { summarizePersistentJobs } from '../lib/persistentJobSummary';
-import type { StudioQueueResultPreview } from '../lib/studioQueueResults';
 import type { ShellActivityJob as StudioJob } from '../lib/shellActivityJob';
-import { cn } from '../lib/utils';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useJobHistory } from '../hooks/useJobHistory';
 import { useConfirmedJobCounts } from '../hooks/useConfirmedJobCounts';
@@ -37,236 +26,145 @@ import { JobCard, JobGroupHeader } from './jobs/JobCard';
 import { QueueBatchCard } from './QueueBatchCard';
 import { QueueReviewBulkBar } from './QueueReviewBulkBar';
 import type { QueueLink } from '../hooks/useJobsDeepLink';
-import type { TerminalJobStatus } from '../packages/shared/src';
-import { useT } from '../lib/i18n';
+import { formatNumber, useT } from '../lib/i18n';
 import { localizedServerText } from '../lib/serverText';
 import { EmptyState } from './EmptyState';
 import { formatWaitReason, splitSharedPromptOpening } from './jobs/jobListModel';
+import { WidgetNotice } from './shell/widgetParts';
+import { Skeleton } from './ui/skeleton';
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from './ui/menu';
 
 interface QueuePanelProps {
-  results?: StudioQueueResultPreview[];
   serverJobs?: StudioJob[];
   selectedJobId?: string | null;
   onInspectJob: (jobId: string) => void;
   onRetryServerJob?: (jobId: string, attempt?: number) => void;
-  onCancelServerJob: (jobId: string) => void;
+  onCancelServerJobs: (jobIds: readonly string[]) => void;
   onClose?: () => void;
   onOpenJobsView?: () => void;
-  mode?: 'rail' | 'full';
-  /** What a startup link asked for: the Review list, or one batch card above the list. */
+  /** What a startup link asked for: the Review list, or one batch. */
   link?: QueueLink | null;
   onDismissLink?: () => void;
 }
 
-type QueueView = 'active' | 'review' | 'failed' | 'history';
-const QUEUE_VIEWS: readonly QueueView[] = ['active', 'review', 'failed', 'history'];
+const QUEUE_VIEWS = ['all', 'active', 'review', 'failed', 'done'] as const;
+type QueueView = (typeof QUEUE_VIEWS)[number];
+const VIEW_KEY = 'cozy-studio-activity-view';
+const PAGE = 20;
 
-const EMPTY_RESULTS: StudioQueueResultPreview[] = [];
 const EMPTY_SERVER_JOBS: StudioJob[] = [];
 
-function QueueNavigation({
-  workspaceFilter,
-  setWorkspaceFilter,
-  setVisibleCount,
-  jobHistory,
-  view,
-  setView,
-  activeJobs,
-  reviewJobs,
-  failedCount,
-  railOnly = false,
-}: {
-  workspaceFilter: string;
-  setWorkspaceFilter: React.Dispatch<React.SetStateAction<string>>;
-  setVisibleCount: React.Dispatch<React.SetStateAction<number>>;
-  jobHistory: ReturnType<typeof useJobHistory>;
-  view: QueueView;
-  setView: React.Dispatch<React.SetStateAction<QueueView>>;
-  activeJobs: StudioJob[];
-  reviewJobs: StudioJob[];
-  failedCount: number;
-  railOnly?: boolean;
-}) {
+/** Which requests the list shows, by state and by workspace. */
+function QueueFilterMenu({ data }: { data: ReturnType<typeof useQueuePanelData> }) {
   const { t } = useT();
-  const tabs = railOnly ? QUEUE_VIEWS.filter((item) => item !== 'history') : QUEUE_VIEWS;
-  const counts: Partial<Record<QueueView, number>> = {
-    active: activeJobs.length,
-    review: reviewJobs.length,
-    failed: failedCount,
-  };
+  const { view, setView, workspaceFilter, setWorkspaceFilter, jobHistory, counts } = data;
+  const isFiltering = view !== 'all' || workspaceFilter !== '';
   return (
-    <div className="space-y-3 border-b border-[color:var(--wb-border)] px-3 pb-3">
-      <Field className="block text-xs text-[color:var(--wb-muted)]">
-        <FieldLabel aria-label={t('queue.workspaceLabel')} className="sr-only">
-          {t('queue.workspace')}
-        </FieldLabel>
-        <Select<string>
-          modal={false}
-          value={String(workspaceFilter)}
-          onValueChange={(nextValue: string | null) => {
-            setWorkspaceFilter(nextValue ?? '');
-            setVisibleCount(20);
-          }}
-          items={[
-            { value: String(''), label: t('jobs.filter.allWorkspaces') },
-            ...[
-              jobHistory.workspaces.map((workspace) => ({
-                value: String(workspace.id),
-                label: String(workspace.name),
-              })),
-            ]
-              .flat()
-              .filter((item) => item != null && typeof item === 'object'),
-          ]}
-        >
-          <SelectTrigger
-            aria-label={t('queue.workspaceLabel')}
-            className="w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-2 text-xs text-[color:var(--wb-ink)]"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={String('')}>{t('jobs.filter.allWorkspaces')}</SelectItem>
-            {jobHistory.workspaces.map((workspace) => (
-              <SelectItem key={workspace.id} value={String(workspace.id)}>
-                {workspace.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-      <div
-        role="group"
-        aria-label={t('queue.viewsLabel')}
-        // The tabs show their names; the global tooltip would repeat the label and its count.
-        data-tooltip-off=""
-        className={cn(
-          'grid gap-1 rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-1',
-          railOnly ? 'grid-cols-3' : 'grid-cols-4',
-        )}
+    <Menu modal={false}>
+      <MenuTrigger
+        render={<Button variant="ghost" size="icon" />}
+        type="button"
+        aria-label={t('activity.filter')}
+        data-tooltip={t('activity.filter')}
+        data-active={isFiltering ? '' : undefined}
+        className="studio-hit-target studio-panel-icon"
       >
-        {tabs.map((item) => (
-          <Button
-            variant="ghost"
-            key={item}
-            type="button"
-            aria-pressed={view === item}
-            onClick={() => {
-              setView(item);
-              setVisibleCount(20);
-            }}
-            className={cn(
-              'min-h-(--control-height) rounded-[var(--wb-radius)] px-1 text-xs transition-colors',
-              view === item
-                ? 'bg-accent-tint text-[color:var(--wb-ink)] hover:bg-accent-tint'
-                : 'text-[color:var(--wb-muted)] hover:bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] hover:text-[color:var(--wb-ink)]',
-            )}
-          >
-            {t(`queue.view.${item}`)}
-            {counts[item] !== undefined ? (
-              <span
-                className={cn(
-                  'ml-1 tabular-nums',
-                  item === 'review' && reviewJobs.length > 0 && 'text-[color:var(--wb-warning)]',
-                  item === 'failed' && failedCount > 0 && 'text-[color:var(--wb-danger)]',
-                )}
+        <Filter size={16} aria-hidden="true" />
+      </MenuTrigger>
+      <MenuContent side="bottom" align="end" className="w-60 p-1.5">
+        <MenuGroup>
+          <MenuLabel>{t('activity.filter.state')}</MenuLabel>
+          <MenuRadioGroup value={view} onValueChange={(value) => setView(value as QueueView)}>
+            {QUEUE_VIEWS.map((item) => (
+              <MenuRadioItem
+                key={item}
+                value={item}
+                label={t(`activity.view.${item}`)}
+                closeOnSelect
               >
-                {counts[item]}
-              </span>
-            ) : null}
-          </Button>
-        ))}
-      </div>
-    </div>
+                {t(`activity.view.${item}`)}
+                {counts[item] ? (
+                  <span className="text-[color:var(--wb-muted)] tabular-nums">
+                    {formatNumber(counts[item])}
+                  </span>
+                ) : null}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        {jobHistory.workspaces.length > 1 ? (
+          <>
+            <MenuSeparator />
+            <MenuGroup>
+              <MenuLabel>{t('queue.workspace')}</MenuLabel>
+              <MenuRadioGroup value={workspaceFilter} onValueChange={setWorkspaceFilter}>
+                {[{ id: '', name: t('jobs.filter.allWorkspaces') }, ...jobHistory.workspaces].map(
+                  (workspace) => (
+                    <MenuRadioItem
+                      key={workspace.id}
+                      value={workspace.id}
+                      label={workspace.name}
+                      closeOnSelect
+                    >
+                      <span className="truncate">{workspace.name}</span>
+                    </MenuRadioItem>
+                  ),
+                )}
+              </MenuRadioGroup>
+            </MenuGroup>
+          </>
+        ) : null}
+      </MenuContent>
+    </Menu>
   );
 }
 
-function QueueHistoryFilters({
-  statusFilter,
-  setStatusFilter,
-  results,
-  onSelectResult,
-  jobHistory,
-  attentionClearedAt,
-}: {
-  statusFilter: TerminalJobStatus | '';
-  setStatusFilter: React.Dispatch<React.SetStateAction<TerminalJobStatus | ''>>;
-  results: StudioQueueResultPreview[];
-  onSelectResult: (id: string) => void;
-  jobHistory: ReturnType<typeof useJobHistory>;
-  attentionClearedAt: number;
-}) {
+/** What the filter menu is hiding, each with its own way back. */
+function QueueFilterChips({ data }: { data: ReturnType<typeof useQueuePanelData> }) {
   const { t } = useT();
+  const { view, setView, workspaceFilter, setWorkspaceFilter, jobHistory, isCleared } = data;
+  const workspace = jobHistory.workspaces.find(({ id }) => id === workspaceFilter);
+  const chips = [
+    ...(view === 'all'
+      ? []
+      : [{ id: 'view', label: t(`activity.view.${view}`), remove: () => setView('all') }]),
+    ...(workspace
+      ? [{ id: 'workspace', label: workspace.name, remove: () => setWorkspaceFilter('') }]
+      : []),
+    ...(isCleared
+      ? [{ id: 'cleared', label: t('activity.clearedChip'), remove: data.showAllHistory }]
+      : []),
+  ];
+  if (!chips.length) return null;
   return (
-    <>
-      <Field className="block text-xs text-[color:var(--wb-muted)]">
-        <FieldLabel aria-label={t('queue.history.statusLabel')} className="block">
-          {t('queue.history.status')}
-        </FieldLabel>
-        <Select<string>
-          modal={false}
-          value={String(statusFilter)}
-          onValueChange={(nextValue: string | null) =>
-            setStatusFilter((nextValue ?? '') as TerminalJobStatus | '')
+    <div className="activity-chips" role="group" aria-label={t('activity.filter')}>
+      {chips.map((chip) => (
+        <Button
+          key={chip.id}
+          variant="secondary"
+          size="sm"
+          type="button"
+          aria-label={
+            chip.id === 'cleared'
+              ? t('queue.showCleared')
+              : t('library.filters.remove', { filter: chip.label })
           }
-          items={[
-            { value: String(''), label: t('queue.history.allFinished') },
-            { value: String('completed'), label: t('jobs.status.completed') },
-            { value: String('failed'), label: t('jobs.status.failed') },
-            { value: String('cancelled'), label: t('jobs.status.cancelled') },
-          ]}
+          onClick={chip.remove}
         >
-          <SelectTrigger
-            aria-label={t('queue.history.statusLabel')}
-            className="mt-1 w-full rounded-[var(--wb-radius)] border border-[color:var(--wb-border)] bg-[color:var(--wb-panel)] p-2 text-xs text-[color:var(--wb-ink)]"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={String('')}>{t('queue.history.allFinished')}</SelectItem>
-            <SelectItem value={String('completed')}>{t('jobs.status.completed')}</SelectItem>
-            <SelectItem value={String('failed')}>{t('jobs.status.failed')}</SelectItem>
-            <SelectItem value={String('cancelled')}>{t('jobs.status.cancelled')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </Field>
-      {results.length > 0 ? (
-        <details className="studio-disclosure">
-          <summary>{t('queue.history.recentImages')}</summary>
-          <div className="mt-2 grid grid-cols-4 gap-1">
-            {results.map((result) => (
-              <Button
-                variant="ghost"
-                type="button"
-                key={result.id}
-                onClick={() => onSelectResult(result.id)}
-                data-tooltip={result.prompt || t('queue.history.generatedResult')}
-                className="group relative overflow-hidden rounded border border-[color:var(--wb-border)]"
-              >
-                <img
-                  src={result.src}
-                  alt={result.prompt || t('queue.history.generatedResult')}
-                  width={64}
-                  height={64}
-                  className="aspect-square w-full object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className="absolute inset-0 grid place-items-center text-[color:var(--wb-ink)] opacity-0 group-hover:bg-[color:var(--wb-well)] group-hover:opacity-100 group-focus-visible:opacity-100">
-                  <Maximize2 width={14} height={14} />
-                </span>
-              </Button>
-            ))}
-          </div>
-        </details>
-      ) : null}
-      <p className="text-xs text-[color:var(--wb-muted)]">
-        {t('queue.history.recorded', { count: jobHistory.page?.counts.history ?? '—' })}
-        {attentionClearedAt > 0 && (statusFilter === '' || statusFilter === 'failed')
-          ? ` · ${t('queue.history.clearedHidden')}`
-          : ''}
-      </p>
-    </>
+          <span className="truncate">{chip.label}</span>
+          <X size={13} aria-hidden="true" />
+        </Button>
+      ))}
+    </div>
   );
 }
 
@@ -307,58 +205,50 @@ function QueueWorkerDetails({ worker }: { worker: ReturnType<typeof useWorkerDia
 }
 
 function useQueuePanelData(
-  results: StudioQueueResultPreview[],
   serverJobs: StudioJob[],
   onClose: QueuePanelProps['onClose'],
   link: QueuePanelProps['link'],
-  railOnly: boolean,
 ) {
-  const [activeResultId, setActiveResultId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useLatestRef(onClose);
   const hasClose = Boolean(onClose);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [workspaceFilter, setWorkspaceFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState<TerminalJobStatus | ''>('');
-  const [savedView] = useState<QueueView | null>(() => {
-    const saved = sessionStorage.getItem('cozy-studio-jobs-view');
-    return QUEUE_VIEWS.find((item) => item === saved) ?? null;
+  const [workspaceFilter, chooseWorkspace] = useState('');
+  const [view, chooseView] = useState<QueueView>(() => {
+    const saved = sessionStorage.getItem(VIEW_KEY);
+    return QUEUE_VIEWS.find((item) => item === saved) ?? 'all';
   });
-  const [chosenView, setView] = useState<QueueView>(savedView ?? 'active');
-  // The rail has no paged History list, so a saved `history` reads as Active everywhere.
-  const view: QueueView = railOnly && chosenView === 'history' ? 'active' : chosenView;
-  const jobHistory = useJobHistory(
-    serverJobs,
-    workspaceFilter,
-    view === 'failed' ? 'failed' : statusFilter,
-  );
-  const worker = useWorkerDiagnostics();
-  const waitReasons = new Map(worker.status?.waiting.map((entry) => [entry.jobId, entry]) ?? []);
-  const [autoSelectedView, setAutoSelectedView] = useState(savedView !== null);
-  const selectView: typeof setView = (next) => {
-    const value = typeof next === 'function' ? next(view) : next;
-    sessionStorage.setItem('cozy-studio-jobs-view', value);
-    setView(value);
+  const [visibleCount, setVisibleCount] = useState(PAGE);
+  const setView = (next: QueueView) => {
+    sessionStorage.setItem(VIEW_KEY, next);
+    chooseView(next);
+    setVisibleCount(PAGE);
+  };
+  const setWorkspaceFilter = (next: string) => {
+    chooseWorkspace(next);
+    setVisibleCount(PAGE);
   };
   // A link can arrive while the panel is already open, so it switches the view when it changes.
   const [appliedLink, setAppliedLink] = useState<QueuePanelProps['link']>(null);
   if (link !== appliedLink) {
     setAppliedLink(link);
-    if (link?.kind === 'review') {
-      setAutoSelectedView(true);
-      setView('review');
-    }
+    if (link) chooseView(link.kind === 'review' ? 'review' : 'all');
   }
-  const [visibleCount, setVisibleCount] = useState(20);
+  const jobHistory = useJobHistory(
+    serverJobs,
+    workspaceFilter,
+    view === 'failed' ? 'failed' : view === 'done' ? 'completed' : '',
+  );
+  const worker = useWorkerDiagnostics();
   const { clearedAt, clearListedJobs, attentionClearedAt, showAllHistory } =
     useStudioJobsListClearedAt();
-  const activeJobs = jobHistory.open.filter((job) => job.status !== 'needs_review');
+  const activeJobs = jobHistory.open.filter(isActiveJob);
   const reviewJobs = jobHistory.open.filter(
     (job) =>
       job.status === 'needs_review' &&
       isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
   );
-  const visibleHistory = jobHistory.history.filter(
+  const finishedJobs = jobHistory.history.filter(
     (job) =>
       isStudioJobVisibleAfterListClear(job.updatedAt, clearedAt) &&
       isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
@@ -369,51 +259,23 @@ function useQueuePanelData(
   // failures-since-a-time would need a server parameter this batch does not add, so more than
   // a page of post-clear failures can still undercount until the next Clear. Without a Clear,
   // the history counts see failures older than the recent-job cap.
-  const visibleRecentFailed = serverJobs.filter(
+  const recentFailed = serverJobs.filter(
     (job) =>
       job.status === 'failed' &&
       (!workspaceFilter || job.workspaceId === workspaceFilter) &&
       isStudioJobVisibleAfterAttentionClear(job.status, job.updatedAt, attentionClearedAt),
   ).length;
   const failedCount =
-    attentionClearedAt > 0
-      ? visibleRecentFailed
-      : Math.max(effectiveCounts?.failed ?? 0, visibleRecentFailed);
-  const pagedView = view === 'history' || view === 'failed';
-  const jobs = pagedView ? visibleHistory : view === 'review' ? reviewJobs : activeJobs;
-  const visibleJobs = pagedView ? jobs : jobs.slice(0, visibleCount);
-  // A batch is one group. Outside History and Failed, jobs sent alone also group by task and
-  // workflow, so nine style previews read as one group instead of nine cards that start the same way.
-  const jobGroups = Array.from(
-    visibleJobs
-      .reduce((groups, job) => {
-        const key = job.batchId ?? (pagedView ? job.id : `task:${job.kind}:${job.recipeId ?? ''}`);
-        const group = groups.get(key) ?? [];
-        group.push(job);
-        groups.set(key, group);
-        return groups;
-      }, new Map<string, StudioJob[]>())
-      .entries(),
-  );
-  const activeResultIndex = activeResultId
-    ? results.findIndex((result) => result.id === activeResultId)
-    : -1;
-  const activeResult = activeResultIndex >= 0 ? results[activeResultIndex] : null;
-  const resultsByJobId = useMemo(() => {
-    const previews = new Map<string, string>();
-    for (const result of results) {
-      if (result.jobId && !previews.has(result.jobId)) previews.set(result.jobId, result.src);
-    }
-    return previews;
-  }, [results]);
-  const summary = useMemo(() => summarizePersistentJobs(jobHistory.open), [jobHistory.open]);
-  const hasLiveDurations = summary.queued + summary.running > 0;
-
-  if (!autoSelectedView && !jobHistory.loading) {
-    setAutoSelectedView(true);
-    if (activeJobs.length === 0 && reviewJobs.length > 0) setView('review');
-    else if (activeJobs.length === 0 && failedCount > 0) setView('failed');
-  }
+    attentionClearedAt > 0 ? recentFailed : Math.max(effectiveCounts?.failed ?? 0, recentFailed);
+  const jobs =
+    view === 'all'
+      ? [...activeJobs, ...reviewJobs, ...finishedJobs]
+      : view === 'active'
+        ? activeJobs
+        : view === 'review'
+          ? reviewJobs
+          : finishedJobs;
+  const hasLiveDurations = activeJobs.length > 0;
 
   useEffect(() => {
     if (!hasLiveDurations) return;
@@ -452,39 +314,40 @@ function useQueuePanelData(
   }, [hasClose, closeRef]);
 
   return {
-    activeResultId,
-    setActiveResultId,
     panelRef,
     hasClose,
     nowMs,
     workspaceFilter,
     setWorkspaceFilter,
-    statusFilter,
-    setStatusFilter,
     jobHistory,
     worker,
-    waitReasons,
+    waitReasons: new Map(worker.status?.waiting.map((entry) => [entry.jobId, entry]) ?? []),
     view,
-    setView: selectView,
+    setView,
     visibleCount,
-    setVisibleCount,
+    showMore: () => setVisibleCount((count) => count + PAGE),
     clearListedJobs,
-    clearedAt,
+    canClear: reviewJobs.length + finishedJobs.length > 0,
+    isCleared: clearedAt > 0 || attentionClearedAt > 0,
     showAllHistory,
-    attentionClearedAt,
     activeJobs,
-    reviewJobs,
-    failedCount,
-    pagedView,
     jobs,
-    visibleJobs,
-    jobGroups,
-    activeResultIndex,
-    activeResult,
-    resultsByJobId,
-    summary,
+    counts: {
+      all: 0,
+      active: activeJobs.length,
+      review: reviewJobs.length,
+      failed: failedCount,
+      done: 0,
+    } satisfies Record<QueueView, number>,
+    /** Failures that are older than the jobs in the list. */
+    olderFailures:
+      view === 'all'
+        ? Math.max(0, failedCount - finishedJobs.filter((job) => job.status === 'failed').length)
+        : 0,
   };
 }
+
+type QueuePanelData = ReturnType<typeof useQueuePanelData>;
 
 function LinkedBatch({
   batchId,
@@ -522,65 +385,34 @@ function LinkedBatch({
   );
 }
 
-/** The counts of the batch that a job belongs to, read when the user opens them. */
-function JobBatchDisclosure({ job }: { job: StudioJob }) {
-  const { t } = useT();
-  const [open, setOpen] = useState(false);
-  if (!job.batchId) return null;
-  return (
-    <details className="studio-disclosure" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{t('queue.batch')}</summary>
-      {open ? <QueueBatchCard batchId={job.batchId} revision={job.updatedAt} /> : null}
-    </details>
-  );
-}
-
 function QueueEmptyState({ view }: { view: QueueView }) {
   const { t } = useT();
   return (
     <EmptyState
       size="compact"
       icon={<Layers />}
-      title={
-        view === 'active'
-          ? t('jobs.empty.active')
-          : view === 'review'
-            ? t('jobs.empty.review')
-            : view === 'failed'
-              ? t('jobs.empty.failed')
-              : t('queue.empty.history')
-      }
-      info={t(`queue.empty.${view}Hint`)}
+      title={t(`activity.empty.${view}`)}
+      info={t(`activity.empty.${view}Hint`)}
     />
   );
 }
 
-function QueueJobList({
+/** Jobs in Review one by one: the person looks at each result before it is asked for again. */
+function QueueReviewList({
   data,
+  jobs,
   selectedJobId,
   onInspectJob,
   onRetryServerJob,
-  onCancelServerJob,
+  onCancelServerJobs,
 }: Pick<
   QueuePanelProps,
-  'selectedJobId' | 'onInspectJob' | 'onRetryServerJob' | 'onCancelServerJob'
-> & { data: ReturnType<typeof useQueuePanelData> }) {
-  const {
-    view,
-    pagedView,
-    jobGroups,
-    waitReasons,
-    resultsByJobId,
-    nowMs,
-    jobHistory,
-    jobs,
-    visibleCount,
-    setVisibleCount,
-    visibleJobs,
-  } = data;
+  'selectedJobId' | 'onInspectJob' | 'onRetryServerJob' | 'onCancelServerJobs'
+> & { data: QueuePanelData; jobs: StudioJob[] }) {
   const { t } = useT();
   const [selectedReviewIds, setSelectedReviewIds] = useState<Set<string>>(() => new Set());
-  const selectReview = view === 'review' && jobs.length > 1;
+  const groups = groupActivityRequests(jobs);
+  const selectReview = data.jobs.length > 1;
   const toggleReview = (ids: string[]) => {
     const next = new Set(selectedReviewIds);
     const select = ids.some((id) => !next.has(id));
@@ -594,25 +426,25 @@ function QueueJobList({
     <>
       {selectReview ? (
         <QueueReviewBulkBar
-          jobs={jobs}
+          jobs={data.jobs}
           selectedIds={selectedReviewIds}
           onSelectionChange={setSelectedReviewIds}
           onResume={onRetryServerJob}
         />
       ) : null}
-      <section aria-label={t(`queue.section.${view}`)} className="space-y-2">
-        {jobGroups.map(([groupId, group]) => {
+      <section aria-label={t('queue.section.review')} className="space-y-2">
+        {groups.map(({ key, jobs: group }) => {
           const { opening, tails } = splitSharedPromptOpening(
             group.map((job) => job.originalPrompt || t('jobs.row.untitled')),
           );
           return (
-            <div key={groupId} className="space-y-2">
+            <div key={key} className="space-y-2">
               {group.length > 1 && (
                 <JobGroupHeader
                   group={group}
                   opening={opening}
                   actions={
-                    selectReview && jobGroups.length > 1 ? (
+                    selectReview && groups.length > 1 ? (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -625,9 +457,7 @@ function QueueJobList({
                       </Button>
                     ) : undefined
                   }
-                >
-                  <JobBatchDisclosure job={group[0]} />
-                </JobGroupHeader>
+                />
               )}
               {group.map((job, index) => (
                 <JobCard
@@ -640,13 +470,8 @@ function QueueJobList({
                       ? t('jobs.row.variation', { text: tails[index] })
                       : tails[index]!
                   }
-                  waitReason={
-                    job.status === 'queued' && waitReasons.has(job.id)
-                      ? formatWaitReason(waitReasons.get(job.id)!)
-                      : null
-                  }
-                  previewSrc={resultsByJobId.get(job.id) ?? null}
-                  nowMs={nowMs}
+                  previewSrc={null}
+                  nowMs={data.nowMs}
                   isSelected={selectedJobId === job.id}
                   selection={
                     selectReview
@@ -660,43 +485,81 @@ function QueueJobList({
                   onRetry={
                     onRetryServerJob ? () => onRetryServerJob(job.id, job.attempt) : undefined
                   }
-                  onCancel={() => onCancelServerJob(job.id)}
-                >
-                  {group.length === 1 ? <JobBatchDisclosure job={job} /> : null}
-                </JobCard>
+                  onCancel={() => onCancelServerJobs([job.id])}
+                />
               ))}
             </div>
           );
         })}
       </section>
-      {!jobHistory.loading && !jobHistory.error && jobs.length === 0 ? (
+    </>
+  );
+}
+
+function QueueJobList({
+  data,
+  link,
+  ...actions
+}: Pick<
+  QueuePanelProps,
+  'selectedJobId' | 'onInspectJob' | 'onRetryServerJob' | 'onCancelServerJobs' | 'link'
+> & { data: QueuePanelData }) {
+  const { t } = useT();
+  const { view, setView, jobs, jobHistory, visibleCount, waitReasons, olderFailures } = data;
+  const isReview = view === 'review';
+  const requests = isReview ? [] : groupActivityRequests(jobs);
+  const total = isReview ? jobs.length : requests.length;
+  return (
+    <>
+      {isReview ? (
+        <QueueReviewList data={data} jobs={jobs.slice(0, visibleCount)} {...actions} />
+      ) : (
+        <section aria-label={t('activity.list')} className="activity-list">
+          {requests.slice(0, visibleCount).map((request) => {
+            const waiting = request.jobs.some((job) => job.status === 'running')
+              ? undefined
+              : request.jobs.find((job) => waitReasons.has(job.id));
+            return (
+              <ActivityRequestCard
+                key={request.key}
+                request={request}
+                nowMs={data.nowMs}
+                waitReason={waiting ? formatWaitReason(waitReasons.get(waiting.id)!) : null}
+                isSelected={request.jobs.some((job) => job.id === actions.selectedJobId)}
+                isLinked={link?.kind === 'batch' && link.batchId === request.batchId}
+                onInspectJob={actions.onInspectJob}
+                onRetryJob={actions.onRetryServerJob}
+                onCancelJobs={actions.onCancelServerJobs}
+                onReview={() => setView('review')}
+              />
+            );
+          })}
+        </section>
+      )}
+      {!jobHistory.loading && !jobHistory.error && total === 0 && !olderFailures ? (
         <QueueEmptyState view={view} />
       ) : null}
-      {jobHistory.loading ? (
-        <div
-          role="status"
-          className="flex min-h-[124px] items-center justify-center rounded-[var(--wb-radius)] border border-dashed border-[color:var(--wb-line)] px-4 py-6 text-center text-xs text-[color:var(--wb-muted)]"
-        >
-          {t('queue.loading')}
+      {jobHistory.loading && total === 0 ? (
+        <div className="activity-list" role="status" aria-label={t('queue.loading')}>
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} className="activity-loading" />
+          ))}
         </div>
       ) : null}
-      {!pagedView && jobs.length > visibleCount ? (
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => setVisibleCount((count) => count + 20)}
-          className="min-h-9 w-full rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-2 text-xs text-[color:var(--wb-ink)]"
-        >
-          {t('queue.showMore', { visible: visibleJobs.length, total: jobs.length })}
+      {total > visibleCount ? (
+        <Button variant="ghost" type="button" onClick={data.showMore}>
+          {t('queue.showMore', { visible: visibleCount, total })}
         </Button>
-      ) : pagedView && jobHistory.nextCursor && !jobHistory.loading ? (
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={jobHistory.loadMore}
-          className="min-h-9 w-full rounded-[var(--wb-radius)] bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] px-2 text-xs text-[color:var(--wb-ink)]"
-        >
+      ) : (view === 'all' || view === 'failed' || view === 'done') &&
+        jobHistory.nextCursor &&
+        !jobHistory.loading ? (
+        <Button variant="ghost" type="button" onClick={jobHistory.loadMore}>
           {t('jobs.loadOlder')}
+        </Button>
+      ) : null}
+      {olderFailures && !jobHistory.loading ? (
+        <Button variant="ghost" type="button" onClick={() => setView('failed')}>
+          {t('activity.olderFailures', { count: olderFailures })}
         </Button>
       ) : null}
     </>
@@ -705,46 +568,27 @@ function QueueJobList({
 
 export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
   ({
-    results = EMPTY_RESULTS,
     serverJobs = EMPTY_SERVER_JOBS,
     selectedJobId,
     onInspectJob,
     onRetryServerJob,
-    onCancelServerJob,
+    onCancelServerJobs,
     onClose,
     onOpenJobsView,
-    mode = 'full',
     link,
     onDismissLink,
   }) => {
     // Memoized: subscribe so job dates and labels follow the language.
     const { t } = useT();
-    const railOnly = mode === 'rail';
-    const data = useQueuePanelData(results, serverJobs, onClose, link, railOnly);
-    const {
-      setActiveResultId,
-      panelRef,
-      hasClose,
-      workspaceFilter,
-      setWorkspaceFilter,
-      statusFilter,
-      setStatusFilter,
-      jobHistory,
-      worker,
-      view,
-      setView,
-      setVisibleCount,
-      clearListedJobs,
-      clearedAt,
-      showAllHistory,
-      attentionClearedAt,
-      activeJobs,
-      reviewJobs,
-      failedCount,
-      jobs,
-      activeResultIndex,
-      activeResult,
-    } = data;
+    const data = useQueuePanelData(serverJobs, onClose, link);
+    const { panelRef, hasClose, workspaceFilter, jobHistory, worker, view, jobs, activeJobs } =
+      data;
+    const showsActive = view === 'all' || view === 'active';
+    // The card of a linked batch lights up in the list; a batch that is not there gets its own.
+    const linkedBatchId =
+      link?.kind === 'batch' && !jobs.some((job) => job.batchId === link.batchId)
+        ? link.batchId
+        : null;
 
     return (
       <div
@@ -755,29 +599,34 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
         className="studio-panel jobs-rail-panel h-full w-full sm:w-[304px]"
       >
         <header className="studio-panel-header">
-          <JobsIcon size={16} aria-hidden="true" className="mr-1 shrink-0" />
           <h3 className="studio-panel-title">{t('activityPanel.title')}</h3>
           <div className="studio-panel-tools">
-            {onOpenJobsView ? (
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={onOpenJobsView}
-                className="studio-hit-target studio-panel-text-action text-accent-ink"
-              >
-                {t('activityPanel.openJobs')}
-              </Button>
-            ) : null}
+            <QueueFilterMenu data={data} />
             <Button
               variant="ghost"
+              size="icon"
               type="button"
               aria-label={t('queue.clearLabel')}
               data-tooltip={t('queue.clearTooltip')}
-              onClick={clearListedJobs}
-              className="studio-hit-target studio-panel-text-action"
+              disabled={!data.canClear}
+              onClick={data.clearListedJobs}
+              className="studio-hit-target studio-panel-icon"
             >
-              {t('queue.clear')}
+              <ClearAll size={16} aria-hidden="true" />
             </Button>
+            {onOpenJobsView ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                aria-label={t('activityPanel.openJobs')}
+                data-tooltip={t('activityPanel.openJobs')}
+                onClick={onOpenJobsView}
+                className="studio-hit-target studio-panel-icon"
+              >
+                <OpenJobs size={16} aria-hidden="true" />
+              </Button>
+            ) : null}
             {onClose ? (
               <Button
                 variant="ghost"
@@ -794,208 +643,49 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
             ) : null}
           </div>
         </header>
-        {clearedAt > 0 || attentionClearedAt > 0 ? (
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={showAllHistory}
-            className="border-b border-[color:var(--wb-border)] px-3 py-2 text-left text-xs text-[color:var(--wb-muted)] underline hover:text-[color:var(--wb-ink)]"
-          >
-            {t('queue.showCleared')}
-          </Button>
-        ) : null}
-        <QueueNavigation
-          workspaceFilter={workspaceFilter}
-          setWorkspaceFilter={setWorkspaceFilter}
-          setVisibleCount={setVisibleCount}
-          jobHistory={jobHistory}
-          view={view}
-          setView={setView}
-          activeJobs={activeJobs}
-          reviewJobs={reviewJobs}
-          failedCount={failedCount}
-          railOnly={railOnly}
-        />
+        <QueueFilterChips data={data} />
         <div
           key={`${view}:${workspaceFilter}`}
           data-motion-panel
-          className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3"
+          className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 pt-1"
         >
           {jobHistory.error ? (
-            <div
-              role="alert"
-              className="space-y-2 rounded-[var(--wb-radius)] border border-[color-mix(in_srgb,var(--wb-danger)_24%,transparent)] bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-3 text-xs text-[color:var(--wb-danger)]"
-            >
-              <p>{jobHistory.error}</p>
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={jobHistory.retry}
-                className="min-h-8 underline"
-              >
+            <WidgetNotice tone="danger" alert>
+              <p className="m-0">{jobHistory.error}</p>
+              <Button variant="ghost" size="sm" type="button" onClick={jobHistory.retry}>
                 {t('jobs.refresh')}
               </Button>
-            </div>
+            </WidgetNotice>
           ) : null}
-          {link?.kind === 'batch' ? (
-            <LinkedBatch batchId={link.batchId} serverJobs={serverJobs} onDismiss={onDismissLink} />
-          ) : null}
-          {view === 'history' && (
-            <QueueHistoryFilters
-              statusFilter={statusFilter}
-              setStatusFilter={setStatusFilter}
-              results={results}
-              onSelectResult={setActiveResultId}
-              jobHistory={jobHistory}
-              attentionClearedAt={attentionClearedAt}
+          {linkedBatchId && !jobHistory.loading ? (
+            <LinkedBatch
+              batchId={linkedBatchId}
+              serverJobs={serverJobs}
+              onDismiss={onDismissLink}
             />
-          )}
-          {view === 'active'
+          ) : null}
+          {showsActive
             ? Object.entries(worker.status?.pausedProviders ?? {}).map(([providerId, pause]) => (
-                <p
-                  key={providerId}
-                  role="status"
-                  className="rounded-[var(--wb-radius)] border border-[color:var(--wb-warning)] px-3 py-2 text-xs text-[color:var(--wb-warning)]"
-                >
+                <WidgetNotice key={providerId} tone="warning" alert>
                   {localizedServerText(pause.messageText, pause.message)}
-                </p>
+                </WidgetNotice>
               ))
             : null}
           <QueueJobList
             data={data}
+            link={link}
             selectedJobId={selectedJobId}
             onInspectJob={onInspectJob}
             onRetryServerJob={onRetryServerJob}
-            onCancelServerJob={onCancelServerJob}
+            onCancelServerJobs={onCancelServerJobs}
           />
-          {view === 'active' && (
+          {view === 'active' || (view === 'all' && activeJobs.length > 0) ? (
             <div className="mt-auto">
               <QueueWorkerDetails worker={worker} />
             </div>
-          )}
+          ) : null}
         </div>
-
-        {activeResult ? (
-          <RecentResultViewer
-            result={activeResult}
-            index={activeResultIndex}
-            total={results.length}
-            onClose={() => setActiveResultId(null)}
-            onPrevious={() =>
-              setActiveResultId(
-                results[(activeResultIndex - 1 + results.length) % results.length]?.id ?? null,
-              )
-            }
-            onNext={() =>
-              setActiveResultId(results[(activeResultIndex + 1) % results.length]?.id ?? null)
-            }
-            onInspect={
-              activeResult.jobId ? () => onInspectJob(activeResult.jobId as string) : undefined
-            }
-          />
-        ) : null}
       </div>
     );
   },
 );
-
-const RecentResultViewer: React.FC<{
-  result: StudioQueueResultPreview;
-  index: number;
-  total: number;
-  onClose: () => void;
-  onPrevious: () => void;
-  onNext: () => void;
-  onInspect?: () => void;
-}> = ({ result, index, total, onClose: onClosed, onPrevious, onNext, onInspect }) => {
-  const { t } = useT();
-  const [dialogOpen, setDialogOpen] = React.useState(true);
-  const onClose = () => setDialogOpen(false);
-
-  return (
-    <Dialog
-      open={dialogOpen}
-      closeOnOutsidePress={false}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      onOpenChangeComplete={(open) => {
-        if (!open) onClosed();
-      }}
-    >
-      <DialogContent
-        showCloseButton={false}
-        aria-label={t('queue.viewer.label')}
-        className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none sm:max-w-none rounded-none gap-0 p-0 bg-[color:var(--wba-bg)]"
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-            event.preventDefault();
-            if (event.key === 'ArrowLeft') onPrevious();
-            else onNext();
-          }
-        }}
-      >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[color:var(--wb-line)] px-3">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-[color:var(--wb-ink)]/90">
-              {result.prompt || t('queue.history.generatedResult')}
-            </p>
-            <p className="text-[length:var(--wbp-label)] font-bold tracking-normal text-[color:var(--wb-ink)]/35">
-              {index + 1} / {total}
-            </p>
-          </div>
-          <div className="flex items-center gap-1">
-            {onInspect ? (
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={onInspect}
-                className="rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color-mix(in_srgb,var(--wb-ink)_6%,transparent)] px-3 py-2 text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-              >
-                {t('queue.viewer.inspect')}
-              </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onClose}
-              aria-label={t('queue.viewer.close')}
-              data-icon-action=""
-              className="rounded-[var(--wb-radius)] p-2 text-[color:var(--wb-ink)]/50 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-            >
-              <XCircle width={18} height={18} />
-            </Button>
-          </div>
-        </div>
-        <div className="relative flex min-h-0 flex-1 items-center justify-center p-4">
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onPrevious}
-            aria-label={t('queue.viewer.previous')}
-            className="absolute left-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-          >
-            <ChevronLeft width={20} height={20} />
-          </Button>
-          <img
-            src={result.fullSrc || result.src}
-            alt={result.prompt || t('queue.history.generatedResult')}
-            width={1024}
-            height={1024}
-            className="max-h-full max-w-full rounded-[var(--wb-radius)] object-contain shadow-2xl"
-            decoding="async"
-          />
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onNext}
-            aria-label={t('queue.viewer.next')}
-            className="absolute right-3 z-10 rounded-[var(--wb-radius)] border border-[color:var(--wb-line)] bg-[color:var(--wb-well)] p-2 text-[color:var(--wb-ink)]/65 transition-colors hover:bg-[color-mix(in_srgb,var(--wb-ink)_8%,transparent)] hover:text-[color:var(--wb-ink)]"
-          >
-            <ChevronRight width={20} height={20} />
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};

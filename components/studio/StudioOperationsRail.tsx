@@ -1,7 +1,6 @@
 import { AnimatePresence } from '../../lib/gsapMotion';
 import React from 'react';
 
-import type { StudioQueueResultPreview } from '../../lib/studioQueueResults';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import type { QueueLink } from '../../hooks/useJobsDeepLink';
 
@@ -15,11 +14,10 @@ export interface StudioOperationsRailProps {
   isModalOpen: boolean;
   isQueueOpen: boolean;
   setIsQueueOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  queueResults: StudioQueueResultPreview[];
   studioJobs: StudioJob[];
   selectedStudioJobId: string | null;
   retryPersistentJob?: (jobId: string) => void;
-  cancelPersistentJob: (jobId: string) => void;
+  cancelPersistentJobs: (jobIds: readonly string[]) => void;
   onInspectJob: (jobId: string) => void;
   onOpenJobsView?: () => void;
   queueLink: QueueLink | null;
@@ -32,11 +30,10 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
   isModalOpen,
   isQueueOpen,
   setIsQueueOpen,
-  queueResults,
   studioJobs,
   selectedStudioJobId,
   retryPersistentJob,
-  cancelPersistentJob,
+  cancelPersistentJobs,
   onInspectJob,
   onOpenJobsView,
   queueLink,
@@ -59,12 +56,10 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
             fallback={<div className="studio-panel jobs-rail-panel h-full w-full sm:w-[304px]" />}
           >
             <QueuePanel
-              mode="rail"
-              results={queueResults}
               serverJobs={studioJobs}
               selectedJobId={selectedStudioJobId}
               onRetryServerJob={retryPersistentJob}
-              onCancelServerJob={cancelPersistentJob}
+              onCancelServerJobs={cancelPersistentJobs}
               onInspectJob={onInspectJob}
               onClose={() => setIsQueueOpen(false)}
               onOpenJobsView={onOpenJobsView}

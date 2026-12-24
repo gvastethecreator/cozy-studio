@@ -13,6 +13,8 @@ const GiftOpening = lazy(() =>
 export function GiftChip({ enabled, compact }: { enabled: boolean; compact: boolean }) {
   const { t, language } = useT();
   const gift = useGift(enabled);
+  /** Where the small pack stood when the person opened it. */
+  const [from, setFrom] = useState<DOMRect | null>(null);
   const [open, setOpen] = useState(false);
   if (!gift) return null;
   const reason = gift.reason[language];
@@ -26,7 +28,10 @@ export function GiftChip({ enabled, compact }: { enabled: boolean; compact: bool
             aria-label={t('gift.chip', { reason })}
             data-tooltip={compact ? reason : undefined}
             className="studio-status-item font-medium text-[color:var(--wb-ink)]!"
-            onClick={() => setOpen(true)}
+            onClick={({ currentTarget }) => {
+              setFrom(currentTarget.querySelector('svg')?.getBoundingClientRect() ?? null);
+              setOpen(true);
+            }}
           >
             <svg viewBox="0 0 20 32" className="gift-chip-pack" aria-hidden="true">
               <path
@@ -35,10 +40,14 @@ export function GiftChip({ enabled, compact }: { enabled: boolean; compact: bool
               />
               <path className="gift-chip-print" d="M1.6 5h16.8v22H1.6z" />
               <path className="gift-chip-band" d="M1.6 20.5h16.8V27H1.6z" />
-              <path
-                className="gift-chip-mark"
-                d="M10 7.6l1.4 3.7 3.7 1.4-3.7 1.4L10 17.8l-1.4-3.7-3.7-1.4 3.7-1.4z"
-              />
+              {/* The mascot, in the lines of the status bar cup. */}
+              <g className="gift-chip-mark" transform="translate(2.7 6.4) scale(0.56)">
+                <path d="M21 6h1.6a3.6 3.6 0 0 1 0 7.2H21" />
+                <path d="M2 3h19v10a8 8 0 0 1-8 8h-3a8 8 0 0 1-8-8Z" />
+                <circle cx="7.4" cy="10.6" r="1.7" />
+                <circle cx="15.6" cy="10.6" r="1.7" />
+                <path d="M8.4 15q3.1 3 6.2 0" />
+              </g>
               <path className="gift-chip-gloss" d="M4 5h3.2L4.6 27H1.6V18z" />
             </svg>
             <span data-fit="labels">{reason}</span>
@@ -58,7 +67,7 @@ export function GiftChip({ enabled, compact }: { enabled: boolean; compact: bool
       )}
       {open ? (
         <Suspense fallback={null}>
-          <GiftOpening gift={gift} reason={reason} onClose={() => setOpen(false)} />
+          <GiftOpening gift={gift} reason={reason} from={from} onClose={() => setOpen(false)} />
         </Suspense>
       ) : null}
     </>

@@ -36,8 +36,14 @@
   line-height: 1.15;
 }
 .gift-heading p {
+  min-height: 1lh;
   color: var(--wb-muted);
   font-size: var(--type-ui);
+}
+/* New words fade in; the pack between them keeps its place. */
+.gift-heading,
+.gift-actions {
+  animation: gift-appear 300ms var(--ease-ui);
 }
 .gift-actions {
   display: flex;
@@ -82,45 +88,171 @@
   background: var(--wb-accent-fill);
 }
 
+/* Cozy stands beside the pack, then on the edge of the styles that came out. */
+.gift-scene {
+  position: relative;
+  flex: none;
+}
+.gift-mascot {
+  position: absolute;
+  right: calc(100% + var(--gift-height) * 0.03);
+  bottom: 0;
+  width: calc(var(--gift-height) * 0.45);
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 3;
+  --cozy-gaze-x: 0.95;
+  --cozy-gaze-y: -0.3;
+}
+/* A soft light, so the dark cup stands out on a dark theme. */
+.gift-mascot::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--wb-accent-fill) 20%, transparent),
+    transparent
+  );
+}
+.gift-mascot > .cozy-mascot {
+  position: relative;
+}
+.gift-stage[data-stage='opened'] .gift-mascot {
+  right: auto;
+  bottom: calc(100% - 6px);
+  left: 0;
+  width: min(116px, 13dvh);
+}
+@media (max-width: 52rem) {
+  .gift-stage[data-slot] {
+    --gift-height: min(46dvh, 480px);
+    gap: var(--space-4);
+  }
+  .gift-scene {
+    display: contents;
+  }
+  .gift-stage .gift-mascot[class] {
+    position: relative;
+    inset: auto;
+    order: -1;
+    flex: none;
+    width: 104px;
+    margin-bottom: calc(-1 * var(--space-2));
+    --cozy-gaze-x: 0;
+    --cozy-gaze-y: 0.95;
+  }
+  /* The longer lines of the pack that arrived wrap here: their room waits for them. */
+  .gift-stage:not([data-stage='opened']) :is(.gift-heading p, .gift-note) {
+    min-height: 2lh;
+  }
+}
+
 /* The pack */
 .gift-place {
   position: relative;
   flex: none;
   width: calc(var(--gift-height) * 0.55);
   height: var(--gift-height);
+}
+/* The empty pack sinks in front of the styles that came out of it. */
+.gift-place[data-sinking] {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+}
+.gift-flight {
+  position: absolute;
+  inset: 0;
   perspective: 1100px;
 }
-.gift-pack {
-  --tear: 0;
+.gift-pack-shadow {
   position: absolute;
-  inset: 0;
-  transform: rotateY(calc(var(--lean-x, 0deg) - 5deg)) rotateX(var(--lean-y, 2deg)) rotate(-0.6deg);
-  transition: transform 260ms var(--ease-ui);
-  filter: drop-shadow(0 26px 30px rgb(0 0 0 / 0.38));
+  inset: 4% 3% -3%;
+  background: rgb(0 0 0 / 0.42);
+  filter: blur(calc(var(--gift-height) * 0.05));
 }
+.gift-pack,
 .gift-pack
-  :is(.gift-pack-body, .gift-pack-strip, .gift-pack-slice, .gift-pack-part, .gift-pack-print) {
+  :is(
+    .gift-pack-body,
+    .gift-pack-strip,
+    .gift-pack-slice,
+    .gift-pack-part,
+    .gift-pack-print,
+    .gift-pack-torn,
+    .gift-pack-paper,
+    .gift-pack-cover,
+    .gift-pack-plain,
+    .gift-pack-frame
+  ) {
   position: absolute;
   inset: 0;
 }
-.gift-pack[data-open] .gift-pack-strip {
-  opacity: 0;
-  translate: -8% -14%;
-  rotate: 8deg;
-  transition:
-    opacity 260ms ease-out,
-    translate 300ms ease-out,
-    rotate 300ms ease-out;
+.gift-pack-paper > .gift-pack-part {
+  background: #f4f1ea;
+}
+/* Windows that move over a layer that stays: a reveal with transforms alone. */
+:is(.gift-pack-torn, .gift-pack-cover, .gift-pack-frame) {
+  overflow: hidden;
+  border-radius: 3px;
 }
 .gift-pack-torn {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(0 calc((1 - var(--tear)) * 100%) 0 0);
+  transform: translateX(-100%);
 }
 .gift-pack-paper {
+  transform: translateX(100%);
+}
+/* The light inside shows where the pack is open. */
+.gift-pack .gift-pack-light {
   position: absolute;
-  inset: 0;
-  background: #f4f1ea;
+  inset: -16% -14% 48%;
+  transform-origin: 0 50%;
+  opacity: 0;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    #fff6e6,
+    color-mix(in oklab, var(--wb-accent-fill) 55%, transparent) 45%,
+    transparent
+  );
+}
+/* The line of light that develops the print: sharp ahead, a long glow behind. */
+.gift-pack-sweep {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40%;
+  opacity: 0;
+  background: linear-gradient(
+    transparent 34%,
+    rgb(255 255 255 / 0.95) 50%,
+    rgb(255 246 230 / 0.5) 62%,
+    transparent
+  );
+}
+.gift-pack-sheen {
+  position: absolute;
+  inset: 0 -60%;
+  background: linear-gradient(
+    112deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.13) 49%,
+    rgb(255 255 255 / 0.03) 55%,
+    transparent 60%
+  );
+  transition: opacity 200ms ease-out;
+}
+.gift-place:has([data-tearing]) .gift-pack-sheen,
+.gift-stage:is([data-stage='opening'], [data-stage='opened']) .gift-pack-sheen {
+  opacity: 0;
+}
+.gift-pack-shred {
+  position: absolute;
+  top: 13%;
+  width: calc(var(--gift-height) * 0.03);
+  height: calc(var(--gift-height) * 0.011);
+  clip-path: polygon(0 30%, 62% 0, 100% 55%, 40% 100%);
+  background: linear-gradient(100deg, #d9d7d0, #fff 45%, #8b8983);
+  opacity: 0;
 }
 .gift-pack-print {
   overflow: hidden;
@@ -141,14 +273,31 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: gift-appear 400ms var(--ease-ui);
 }
-.gift-pack-mark {
+/* Printed on the wrapper: a paper seal with the mascot. */
+.gift-pack-seal {
   position: absolute;
-  top: 34%;
-  left: 32%;
-  width: 36%;
-  fill: rgb(255 255 255 / 0.92);
+  bottom: 19.5%;
+  right: 7%;
+  display: grid;
+  place-items: center;
+  width: 25%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff6e6;
+  box-shadow:
+    0 0 0 calc(var(--gift-height) * 0.003) rgb(0 0 0 / 0.16),
+    inset 0 0 0 calc(var(--gift-height) * 0.005) #fff6e6,
+    inset 0 0 0 calc(var(--gift-height) * 0.008) var(--wb-accent-fill),
+    0 2px 6px rgb(0 0 0 / 0.35);
+  /* Large and in the middle of the plain wrapper, until the print develops. */
+  translate: -122% -200.5%;
+  scale: 2.32;
+}
+.gift-pack-seal > .cozy-mascot {
+  width: 66%;
+  height: 72%;
+  translate: 3% -3%;
 }
 /* The bands take their color from the picture of the pack. */
 .gift-pack-band {
@@ -236,12 +385,17 @@
   position: absolute;
   top: 13.2%;
   inset-inline: 0;
-  height: 1.6%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent) no-repeat 0
-    50% / 35% 2px;
+  height: 2px;
+  overflow: hidden;
+}
+.gift-pack-hint::before {
+  content: '';
+  position: absolute;
+  inset: 0 65% 0 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent);
   opacity: 0;
 }
-.gift-stage[data-stage='sealed'] .gift-pack-hint {
+.gift-stage[data-stage='sealed'] .gift-pack-hint::before {
   animation: gift-hint 3.6s ease-in-out 900ms infinite;
 }
 .gift-tear {
@@ -254,12 +408,14 @@
 .gift-tear[data-tearing] {
   cursor: grabbing;
 }
-.gift-place:has([data-tearing]) .gift-pack-hint {
+.gift-place:has([data-tearing]) .gift-pack-hint::before {
   animation: none;
 }
 
 /* The styles of the pack */
 .gift-cards {
+  position: relative;
+  z-index: 1;
   --across: var(--columns);
   --down: var(--rows);
   --card-gap: var(--space-3);
@@ -305,7 +461,7 @@
 @keyframes gift-hint {
   0% {
     opacity: 0;
-    background-position-x: -30%;
+    transform: translateX(-100%);
   }
   12% {
     opacity: 1;
@@ -313,20 +469,35 @@
   34%,
   100% {
     opacity: 0;
-    background-position-x: 130%;
+    transform: translateX(290%);
   }
 }
+/* Each part that moves is painted once, before it moves. The layers go away with the gift. */
+.gift-stage
+  :is(
+    .gift-flight,
+    .gift-pack-shadow,
+    .gift-pack,
+    .gift-pack-light,
+    .gift-pack-torn,
+    .gift-pack-paper,
+    .gift-pack-slice,
+    .gift-pack-strip,
+    .gift-pack-cover,
+    .gift-pack-plain,
+    .gift-pack-sweep,
+    .gift-pack-sheen,
+    .gift-pack-seal,
+    .gift-pack-shred,
+    .gift-mascot,
+    .gift-cards > li
+  ) {
+  will-change: transform, opacity;
+}
 @media (prefers-reduced-motion: reduce) {
-  .gift-pack {
-    transform: none;
-  }
   .gift-stage .gift-pack-hint {
     display: none;
   }
-}
-:root[data-motion='reduced'] .gift-pack {
-  transform: none;
-  transition: none;
 }
 :root[data-motion='reduced'] .gift-stage .gift-pack-hint {
   display: none;

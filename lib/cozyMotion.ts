@@ -837,10 +837,24 @@ export type CozyClip =
   | 'success'
   | 'hello'
   | 'sketch'
-  | 'offline';
+  | 'offline'
+  | 'watch'
+  | 'brace';
 
 /** Clips that loop; the others play once and rest on their last pose. */
-export const LOOPING_CLIPS: ReadonlySet<CozyClip> = new Set(['idle', 'rock', 'steam', 'fill']);
+export const LOOPING_CLIPS: ReadonlySet<CozyClip> = new Set([
+  'idle',
+  'rock',
+  'steam',
+  'fill',
+  'watch',
+]);
+
+/** Where the thing that Cozy looks at stands, from the CSS around the mascot. */
+function gaze(r: CozyRig) {
+  const style = getComputedStyle(r.svg);
+  return ['x', 'y'].map((axis) => Number(style.getPropertyValue(`--cozy-gaze-${axis}`)) || 0);
+}
 
 const clips: Record<CozyClip, (r: CozyRig) => Timeline> = {
   // Resting: chest rises, steam curls on its own beat, a glance and a double blink break the rhythm.
@@ -1016,6 +1030,34 @@ const clips: Record<CozyClip, (r: CozyRig) => Timeline> = {
       .add(look(r, 0.6, 0.6, 0.5), 0.6)
       .add(blink(r), 1.6).tl;
   },
+  // Something beside Cozy is about to happen: the eyes stay on it, with one glance back at the person.
+  watch(r) {
+    const cycle = 4.8;
+    const [x, y] = gaze(r);
+    return track(r)
+      .add(look(r, x, y, 0), 0)
+      .add(breathe(r, cycle / 2, 0.6), 0)
+      .add(breathe(r, cycle / 2, 0.45), cycle / 2)
+      .add(steamSway(r, cycle, 6), 0)
+      .add(blink(r), 1.1)
+      .add(look(r, 0, 0, 0.4), 2.6)
+      .add(blink(r), 3.1)
+      .add(look(r, x, y, 0.4), 3.5)
+      .pad(cycle).tl;
+  },
+  // It happens now: Cozy starts, crouches and holds, ready to jump. Ends held.
+  brace(r) {
+    const [x, y] = gaze(r);
+    return track(r)
+      .add(look(r, x, y, 0), 0)
+      .add(face(r, 'surprised', 0.1), 0)
+      .add(body(r, -0.6, 0.1), 0)
+      .add(body(r, 0.85, 0.2, 'power2.inOut'), 0.12)
+      .add(steamLag(r, 'up', 0.2), 0.12)
+      .add(lean(r, -5 * x, 0.26), 0.06)
+      .add(pose(r, 'dip', 0.24, EASE.soft), 0.06)
+      .add(face(r, 'curious', 0.2), 0.4).tl;
+  },
 };
 
 /** Reduced-motion poses: one still frame that says the same thing as the clip. */
@@ -1034,12 +1076,22 @@ const stills: Partial<Record<CozyClip, (r: CozyRig) => Timeline>> = {
       .add(face(r, 'sad', 0), 0)
       .set(STEAM, { opacity: 0 }, 0)
       .add(look(r, 0.6, 0.6, 0), 0).tl,
+  watch: (r) => look(r, ...(gaze(r) as [number, number]), 0),
+  brace: (r) => look(r, ...(gaze(r) as [number, number]), 0),
 };
 
 export function playCozyClip(r: CozyRig, clip: CozyClip) {
   const timeline = gsap.timeline({ repeat: LOOPING_CLIPS.has(clip) ? -1 : 0 });
   timeline.add(clips[clip](r));
   return timeline;
+}
+
+/** Empties the cup that showed progress, before another clip plays on the same drawing. */
+export function emptyCozyCup(r: CozyRig) {
+  const shown = cups.get(r.svg);
+  if (!shown) return;
+  shown.st.level = 0;
+  shown.render();
 }
 
 /** Applies the clip's reduced-motion pose. Call inside a gsap context so it reverts with it. */

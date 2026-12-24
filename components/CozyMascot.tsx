@@ -4,6 +4,7 @@ import fullSvg from '../assets/brand/cozy.svg?raw';
 import compactSvg from '../assets/brand/cozy-compact.svg?raw';
 import {
   createCozyRig,
+  emptyCozyCup,
   playCozyClip,
   setCozyProgress,
   stillCozyClip,
@@ -142,7 +143,9 @@ export type CozyMascotState =
   | 'success'
   | 'hello'
   | 'offline'
-  | 'fill';
+  | 'fill'
+  | 'watching'
+  | 'bracing';
 
 const clipFor = (state: CozyMascotState, compact: boolean): CozyClip => {
   switch (state) {
@@ -152,10 +155,54 @@ const clipFor = (state: CozyMascotState, compact: boolean): CozyClip => {
       return compact ? 'rock' : 'steam';
     case 'welcome':
       return 'sketch';
+    case 'watching':
+      return 'watch';
+    case 'bracing':
+      return 'brace';
     default:
       return state;
   }
 };
+
+/** A drawing with ids of its own, so two mascots on a page do not share gradients. */
+function withOwnIds(source: string, id: string) {
+  let own = source;
+  for (const [, name] of source.matchAll(/ id="([^"]+)"/g))
+    own = own
+      .replaceAll(` id="${name}"`, ` id="${id}-${name}"`)
+      .replaceAll(`url(#${name})`, `url(#${id}-${name})`);
+  return own;
+}
+
+function useCozySvg(compact: boolean) {
+  const id = useId().replaceAll(':', '');
+  return useMemo(() => withOwnIds(compact ? compactSvg : fullSvg, id), [compact, id]);
+}
+
+/** The last pose fades out over the new clip, so a change of state never jumps. */
+function fadePose(element: HTMLElement, pose: string) {
+  const last = document.createElement('span');
+  last.className = 'cozy-mascot-last';
+  last.innerHTML = withOwnIds(pose, 'last');
+  element.append(last);
+  return gsap.to(last, {
+    opacity: 0,
+    duration: 0.12,
+    ease: 'power1.out',
+    onComplete: () => last.remove(),
+  });
+}
+
+/** The mascot as print: the compact drawing, without motion. Its size comes from the class. */
+export function CozyEmblem({ className = '' }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`cozy-mascot ${className}`}
+      dangerouslySetInnerHTML={{ __html: useCozySvg(true) }}
+    />
+  );
+}
 
 /**
  * The layered mascot. `state` picks a clip; `progress` (0..100) turns the cup into the heat-reveal
@@ -178,19 +225,11 @@ export function CozyMascot({
 }) {
   const root = useRef<HTMLSpanElement>(null);
   const rigRef = useRef<{ rig: CozyRig; context: gsap.Context; shown: number | null } | null>(null);
+  const lastPose = useRef('');
   const progressRef = useRef(progress);
   progressRef.current = progress;
   const hasProgress = progress !== undefined;
-  const id = useId().replaceAll(':', '');
-  const svg = useMemo(() => {
-    let source = compact ? compactSvg : fullSvg;
-    const ids = [...source.matchAll(/id="([^"]+)"/g)].map((match) => match[1]);
-    for (const name of ids)
-      source = source
-        .replaceAll(`id="${name}"`, `id="${id}-${name}"`)
-        .replaceAll(`url(#${name})`, `url(#${id}-${name})`);
-    return source;
-  }, [compact, id]);
+  const svg = useCozySvg(compact);
   useLayoutEffect(() => {
     const element = root.current;
     const svgElement = element?.querySelector('svg');
@@ -233,9 +272,14 @@ export function CozyMascot({
     const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     media?.addEventListener('change', animate);
     animate();
+    const fade =
+      lastPose.current && !prefersReducedMotion() ? fadePose(element, lastPose.current) : null;
     return () => {
+      lastPose.current = svgElement.outerHTML;
+      fade?.progress(1);
       observer?.disconnect();
       context?.revert();
+      if (rigRef.current) emptyCozyCup(rigRef.current.rig);
       rigRef.current = null;
       document.removeEventListener('visibilitychange', pause);
       window.removeEventListener(MOTION_CHANGE_EVENT, animate);

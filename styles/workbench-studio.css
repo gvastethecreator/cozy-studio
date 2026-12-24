@@ -429,6 +429,13 @@
   height: 100%;
   overflow: visible;
 }
+.cozy-mascot:has(> .cozy-mascot-last) {
+  position: relative;
+}
+.cozy-mascot-last {
+  position: absolute;
+  inset: 0;
+}
 :root[data-motion='reduced'] *,
 :root[data-motion='reduced'] *::before,
 :root[data-motion='reduced'] *::after {

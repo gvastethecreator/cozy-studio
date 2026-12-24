@@ -112,8 +112,23 @@
 .gift-chip-band {
   fill: rgb(0 0 0 / 0.32);
 }
-.gift-chip-mark {
-  fill: #fff;
+.gift-chip-mark > * {
+  fill: none;
+  stroke: #fff6e6;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.gift-chip-mark > :nth-child(2) {
+  fill: #fff6e6;
+  stroke: none;
+}
+.gift-chip-mark > circle {
+  fill: #252624;
+  stroke: none;
+}
+.gift-chip-mark > :last-child {
+  stroke: #252624;
+  stroke-width: 1.9;
 }
 .gift-chip-gloss {
   fill: rgb(255 255 255 / 0.24);

@@ -1180,6 +1180,10 @@
   background: var(--wb-well);
   color: var(--wb-muted);
 }
+/* A pack somebody owns or gets shows one of its cards, which stand upright. */
+.settings-pack-thumb[data-shape='card'] {
+  height: 3.25rem;
+}
 .settings-pack-thumb > img {
   width: 100%;
   height: 100%;

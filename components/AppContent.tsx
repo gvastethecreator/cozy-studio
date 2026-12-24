@@ -3,6 +3,7 @@ import { RemovedWorkflowsDialog } from './extensions/RemovedWorkflowsDialog';
 import { ExtensionComparison } from './extensions/ExtensionComparison';
 import type { ImageGenerationConfig } from '../types';
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { setStoreFeatures } from '../hooks/usePackStore';
 
 import { useStudioShell } from '../hooks/useStudioShell';
 import { hasMountedStudioOverlay } from '../lib/studioOverlayVisibility';
@@ -304,6 +305,16 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     isCreate,
     hasActiveOverlay,
   } = model;
+  const storeLinks =
+    shell.overlays.systemOverlays.settingsModule.settingsDomain.settings?.storeLinks;
+  // The API adds this setting only to a Studio with a store.
+  useEffect(
+    () =>
+      setStoreFeatures({
+        store: storeLinks !== undefined,
+      }),
+    [storeLinks],
+  );
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [upgradeSettled, setUpgradeSettled] = useState(false);
   const finishUpgrade = useCallback(() => setUpgradeSettled(true), []);

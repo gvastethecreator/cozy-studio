@@ -92,12 +92,15 @@ export function createStoreSession(
   let writes: Promise<unknown> = Promise.resolve();
   /** Set while the entry in the credential store may belong to a connection that does not count. */
   const pending = secrets.pending(SECRET_OWNER, SECRET_SLOT);
+  /** This start found that mark, so the person has to sign in again and should read why. */
+  let interrupted = false;
 
   const loaded = secrets
     .load([providerSecretName(SECRET_OWNER, SECRET_SLOT)])
     .then(() => {
       // The entry stays as it is. A new sign-in replaces it and clears the mark.
-      if (pending.isSet()) return;
+      interrupted = pending.isSet();
+      if (interrupted) return;
       const stored = secrets.read(SECRET_OWNER, SECRET_SLOT);
       const value: unknown = JSON.parse((stored?.source === source && stored.value) || 'null');
       if (
@@ -260,6 +263,7 @@ export function createStoreSession(
       await ready();
       return !saved ? 'signed_out' : saved.refresh ? 'connected' : 'expired';
     },
+    interrupted: () => interrupted,
     /** Names this connection for work that takes several requests. */
     mark: () => generation,
     device: () => saved?.device ?? null,
@@ -284,6 +288,7 @@ export function createStoreSession(
       saved = null;
       access = null;
       renewing = null;
+      interrupted = false;
       let started = false;
       const adopted = adopt(tokens, mark, null, {
         begin: () => {

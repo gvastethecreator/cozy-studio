@@ -121,13 +121,16 @@ export async function packInPlace({
   installDir,
   store,
   source,
+  refresh = true,
 }: {
   id: string;
   installDir: string;
   store: ExtensionStore;
   source: PackSource;
+  /** False for a page that only shows what there is. */
+  refresh?: boolean;
 }) {
-  const { extensions, codeExtensions } = await store.list({ refresh: true });
+  const { extensions, codeExtensions } = await store.list({ refresh });
   const root = path.join(installDir, id);
   const active = extensions.find(({ manifest }) => manifest.id === id);
   const code = codeExtensions.some(({ manifest }) => manifest.id === id);
@@ -153,6 +156,7 @@ export async function packInPlace({
   return {
     version: active?.manifest.version ?? null,
     styleId: active?.manifest.stylePack.id ?? null,
+    title: active?.manifest.title ?? null,
     taken,
     replaceable: !taken || mine,
   };

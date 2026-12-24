@@ -52,6 +52,8 @@ export interface EditableStudioSettings {
   defaultOutputMode: StudioOutputMode;
   autoDetectOutputSources: boolean;
   notifyOnUpdates: boolean;
+  /** Off hides the links to the pack store. Only `false` is saved; the API adds it with a store. */
+  storeLinks?: boolean;
   updateChannel: RepositoryUpdateChannel;
   clearReviewJobsOnStartup: boolean;
   toolsPanelSide: 'left' | 'right';
@@ -102,6 +104,7 @@ export interface EditableStudioSettingsPatch {
   defaultOutputMode?: StudioOutputMode;
   autoDetectOutputSources?: boolean;
   notifyOnUpdates?: boolean;
+  storeLinks?: boolean;
   updateChannel?: RepositoryUpdateChannel;
   clearReviewJobsOnStartup?: boolean;
   toolsPanelSide?: 'left' | 'right';
@@ -437,6 +440,9 @@ export function sanitizeEditableStudioSettingsPatch(value: unknown): EditableStu
   if (typeof value.notifyOnUpdates === 'boolean') {
     patch.notifyOnUpdates = value.notifyOnUpdates;
   }
+  if (typeof value.storeLinks === 'boolean') {
+    patch.storeLinks = value.storeLinks;
+  }
   if (typeof value.clearReviewJobsOnStartup === 'boolean') {
     patch.clearReviewJobsOnStartup = value.clearReviewJobsOnStartup;
   }
@@ -580,6 +586,7 @@ export function mergeEditableStudioSettingsPatch(
     mcpAllowedImportRoots: patch.mcpAllowedImportRoots ?? current.mcpAllowedImportRoots ?? [],
     chatgptCreditSpend: patch.chatgptCreditSpend ?? current.chatgptCreditSpend ?? 'ask',
     notifyOnUpdates: patch.notifyOnUpdates ?? current.notifyOnUpdates ?? false,
+    ...((patch.storeLinks ?? current.storeLinks) === false ? { storeLinks: false } : {}),
     updateChannel: patch.updateChannel ?? current.updateChannel ?? 'commits',
     clearReviewJobsOnStartup:
       patch.clearReviewJobsOnStartup ?? current.clearReviewJobsOnStartup ?? false,

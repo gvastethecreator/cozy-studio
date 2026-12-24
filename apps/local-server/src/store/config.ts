@@ -35,6 +35,32 @@ export function secureUrl(value: string | undefined) {
   }
 }
 
+interface StoreSettings {
+  storeLinks?: boolean;
+}
+
+/** Settings as the API shows them: this one exists only where the feature does. */
+export function showStoreSettings<T extends StoreSettings>(
+  { store }: Pick<StoreConfig, 'store'>,
+  { storeLinks, ...others }: T,
+) {
+  return {
+    ...others,
+    ...(store ? { storeLinks: storeLinks ?? true } : {}),
+  };
+}
+
+/** A change of a feature that this Studio does not have leaves no trace. */
+export function acceptStoreSettings<T extends StoreSettings>(
+  { store }: Pick<StoreConfig, 'store'>,
+  { storeLinks, ...others }: T,
+) {
+  return {
+    ...others,
+    ...(store && storeLinks !== undefined ? { storeLinks } : {}),
+  };
+}
+
 function readKeys(value: string | undefined) {
   if (value === undefined) return SHIPPED.publicKeys;
   return Object.fromEntries(

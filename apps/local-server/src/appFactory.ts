@@ -199,6 +199,10 @@ import { createSavedStyleMixRoutes } from './savedStyleMixRoutes';
 import { createWorkflowLabelStore } from './workflowLabelStore';
 import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubStore';
 import { createExtensionRoutes } from './extensionRoutes';
+import { acceptStoreSettings, resolveStoreConfig, showStoreSettings } from './store/config';
+import { StoreError } from './store/errors';
+import { createStoreService } from './store/service';
+import { createStoreRoutes } from './storeRoutes';
 import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
 import { createExtensionHost } from './extensions/host/extensionHost';
 import { createCredentialBroker } from './extensions/host/credentialBroker';
@@ -389,6 +393,7 @@ export async function createStudioApp(
   const savedStyleMixStore = createSqliteSavedStyleMixStore();
   const extensionStore =
     options.dependencies?.extensionStore ?? createExtensionStore(resolveExtensionSources());
+  const storeConfig = resolveStoreConfig();
   const appLogger = options.dependencies?.logger ?? log;
   // Code extensions (ADR 0016): each enabled one runs in its own process, started on first use.
   const extensionDataRoot = resolveStudioDataRoot();
@@ -835,7 +840,9 @@ export async function createStudioApp(
   app.route(
     '/api/settings',
     createSettingsRoutes({
-      readSettings: () => readEditableStudioSettings(settingsStorage),
+      // The page learns here whether there is a store, without another request.
+      readSettings: () =>
+        showStoreSettings(storeConfig, readEditableStudioSettings(settingsStorage)),
       updateSettings: (patch) => {
         const input = sanitizeEditableStudioSettingsPatch(patch);
         const rawTemplate = (patch as { outputOrganization?: { fileNameTemplate?: string } })
@@ -852,13 +859,13 @@ export async function createStudioApp(
               : null;
         const next = updateEditableStudioSettings(
           settingsStorage,
-          patch,
+          acceptStoreSettings(storeConfig, patch as object),
           new Date().toISOString(),
           destination,
         );
         // Open pages reload their settings; the event carries no setting values.
         publishEvent('settings.updated', { updatedAt: next.updatedAt });
-        return next;
+        return showStoreSettings(storeConfig, next);
       },
     }),
   );
@@ -987,6 +994,24 @@ export async function createStudioApp(
       },
     }),
   );
+  const store = createStoreService({
+    config: storeConfig,
+    extensionStore,
+    installDir: resolveExtensionInstallDir(),
+    // A download outlives its request, and an agent's call skips the guard above, so the swap asks
+    // for the same permission as every other write.
+    guard: <T>(run: () => Promise<T>) => {
+      if (
+        isMovingInputs() ||
+        updates.blocksMutations() ||
+        isStorageVacuumRunning() ||
+        runningMaintenanceTask() === 'resetting'
+      )
+        throw new StoreError('busy', 'Studio is busy with an update or maintenance.');
+      return trackMutation(run);
+    },
+  });
+  app.route('/api/store', createStoreRoutes(store));
   app.route(
     '/api/extensions',
     createExtensionRoutes({

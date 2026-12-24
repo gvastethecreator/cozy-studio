@@ -7,6 +7,7 @@ import {
   IconPlus as Plus,
   IconRefresh as RefreshCw,
   IconSearchFilled as Search,
+  IconShoppingBag as Bag,
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatBytes, t, useT } from '../../lib/i18n';
@@ -15,6 +16,8 @@ import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { SettingsGroup, SettingsInfo, SettingsProblem, SettingsRow } from './SettingsLayout';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
+import { usePackStore, useStoreConnecting, refreshPackStore } from '../../hooks/usePackStore';
+import { StoreConnectRow, StorePacksSection } from './StorePacks';
 import { PackCoverGrid, PackDetail, PackList, type BrowsablePack } from './StylePackBrowser';
 import {
   forgetExtensionHub,
@@ -48,6 +51,9 @@ function statusLabel(extension: AvailableExtension) {
 function errorText(reason: unknown) {
   return reason instanceof Error ? reason.message : String(reason);
 }
+
+/** `mine` needs a store and a signed-in person; without them it never shows. */
+type PackSection = 'installed' | 'discover' | 'mine';
 
 interface InstalledListing {
   extensions: ExtensionManifest[];
@@ -433,7 +439,7 @@ function buildRemoteBrowsablePacks(
 function filterExtensionsBySection(
   sources: AvailableExtensionSource[] | null,
   remotePacks: Map<string, BrowsablePack[]>,
-  section: 'installed' | 'discover',
+  section: PackSection,
   query: string,
   bulkWithCards: boolean,
 ) {
@@ -504,8 +510,18 @@ export function SettingsExtensionsPanel() {
   const [bulkWithCards, setBulkWithCards] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [section, setSection] = useState<'installed' | 'discover'>('installed');
+  const [section, setSection] = useState<PackSection>('installed');
   const [query, setQuery] = useState('');
+  const [storeNote, setStoreNote] = useState<string | null>(null);
+  const store = usePackStore();
+  const signedIn = store !== null && store.account !== 'signed_out';
+  const openSection = (next: PackSection) => {
+    setSection(next);
+    setQuery('');
+    setOpenKey(null);
+    setStoreNote(null);
+  };
+  useStoreConnecting(store, () => openSection('mine'));
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -662,7 +678,7 @@ export function SettingsExtensionsPanel() {
       id="styles.packs"
       count={installed?.extensions.length}
       action={
-        <div className="flex gap-(--space-2)">
+        <div className="flex flex-wrap justify-end gap-(--space-2)">
           <Button
             variant="ghost"
             size="sm"
@@ -677,16 +693,24 @@ export function SettingsExtensionsPanel() {
             />
             <span className="max-sm:sr-only">{t('settings.packs.check')}</span>
           </Button>
+          {signedIn ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              aria-pressed={section === 'mine'}
+              onClick={() => openSection('mine')}
+            >
+              <Bag aria-hidden="true" />
+              {t('store.mine')}
+            </Button>
+          ) : null}
           <Button
             variant="secondary"
             size="sm"
             type="button"
             aria-pressed={section === 'discover'}
-            onClick={() => {
-              setSection('discover');
-              setQuery('');
-              setOpenKey(null);
-            }}
+            onClick={() => openSection('discover')}
           >
             <Plus aria-hidden="true" />
             {t('settings.packs.discover')}
@@ -720,6 +744,11 @@ export function SettingsExtensionsPanel() {
               >
                 {t('settings.modules.reloadNow')}
               </Button>
+            </div>
+          ) : null}
+          {storeNote ? (
+            <div role="status" className="settings-problem" data-tone="info">
+              <span>{storeNote}</span>
             </div>
           ) : null}
           {error ? (
@@ -756,29 +785,46 @@ export function SettingsExtensionsPanel() {
                 transition={{ duration: 0.15 }}
                 className="grid gap-(--space-3)"
               >
-                <ExtensionsPackListSection
-                  section={section}
-                  onSectionChange={setSection}
-                  query={query}
-                  onQueryChange={setQuery}
-                  installed={installed}
-                  installedPacks={installedPacks.filter(matches)}
-                  sources={sources}
-                  discoveryCount={discoveryCount}
-                  tokenConfigured={tokenConfigured}
-                  sectionRemotePacks={sectionRemotePacks}
-                  installableCount={installable.length}
-                  bulkBytes={bulkBytes}
-                  busyId={busyId}
-                  bulkWithCards={bulkWithCards}
-                  setBulkWithCards={setBulkWithCards}
-                  bulkProgress={bulkProgress}
-                  error={error}
-                  onInstallAll={installAll}
-                  onRefresh={refresh}
-                  onOpenPack={(key) => setOpenKey(key)}
-                  updateAction={updateAction}
-                />
+                {store && signedIn && section === 'mine' ? (
+                  <StorePacksSection
+                    store={store}
+                    showLink
+                    onBack={() => openSection('installed')}
+                    onInstalled={() => void refresh()}
+                    onSignedOut={(told) => {
+                      void refreshPackStore();
+                      openSection('discover');
+                      if (!told) setStoreNote(t('store.signOut.untold'));
+                    }}
+                  />
+                ) : (
+                  <ExtensionsPackListSection
+                    section={section === 'mine' ? 'discover' : section}
+                    onSectionChange={openSection}
+                    query={query}
+                    onQueryChange={setQuery}
+                    installed={installed}
+                    installedPacks={installedPacks.filter(matches)}
+                    sources={sources}
+                    discoveryCount={discoveryCount}
+                    tokenConfigured={tokenConfigured}
+                    sectionRemotePacks={sectionRemotePacks}
+                    installableCount={installable.length}
+                    bulkBytes={bulkBytes}
+                    busyId={busyId}
+                    bulkWithCards={bulkWithCards}
+                    setBulkWithCards={setBulkWithCards}
+                    bulkProgress={bulkProgress}
+                    error={error}
+                    onInstallAll={installAll}
+                    onRefresh={refresh}
+                    onOpenPack={(key) => setOpenKey(key)}
+                    updateAction={updateAction}
+                    storeRow={
+                      store && !signedIn ? <StoreConnectRow store={store} showLink /> : null
+                    }
+                  />
+                )}
               </MotionDiv>
             )}
           </AnimatePresence>
@@ -813,6 +859,7 @@ function ExtensionsPackListSection({
   onRefresh,
   onOpenPack,
   updateAction,
+  storeRow,
 }: {
   section: 'installed' | 'discover';
   onSectionChange: (section: 'installed' | 'discover') => void;
@@ -835,6 +882,8 @@ function ExtensionsPackListSection({
   onRefresh: () => Promise<void>;
   onOpenPack: (key: string) => void;
   updateAction: (pack: BrowsablePack) => ReactNode;
+  /** The way to the store, after what is free here. */
+  storeRow: ReactNode;
 }) {
   const total = section === 'installed' ? (installed?.extensions.length ?? 0) : discoveryCount;
   const bulk = (
@@ -923,6 +972,7 @@ function ExtensionsPackListSection({
             onOpen={(pack) => onOpenPack(pack.key)}
           />
 
+          {storeRow}
           <PrivateHubSection onChanged={onRefresh} />
         </section>
       )}

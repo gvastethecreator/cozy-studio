@@ -219,3 +219,89 @@ export type StoreErrorCode =
 
 /** `expired`: the store stopped accepting this Studio, and the person has to sign in again. */
 export type StoreAccountState = 'signed_out' | 'connected' | 'expired';
+
+/* Response contracts of the `/api/store` routes. Every route needs a configured store. */
+
+export interface StoreConnecting {
+  /** The page to open in the browser. */
+  url: string;
+  /** The same short code appears there: a check for the eyes, never an approval. */
+  visual: string;
+  expiresAt: number;
+}
+
+export interface StoreState {
+  /** Null while no store is configured: the page then shows nothing about one. */
+  store: {
+    url: string;
+    account: StoreAccountState;
+    connecting: StoreConnecting | null;
+    /** Why the last sign-in did not finish. */
+    connectError: StoreErrorCode | null;
+  } | null;
+}
+
+export type StoreInstallPhase = 'waiting' | 'downloading' | 'installing';
+
+export interface StoreInstall {
+  phase: StoreInstallPhase;
+  received: number;
+  total: number;
+}
+
+export interface StorePack {
+  grant: string;
+  /** Extension id. */
+  id: string;
+  /** Three-letter code of the pack in the store. */
+  code: string;
+  title: string;
+  version: string;
+  /** Unix milliseconds of the purchase or the gift. */
+  granted: number;
+  /** Null until the signed release is read, or when it could not be. */
+  bytes: number | null;
+  picture: string | null;
+  installedVersion: string | null;
+  /** Bytes of an unfinished download that the next install continues. */
+  partial: number;
+  install: StoreInstall | null;
+  /** Why the last install stopped; the installed version, if any, still works. */
+  error: StoreErrorCode | null;
+}
+
+export interface StorePacksResponse {
+  packs: StorePack[];
+  /** Set when the store did not answer and the list is the last known one. */
+  stale: StoreErrorCode | null;
+}
+
+export interface StoreGiftOffer {
+  id: string;
+  code: string;
+  title: string | null;
+  picture: string | null;
+  /** A name the sender typed. It proves nothing. */
+  sender: string;
+  until: number;
+}
+
+export interface StoreCodePreview {
+  code: string;
+  title: string | null;
+  picture: string | null;
+  until: number;
+  /** The email that receives the pack; shown before the code is used. */
+  account: string;
+}
+
+export interface StoreDevice {
+  id: string;
+  created: number;
+  current: boolean;
+}
+
+export interface StoreSignOutResponse {
+  /** False when the store did not answer: this Studio stays in its device list. */
+  told: boolean;
+}

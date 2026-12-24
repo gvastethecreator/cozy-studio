@@ -8,15 +8,18 @@ import JSZip from 'jszip';
 import {
   CODE_EXTENSION_CHECKSUMS_FILE,
   installCodeExtensionArchive,
+  replaceFolder,
   PACK_SOURCE_FILE,
 } from '../extensionInstaller';
 import { createExtensionStore } from '../extensionStore';
 import { createFileSecretBackend, createProviderSecretStore } from '../providers/secretStore';
+import { createStoreRoutes } from '../storeRoutes';
 import { createStoreClient } from './client';
 import { resolveStoreConfig } from './config';
 import { downloadSigned, partPath } from './download';
 import { StoreError } from './errors';
-import { installSignedPack, type PackSource } from './install';
+import { installSignedPack, type InstallGuard, type PackSource } from './install';
+import { createStoreService } from './service';
 import { createStoreSession, parseTokens } from './session';
 import { verifyGift, verifyRelease } from './signatures';
 
@@ -309,6 +312,158 @@ describe('signed install', () => {
   });
 });
 
+describe('packs of the store', () => {
+  /** A store with one pack for whoever is connected, and a Studio that is signed in. */
+  async function ownedPack(guard?: InstallGuard) {
+    const dir = await tempDir();
+    const archive = await pack();
+    const layer = {
+      name: 'pack',
+      archive: 'a.zip',
+      bytes: archive.length,
+      sha256: sha256(archive),
+    };
+    const release = signed({
+      schema: 1,
+      keyId: 'fixture',
+      release: 'r1',
+      pack: 'AAA',
+      id: 'example.pack-a',
+      version: '1.0.0',
+      kind: 'data',
+      layers: [layer],
+    });
+    const row = { grant_id: 'g1', extension: 'example.pack-a', code: 'AAA', slug: 'fixture' };
+    const index = { hold: null as Promise<void> | null, asked: 0 };
+    const album = { ...index };
+    const token = (kind: string) => kind.padEnd(43, 'x');
+    const secrets = createProviderSecretStore({
+      os: null,
+      file: createFileSecretBackend(path.join(dir, 's.json')),
+    });
+    const saved = { origin: SOURCE.origin, device: 'd1', refresh: token('refresh') };
+    await secrets.save('cozy-store', 'session', JSON.stringify(saved), 'file');
+    const installDir = path.join(dir, 'extensions');
+    const extensionStore = createExtensionStore([installDir]);
+    const service = createStoreService({
+      config: { store: SOURCE.origin, gift: null, publicKeys },
+      extensionStore,
+      installDir,
+      secrets,
+      guard,
+      fetchImpl: (async (url: URL) => {
+        switch (url.pathname.slice(3)) {
+          case '/devices/refresh':
+            return Response.json({
+              device: 'd1',
+              access: token('access'),
+              refresh: token('next'),
+              expires_in: 600,
+            });
+          case '/index':
+            index.asked += 1;
+            await index.hold;
+            return Response.json([{ ...row, version: '1.0.0', release: 'r1', granted: 1 }]);
+          case '/gifts':
+            return Response.json([{ id: 'o1', pack: 'AAA', sender: 'Fixture', until: 1 }]);
+          case '/album':
+            album.asked += 1;
+            await album.hold;
+            return Response.json([]);
+          case '/releases/g1':
+            return Response.json(release);
+          case '/downloads':
+            return Response.json({ ...layer, ticket: 'once' });
+          case '/downloads/file':
+            return new Response(new Uint8Array(archive));
+          default:
+            return Response.json({});
+        }
+      }) as typeof fetch,
+    })!;
+    const installed = async () =>
+      (await extensionStore.list({ refresh: true })).extensions.map(({ manifest }) => manifest.id);
+    return { dir, installDir, index, album, service, installed };
+  }
+
+  it('forgets the lists with the connection, also when their answer arrives later', async () => {
+    const slow = await ownedPack();
+    const pictures = Promise.withResolvers<void>();
+    slow.album.hold = pictures.promise;
+    const gifts = code(slow.service.gifts());
+    while (slow.album.asked === 0) await Bun.sleep(1);
+    await slow.service.signOut();
+    pictures.resolve();
+    expect(await gifts).toBe('signed_out');
+
+    const { dir, index, service } = await ownedPack();
+    const file = path.join(dir, 'store', 'packs.json');
+    expect((await service.packs()).packs).toMatchObject([{ grant: 'g1' }]);
+    expect((await service.progress()).packs).toMatchObject([{ grant: 'g1' }]);
+    expect(existsSync(file)).toBe(true);
+
+    const hold = Promise.withResolvers<void>();
+    index.hold = hold.promise;
+    const late = code(service.packs());
+    while (index.asked < 2) await Bun.sleep(1);
+    await service.signOut();
+    hold.resolve();
+    expect(await late).toBe('signed_out');
+    expect(await code(service.progress())).toBe('signed_out');
+    expect(existsSync(file)).toBe(false);
+  });
+
+  it('activates a finished download only while Studio accepts writes', async () => {
+    let open = true;
+    const { service, installed } = await ownedPack((run) => {
+      if (!open) throw new StoreError('busy', 'Maintenance.');
+      return run();
+    });
+    const { done } = await service.install('g1');
+    // The download goes on without its request, so the answer at the start is not enough.
+    open = false;
+    expect(await code(done)).toBe('busy');
+    expect(await installed()).toEqual([]);
+    expect(await code(service.install('g1'))).toBe('busy');
+    open = true;
+    expect(await (await service.install('g1')).done).toEqual({ version: '1.0.0' });
+    expect(await installed()).toEqual(['example.pack-a']);
+  });
+
+  it('drops an install that was waiting for its turn when the person signed out', async () => {
+    const { dir, service, installed } = await ownedPack();
+    const [turn, free] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+    const other = replaceFolder(path.join(dir, 'other'), async () => {
+      turn.resolve();
+      await free.promise;
+    });
+    await turn.promise;
+    const { done } = await service.install('g1');
+    while ((await service.progress()).packs[0].install?.phase !== 'installing') await Bun.sleep(1);
+    const signedOut = service.signOut();
+    while ((await service.state()).account !== 'signed_out') await Bun.sleep(1);
+    free.resolve();
+    await Promise.all([other, signedOut]);
+    expect(await code(done)).toBe('cancelled');
+    expect(await installed()).toEqual([]);
+  });
+
+  it('never takes the pack of another source for the one in the list', async () => {
+    const { installDir, service } = await ownedPack();
+    const root = path.join(installDir, 'example.pack-a');
+    const zip = await new JSZip().loadAsync(await pack('3.0.0'));
+    await mkdir(root, { recursive: true });
+    await writeFile(
+      path.join(root, 'extension.json'),
+      await zip.file('extension.json')!.async('nodebuffer'),
+    );
+    expect(await code(service.install('g1'))).toBe('occupied');
+    expect((await service.progress()).packs).toMatchObject([
+      { installedVersion: null, error: 'occupied' },
+    ]);
+  });
+});
+
 describe('store session', () => {
   const secretsIn = (dir: string) =>
     createProviderSecretStore({
@@ -427,7 +582,8 @@ describe('store session', () => {
       await renewal.promise;
       return Response.json({ ...token('one'), access: 'new'.padEnd(43, 'a') });
     }) as typeof fetch);
-    const backend = createFileSecretBackend(path.join(await tempDir(), 's.json'));
+    const dir = await tempDir();
+    const backend = createFileSecretBackend(path.join(dir, 's.json'));
     let markFails = false;
     const file = {
       ...backend,
@@ -491,6 +647,18 @@ describe('store session', () => {
         expect([await each.state(), each.device()]).toEqual([state, device]);
     }
     expect(returned).toEqual(['new', 'six', 'six', 'six', 'six']);
+
+    // The next start says that the sign-in did not finish, until a new one works.
+    const page = () => {
+      const installDir = path.join(dir, 'extensions');
+      const extensionStore = createExtensionStore([installDir]);
+      const config = { store: client.origin, gift: null, publicKeys };
+      return createStoreService({ config, extensionStore, installDir, secrets: secretsNow() })!;
+    };
+    const signIn = { account: 'signed_out', connecting: null, connectError: 'expired' };
+    expect(await page().state()).toMatchObject(signIn);
+    await session.connect(parseTokens(token('two')));
+    expect(await page().state()).toMatchObject({ account: 'connected', connectError: null });
   });
 
   it('never leaves the store address', async () => {
@@ -503,5 +671,63 @@ describe('store session', () => {
     expect(await code(client.json('/me', { access: 'secret' }))).toBe('offline');
     expect(await code(client.json('/../../me'))).toBe('invalid');
     expect(seen).toEqual([]);
+  });
+
+  it('has no routes without a store, and lets only the Studio page act on the account', async () => {
+    const none = createStoreRoutes(null);
+    expect(await (await none.request('/')).json()).toEqual({ store: null });
+    expect((await none.request('/packs')).status).toBe(404);
+
+    const dir = await tempDir();
+    const calls: string[] = [];
+    const store = serve((request) => {
+      calls.push(new URL(request.url).pathname);
+      return Response.json({}, { status: 500 });
+    });
+    const installDir = path.join(dir, 'extensions');
+    const routes = createStoreRoutes(
+      createStoreService({
+        config: { store, gift: null, publicKeys },
+        extensionStore: createExtensionStore([installDir]),
+        installDir,
+      }),
+    );
+    for (const [method, route] of [
+      ['POST', '/connect'],
+      ['POST', '/packs/g1/install'],
+      ['POST', '/codes/redeem'],
+      ['POST', '/gifts/o1/accept'],
+      ['DELETE', '/devices/d1'],
+      ['DELETE', '/session'],
+    ])
+      expect((await routes.request(`http://127.0.0.1${route}`, { method })).status).toBe(403);
+    const signedOut = await routes.request('/packs');
+    expect([signedOut.status, await signedOut.json()]).toMatchObject([401, { code: 'signed_out' }]);
+    expect(calls).toEqual([]);
+
+    // Reading and acting take one decision about the origin.
+    const page = 'http://127.0.0.1:17223';
+    const [ui, proxy] = ['http://127.0.0.1:40611', 'https://proxy.example'];
+    cleanups.push(() => {
+      delete process.env.STUDIO_UI_ORIGIN;
+      delete process.env.STUDIO_ALLOWED_ORIGINS;
+    });
+    const statuses = async (origin: string) => {
+      const headers = { Origin: origin, 'X-Requested-With': 'CozyStudio' };
+      const act = { method: 'DELETE', headers };
+      return [
+        (await routes.request(page, { headers })).status,
+        (await routes.request(`${page}/connect`, act)).status,
+      ];
+    };
+    expect(await statuses(page)).toEqual([200, 204]);
+    expect(await statuses(ui)).toEqual([403, 403]);
+    process.env.STUDIO_ALLOWED_ORIGINS = proxy;
+    expect(await statuses(proxy)).toEqual([403, 403]);
+    delete process.env.STUDIO_ALLOWED_ORIGINS;
+    for (const origin of [ui, proxy]) {
+      process.env.STUDIO_UI_ORIGIN = origin;
+      expect(await statuses(origin)).toEqual([200, 204]);
+    }
   });
 });

@@ -1,10 +1,3 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,6 +54,7 @@ import {
   type StudioSettingsDomainId,
 } from '../lib/studioSettingsDomains';
 import {
+  SETTINGS_AREAS,
   searchSettings,
   settingsRow,
   settingsSection,
@@ -80,6 +74,7 @@ import { useT } from '../lib/i18n';
 import { EmptyState } from './EmptyState';
 import type { OutputSourceListing } from '../lib/importOperation';
 import { ImportFolders } from './settings/ImportFolders';
+import { ImportSettings } from './settings/ImportSettings';
 import { SettingsExtensionsPanel } from './settings/SettingsExtensionsPanel';
 import { CodeExtensionsPanel } from './extensions/CodeExtensionsPanel';
 import {
@@ -90,40 +85,13 @@ import {
   SettingsUserStylesPanel,
   SettingsWorkspaceStylesPanel,
 } from './settings/SettingsStylesPanel';
+import { StyleDefaults } from './settings/StyleDefaults';
 import { SettingsWorkspacesPanel } from './settings/SettingsWorkspacesPanel';
 import { SettingsWildcardsPanel } from './settings/SettingsWildcardsPanel';
 import { SettingsHelpersPanel } from './settings/SettingsHelpersPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PortalContainerContext } from '@/lib/portal-container';
 import { localizedServerText } from '../lib/serverText';
-
-/** The duplicate import policy: one row per case, the first choice is the default. */
-const DUPLICATE_POLICY_ROWS = [
-  {
-    row: 'duplicateSameWorkspace',
-    key: 'sameWorkspace',
-    choices: [
-      { value: 'link', label: 'settings.duplicates.policy.sameWorkspace.link' },
-      { value: 'import', label: 'settings.duplicates.policy.sameWorkspace.import' },
-    ],
-  },
-  {
-    row: 'duplicateOtherWorkspace',
-    key: 'otherWorkspace',
-    choices: [
-      { value: 'import', label: 'settings.duplicates.policy.otherWorkspace.import' },
-      { value: 'skip', label: 'settings.duplicates.policy.otherWorkspace.skip' },
-    ],
-  },
-  {
-    row: 'duplicateTrash',
-    key: 'trash',
-    choices: [
-      { value: 'restore', label: 'settings.duplicates.policy.trash.restore' },
-      { value: 'import', label: 'settings.duplicates.policy.trash.import' },
-    ],
-  },
-] as const;
 
 interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;
@@ -215,9 +183,15 @@ function SettingsDomainContent({
   const formDisabled = isSaving || !settings;
   const activeDomain = destination.section;
   const domainLabel = t(settingsSection(activeDomain).labelKey);
-  const formPanel = (domain: 'appearance' | 'providers' | 'output' | 'library') => (
+  /** Controls whose values Settings saves together: off while there is nothing to change yet. */
+  const saved = (controls: React.ReactNode) => (
     <fieldset disabled={formDisabled} className="min-w-0">
       <legend className="sr-only">{domainLabel}</legend>
+      {controls}
+    </fieldset>
+  );
+  const formPanel = (domain: 'appearance' | 'providers' | 'output' | 'library') =>
+    saved(
       <SettingsFormPanel
         domain={domain}
         formState={formState}
@@ -227,21 +201,11 @@ function SettingsDomainContent({
         providerCapabilities={providerCapabilities}
         providerRuntimePreflight={providerRuntimePreflight}
         onRefreshProviders={onRefresh}
-      />
-    </fieldset>
-  );
+      />,
+    );
   switch (activeDomain) {
     case 'general':
-      return (
-        <fieldset disabled={formDisabled} className="min-w-0">
-          <legend className="sr-only">{domainLabel}</legend>
-          <SettingsGeneralPanel
-            value={formState}
-            onChange={setFormState}
-            onOpenSetup={hasChanges ? undefined : modal.onOpenSetup}
-          />
-        </fieldset>
-      );
+      return saved(<SettingsGeneralPanel value={formState} onChange={setFormState} />);
     case 'appearance':
     case 'providers':
     case 'output':
@@ -249,7 +213,6 @@ function SettingsDomainContent({
     case 'library':
       return (
         <div className="settings-form-stack">
-          {formPanel('library')}
           <ImportFolders
             outputSources={outputSources}
             outputSourceFiles={outputSourceFiles}
@@ -265,13 +228,31 @@ function SettingsDomainContent({
             onRemoveOutputSource={onRemoveOutputSource}
             loadFailed={sourcesFailed(modal)}
             onRetryLoad={() => void onRefresh()}
-          />
+          >
+            {saved(<ImportSettings value={formState} onChange={setFormState} />)}
+          </ImportFolders>
           <SettingsGroup id="library.organization">
             <SettingsRow id="tagsCollections" layout="stack">
               <SettingsOrganizationPanel key={destination.tab} initialTab={destination.tab} />
             </SettingsRow>
           </SettingsGroup>
-          <SettingsGroup id="library.archive">
+          {formPanel('library')}
+        </div>
+      );
+    case 'workspaces':
+      return (
+        <div className="settings-form-stack">
+          <SettingsWorkspacesPanel
+            formState={formState}
+            libraryDir={libraryDir}
+            onShowRow={onShowRow}
+          />
+          <SettingsGroup id="workspaces.styles">
+            <SettingsRow id="workspaceStyles" layout="stack">
+              <SettingsWorkspaceStylesPanel />
+            </SettingsRow>
+          </SettingsGroup>
+          <SettingsGroup id="workspaces.archive">
             <SettingsRow id="libraryArchive" layout="stack">
               <SettingsLibraryArchivePanel />
             </SettingsRow>
@@ -288,30 +269,21 @@ function SettingsDomainContent({
           </SettingsGroup>
         </div>
       );
-    case 'workspaces':
-      return (
-        <SettingsWorkspacesPanel
-          formState={formState}
-          libraryDir={libraryDir}
-          onShowRow={onShowRow}
-        />
-      );
     case 'styles':
       return (
         <div className="settings-form-stack">
           <SettingsExtensionsPanel />
           <SettingsUserStylesPanel />
-          <SettingsGroup id="styles.workspace">
-            <SettingsRow id="workspaceStyles" layout="stack">
-              <SettingsWorkspaceStylesPanel />
-            </SettingsRow>
-          </SettingsGroup>
+          {saved(<StyleDefaults value={formState} onChange={setFormState} />)}
         </div>
       );
     case 'wildcards':
-      return <SettingsWildcardsPanel />;
-    case 'helpers':
-      return <SettingsHelpersPanel />;
+      return (
+        <div className="settings-form-stack">
+          <SettingsWildcardsPanel />
+          <SettingsHelpersPanel />
+        </div>
+      );
     case 'extensions':
       return <CodeExtensionsPanel onRefreshProviders={onRefresh} onOpenView={onClose} />;
     case 'agents':
@@ -324,58 +296,17 @@ function SettingsDomainContent({
       );
     case 'maintenance':
       return (
-        <div className="settings-form-stack">
-          <SettingsMaintenancePanel
-            maintenance={maintenance}
-            onRebuild={onResetStudio}
-            isRebuilding={isResettingStudio}
-            disabled={isSaving}
-          />
-          <SettingsGroup id="maintenance.duplicates">
-            <fieldset disabled={formDisabled} className="min-w-0">
-              <legend className="sr-only">{t('settings.duplicates.policyHeading')}</legend>
-              {DUPLICATE_POLICY_ROWS.map(({ row, key, choices }) => {
-                const chosen = choices.find(
-                  ({ value }) => value === formState.duplicateImports[key],
-                );
-                return (
-                  <SettingsRow key={row} id={row}>
-                    <Select<string>
-                      modal={false}
-                      value={formState.duplicateImports[key]}
-                      onValueChange={(value: string | null) =>
-                        setFormState((current) => ({
-                          ...current,
-                          duplicateImports: { ...current.duplicateImports, [key]: value },
-                        }))
-                      }
-                      items={choices.map(({ value, label }) => ({ value, label: t(label) }))}
-                    >
-                      <SelectTrigger
-                        aria-label={t(`settings.row.${row}`)}
-                        data-tooltip={chosen && t(`${chosen.label}.tip`)}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {choices.map(({ value, label }) => (
-                          <SelectItem key={value} value={value}>
-                            {t(label)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </SettingsRow>
-                );
-              })}
-            </fieldset>
-          </SettingsGroup>
-        </div>
+        <SettingsMaintenancePanel
+          maintenance={maintenance}
+          onRebuild={onResetStudio}
+          isRebuilding={isResettingStudio}
+          disabled={isSaving}
+        />
       );
-    case 'updates':
+    case 'help':
       return (
         <div className="settings-form-stack">
-          <SettingsGroup id="updates.studio">
+          <SettingsGroup id="help.version">
             <SettingsUpdatesPanel
               onOpenNews={modal.onOpenNews}
               hasUnsavedChanges={hasChanges}
@@ -385,8 +316,7 @@ function SettingsDomainContent({
               }
               disabled={formDisabled}
             />
-            <fieldset disabled={formDisabled} className="min-w-0">
-              <legend className="sr-only">{domainLabel}</legend>
+            {saved(
               <SettingsRow id="notifyUpdates">
                 <Switch
                   aria-label={t('settings.row.notifyUpdates')}
@@ -395,14 +325,22 @@ function SettingsDomainContent({
                     setFormState((current) => ({ ...current, notifyOnUpdates: nextChecked }))
                   }
                 />
-              </SettingsRow>
-            </fieldset>
+              </SettingsRow>,
+            )}
           </SettingsGroup>
-        </div>
-      );
-    case 'help':
-      return (
-        <div className="settings-form-stack">
+          <SettingsGroup id="help.setup">
+            <SettingsRow id="setupGuide">
+              {/* Opening the setup would drop unsaved changes. */}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={hasChanges || !modal.onOpenSetup}
+                onClick={modal.onOpenSetup}
+              >
+                {t('onboarding.settingsRow.open')}
+              </Button>
+            </SettingsRow>
+          </SettingsGroup>
           <SettingsGroup id="help.about">
             <SettingsRow id="aboutStudio" layout="stack">
               <SettingsAboutPanel />
@@ -588,13 +526,7 @@ function findSettingsRowElement(root: HTMLElement | null, rowId: SettingsRowId |
 }
 
 /** Sections with nothing from the settings read: they load their own data and say when it fails. */
-const LOADS_ITSELF = new Set<StudioSettingsDomainId>([
-  'styles',
-  'wildcards',
-  'helpers',
-  'extensions',
-  'help',
-]);
+const LOADS_ITSELF = new Set<StudioSettingsDomainId>(['wildcards', 'extensions']);
 
 /** The import folders did not arrive: the Library section says it in their place. */
 const sourcesFailed = ({ outputSources, isLoading, error }: StudioSettingsModalProps) =>
@@ -631,6 +563,7 @@ function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | 
   const control =
     // A row to read, such as the guide, starts at its beginning and not at its first link.
     row?.querySelector<HTMLElement>('[data-settings-start]') ??
+    (row?.matches('summary') ? row : null) ??
     row?.querySelector<HTMLElement>('.settings-organization-tab[aria-pressed="true"]') ??
     row?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
     row?.querySelector<HTMLElement>(
@@ -858,40 +791,47 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
               aria-label={t('settings.chrome.sections')}
               onKeyDown={moveInNavigation}
             >
-              {visibleStudioSettingsDomainTabs().map((section) => {
-                const label = t(section.labelKey);
-                const hasError = section.id === 'output' && Boolean(fileNameError);
-                return (
-                  <Button
-                    variant="ghost"
-                    key={section.id}
-                    type="button"
-                    onClick={() => {
-                      if (section.id !== activeDomain)
-                        confirmLeave(() => setDestination({ section: section.id }));
-                    }}
-                    aria-current={activeDomain === section.id ? 'page' : undefined}
-                    aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
-                    // One Tab stop for the list; the arrow keys move inside it.
-                    tabIndex={activeDomain === section.id ? 0 : -1}
-                    // The wide list shows the names; the icon rail needs them beside each icon.
-                    data-tooltip={iconRail ? label : undefined}
-                    data-tooltip-off={iconRail ? undefined : ''}
-                    data-tooltip-side="right"
-                    className="studio-settings-nav-item"
-                  >
-                    <SettingsIcon
-                      name={section.icon}
+              {SETTINGS_AREAS.map((area) => (
+                <div key={area.labelKey} role="group" aria-label={t(area.labelKey)}>
+                  <span className="studio-settings-nav-area" aria-hidden="true">
+                    {t(area.labelKey)}
+                  </span>
+                  {area.sections.map((section) => {
+                    const label = t(section.labelKey);
+                    const hasError = section.id === 'output' && Boolean(fileNameError);
+                    return (
+                      <Button
+                        variant="ghost"
+                        key={section.id}
+                        type="button"
+                        onClick={() => {
+                          if (section.id !== activeDomain)
+                            confirmLeave(() => setDestination({ section: section.id }));
+                        }}
+                        aria-current={activeDomain === section.id ? 'page' : undefined}
+                        aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
+                        // One Tab stop for the list; the arrow keys move inside it.
+                        tabIndex={activeDomain === section.id ? 0 : -1}
+                        // The wide list shows the names; the icon rail needs them beside each icon.
+                        data-tooltip={iconRail ? label : undefined}
+                        data-tooltip-off={iconRail ? undefined : ''}
+                        data-tooltip-side="right"
+                        className="studio-settings-nav-item"
+                      >
+                        <SettingsIcon
+                          name={section.icon}
 
-                      active={activeDomain === section.id}
-                    />
-                    <span className="studio-settings-nav-label">{label}</span>
-                    {hasError ? (
-                      <span className="studio-settings-nav-error" aria-hidden="true" />
-                    ) : null}
-                  </Button>
-                );
-              })}
+                          active={activeDomain === section.id}
+                        />
+                        <span className="studio-settings-nav-label">{label}</span>
+                        {hasError ? (
+                          <span className="studio-settings-nav-error" aria-hidden="true" />
+                        ) : null}
+                      </Button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
 
             <div

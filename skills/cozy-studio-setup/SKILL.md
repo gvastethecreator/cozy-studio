@@ -67,7 +67,7 @@ and Linux paths. Existing `STUDIO_LIBRARY_DIR` is kept. Do not auto-migrate an o
 data folder. Each workspace's Library is its images, tags and collections, not a
 separate disk folder. A folder in Settings → Library → Bring in images is an import source, not the generation destination.
 New generations go to Pictures/Cozy Studio, or the images folder chosen in onboarding.
-The current naming template and an example are in `docs/USER_GUIDE.md` and Settings → Generation & output; preserve the configured template.
+The current naming template and an example are in `docs/USER_GUIDE.md` and Settings → Folders & names; preserve the configured template.
 
 ## Safety
 

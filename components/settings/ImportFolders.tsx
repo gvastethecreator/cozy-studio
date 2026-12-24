@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
-  IconChevronRight as ChevronRight,
   IconFolderFilled as FolderIcon,
   IconRefresh as RefreshCw,
   IconUpload as Upload,
@@ -17,7 +16,6 @@ import {
 import { useWorkspaceState } from '../../contexts/GlobalContext';
 import { useT } from '../../lib/i18n';
 import type { OutputSourceListing } from '../../lib/importOperation';
-import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import type {
   ExternalOutputSourcesResponse,
   RegisteredExternalOutputSource,
@@ -54,6 +52,8 @@ interface ImportFoldersProps {
   /** Nothing arrived: the section says so instead of searching without end. */
   loadFailed?: boolean;
   onRetryLoad?: () => void;
+  /** The import settings that Settings saves with the rest. */
+  children?: ReactNode;
 }
 
 /** Windows paths compare without case or slash style. */
@@ -81,6 +81,7 @@ export function ImportFolders({
   onRemoveOutputSource,
   loadFailed = false,
   onRetryLoad,
+  children,
 }: ImportFoldersProps) {
   const { t } = useT();
   const { activeWorkspaceId, workspaces } = useWorkspaceState();
@@ -340,16 +341,7 @@ export function ImportFolders({
           </SelectContent>
         </Select>
       </SettingsRow>
-      <SettingsRow id="importDuplicates">
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={() => openStudioSettings('maintenance', 'duplicateSameWorkspace')}
-        >
-          {t('settings.importSources.duplicatesAction')}
-          <ChevronRight aria-hidden="true" />
-        </Button>
-      </SettingsRow>
+      {children}
     </SettingsGroup>
   );
 }

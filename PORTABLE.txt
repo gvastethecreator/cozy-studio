@@ -22,7 +22,7 @@ restart or stop the server. It may hide behind the ^ arrow; drag it out.
 
 On Linux, Studio runs in the background. You can close the terminal. Open
 the launcher again to return to the running Studio. Closing the browser
-leaves Studio running. Restart it from Settings > Updates. To stop it,
+leaves Studio running. Restart it from Settings > Version & help. To stop it,
 run this in the extracted folder:
   ./"Cozy Studio.sh" --stop
 
@@ -62,7 +62,7 @@ it writes to either.
 Keep registered Output Folders and custom extension folders outside app/ too.
 The updater checks their current paths before staging and cleaning app copies.
 
-Settings > Updates checks published releases for this OS and CPU.
+Settings > Version & help checks published releases for this OS and CPU.
 Studio verifies the ZIP digest and staged version before restarting. Only
 app/ is replaced. Always use the root launcher for update and restart.
 If the new server fails before readiness, the launcher restores app.previous

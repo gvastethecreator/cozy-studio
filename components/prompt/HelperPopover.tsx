@@ -53,7 +53,7 @@ export function HelperButton({ active }: { active: HelperSuggestions }) {
             data-tooltip={t('helpers.manage')}
             onClick={() => {
               setOpen(false);
-              openStudioSettings('helpers');
+              openStudioSettings('wildcards', 'helperList');
             }}
           >
             <SettingsIcon width={15} height={15} aria-hidden="true" />

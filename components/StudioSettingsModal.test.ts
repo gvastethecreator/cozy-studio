@@ -168,13 +168,13 @@ it('explains blocked saving from every section and returns focus to the invalid 
     value: vi.fn(),
   });
   renderSettingsModal();
-  fireEvent.click(screen.getByRole('button', { name: 'Generation & output' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Folders & names' }));
   fireEvent.change(screen.getByLabelText('File name template'), { target: { value: '{unknown}' } });
   expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
   const error = screen.getByRole('alert').textContent;
   fireEvent.click(screen.getByRole('button', { name: 'General' }));
   expect(screen.getByRole('status').textContent).toContain(error);
-  expect(screen.getByRole('button', { name: 'Generation & output · Error' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Folders & names · Error' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Fix filename template' }));
   expect(document.activeElement).toBe(screen.getByLabelText('File name template'));
   fireEvent.click(screen.getByRole('button', { name: 'Fix filename template' }));
@@ -182,7 +182,7 @@ it('explains blocked saving from every section and returns focus to the invalid 
   fireEvent.change(screen.getByLabelText('File name template'), { target: { value: '{jobId}' } });
   expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
   expect(screen.queryByRole('button', { name: 'Fix filename template' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Generation & output' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Folders & names' })).toBeTruthy();
 });
 
 describe('StudioSettingsModal provider defaults', () => {
@@ -356,14 +356,12 @@ describe('StudioSettingsModal provider defaults', () => {
     for (const tab of visibleStudioSettingsDomainTabs().filter(
       ({ id }) => id !== 'extensions' && id !== 'styles',
     )) {
-      fireEvent.click(screen.getByRole('button', { name: t(tab.labelKey) }));
+      fireEvent.click(within(nav).getByRole('button', { name: t(tab.labelKey) }));
       expect(document.body.textContent).not.toContain('Preferred Output Path');
       expect(document.querySelector('[class*="bg-zinc-950"]')).toBeNull();
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'Library' }));
     expect(screen.getByRole('button', { name: /^Tags\b/, pressed: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Import workspace ZIP' })).toBeTruthy();
     expect(
       screen.getByRole('combobox', { name: t('settings.row.importWorkspace') }).textContent,
     ).toContain('Current workspace');
@@ -386,6 +384,9 @@ describe('StudioSettingsModal provider defaults', () => {
       missing: [],
       skippedStylePacks: [],
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Workspaces' }));
+    expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Import workspace ZIP' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Workspace archive ZIP'), {
       target: { files: [new File(['fixture'], 'library.zip', { type: 'application/zip' })] },
     });
@@ -461,11 +462,11 @@ describe('StudioSettingsModal provider defaults', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Output folder settings' }));
     expect(document.querySelector('[data-settings-row="workspaceFolders"]')).not.toBeNull();
 
-    // 2. Styles section owns Style packs, My styles & Workspace styles; Extensions owns the extension list
+    // 2. Styles section owns Style packs, My styles & style defaults; Extensions owns the extension list
     fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
     expect(document.querySelector('[data-settings-row="stylePacks"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="userStyles"]')).not.toBeNull();
-    expect(document.querySelector('[data-settings-row="workspaceStyles"]')).not.toBeNull();
+    expect(document.querySelector('[data-settings-row="styleIntensity"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-row="codeExtensions"]')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Extensions' }));
@@ -529,7 +530,11 @@ describe('StudioSettingsModal provider defaults', () => {
       limit: 1000,
     });
 
-    // 4. A link from before Agents had a section still finds its row, with all 6 read-only prompts
+    // 4. Links from before a section moved or joined another still find their place
+    act(() => openStudioSettings('updates'));
+    expect(
+      screen.getByRole('button', { name: 'Version & help' }).getAttribute('aria-current'),
+    ).toBe('page');
     act(() => openStudioSettings('maintenance', 'agentAccess'));
     expect(screen.getByRole('button', { name: 'Agents' }).getAttribute('aria-current')).toBe(
       'page',

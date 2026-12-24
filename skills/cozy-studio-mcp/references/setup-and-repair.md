@@ -28,12 +28,12 @@ The `overview` topic names the Studio application folder on its first line (`Stu
    - No Studio tools in the client: the bridge did not start. `COZY_STUDIO_API_URL must be a loopback HTTP origin.` means the URL must be `http://127.0.0.1:<port>`, `http://localhost:<port>` or `http://[::1]:<port>`, with no path. A client that does not search `PATH` needs the absolute path to `bun`.
    - `Something other than this Studio answered at <origin> (HTTP 500)`: Studio itself probably failed on that call. Call `studio_status`. When it answers, send the call again once. When it fails again, ask the user to check the Studio log.
    - `Something other than this Studio answered at <origin>` with another status: another program or an old Studio build answers on that port. The message names where the bridge found the origin. Compare it with the API port that Studio logged and with `server.json` in the Studio data folder. Ask the user to restart the intended checkout or portable install.
-   - `Unknown Studio MCP tool. If Studio was updated, restart Studio so it knows the new tools.`: the bridge is newer than the running server. Ask the user to restart Studio: Settings > Updates > Restart Studio with a managed launcher, or close and open it again using step 2.
+   - `Unknown Studio MCP tool. If Studio was updated, restart Studio so it knows the new tools.`: the bridge is newer than the running server. Ask the user to restart Studio: Settings > Version & help > Restart Studio with a managed launcher, or close and open it again using step 2.
    - A tool from the `contract` topic is missing from the client, or `studio_guide` returns `Unknown guide topic`: the bridge started before the update. Reload the MCP connection in the client.
    - Done when the client lists the Studio tools and `studio_status` returns JSON.
 
 4. Check readiness.
-   - Call `studio_onboarding`. When `probe.facts.chatgptLoggedIn` is false, ask the user to sign in at Settings > Providers. `steps` shows what the user did, skipped or still has to do in the setup guide; send them to Settings > General > Setup guide to finish it.
+   - Call `studio_onboarding`. When `probe.facts.chatgptLoggedIn` is false, ask the user to sign in at Settings > Providers. `steps` shows what the user did, skipped or still has to do in the setup guide; send them to Settings > Version & help > Setup guide to finish it.
    - Call `studio_providers` for the other providers. A key-based provider that is not ready needs the user's key in `.env.local`: see [configure.md](configure.md).
    - Compare `mcpAccessLabel` from `studio_status` with the level the task needs. [configure.md](configure.md) lists the tools of each level.
    - Done when you know which providers are ready, and you told the user each gap that only they can close.
@@ -50,7 +50,7 @@ The `overview` topic names the Studio application folder on its first line (`Stu
 
 6. Recover a failed update.
    - `Studio update is incomplete. Finish it in Settings before continuing.` on a write means an update runs or a Git dependency install failed. Read `studio_updates`; wait during `updating` or `restarting`. For `error`, report its exact text.
-   - For a failed Git install, the user retries in Settings > Updates, or authorizes `studio_apply_update` again with the same checked `commit`. Do not reset, stash or discard checkout changes.
+   - For a failed Git install, the user retries in Settings > Version & help, or authorizes `studio_apply_update` again with the same checked `commit`. Do not reset, stash or discard checkout changes.
    - For portable, read the root launcher's output. If the new server fails before readiness, the launcher restores `app.previous` and preserves `app.failed`; it does not roll back the database. If a folder is busy, ask the user to close windows or terminals using it, then reopen the root launcher. Preserve recovery folders and all storage. See `PORTABLE.txt` and `docs/PLATFORMS.md` for recovery limits.
    - For a digest, staged-version or protected-storage error, stop and follow [troubleshooting.md](troubleshooting.md). Do not edit manifests, remove protected folders or disable verification. A later attempt needs a fresh check and the user's agreement.
    - A 0.3.0 Git checkout cannot take this update the usual way: it reports local commits that differ. Follow `docs/UPGRADING.md` in the Studio folder.

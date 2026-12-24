@@ -522,7 +522,7 @@
   }
 }
 
-/* Settings > Wildcards: one row per source. */
+/* Settings > Wildcards & helpers: one row per source. */
 .settings-wildcard-sources {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -551,7 +551,7 @@
   font-size: var(--type-xs);
 }
 
-/* Helpers (ADR 0021): Create's helper button and popover, and Settings > Helpers. */
+/* Helpers (ADR 0021): Create's helper button and popover, and Settings > Wildcards & helpers. */
 .helper-button {
   position: relative;
 }

@@ -224,7 +224,7 @@ function UpdateStatusNotice({
           },
           onOpenUpdates: () => {
             setOpen(false);
-            openStudioSettings('updates', 'studioUpdates');
+            openStudioSettings('help', 'studioUpdates');
           },
         }}
       />

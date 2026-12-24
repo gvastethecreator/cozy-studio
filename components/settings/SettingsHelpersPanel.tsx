@@ -1,4 +1,4 @@
-// Settings → Helpers (ADR 0021): every helper by source, with an on/off switch and a pin. Each
+// Settings → Wildcards & helpers (ADR 0021): every helper by source, with an on/off switch and a pin. Each
 // change saves at once; agents change the same fields with studio_update_settings.
 import { useEffect, useState } from 'react';
 import {
@@ -97,7 +97,7 @@ export function SettingsHelpersPanel() {
     <div className="settings-form-stack">
       {sources ? problem : null}
       <SettingsGroup
-        id="helpers.list"
+        id="wildcards.helpers"
         action={
           <div className="flex gap-1">
             <Button

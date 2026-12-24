@@ -35,7 +35,7 @@ Done when `studio_workspaces` lists the workspace.
 
 ## Import or export a Library ZIP
 
-The user opens Settings > Library > **Backup & export**. Export downloads the active workspace's original images, tags and collections. Import accepts a Library ZIP up to 1 GiB and creates and selects a new workspace; it does not merge into Default or replace an existing workspace. Report missing or skipped images from the result. These controls have no MCP tool.
+The user opens Settings > Workspaces > **Backup & export**. Export downloads the active workspace's original images, tags and collections. Import accepts a Library ZIP up to 1 GiB and creates and selects a new workspace; it does not merge into Default or replace an existing workspace. Report missing or skipped images from the result. These controls have no MCP tool.
 
 ## Read a workspace
 

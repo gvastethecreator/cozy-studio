@@ -50,7 +50,7 @@ export interface WildcardSourceSummary {
   version: string | null;
   /** The style pack id of a pack source. */
   packId: string | null;
-  /** False when Settings → Wildcards turned the source off. */
+  /** False when Settings → Wildcards & helpers turned the source off. */
   enabled: boolean;
   listCount: number;
   entryCount: number;
@@ -319,7 +319,7 @@ export function createWildcardIndex({
     lookupFor,
     lookupFolder,
     lookupFolderFor,
-    /** The batch mode Settings → Wildcards chose, for requests that do not name one. */
+    /** The batch mode Settings → Wildcards & helpers chose, for requests that do not name one. */
     defaultMode: (): WildcardDefaultMode => readSettings().batchMode,
     /** One use per list for each accepted job, for recent and frequent ranking. */
     recordUses(listIds: readonly string[]) {

@@ -548,7 +548,7 @@ export const studioMcpTools = {
   studio_preview_collection_folders: {
     access: 'read',
     description:
-      'Preview "Move images to collection folders" for one workspace with collection folders on. Moves nothing. Returns ready (false while collection folders or the workspace top folder are off), moveCount, collections [{name, count}] (name null means back to the workspace folder), up to 50 moves [{imageId, from, to, collection}] with paths inside the Output Folder, outsideCount (images outside their workspace folder; the user runs Move images in Settings > Generation & output first) and missingCount. Only the user can confirm the move and undo it, in Settings > Workspaces.',
+      'Preview "Move images to collection folders" for one workspace with collection folders on. Moves nothing. Returns ready (false while collection folders or the workspace top folder are off), moveCount, collections [{name, count}] (name null means back to the workspace folder), up to 50 moves [{imageId, from, to, collection}] with paths inside the Output Folder, outsideCount (images outside their workspace folder; the user runs Move images in Settings > Folders & names first) and missingCount. Only the user can confirm the move and undo it, in Settings > Workspaces.',
     schema: z.strictObject({ workspaceId: id }),
   },
   studio_set_appearance: {

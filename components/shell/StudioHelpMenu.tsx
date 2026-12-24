@@ -69,13 +69,13 @@ export function StudioHelpMenu({
           <span>{t('onboarding.title')}</span>
         </MenuItem>
         <MenuSeparator />
-        <MenuItem onClick={() => run(() => openStudioSettings('updates', 'studioUpdates'))}>
+        <MenuItem onClick={() => run(() => openStudioSettings('help', 'studioUpdates'))}>
           <Update width={15} height={15} aria-hidden="true" />
-          <span>{t('settings.nav.updates')}</span>
+          <span>{t('settings.group.updates')}</span>
         </MenuItem>
         <MenuItem onClick={() => run(() => openStudioSettings('help', 'aboutStudio'))}>
           <Info width={15} height={15} aria-hidden="true" />
-          <span>{t('settings.nav.help')}</span>
+          <span>{t('settings.group.about')}</span>
         </MenuItem>
       </MenuContent>
     </Menu>

@@ -43,7 +43,7 @@ describe('onboarding docs contract', () => {
       'A folder in Bring in images is an import source, not the generation destination',
     );
     expect(troubleshooting).toContain(
-      'Generate writes to the images folder chosen in onboarding or Settings → Generation & output',
+      'Generate writes to the images folder chosen in onboarding or Settings → Folders & names',
     );
   });
 

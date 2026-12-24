@@ -115,6 +115,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - - Choose the images to import by looking at them: an import folder shows its newest pictures, Shift+click takes a whole stretch, and the button says how many will come in.
 - - Settings, Agents shows how to connect yours: choose Claude Code, Codex, Grok Build, Antigravity, Cursor, GitHub Copilot, OpenCode or Claude Desktop, and copy the command or the lines for its settings file. The last agent that called, and why Studio refused a call, show above.
 - - The four levels of agent access are in view with what each one adds, and the folders an agent may import from are added and removed one by one.
+- Settings has 12 sections in five groups instead of 14 in a row. Wildcards and Helpers are one page, and so are Updates, the setup guide and About. Links and agents that use the old names still open the right page.
+- What new styles start with is now in **Styles**, the workspace results in Create and the review list in **General**, repeated files in **Library**, and the styles, export and import of a workspace in **Workspaces**. **Generation & output** is now **Folders & names**.
 
 ### Breaking changes and upgrade
 

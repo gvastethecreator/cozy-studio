@@ -106,7 +106,7 @@ export type ExtensionErrorCode =
   | 'tool_failed'
   /** No wildcard list or helper has that id (API 1.5.0). */
   | 'not_found'
-  /** The user turned that helper off in Settings → Helpers (API 1.5.0). */
+  /** The user turned that helper off in Settings → Wildcards & helpers (API 1.5.0). */
   | 'helper_disabled';
 
 export interface ExtensionError {

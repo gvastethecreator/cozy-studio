@@ -26,7 +26,7 @@ import {
 import { callStudioMcpTool, listPageExtensionTools } from '../services/studio-api/mcp';
 import { RECENT_STYLES_CHANGED } from '../services/studio-api/workspaces';
 import { t } from './i18n';
-import { SETTINGS_SECTIONS, type SettingsSectionId } from './settingsSchema';
+import { JOINED_SETTINGS_SECTIONS, SETTINGS_SECTIONS } from './settingsSchema';
 
 export interface ModelContextTool {
   name: string;
@@ -133,7 +133,11 @@ export const PAGE_TOOLS = [
     schema: z.strictObject({
       view: z.enum(['create', 'library', 'trash', 'styles', 'jobs', 'settings']),
       settingsSection: z
-        .enum(SETTINGS_SECTIONS.map(({ id }) => id) as [SettingsSectionId, ...SettingsSectionId[]])
+        // The names of sections that joined another one still open it.
+        .enum([
+          ...SETTINGS_SECTIONS.map(({ id }) => id),
+          ...Object.keys(JOINED_SETTINGS_SECTIONS),
+        ] as [string, ...string[]])
         .optional(),
     }),
     run: (page: StudioWebMcpPage, input: { view: StudioPageView; settingsSection?: string }) => {

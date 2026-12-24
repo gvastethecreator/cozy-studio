@@ -306,7 +306,7 @@ _Avoid_: wildcard file, keyword file
 One keyword or short phrase of a Wildcard List, optionally weighted (`n::text`). An entry may hold tokens of its own.
 
 **Wildcard Source**:
-Where Wildcard Lists come from: a user Wildcard Collection (`user.<slug>`), an installed style pack (`files.wildcards`) or an enabled code extension (`contributes.wildcards`). A pack or extension source has the extension id. The user can turn a source off in Settings → Wildcards.
+Where Wildcard Lists come from: a user Wildcard Collection (`user.<slug>`), an installed style pack (`files.wildcards`) or an enabled code extension (`contributes.wildcards`). A pack or extension source has the extension id. The user can turn a source off in Settings → Wildcards & helpers.
 
 **Wildcard Collection**:
 One user folder under `<Studio Data Folder>/Wildcards/`. Studio indexes its `.txt` files. Imports from Allowed import folders create new collections. A ZIP export preserves the lists and their collection metadata. An edit uses the file revision to prevent overwriting other changes and saves the previous file in Studio Trash. Save prompt as template appends one line to `templates/saved`.

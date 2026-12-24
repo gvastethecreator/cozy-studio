@@ -26,23 +26,23 @@ Read `studio_recipes` for installed owners. Only the user can get, trust, enable
 
 - `language`: `en` or `es`. [General > Language]
 - `preferredWorkflow`: use `default` or an enabled extension workflow's `id` or view alias from `studio_recipes`. Only the user can enable an extension in Settings. [General > Startup workflow]
-- `defaultStyleIntensity`: 0.1 to 1, the `strength` of styles that do not set one. [General > Default style intensity]
-- `defaultStyleReferenceMode`: `preserve` or `reinterpret`. [General > Default style reference mode]
-- `intentionalStylesV1`: `true` or `false`. It picks the style compiler: see [styles-and-packs.md](styles-and-packs.md). [General > Detailed style instructions]
-- `outputOrganization.subfolderTokens`: up to 6 of `workspace`, `date`, `provider`, `model`, `recipe` and `workflow`, in folder order. The list replaces the saved list. `[]` means no subfolders. [Generation & output > Folders & file names]
-- `outputOrganization.fileNameTemplate`: up to 120 characters, without `< > : " / \ | ? *`. Tokens: `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{generation}`, `{workspace}`, `{workflow}`, `{provider}`, `{model}`, `{job}`, `{jobId}`, `{recipe}`, `{prompt}` and `{style}`. The default is `{timestampUtc}_{generation}_{style}_{prompt}`. [Generation & output > Folders & file names]
-- `createThumbnailPosition`: `right` (default) or `below`: a column right of the main image in Create, or a row under it. [Appearance > Layout]
+- `defaultStyleIntensity`: 0.1 to 1, the `strength` of styles that do not set one. [Styles > New style defaults]
+- `defaultStyleReferenceMode`: `preserve` or `reinterpret`. [Styles > New style defaults]
+- `intentionalStylesV1`: `true` or `false`. It picks the style compiler: see [styles-and-packs.md](styles-and-packs.md). [Styles > New style defaults]
+- `outputOrganization.subfolderTokens`: up to 6 of `workspace`, `date`, `provider`, `model`, `recipe` and `workflow`, in folder order. The list replaces the saved list. `[]` means no subfolders. [Folders & names > Subfolders & file names]
+- `outputOrganization.fileNameTemplate`: up to 120 characters, without `< > : " / \ | ? *`. Tokens: `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{generation}`, `{workspace}`, `{workflow}`, `{provider}`, `{model}`, `{job}`, `{jobId}`, `{recipe}`, `{prompt}` and `{style}`. The default is `{timestampUtc}_{generation}_{style}_{prompt}`. [Folders & names > Subfolders & file names]
+- `createThumbnailPosition`: `right` (default) or `below`: a column right of the main image in Create, or a row under it. [Appearance > Panel layout]
 - `notifyOnUpdates`: `true` or `false`. When true, Studio checks for updates every hour while it is visible. [Updates]
 - `updateChannel`: `commits` or `releases`. A Git checkout defaults to Commits; portable installs always use Releases. Read `studio_updates.channel` for the effective channel. [Updates]
-- `autoTagGenerated`: `true` or `false`. When true, new images without filing get tags from their workflow, styles, literal picks from wildcard lists with `tags: true` and the workspace tags their prompt names. Studio keeps up to eight distinct tags. No model call. [Library > Data folder & discovery]
-- `duplicateImports.sameWorkspace`: `link` (default, skip the file and link to the image the workspace has) or `import` (copy it anyway; Trash restores then also go ahead next to a live copy). [Maintenance > When you import a repeated file]
-- `duplicateImports.otherWorkspace`: `import` (default, copy it and name the other image) or `skip` (leave the file out). [Maintenance > When you import a repeated file]
-- `duplicateImports.trash`: `restore` (default, bring the archived image back) or `import` (copy the file again). [Maintenance > When you import a repeated file]
-- `wildcards.enabled`: `true` or `false`. Shows the `@` menu in prompts; tokens resolve either way. [Wildcards > Prompts]
-- `wildcards.disabledSources`: wildcard source ids from `studio_wildcards` to leave out of menus and prompts. The list replaces the saved list. [Wildcards > Sources]
-- `wildcards.batchMode`: `perImage` (default, one pick per image) or `perBatch` (one pick for the whole batch), for jobs that do not name a mode. [Wildcards > Prompts]
-- `helpers.disabled`: helper ids from `studio_helpers` that never apply; reading one answers `helper_disabled`. The list replaces the saved list. [Helpers > Helpers by source]
-- `helpers.pinned`: up to 10 helper ids that come first for every prompt and every caller. The list replaces the saved list. [Helpers > Helpers by source]
+- `autoTagGenerated`: `true` or `false`. When true, new images without filing get tags from their workflow, styles, literal picks from wildcard lists with `tags: true` and the workspace tags their prompt names. Studio keeps up to eight distinct tags. No model call. [Library > Bring in images]
+- `duplicateImports.sameWorkspace`: `link` (default, skip the file and link to the image the workspace has) or `import` (copy it anyway; Trash restores then also go ahead next to a live copy). [Library > Repeated files]
+- `duplicateImports.otherWorkspace`: `import` (default, copy it and name the other image) or `skip` (leave the file out). [Library > Repeated files]
+- `duplicateImports.trash`: `restore` (default, bring the archived image back) or `import` (copy the file again). [Library > Repeated files]
+- `wildcards.enabled`: `true` or `false`. Shows the `@` menu in prompts; tokens resolve either way. [Wildcards & helpers > Wildcards]
+- `wildcards.disabledSources`: wildcard source ids from `studio_wildcards` to leave out of menus and prompts. The list replaces the saved list. [Wildcards & helpers > Wildcard lists]
+- `wildcards.batchMode`: `perImage` (default, one pick per image) or `perBatch` (one pick for the whole batch), for jobs that do not name a mode. [Wildcards & helpers > Wildcards]
+- `helpers.disabled`: helper ids from `studio_helpers` that never apply; reading one answers `helper_disabled`. The list replaces the saved list. [Wildcards & helpers > Helpers]
+- `helpers.pinned`: up to 10 helper ids that come first for every prompt and every caller. The list replaces the saved list. [Wildcards & helpers > Helpers]
 
 1. Read the current values.
    - Call `studio_settings`.
@@ -104,9 +104,10 @@ Agents cannot do these. Tell the user where to do them.
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Sign in or out (ChatGPT, xAI, Google)                             | Settings > Providers                                                                      |
 | Default provider, model defaults, execution settings              | Settings > Providers                                                                      |
-| Output directory                                                  | Settings > Generation & output > Output folder                                            |
-| Data folder, import folders, Library ZIP backup and export        | Settings > Library                                                                        |
+| Output directory                                                  | Settings > Folders & names > Output folder                                                |
+| Data folder, import folders                                       | Settings > Library                                                                        |
 | Rename or recolor tags and collections                            | Settings > Library > Tags & collections                                                   |
+| Export or import a workspace as a ZIP                             | Settings > Workspaces                                                                     |
 | Rename or delete a workspace                                      | Settings > Workspaces. The default workspace cannot be deleted.                           |
 | Agent access, Allowed import folders                              | Settings > Agents                                                                         |
 | Add a ComfyUI provider from a preset, add ComfyUI model files     | Create > provider menu > ComfyUI models, or Settings > Providers                          |
@@ -114,7 +115,7 @@ Agents cannot do these. Tell the user where to do them.
 | Review duplicates and move selected copies to the Trash           | Settings > Maintenance > Exact copies > Find                                              |
 | Move images to the Trash                                          | Select them in the Library, then **Move to Trash**, or **Move to Trash** in an image menu |
 | Delete images permanently                                         | **Trash** in the navigation rail, select images, then **Delete permanently**              |
-| Private pack hub password                                         | Settings > Extensions > Style packs                                                       |
+| Private pack hub password                                         | Settings > Styles > Style packs                                                           |
 | Provider keys                                                     | Settings > Providers > **Add key**, or `.env.local` and a restart                         |
 | Ports, Studio data folder, pack sources, worker limits            | `.env.local`, then restart Studio                                                         |
 

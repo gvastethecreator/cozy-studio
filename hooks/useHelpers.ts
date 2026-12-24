@@ -23,7 +23,7 @@ export function publishHelperSettings(next: HelperSettings) {
   for (const listener of settingsListeners) listener();
 }
 
-/** Settings → Helpers; the defaults until the first read. */
+/** Settings → Wildcards & helpers; the defaults until the first read. */
 export function useHelperSettings(): HelperSettings {
   const value = useSyncExternalStore(
     (listener) => {

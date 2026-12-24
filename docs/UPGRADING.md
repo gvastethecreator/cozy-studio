@@ -118,11 +118,11 @@ Point any [MCP registration](agents/mcp.md#register-the-server) that uses the ol
 
 ### Check after the update
 
-1. **Settings → Updates** shows 1.0.0-beta.2.
+1. **Settings → Version & help** shows 1.0.0-beta.2.
 2. Each workspace shows the same number of images, and an image opens.
 3. **Settings → Providers** shows your providers. Sign in again if a provider asks.
 4. **Settings → Styles** lists your style packs.
-5. **Settings → Generation & output** shows the same images folder.
+5. **Settings → Folders & names** shows the same images folder.
 6. Open an old recipe. If its extension is missing or off, **Get** or **Enable** opens Settings for review. Check any controls Studio could not restore.
 
 If Studio does not start, see [Troubleshooting](TROUBLESHOOTING.md#studio-does-not-start-after-an-update).
@@ -154,7 +154,7 @@ Keep the updated folders separate. Restore the full backed-up folders to their o
 ### Update from the beta
 
 - **Beta 1** checks only for stable releases on **Releases**. To get beta 2, use the [manual ZIP steps](#update-a-portable-zip) or [new checkout](#update-a-git-checkout). Beta 1 can detect stable 1.0.0 when available.
-- **Beta 2** offers newer betas and stable releases in **Settings → Updates** on **Releases**. Back up before installing. Once you install a stable version, Studio offers only stable releases.
+- **Beta 2** offers newer betas and stable releases in **Settings → Version & help** on **Releases**. Back up before installing. Once you install a stable version, Studio offers only stable releases.
 - Git checkouts default to **Commits on main**. Select and save **Releases** to follow published versions. Both channels require a clean `main` and a fast-forward.
 
 ## Database changes

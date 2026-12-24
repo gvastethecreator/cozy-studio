@@ -135,7 +135,7 @@ function UpdateConfirmation({
   );
 }
 
-/** Settings → Updates: what is installed, what is available and the one action for it. */
+/** Settings → Version & help: what is installed, what is available and the one action for it. */
 export function SettingsUpdatesPanel({
   onOpenNews,
   hasUnsavedChanges,

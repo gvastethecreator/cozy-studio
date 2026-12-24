@@ -7,7 +7,7 @@ import { SUPPORT_LINKS } from '../SupportProjectPage';
 
 const REPOSITORY = 'https://github.com/gvastethecreator/cozy-studio';
 
-/** Settings → About: what this is, where it lives and how to support it. */
+/** Settings → Version & help: what this is, where it lives and how to support it. */
 export function SettingsAboutPanel() {
   const { t } = useT();
   const { status } = useRepositoryUpdateStatus();

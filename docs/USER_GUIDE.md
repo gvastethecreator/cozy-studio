@@ -8,22 +8,20 @@ Open **Settings** from the navigation rail. Settings starts in **General**. Sear
 
 An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the setup guide's **Open in Settings** open **Providers**.
 
-| Section             | Use it for                                                                        |
-| ------------------- | --------------------------------------------------------------------------------- |
-| General             | Language, startup workflow, style defaults and the setup guide                    |
-| Appearance          | Theme, accent, text and motion, interface sounds and panel positions              |
-| Providers           | Sign in, provider selection and model execution defaults                          |
-| Generation & output | Generated image destination, subfolders and filename templates                    |
-| Library             | Scan external images; rename tags and collections; export and import Library ZIPs |
-| Workspaces          | Rename, order and style your workspaces; the default workspace and its folders    |
-| Styles              | Install style packs; your own styles and the styles of each workspace             |
-| Wildcards           | Wildcard options and the list sources                                             |
-| Helpers             | Turn prompt guides on or off and pin them                                         |
-| Extensions          | Install and manage code extensions, workflow permissions and local models         |
-| Agents              | Connect an agent, its access, allowed import folders and prompts for a check      |
-| Maintenance         | Library health and size, thumbnails, copies, database, logs and repair            |
-| Updates             | Installed version, updates, update channel, notifications and managed restart     |
-| About               | Version, links, licences, support and the Cozy guide                              |
+| Section             | Use it for                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| General             | Language, startup workflow, workspace results in Create and the review list              |
+| Appearance          | Theme, accent, text and motion, interface sounds and panel positions                     |
+| Providers           | Sign in, provider selection and model execution defaults                                 |
+| Styles              | Install style packs; your own styles and what new styles start with                      |
+| Wildcards & helpers | Wildcard options and lists; turn prompt guides on or off and pin them                    |
+| Library             | Bring in images and repeated files; rename tags and collections; the details panel       |
+| Workspaces          | Rename, order and style your workspaces; their folders, styles, backup and export        |
+| Folders & names     | Generated image destination, subfolders and filename templates                           |
+| Extensions          | Install and manage code extensions, workflow permissions and local models                |
+| Agents              | Connect an agent, its access, allowed import folders and prompts for a check             |
+| Maintenance         | Library health and size, thumbnails, copies, database, logs and repair                   |
+| Version & help      | Installed version, updates, restart, the setup guide, the Cozy guide, links and licences |
 
 A direct workflow link takes priority over the startup workflow.
 
@@ -54,7 +52,7 @@ Click an image to select it. Ctrl-click (⌘ on macOS) adds or removes one image
 
 **Trash** in the navigation rail lists the images you moved there. **Restore** brings them back. **Delete permanently** and **Empty Trash** remove their files from disk and cannot be undone.
 
-To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick an existing workspace. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Generation & output**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. There is no undo; move images back the same way.
+To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick an existing workspace. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Folders & names**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. There is no undo; move images back the same way.
 
 Select 2 to 9 images and choose **Compare side by side**. All images share one zoom and position; **One at a time** switches between them without losing it. Scroll or use the zoom buttons; drag or use the arrow keys to pan. When the grid is taller than the window, the wheel scrolls it and Ctrl+wheel or pinch zooms. **Fit image** resets the view, and **Actual size** shows an original at 1:1. Each image shows what differs (prompt, style, model, provider, size). **Pick** marks your favorite. A missing original shows an error in its own cell.
 
@@ -113,7 +111,7 @@ While images are generating, the Generate button shows the animated Cozy cup. Ho
 
 ### Export and import a Library archive
 
-Open Settings → **Library** → **Backup & export**. **Export this workspace** downloads one ZIP with the original images, prompts, favorites, dates, tags, tag colors and collections. Missing files are listed in the archive.
+Open Settings → **Workspaces** → **Backup & export**. **Export this workspace** downloads one ZIP with the original images, prompts, favorites, dates, tags, tag colors and collections. Missing files are listed in the archive.
 
 **Import a Library archive** accepts a Studio Library ZIP up to 1 GiB and opens a new workspace. The source workspace stays as it was. Invalid images and images above 64 MiB are skipped with a reason. Imported files get new IDs; references to local files, jobs and provider credentials are not restored. The metadata-only legacy workspace export remains export-only.
 
@@ -125,7 +123,7 @@ Settings → **Maintenance** starts with one sentence that says if everything is
 
 In Settings → **Maintenance**, use **Find** in the **Exact copies** row to scan the current workspace. **Same file** groups come first: those images have exactly the same bytes. **Looks alike** groups compare visual similarity, so review each one before moving images. Older images get their same-file check during the scan, a few at a time. Later scans reuse successful results and retry files that were previously missing or unreadable.
 
-**When you import a repeated file**, below, sets what a folder import does when the file is already in the Library: link to the image this workspace has or import a copy, import a copy with a note or leave it out when another workspace has it, and restore the copy in the Trash or import a new one. The defaults are link, import with a note, and restore.
+**Repeated files**, in Settings → **Library** → **Bring in images**, sets what a folder import does when the file is already in the Library: link to the image this workspace has or import a copy, import a copy with a note or leave it out when another workspace has it, and restore the copy in the Trash or import a new one. The defaults are link, import with a note, and restore.
 
 Studio prefers keeping a favorite, then an organized image, then the oldest. Other favorites are not selected automatically. Keep at least one image in every group. **Move to Trash** asks for confirmation, and those images can be restored from the Trash.
 
@@ -133,12 +131,12 @@ Studio prefers keeping a favorite, then an organized image, then the oldest. Oth
 
 Cozy Studio keeps its own data apart from your images. [Platform support](PLATFORMS.md#default-paths) lists the exact default paths for each OS.
 
-| What                                                                                       | Where                                                                                                           |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Studio data folder: SQLite, settings, references, thumbnails, temporary files, logs, trash | `Library` inside the private app-data folder                                                                    |
-| Installed style packs                                                                      | `Extensions` in the same app-data folder                                                                        |
-| Sign-in tokens for ChatGPT, xAI and Google                                                 | A private file for the current user, never in SQLite                                                            |
-| Generated images                                                                           | `Cozy Studio` in your Pictures folder, or the folder you choose in onboarding or Settings → Generation & output |
+| What                                                                                       | Where                                                                                                       |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Studio data folder: SQLite, settings, references, thumbnails, temporary files, logs, trash | `Library` inside the private app-data folder                                                                |
+| Installed style packs                                                                      | `Extensions` in the same app-data folder                                                                    |
+| Sign-in tokens for ChatGPT, xAI and Google                                                 | A private file for the current user, never in SQLite                                                        |
+| Generated images                                                                           | `Cozy Studio` in your Pictures folder, or the folder you choose in onboarding or Settings → Folders & names |
 
 Input images (Create references, masks, images you or an agent import) are kept once each in the Input Store, `.studio/inputs/` in the Studio data folder. Studio uses the same file for every job that needs that image, also when you upload it in Create and an agent imports it. If you used Studio before the Input Store, a notice in Settings → **Maintenance** recommends moving the older input images there. **Move N images** moves them and updates every image and job that uses them; no image is lost and old links keep working. **Not now** hides the notice until Studio starts again or the count changes. Studio moves them only when you click it, and you can run it again safely.
 
@@ -146,7 +144,7 @@ A portable ZIP has a launcher in its main folder and the application inside `app
 
 ### File names and folders
 
-Settings → Generation & output can add subfolders and change the file name. The default template is `{timestampUtc}_{generation}_{style}_{prompt}`.
+Settings → Folders & names can add subfolders and change the file name. The default template is `{timestampUtc}_{generation}_{style}_{prompt}`.
 
 The file name tokens are `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{generation}`, `{style}`, `{prompt}`, `{workspace}`, `{workflow}`, `{provider}`, `{model}`, `{job}`, `{jobId}` and `{recipe}`.
 
@@ -156,7 +154,7 @@ The file name tokens are `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{
 
 Folder levels can use workspace, date, workflow, provider and model. The older `recipe` token also names the workflow; when none is selected, it uses `no-recipe`, while `workflow` uses `default`. Custom templates and running jobs keep their captured choices. Existing files stay in place and stay in the catalog. With **Use workspace as the top folder** on and saved, **Move images** moves the images already in the output directory into their workspace folders, and **Undo** next to it moves them back. An image you move to another workspace moves its file too. Renaming a workspace renames its folder; if a program holds one of its files open, the rename stops and nothing changes.
 
-In Settings > Workspaces, **Collection folders** works per workspace while the workspace top folder is on. A new image generated with a collection is saved in a subfolder named after that collection, inside the workspace folder. Images without a collection stay in the workspace folder. Turning it on moves no existing file by itself: **Move images** under the workspace shows how many images would move and into which collection folders, and moves them only when you confirm. **Undo** moves them back. Images outside the workspace folder stay where they are; use **Move images** in Generation & output first. Turning it off moves nothing. While it is on, adding an image to its first collection moves its file into that collection's folder, and removing it from that collection moves the file to its next collection or back to the workspace folder. Undo moves it back. An image in several collections keeps its file in the first one; to pick another, use the pin button next to that collection in the image details (**Use as folder**). A filled pin marks the collection that holds the file. If a file cannot move, for example because another app has it open, Studio shows a short notice and the file stays where it is; close that app and organize the image again. Renaming a collection renames its folder; if a file cannot move, the collection keeps its old name and Studio says why. Deleting a collection moves its files to their next collection, or to the workspace folder. Neither has an undo: rename it back to move the folder back.
+In Settings > Workspaces, **Collection folders** works per workspace while the workspace top folder is on. A new image generated with a collection is saved in a subfolder named after that collection, inside the workspace folder. Images without a collection stay in the workspace folder. Turning it on moves no existing file by itself: **Move images** under the workspace shows how many images would move and into which collection folders, and moves them only when you confirm. **Undo** moves them back. Images outside the workspace folder stay where they are; use **Move images** in Folders & names first. Turning it off moves nothing. While it is on, adding an image to its first collection moves its file into that collection's folder, and removing it from that collection moves the file to its next collection or back to the workspace folder. Undo moves it back. An image in several collections keeps its file in the first one; to pick another, use the pin button next to that collection in the image details (**Use as folder**). A filled pin marks the collection that holds the file. If a file cannot move, for example because another app has it open, Studio shows a short notice and the file stays where it is; close that app and organize the image again. Renaming a collection renames its folder; if a file cannot move, the collection keeps its old name and Studio says why. Deleting a collection moves its files to their next collection, or to the workspace folder. Neither has an undo: rename it back to move the folder back.
 
 Downloads and ZIP exports keep their file names. Duplicate names in a ZIP get a numeric suffix. Studio never writes outside the registered folders and never overwrites existing outputs. The Library opens with the newest images first unless its URL selects another order.
 
@@ -180,11 +178,11 @@ Save copies in the current output folder and Library, or prepare a download (a Z
 
 ### Change storage locations
 
-The setup guide walks through the Library, a way to generate, styles, workflows and agent access. Only the Library is required, progress is saved, and you can reopen it from **Help** in the navigation rail or **Settings → General → Setup guide**.
+The setup guide walks through the Library, a way to generate, styles, workflows and agent access. Only the Library is required, progress is saved, and you can reopen it from **Help** in the navigation rail or **Settings → Version & help → Setup guide**.
 
-The setup guide shows the actual images destination. Studio uses the Pictures folder that your OS reports. To use another images folder for new jobs, change it in Settings → Generation & output. Existing files do not move.
+The setup guide shows the actual images destination. Studio uses the Pictures folder that your OS reports. To use another images folder for new jobs, change it in Settings → Folders & names. Existing files do not move.
 
-To group new images by workspace, turn on **Use workspace as the top folder** in Settings → Generation & output and save. Studio adds a workspace subfolder inside the selected output directory, before any other folder levels. Jobs already in the queue keep the destination captured when they were submitted.
+To group new images by workspace, turn on **Use workspace as the top folder** in Settings → Folders & names and save. Studio adds a workspace subfolder inside the selected output directory, before any other folder levels. Jobs already in the queue keep the destination captured when they were submitted.
 
 To use another Studio data folder, set an absolute `STUDIO_LIBRARY_DIR` in `.env.local`. `STUDIO_IMAGES_DIR` sets the default images folder for a new data folder. Paths must be absolute for the OS that runs the server. Studio keeps an existing images destination or `STUDIO_LIBRARY_DIR`, and it does not migrate an older data folder automatically.
 
@@ -367,14 +365,14 @@ After an update, **Keep your workflows** offers previously enabled workflows for
 
 A wildcard list is a text file with one entry per line. Type `@` in the Create prompt to pick a list: it becomes a chip, and each image of the batch picks a new entry from it. Pick a word from the menu to pin that one value; **Alt+Enter** writes it as plain text. Click a chip to choose **Random** (a new pick for each image) or pin one entry; **Advanced** turns it into plain text or edits its token.
 
-- **Settings > Wildcards > Add starter lists** copies a **Starter** collection into `Wildcards/starter/`: common prompt terms in English for subjects, people, places, sky, light, camera and look. They are yours to edit or delete. Adding them again restores only the missing lists and never overwrites one you changed.
+- **Settings > Wildcards & helpers > Add starter lists** copies a **Starter** collection into `Wildcards/starter/`: common prompt terms in English for subjects, people, places, sky, light, camera and look. They are yours to edit or delete. Adding them again restores only the missing lists and never overwrites one you changed.
 - Lists live in `Wildcards/<collection>/<category>/<list>.txt` inside the Studio data folder. When there is none yet, the `@` menu offers to open that folder. Lines starting with `#` are comments; `3::red` makes an entry three times as likely.
 - An entry can name another list, such as `a knight with @{head/haircuts}`.
 - Prompts pasted from other tools that use `__list__` become chips when the list exists.
 - A chip for a list that does not exist is red, and a message under the prompt says why.
 - Installed style packs and extensions can bring lists of their own. While a style is applied, the lists made for it come first in the `@` menu, under **For your styles**.
 - **All wildcards…** at the end of the `@` menu, or **Open list** on a chip, opens the wildcard browser: every list by source and category, with search, favorites and each list's entries. Star a list to rank it first; click an entry to insert that one value. **Import** copies lists into a new collection: choose or drop a folder, or a ZIP, TXT, YAML or JSON file.
-- **Settings > Wildcards** turns the `@` menu off, turns sources on or off, and sets **Batch picks**: **Per image** (each image picks again) or **Per batch** (the whole batch shares one pick).
+- **Settings > Wildcards & helpers** turns the `@` menu off, turns sources on or off, and sets **Batch picks**: **Per image** (each image picks again) or **Per batch** (the whole batch shares one pick).
 - The negative prompt takes tokens too.
 - More ways to write a prompt: `@{head/haircuts*2}` takes two different entries (`*1-3` takes one to three); `@{head/*}` picks from every list in a folder; `@{$hero=heroes/archetypes}` picks once and each `@{$hero}` repeats it; `{red|blue}` and `{3::red|blue}` pick an inline option.
 - While the prompt has wildcards, a dice control beside the batch count sets how they pick: **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. A prompt over 16 combinations says so.
@@ -389,7 +387,7 @@ A helper is a short guide for writing prompts: what to name, what to leave to th
 - Open it to read each helper's Brief and recipes. **Use** puts a recipe line at the caret, with its wildcard chips. Nothing goes into the prompt by itself.
 - **Pin** keeps a helper on top for every prompt, and for agents too.
 - Style packs and extensions can bring helpers. Your own go in `Helpers/<name>/SKILL.md` inside the Studio data folder: the same format as an agent skill, with a `## Brief` section. Studio reads only `SKILL.md`; it never runs scripts from that folder.
-- **Settings > Helpers** lists every helper by source, with its size. Turn a helper off there and no one gets it, agents included. **Rescan helpers** rereads your folder; **Open Helpers folder** creates it when needed.
+- **Settings > Wildcards & helpers** lists every helper by source, with its size. Turn a helper off there and no one gets it, agents included. **Rescan helpers** rereads your folder; **Open Helpers folder** creates it when needed.
 
 ### Style catalog
 
@@ -421,7 +419,7 @@ The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CO
 
 ## Updates and restart
 
-Studio checks its selected update channel when it starts. In **Settings → Updates**, choose **Release notes** to read about the available update or, after updating, the installed release. You can also check by hand. Turn on **Notify me about updates** for a status bar notice and hourly checks while Studio is visible. Connected agents see the same source, channel and status through `studio_status`.
+Studio checks its selected update channel when it starts. In **Settings → Version & help**, choose **Release notes** to read about the available update or, after updating, the installed release. You can also check by hand. Turn on **Notify me about updates** for a status bar notice and hourly checks while Studio is visible. Connected agents see the same source, channel and status through `studio_status`.
 
 Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions. **Releases** offers only stable releases: a beta that you installed by hand is offered the next stable release, and a stable installation never sees a beta.
 

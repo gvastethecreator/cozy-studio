@@ -48,24 +48,6 @@ export function SettingsFormPanel({
               }
             />
           </SettingsRow>
-        </SettingsGroup>
-      )}
-      {domain === 'library' && (
-        <SettingsGroup id="library.data">
-          <SettingsRow id="dataFolder">
-            <output className="settings-path" data-tooltip={libraryDir ?? undefined}>
-              {libraryDir ?? t('settings.library.loadingDataFolder')}
-            </output>
-          </SettingsRow>
-          <SettingsRow id="discoverImages">
-            <Switch
-              aria-label={t('settings.library.discoverExternal')}
-              checked={formState.autoDetectOutputSources}
-              onCheckedChange={(nextChecked) =>
-                setFormState((prev) => ({ ...prev, autoDetectOutputSources: nextChecked }))
-              }
-            />
-          </SettingsRow>
           <SettingsRow id="autoTagGenerated">
             <Switch
               aria-label={t('settings.row.autoTagGenerated')}
@@ -74,6 +56,11 @@ export function SettingsFormPanel({
                 setFormState((prev) => ({ ...prev, autoTagGenerated: nextChecked }))
               }
             />
+          </SettingsRow>
+          <SettingsRow id="dataFolder">
+            <output className="settings-path" data-tooltip={libraryDir ?? undefined}>
+              {libraryDir ?? t('settings.library.loadingDataFolder')}
+            </output>
           </SettingsRow>
         </SettingsGroup>
       )}

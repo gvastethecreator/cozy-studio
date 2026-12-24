@@ -182,7 +182,7 @@ export function createHelperIndex({
     if (disabledSet().has(id))
       throw new HelperRequestError(
         'helper_disabled',
-        `The user turned ${id} off in Settings > Helpers.`,
+        `The user turned ${id} off in Settings > Wildcards & helpers.`,
         409,
       );
     return helper;

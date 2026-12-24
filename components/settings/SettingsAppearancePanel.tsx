@@ -73,7 +73,7 @@ export function SettingsAppearancePanel({
         onPreview={preview}
       />
       <AppearanceSoundsSection preferences={preferences} onPreview={preview} />
-      <AppearanceLayoutAndHistorySections value={value} onChange={onChange} />
+      <AppearanceLayoutSection value={value} onChange={onChange} />
     </div>
   );
 }
@@ -380,7 +380,7 @@ function AppearanceSoundsSection({
   );
 }
 
-function AppearanceLayoutAndHistorySections({
+function AppearanceLayoutSection({
   value,
   onChange,
 }: {
@@ -456,27 +456,6 @@ function AppearanceLayoutAndHistorySections({
             checked={value.commandCenterCompactMode}
             onCheckedChange={(nextChecked) =>
               onChange((current) => ({ ...current, commandCenterCompactMode: nextChecked }))
-            }
-          />
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup id="appearance.history">
-        <SettingsRow id="allResults">
-          <Switch
-            aria-label={t('settings.row.allResults')}
-            checked={value.showWorkspaceHistoryInCarousel}
-            onCheckedChange={(nextChecked) =>
-              onChange((current) => ({ ...current, showWorkspaceHistoryInCarousel: nextChecked }))
-            }
-          />
-        </SettingsRow>
-        <SettingsRow id="clearReview">
-          <Switch
-            aria-label={t('settings.row.clearReview')}
-            checked={value.clearReviewJobsOnStartup}
-            onCheckedChange={(nextChecked) =>
-              onChange((current) => ({ ...current, clearReviewJobsOnStartup: nextChecked }))
             }
           />
         </SettingsRow>

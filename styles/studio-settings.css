@@ -133,6 +133,19 @@
   background: var(--accent-tint);
   font-weight: 600;
 }
+.studio-settings-nav > [role='group'] {
+  display: grid;
+  gap: 2px;
+}
+.studio-settings-nav-area {
+  padding: 14px var(--space-3) 4px;
+  color: var(--wb-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+.studio-settings-nav > :first-child > .studio-settings-nav-area {
+  padding-top: 2px;
+}
 .studio-settings-nav-label {
   min-width: 0;
 }
@@ -293,7 +306,7 @@
 /* No `* + *`: with it, the browser restyles a whole list each time a row enters it (the Library). */
 .settings-group-body > :not(:first-child),
 .settings-group-body > fieldset > :nth-child(n + 2 of :not(legend)),
-.settings-group-body > details > .settings-row {
+.settings-group-body details > .settings-row {
   border-top: var(--border-size) solid var(--border);
 }
 .settings-row {
@@ -481,6 +494,21 @@
   font-size: var(--type-sm);
   font-weight: 500;
 }
+/* What is behind the line, said at its end with the arrow, so the label lines up with the rows. */
+.settings-disclosure > summary:has(> .settings-disclosure-value) {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+.settings-disclosure > summary:has(> .settings-disclosure-value)::before {
+  order: 1;
+}
+.settings-disclosure-value {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--wb-muted);
+  font-weight: 400;
+  text-align: right;
+}
 
 /* Theme picker: live miniature cards */
 .theme-picker {
@@ -643,6 +671,18 @@
     width: 48px;
     padding: 0;
   }
+  /* The icons keep their five groups, parted by a short line. */
+  .studio-settings-nav-area {
+    width: 20px;
+    height: 0;
+    margin: 6px auto;
+    padding: 0;
+    border-top: var(--border-size) solid var(--border);
+    overflow: hidden;
+  }
+  .studio-settings-nav > :first-child > .studio-settings-nav-area {
+    display: none;
+  }
   .studio-settings-nav-label {
     position: absolute;
     width: 1px;
@@ -680,12 +720,7 @@
     flex: auto;
   }
   .studio-settings-content [role='combobox'],
-  :is(
-      [data-settings-row='duplicates'],
-      [data-settings-row='workspaceFolderLayout'],
-      [data-settings-row='importDuplicates']
-    )
-    button,
+  :is([data-settings-row='duplicates'], [data-settings-row='workspaceFolderLayout']) button,
   .studio-settings-dialog .settings-google-actions button {
     height: auto;
     min-height: var(--control-height);

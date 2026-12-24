@@ -57,7 +57,7 @@ A large Library can take several minutes to back up and update. Keep the Studio 
 
 ### New images are not in the folder I expected
 
-A folder in Bring in images is an import source, not the generation destination. Generate writes to the images folder chosen in onboarding or Settings → Generation & output, which defaults to the OS Pictures folder plus `Cozy Studio`. A new destination applies to new jobs; existing files do not move.
+A folder in Bring in images is an import source, not the generation destination. Generate writes to the images folder chosen in onboarding or Settings → Folders & names, which defaults to the OS Pictures folder plus `Cozy Studio`. A new destination applies to new jobs; existing files do not move.
 
 ### A provider check fails next to saved settings
 

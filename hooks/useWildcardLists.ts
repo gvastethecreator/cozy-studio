@@ -129,7 +129,7 @@ export function wildcardRankContext(
   return requestRankContext({ recipeParams: { selectedStyleDraft: slots } });
 }
 
-// Settings → Wildcards, read once per page and updated by the Settings panel when it saves.
+// Settings → Wildcards & helpers, read once per page and updated by the Settings panel when it saves.
 const DEFAULT_WILDCARD_SETTINGS: WildcardSettings = {
   enabled: true,
   disabledSources: [],

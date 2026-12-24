@@ -84,7 +84,7 @@ export interface WildcardSourceSummary {
   description: string | null;
   version: string | null;
   packId: string | null;
-  /** False when Settings → Wildcards turned the source off. */
+  /** False when Settings → Wildcards & helpers turned the source off. */
   enabled: boolean;
   listCount: number;
   entryCount: number;

@@ -1,4 +1,4 @@
-// Settings → Wildcards (ADR 0021): the `@` menu, the batch mode and which sources' lists Studio uses.
+// Settings → Wildcards & helpers (ADR 0021): the `@` menu, the batch mode and which sources' lists Studio uses.
 // Each change saves at once; agents change the same fields with studio_update_settings.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {

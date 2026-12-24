@@ -123,6 +123,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Providers in three groups:** the one in use, the ones that are connected and the ones to connect, each with its count. A provider that connects moves up and keeps the focus. When a server of yours does not answer, its row offers **Test again** (Settings → Providers).
 - **Version and help on one page:** the version, whether it is up to date and when Studio last looked are in one line. The setup guide says how many steps are left (Settings → Version & help).
 - **Keyboard shortcuts** have their own list with a search, now with renaming, the Trash, styles and zoom. **?** opens it from any view (Settings → Version & help).
+- **Settings on a narrow window** use the whole width: the sections are a list, each one opens as a page and the arrow at the top takes you back. The search and links go straight to the setting (Settings).
 
 ### Breaking changes and upgrade
 

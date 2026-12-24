@@ -915,6 +915,7 @@ export const es: Dictionary = {
   'settings.saved': 'Ajustes de Studio guardados',
   'settings.chrome.closeSettings': 'Cerrar ajustes',
   'settings.chrome.sections': 'Secciones de ajustes',
+  'settings.chrome.allSections': 'Todos los ajustes',
   'settings.chrome.moreAbout': 'Acerca de {name}',
   'settings.group.theme': 'Tema',
   'settings.group.display': 'Texto y movimiento',

@@ -14,6 +14,8 @@ import { ConfirmationModal } from './ConfirmationModal';
 import type { Workspace } from '../types';
 import type { StudioResetFacts } from '../hooks/useStudioActionConfirmations';
 import {
+  IconChevronLeft as ChevronLeft,
+  IconChevronRight as ChevronRight,
   IconDeviceFloppyFilled as Save,
   IconSearchFilled as Search,
   IconSettingsFilled as Settings,
@@ -561,7 +563,8 @@ function focusSettingsRow(
 
 export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) => {
   const { t } = useT();
-  const iconRail = useMediaQuery('(max-width: 1100px)');
+  const narrow = useMediaQuery('(max-width: 760px)');
+  const iconRail = useMediaQuery('(max-width: 1100px)') && !narrow;
   const { isOpen, onClose, settings, isLoading, isSaving, error, onRetryError, onUpdate } = props;
   const [formState, setFormState] = useState<StudioSettingsFormState>(
     createInitialStudioSettingsFormState,
@@ -569,6 +572,9 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   const [destination, setDestination] = useState<StudioSettingsRequest>({ section: 'general' });
   const activeDomain = destination.section;
   const pendingRow = useRef<{ row: SettingsRowId; opening: boolean } | null>(null);
+  // On a narrow window the sections are a list of their own, and each one opens as a page.
+  const [view, setView] = useState<'list' | 'section'>('list');
+  const movedView = useRef(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const dirtyRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -599,9 +605,13 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     if (!isOpen) return;
     const navigate = (opening: boolean) => {
       const next = takeRequestedStudioSettingsDomain();
-      if (!next) return;
+      if (!next) {
+        if (opening) setView('list');
+        return;
+      }
       confirmLeave(() => {
         setDestination(next);
+        setView('section');
         if (next.row) {
           pendingRow.current = { row: next.row, opening };
           setFocusRequest((count) => count + 1);
@@ -631,9 +641,26 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     confirmLeave(() => {
       pendingRow.current = { row, opening: false };
       setDestination({ section });
+      setView('section');
       setSearch('');
       setFocusRequest((count) => count + 1);
     });
+  /** A click in the list of sections, or Back to it: what had the focus leaves the page. */
+  const moveTo = (next: 'list' | 'section', section = activeDomain) =>
+    confirmLeave(() => {
+      movedView.current = narrow;
+      setDestination((current) => (current.section === section ? current : { section }));
+      setView(next);
+    });
+  useLayoutEffect(() => {
+    if (!movedView.current) return;
+    movedView.current = false;
+    dialogRef.current
+      ?.querySelector<HTMLElement>(
+        view === 'list' ? '.studio-settings-nav-item[tabindex="0"]' : '.studio-settings-page h3',
+      )
+      ?.focus();
+  }, [view]);
   // An open dialog can focus a rendered row immediately. On entry, let the dialog
   // apply its initial focus first so it cannot take focus back from the requested row.
   useLayoutEffect(() => {
@@ -763,7 +790,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
             </div>
           </div>
 
-          <div className="studio-settings-layout">
+          <div className="studio-settings-layout" data-view={view}>
             <nav
               className="studio-settings-nav"
               aria-label={t('settings.chrome.sections')}
@@ -777,16 +804,18 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                   {area.sections.map((section) => {
                     const label = t(section.labelKey);
                     const hasError = section.id === 'output' && Boolean(fileNameError);
+                    // In the list of a narrow window, no section is open.
+                    const isShown = activeDomain === section.id && !(narrow && view === 'list');
                     return (
                       <Button
                         variant="ghost"
                         key={section.id}
                         type="button"
                         onClick={() => {
-                          if (section.id !== activeDomain)
-                            confirmLeave(() => setDestination({ section: section.id }));
+                          if (section.id !== activeDomain || view === 'list')
+                            moveTo('section', section.id);
                         }}
-                        aria-current={activeDomain === section.id ? 'page' : undefined}
+                        aria-current={isShown ? 'page' : undefined}
                         aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
                         // One Tab stop for the list; the arrow keys move inside it.
                         tabIndex={activeDomain === section.id ? 0 : -1}
@@ -799,18 +828,39 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                         <SettingsIcon
                           name={section.icon}
 
-                          active={activeDomain === section.id}
+                          active={isShown}
                         />
                         <span className="studio-settings-nav-label">{label}</span>
                         {hasError ? (
                           <span className="studio-settings-nav-error" aria-hidden="true" />
                         ) : null}
+                        <ChevronRight
+                          className="studio-settings-nav-chevron"
+                          width={16}
+                          height={16}
+                          aria-hidden="true"
+                        />
                       </Button>
                     );
                   })}
                 </div>
               ))}
             </nav>
+
+            {/* Narrow windows only. A page inside the section brings its own way back. */}
+            <div className="studio-settings-page" hidden={Boolean(subpage)}>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                aria-label={t('settings.chrome.allSections')}
+                data-tooltip={t('settings.chrome.allSections')}
+                onClick={() => moveTo('list')}
+              >
+                <ChevronLeft width={18} height={18} />
+              </Button>
+              <h3 tabIndex={-1}>{t(settingsSection(activeDomain).labelKey)}</h3>
+            </div>
 
             <div
               tabIndex={-1}

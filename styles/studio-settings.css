@@ -149,6 +149,11 @@
 .studio-settings-nav-label {
   min-width: 0;
 }
+/* The arrow and the title of the page: a narrow window has them, where the list is a page. */
+.studio-settings-nav-chevron,
+.studio-settings-page {
+  display: none;
+}
 .studio-settings-nav-error {
   flex: none;
   width: 8px;
@@ -517,7 +522,7 @@
 /* Theme picker: live miniature cards */
 .theme-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(156px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(136px, 100%), 1fr));
   gap: var(--space-3);
   min-width: 0;
   padding-top: 4px;
@@ -662,7 +667,7 @@
 }
 
 /* Tablet landscape: the rail folds to icons; labels move to tooltips. */
-@media (max-width: 1100px) {
+@media (min-width: 761px) and (max-width: 1100px) {
   .studio-settings-layout {
     grid-template-columns: 68px minmax(0, 1fr);
   }
@@ -701,7 +706,82 @@
     right: 6px;
   }
 }
+/* Narrow: the sections fill the window as a list, and each one opens as a page with its way back. */
 @media (max-width: 760px) {
+  .studio-settings-layout {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-settings-layout[data-view='list'] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .studio-settings-layout[data-view='list'] > :not(.studio-settings-nav),
+  .studio-settings-layout[data-view='section'] > .studio-settings-nav {
+    display: none;
+  }
+  .studio-settings-nav {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-right: 0;
+    background: var(--wb-bg);
+  }
+  .studio-settings-nav > [role='group'] {
+    gap: 0;
+  }
+  .studio-settings-nav-area {
+    padding: var(--space-1) var(--space-1) var(--space-2);
+  }
+  /* Each area is one card, with a thin line between its sections. */
+  .studio-settings-nav-item.studio-settings-nav-item {
+    min-height: 44px;
+    border-radius: 0;
+    background: var(--card);
+  }
+  .studio-settings-nav-item + .studio-settings-nav-item::before {
+    content: '';
+    position: absolute;
+    inset: 0 var(--space-3) auto;
+    border-top: var(--border-size) solid var(--border);
+  }
+  .studio-settings-nav-item.studio-settings-nav-item:first-of-type {
+    border-start-start-radius: calc(var(--wb-radius) + 4px);
+    border-start-end-radius: calc(var(--wb-radius) + 4px);
+  }
+  .studio-settings-nav-item.studio-settings-nav-item:last-of-type {
+    border-end-start-radius: calc(var(--wb-radius) + 4px);
+    border-end-end-radius: calc(var(--wb-radius) + 4px);
+  }
+  .studio-settings-nav-chevron {
+    display: block;
+    flex: none;
+    margin-left: auto;
+    color: var(--wb-muted);
+  }
+  .studio-settings-nav-error {
+    margin-left: 0;
+  }
+  .studio-settings-page:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-2) 0;
+    background: var(--wb-bg);
+  }
+  .studio-settings-page h3 {
+    min-width: 0;
+    font-size: var(--type-lg, 1.125rem);
+    font-weight: 600;
+  }
+  .studio-settings-page h3:focus {
+    outline: none;
+  }
+  .studio-settings-content {
+    --settings-pad-top: var(--space-4);
+    scrollbar-gutter: auto;
+  }
+  .settings-group-body {
+    padding-inline: var(--space-3);
+  }
   .studio-settings-header {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -715,6 +795,13 @@
   }
   .settings-row-control {
     justify-content: flex-start;
+  }
+  /* A switch or one button needs little room: it stays at the end of its line. */
+  .settings-row:not([data-layout='stack']):has(
+      > .settings-row-control
+        > :is([role='switch'], button:not([role='combobox']):only-child, a:only-child)
+    ) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   [data-settings-row='outputDirectory'] .settings-row-control {
     flex-direction: column;
@@ -957,6 +1044,23 @@
   }
   .settings-list-row-line[data-mark] > .settings-list-row-action:has(> [aria-expanded]:only-child) {
     grid-column: 3;
+  }
+  /* With other actions below, the arrow keeps that place too. */
+  .settings-list-row-line[data-mark]:has(> .settings-list-row-action > [aria-expanded]:last-child) {
+    position: relative;
+  }
+  .settings-list-row-line[data-mark]
+    > .settings-list-row-text:has(
+      + .settings-list-row-action > [aria-expanded]:last-child:not(:only-child)
+    ) {
+    padding-right: 2.25rem;
+  }
+  .settings-list-row-line[data-mark]
+    > .settings-list-row-action
+    > [aria-expanded]:last-child:not(:only-child) {
+    position: absolute;
+    top: var(--space-3);
+    right: 0;
   }
 }
 /* Lined up with the name; the padding keeps the focus rings inside the clip. */

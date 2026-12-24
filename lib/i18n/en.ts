@@ -897,6 +897,7 @@ export const en = {
   'settings.saved': 'Studio Settings saved',
   'settings.chrome.closeSettings': 'Close settings',
   'settings.chrome.sections': 'Settings sections',
+  'settings.chrome.allSections': 'All settings',
   'settings.chrome.moreAbout': 'About {name}',
   'settings.group.theme': 'Theme',
   'settings.group.display': 'Text & motion',

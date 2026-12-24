@@ -151,6 +151,23 @@ export function createOpenaiImagesExecutor({
 
         if (!response.ok) {
           const body = yield* providerBody(() => response.text().catch(() => ''));
+          let failure: unknown;
+          try {
+            failure = JSON.parse(body);
+          } catch {
+            // Keep the normal HTTP diagnostic for non-JSON responses.
+          }
+          if (
+            isRecord(failure) &&
+            isRecord(failure.error) &&
+            failure.error.code === 'moderation_blocked'
+          )
+            throw withServerText(
+              new Error(
+                'OpenAI declined the text. An artist’s name in the prompt is a common reason. Try the ChatGPT sign-in provider.',
+              ),
+              serverText('job.openaiModeration'),
+            );
           const prefix = `OpenAI Images request failed after ${requestAttempts} attempt(s): `;
           throw withServerText(
             new Error(

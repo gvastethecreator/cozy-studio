@@ -10,6 +10,7 @@ import {
   type Policy,
   type Reference,
 } from './types.js';
+import { describeArtists } from '../artistDescriptions.js';
 import { sha256 } from './canonical.js';
 import { CompilationBlocked, compileStyleRequest } from './compiler.js';
 import { LEGACY_FIELD_IDS, layerFromLegacySlot, type LegacySlot } from './legacyAdapter.js';
@@ -169,21 +170,24 @@ export async function compileIntentionalStylePlan<S extends LegacySlot>(
     ),
   );
   const userPrompt = prompt.trim() || 'Create a balanced composition using the selected styles.';
-  const compiled = await compileStyleRequest({
-    prompt: userPrompt,
-    layers,
-    mode,
-    locks: MODE_LOCKS[mode],
-    variation: NO_VARIATION,
-    permissions,
-    references: await hashedReferences(attachments, mode),
-    baseAvoidRules: negativePrompt
-      ? negativePrompt
-          .split(',')
-          .map((rule) => rule.trim())
-          .filter(Boolean)
-      : [],
-  });
+  const compiled = await compileStyleRequest(
+    {
+      prompt: userPrompt,
+      layers,
+      mode,
+      locks: MODE_LOCKS[mode],
+      variation: NO_VARIATION,
+      permissions,
+      references: await hashedReferences(attachments, mode),
+      baseAvoidRules: negativePrompt
+        ? negativePrompt
+            .split(',')
+            .map((rule) => rule.trim())
+            .filter(Boolean)
+        : [],
+    },
+    enabled.map((slot) => describeArtists(slot.preset.artistDescriptions)),
+  );
 
   const errors = compiled.issues.filter((issue) => issue.severity === 'error');
   if (errors.length > 0) {
@@ -211,6 +215,9 @@ export async function compileIntentionalStylePlan<S extends LegacySlot>(
       compilerVersion: CORE_VERSION,
       styleRequestHash: compiled.styleRequestHash,
       effectivePrompt: compiled.effectivePrompt,
+      ...(compiled.describedPrompt && {
+        describedStyle: { effectivePrompt: compiled.describedPrompt },
+      }),
       intentionalMode: mode,
       ...(mode === 'generate' ? {} : { styleReferenceMode: mode }),
       ...(Object.keys(usedTargets).length ? { styleTargets: usedTargets } : {}),

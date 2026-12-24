@@ -6419,6 +6419,8 @@ export const en = {
   'server.job.noImage':
     'ChatGPT finished the request without an image. It may have declined the prompt or the reference images. Change the request before you retry it.',
   'server.job.onlyReview': 'Only a job in Review can be marked as failed.',
+  'server.job.openaiModeration':
+    'OpenAI declined the text. An artist’s name in the prompt is a common reason. Try the ChatGPT sign-in provider.',
   'server.job.openaiImage': 'OpenAI Images response did not include image data.',
   'server.job.editMask': 'Use a PNG mask matching the first image. Paint the editable area white.',
   'server.job.editFile': 'Use a local PNG, JPEG or WebP image.',

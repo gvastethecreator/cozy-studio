@@ -27,7 +27,11 @@ import {
   normalizeImageGenRatio,
 } from '../utils/imageGenSizing';
 import { providerBrandChipLabel } from './providerBrand';
-import { getRecipeModule, getRecipeOutputFidelity } from './recipeModules';
+import {
+  getRecipeModule,
+  getRecipeOutputFidelity,
+  isRecipeProviderSupported,
+} from './recipeModules';
 import { enabledExtensionWorkflow } from './recipeIds';
 import { providerMeetsRequirements } from '../packages/shared/src/providers/manifest';
 import {
@@ -187,8 +191,14 @@ export function resolveRecipeProviderBlock(
   const requires = recipeRequirements(recipeId);
   if (!requires) return null;
   const manifest = getProviderManifest(providerId);
-  if (manifest && providerMeetsRequirements(manifest, requires, modelId)) return null;
-  const choices = workflowProvidersFor(requires)
+  const styles = recipeId === 'styles' ? getRecipeModule(recipeId) : null;
+  if (
+    styles
+      ? isRecipeProviderSupported(styles, providerId)
+      : manifest && providerMeetsRequirements(manifest, requires, modelId)
+  )
+    return null;
+  const choices = (styles?.supportedProviders ?? workflowProvidersFor(requires))
     .filter((id) => id !== 'dry_run')
     .map(providerBrandChipLabel);
   const choiceList =

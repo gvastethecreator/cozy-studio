@@ -1,6 +1,9 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 
+import { buildFiledSourceSpec } from '../../../../../lib/filedBatchItems';
+import { buildJobRecipe } from '../../cozyRecipeBuilder';
+import { createSelectedStylesGenerationPlan } from '../../../../../components/recipes/styleLayerComposer';
 import { createGenerationTaskSpec } from '../../../../../packages/shared/src';
 import { compileOpenaiImageApiInput } from '../externalProviderInputs';
 import { createOpenaiImagesExecutor } from './openaiImagesExecutor';
@@ -11,17 +14,59 @@ const PNG_BYTES = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
 describe('OpenAI Images executor', () => {
   it('posts a text-to-image request and stores the returned image without leaking the key', async () => {
     const env = { OPENAI_API_KEY: 'secret-openai-value' };
+    const prompt = 'small brass key engraved with Nira Velun';
+    const style = {
+      aesthetic: 'Nira Velun strokes',
+      color_and_tone: 'Nira Velun palette',
+      subject_treatment: '',
+      lighting_and_shadow: '',
+      texture_and_material: '',
+      camera_and_composition: '',
+      atmosphere_and_mood: '',
+      rendering_and_quality: '',
+    };
+    const plan = createSelectedStylesGenerationPlan({
+      hasReferenceImages: false,
+      slots: [
+        {
+          packId: 'fixture_a',
+          packName: 'Example',
+          strength: 1,
+          preset: {
+            id: 'ink',
+            name: 'Ink',
+            style,
+            artistDescriptions: [{ name: 'Nira Velun', description: 'fine ink' }],
+          },
+        },
+        {
+          packId: 'user_styles',
+          packName: 'Personal',
+          strength: 1,
+          preset: {
+            id: 'mine',
+            name: 'My style',
+            style: { ...style, aesthetic: 'Nira Velun personal', color_and_tone: '' },
+          },
+        },
+      ],
+    })!;
     const job = {
       id: 'job-openai',
       workspaceId: 'workspace-1',
       providerId: 'openai' as const,
       prompt: 'fallback prompt',
-      sourceSpec: createGenerationTaskSpec({
-        id: 'spec-openai',
-        task: 'image_generate',
+      sourceSpec: buildFiledSourceSpec({
+        requestId: 'spec-openai',
         providerId: 'openai',
-        prompt: 'small brass key',
-        output: { aspectRatio: '9:16' },
+        libraryOrganization: null,
+        config: {
+          prompt,
+          attachments: [],
+          recipeId: 'styles',
+          recipeParams: plan.recipeParams,
+          aspectRatio: '9:16',
+        },
       }),
     };
     const { authoringSharp } = await import('../../sharpAuthoringAdapter');
@@ -32,11 +77,14 @@ describe('OpenAI Images executor', () => {
       .toBuffer();
     const calls: Array<{ input: string; init?: RequestInit }> = [];
     const writes: string[] = [];
+    let declined = false;
     const executor = createOpenaiImagesExecutor({
       env,
       readFile: () => pixels,
       fetch: async (input, init) => {
         calls.push({ input: input as string, init });
+        if (declined)
+          return Response.json({ error: { code: 'moderation_blocked' } }, { status: 400 });
         return new Response(JSON.stringify({ data: [{ b64_json: PNG_BYTES.toString('base64') }] }));
       },
       resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
@@ -66,6 +114,39 @@ describe('OpenAI Images executor', () => {
       prompt: expect.stringContaining('small brass key'),
       size: '864x1536',
     });
+    const sent = JSON.parse(calls[0].init?.body as string).prompt;
+    expect(sent).toContain(prompt);
+    expect(sent).toContain('Nira Velun personal');
+    expect(sent).toContain('fine ink strokes');
+    expect(sent).not.toMatch(/Nira Velun (strokes|palette)/);
+    const recipe = buildJobRecipe(
+      {
+        ...job,
+        kind: 'image_generate',
+        status: 'completed',
+        execution: null,
+        originalPrompt: prompt,
+        expandedPrompt: null,
+        finalPromptUsed: prompt,
+        error: null,
+        createdAt: '',
+        updatedAt: '',
+        completedAt: null,
+      },
+      {
+        prompt,
+        negativePrompt: null,
+        aspectRatio: '9:16',
+        imageSize: null,
+        recipeId: 'styles',
+        batchId: null,
+        generatedAt: '',
+        libraryId: null,
+        context: { workspaceName: null, packVersions: {}, workflow: null },
+      },
+    );
+    expect(recipe.providerPrompt).toBe(sent);
+    expect(recipe.prompt).toBe(prompt);
     expect(result.assets).toEqual([
       {
         type: 'file',
@@ -101,6 +182,20 @@ describe('OpenAI Images executor', () => {
       .raw()
       .toBuffer();
     expect([...mask]).toEqual([0, 255, 255, 0]);
+    declined = true;
+    await expect(
+      Effect.runPromise(
+        Effect.scoped(
+          executor({
+            providerId: 'openai',
+            job,
+            compiledInput: compileOpenaiImageApiInput(job),
+            preflight: getExternalProviderRuntimePreflight('openai', env)!,
+          }),
+        ),
+      ),
+    ).rejects.toThrow(/OpenAI declined the text.*artist.*ChatGPT/);
+    expect(calls).toHaveLength(3);
   });
 
   it('preserves direct animated GIFs and rejects static images before saving', async () => {

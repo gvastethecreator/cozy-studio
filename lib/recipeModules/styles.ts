@@ -18,7 +18,7 @@ const module = createRecipeModule({
   defaultTask: 'image_generate',
   variation: 'open',
   supportedTasks: ['image_generate', 'image_edit', 'style_preset_card'],
-  // Style transfer needs no feature: every tested provider runs it.
+  // Style transfer needs no extra workflow features.
   requires: {},
   parameters: [
     {
@@ -137,7 +137,7 @@ function isPreserveMode(params: RecipeParams) {
   return mode === 'preserve' || mode === 'PRESERVE_REFERENCE';
 }
 
-function getSelectedStyleLayerDirectives(params: RecipeParams) {
+function getSelectedStyleLayerDirectives(params: RecipeParams, aesthetics?: unknown) {
   const value = params.selectedStyles;
   if (!Array.isArray(value)) return [];
 
@@ -147,7 +147,10 @@ function getSelectedStyleLayerDirectives(params: RecipeParams) {
     const presetName = getString(layer, 'presetName');
     if (!presetName) return [];
     const strength = getNumber(layer, 'strength', 0.75);
-    const aesthetic = getString(layer, 'aesthetic');
+    const aesthetic =
+      Array.isArray(aesthetics) && typeof aesthetics[index] === 'string'
+        ? aesthetics[index]
+        : getString(layer, 'aesthetic');
     const enabled = getBoolean(layer, 'enabled', true);
     const avoidRulesMode = getString(layer, 'avoidRulesMode') || 'merge';
     const fields = getRecord(layer, 'fields');
@@ -182,11 +185,12 @@ function getSelectedStyleLayerDirectives(params: RecipeParams) {
   });
 }
 
-function buildStylesDirectives(params: RecipeParams) {
+export function buildStylesDirectives(params: RecipeParams, described?: RecipeParams) {
+  const fields = described ?? params;
   const intentionalPrompt =
     getString(params, 'compilerVersion').startsWith('intentional-styles/') &&
     getString(params, 'styleRequestHash')
-      ? getString(params, 'effectivePrompt')
+      ? getString(fields, 'effectivePrompt')
       : '';
   if (intentionalPrompt) {
     const outputMedium =
@@ -209,7 +213,7 @@ function buildStylesDirectives(params: RecipeParams) {
       },
     ]);
   }
-  const selectedStyleDirectives = getSelectedStyleLayerDirectives(params);
+  const selectedStyleDirectives = getSelectedStyleLayerDirectives(params, described?.aesthetics);
 
   return createModuleDirectives(module, [
     {
@@ -225,14 +229,14 @@ function buildStylesDirectives(params: RecipeParams) {
     {
       title: 'Visual DNA',
       directives: [
-        paramDirective(params, 'aesthetic', 'Core Aesthetic'),
-        paramDirective(params, 'subjectTreatment', 'Subject Treatment'),
-        paramDirective(params, 'colorTone', 'Color And Tone'),
-        paramDirective(params, 'lightingShadow', 'Lighting And Shadow'),
-        paramDirective(params, 'textureMaterial', 'Texture And Material'),
-        paramDirective(params, 'cameraComposition', 'Camera And Composition'),
-        paramDirective(params, 'atmosphereMood', 'Atmosphere And Mood'),
-        paramDirective(params, 'renderingQuality', 'Rendering And Quality'),
+        paramDirective(fields, 'aesthetic', 'Core Aesthetic'),
+        paramDirective(fields, 'subjectTreatment', 'Subject Treatment'),
+        paramDirective(fields, 'colorTone', 'Color And Tone'),
+        paramDirective(fields, 'lightingShadow', 'Lighting And Shadow'),
+        paramDirective(fields, 'textureMaterial', 'Texture And Material'),
+        paramDirective(fields, 'cameraComposition', 'Camera And Composition'),
+        paramDirective(fields, 'atmosphereMood', 'Atmosphere And Mood'),
+        paramDirective(fields, 'renderingQuality', 'Rendering And Quality'),
       ],
     },
   ]);

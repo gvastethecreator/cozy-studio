@@ -271,7 +271,7 @@ const generationInput = z.strictObject({
     .max(5)
     .optional()
     .describe(
-      'Installed style presets from studio_find_styles, compiled the way the Studio UI compiles them. Uses the styles workflow: leave recipeId out. strength (0.1 to 1) defaults to the Settings style intensity. For a baseline without style, leave styles out.',
+      'Installed style presets from studio_find_styles, compiled the way the Studio UI compiles them. The built-in OpenAI Images API uses preset descriptions for artist names only in pack text. Uses the styles workflow: leave recipeId out. strength (0.1 to 1) defaults to the Settings style intensity. For a baseline without style, leave styles out.',
     ),
   styleMode: z
     .enum(['generate', 'preserve', 'reinterpret'])

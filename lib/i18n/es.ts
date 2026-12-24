@@ -6610,6 +6610,8 @@ export const es: Dictionary = {
   'server.job.noImage':
     'ChatGPT terminó sin devolver una imagen. Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
   'server.job.onlyReview': 'Solo puedes marcar como fallido un trabajo en revisión.',
+  'server.job.openaiModeration':
+    'OpenAI rechazó el texto. Un motivo frecuente es el nombre de un artista en el prompt. Puedes probar otro proveedor iniciando sesión con ChatGPT.',
   'server.job.openaiImage': 'La respuesta de OpenAI Images no incluyó datos de imagen.',
   'server.job.editMask':
     'Usa una máscara PNG del tamaño de la primera imagen. Pinta de blanco la zona a editar.',

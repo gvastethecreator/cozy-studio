@@ -14,6 +14,9 @@ import {
   isRecipeProviderDirectives,
   serializeRecipeProviderDirectives,
 } from '../../../../packages/shared/src/recipeProviderDirectives';
+import { getProviderManifest } from '../../../../packages/shared/src/providers/registry';
+import { isRecord } from '../../../../packages/shared/src/types';
+import { buildStylesDirectives } from '../../../../lib/recipeModules/styles';
 import type { GenerationProviderJob } from './types';
 import type { GoogleImageExecutionOptions } from '../../../../packages/shared/src/types';
 
@@ -284,7 +287,12 @@ export function compileHostedImageApiInput({
 }): HostedImageApiCompiledInput {
   const sourceSpec = resolveSourceSpec(job, providerId);
   const prompt =
-    sourceSpec.task === 'model_generate' ? sourceSpec.prompt : buildProviderPrompt(sourceSpec);
+    sourceSpec.task === 'model_generate'
+      ? sourceSpec.prompt
+      : buildProviderPrompt(sourceSpec, {
+          describeArtists:
+            getProviderManifest(providerId)?.facts.styleTransfer === 'artist_descriptions',
+        });
   const payload: HostedImageApiCompiledPayload = {
     apiFamily,
     model: job.execution?.model ?? null,
@@ -350,9 +358,26 @@ function createProviderPayloadMetadata(sourceSpec: GenerationTaskSpec) {
 
 function buildProviderPrompt(
   sourceSpec: GenerationTaskSpec,
-  { quality = true, variation = true } = {},
+  { quality = true, variation = true, describeArtists = false } = {},
 ) {
-  const recipeProviderDirectives = sourceSpec.metadata.recipeProviderDirectives;
+  let recipeProviderDirectives = sourceSpec.metadata.recipeProviderDirectives;
+  const params = sourceSpec.recipeParams;
+  if (
+    describeArtists &&
+    sourceSpec.recipeId === 'styles' &&
+    params &&
+    isRecord(params.describedStyle)
+  ) {
+    const fields = params.describedStyle;
+    recipeProviderDirectives = buildStylesDirectives(params, fields);
+    // Legacy styles also carry the palette in the quality section.
+    if (
+      sourceSpec.quality &&
+      typeof fields.colorTone === 'string' &&
+      sourceSpec.quality.color === params.colorTone
+    )
+      sourceSpec = { ...sourceSpec, quality: { ...sourceSpec.quality, color: fields.colorTone } };
+  }
   const variationBrief =
     variation && typeof sourceSpec.metadata.variationBrief === 'string'
       ? sourceSpec.metadata.variationBrief.trim()

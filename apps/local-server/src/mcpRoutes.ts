@@ -161,6 +161,7 @@ const COMPILED_STYLE_FIELDS = [
   'compilerVersion',
   'styleRequestHash',
   'effectivePrompt',
+  'describedStyle',
   'selectedStyles',
   'selectedStyleDraft',
 ];

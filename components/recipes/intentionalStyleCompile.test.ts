@@ -4,6 +4,14 @@ import catalogJson from '../../packages/shared/src/styles/intentional-v1/catalog
 import { buildRecipeProviderDirectives, getRecipeModule } from '../../lib/recipeModules';
 import { createDefaultEditableStudioSettings } from '../../packages/shared/src/studioSettings';
 import * as Intentional from '../../packages/shared/src/styles/intentional-v1';
+import { buildFiledSourceSpec, filedBatchItems } from '../../lib/filedBatchItems';
+import {
+  compileOpenaiImageApiInput,
+  compileCustomOpenaiImagesInput,
+} from '../../apps/local-server/src/providers/externalProviderInputs';
+import { compileChatgptImageInput } from '../../apps/local-server/src/providers/openaiImageInput';
+import { serializeWorkflowStyle } from './stylePromptText';
+import { applyWildcards } from '../../apps/local-server/src/wildcards/applyWildcards';
 import { compileMcpStyles } from '../../apps/local-server/src/mcpStyles';
 import {
   createSelectedStyleSlot,
@@ -61,7 +69,16 @@ describe('intentionalStyleCompile', () => {
           id: entry.id,
           name: entry.name,
           negativePrompt: 'blurry, watermark',
-          style: { ...entry.snapshot.dna, creative_brief: 'dropped by both loaders' },
+          artistDescriptions: [
+            { name: 'Nira', description: 'soft shading' },
+            { name: 'Nira Velun', description: 'Nira ink' },
+          ],
+          style: {
+            ...entry.snapshot.dna,
+            creative_brief: 'dropped by both loaders',
+            aesthetic: "Nira Velun’s strokes, Nira's dots, Niraé, @{tone=Nira}",
+            color_and_tone: 'Nira Velun palette',
+          },
           intentional: { policy: entry.snapshot.policy, presetVersion: entry.snapshot.version },
         },
       ],
@@ -74,7 +91,10 @@ describe('intentionalStyleCompile', () => {
     };
     const get = async (path: string) =>
       Response.json(path === '/api/extensions' ? { extensions: [extension] } : runtimePack);
-    const prompt = 'A ceramic pitcher on a plain surface.';
+    const prompt = 'A ceramic pitcher on a plain surface. Write Nira Velun and @{ink=Nira}.';
+    const directions = serializeWorkflowStyle(runtimePack.presets[0], 'openai');
+    expect(directions).toContain('Nira ink strokes, soft shading dots, Niraé, @{tone=Nira}');
+    expect(serializeWorkflowStyle(runtimePack.presets[0])).toContain('Nira Velun’s strokes');
     for (const intentionalStylesV1 of [true, false]) {
       const settings = {
         ...createDefaultEditableStudioSettings(),
@@ -120,6 +140,43 @@ describe('intentionalStyleCompile', () => {
           issues: 'issues' in ui ? ui.issues : [],
         },
       });
+      if ('error' in server) throw new Error(server.error);
+      const spec = buildFiledSourceSpec({
+        requestId: 'batch',
+        providerId: 'openai',
+        libraryOrganization: null,
+        config: { prompt, attachments: [], recipeId: 'styles', recipeParams: server.recipeParams },
+      });
+      const batch = filedBatchItems(spec, {
+        workspaceId: 'workspace',
+        providerId: 'openai',
+        count: 2,
+      });
+      for (const [index, item] of batch.entries()) {
+        const result = applyWildcards(item, {
+          seed: 42,
+          index,
+          reader: { lookup: () => null, isKnownPath: () => false },
+        });
+        if (!result.ok) throw new Error('unexpected wildcard error');
+        const job = {
+          id: 'job',
+          workspaceId: 'workspace',
+          prompt: result.request.prompt!,
+          sourceSpec: result.request.sourceSpec as typeof spec,
+        };
+        const sent = compileOpenaiImageApiInput(job).payload.prompt;
+        expect(sent).toContain('Write Nira Velun and Nira.');
+        expect(sent).not.toContain('@{ink=Nira}');
+        expect(sent).toContain('Nira ink strokes, soft shading dots, Niraé, @{tone=Nira}');
+        expect(sent).not.toContain('Nira Velun palette');
+        expect(sent).toContain('Nira ink palette');
+        expect(compileOpenaiImageApiInput({ ...job, attempt: 2 }).payload.prompt).toBe(sent);
+        expect(compileChatgptImageInput(job).payload.text).toContain('Nira Velun’s strokes');
+        expect(
+          compileCustomOpenaiImagesInput({ ...job, providerId: 'custom.example' }).payload.prompt,
+        ).toContain('Nira Velun palette');
+      }
       expect(server).toMatchObject({
         recipeParams: intentionalStylesV1
           ? { compilerVersion: Intentional.CORE_VERSION, styleRequestHash: expect.any(String) }

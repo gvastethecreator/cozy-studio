@@ -1407,7 +1407,7 @@ function useStylesBrowserController({
   );
   const applyWorkflowStyle = useCallback(
     (preset: StyleRuntimePreset, packId = getPackIdForPreset(preset)) => {
-      const style = serializeWorkflowStyle(preset);
+      const style = serializeWorkflowStyle(preset, activeProviderId);
       if (!style) return catalogOnly;
       if (!onApplyWorkflowStyle?.(style)) {
         if (!catalogOnly) return false;
@@ -1420,6 +1420,7 @@ function useStylesBrowserController({
     },
     [
       activeWorkspaceId,
+      activeProviderId,
       addToast,
       appendToActiveWorkflow,
       catalogOnly,

@@ -189,8 +189,9 @@ describe('composerProviderProjection', () => {
     expect(buildComposerProviderProjection(input).generateBlock).toEqual({
       code: 'unsupported_recipe_provider',
       message:
-        'Styles does not run on fal.ai. Switch provider to Codex, ChatGPT, Grok, Google, Antigravity or Neon.',
+        'Styles does not run on fal.ai. Switch provider to Codex, ChatGPT, Grok, Google, Antigravity, Neon or OpenAI.',
     });
+    expect(resolveRecipeProviderBlock('openai', 'styles')).toBeNull();
     expect(
       buildComposerProviderProjection({
         ...input,

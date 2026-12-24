@@ -1,3 +1,4 @@
+import { describeArtists } from '../../packages/shared/src/styles/artistDescriptions';
 import {
   getStyleRuntimePresetDisplayName,
   getStyleRuntimePresetSearchNames,
@@ -402,6 +403,24 @@ export function mergeSelectedStyleNegativePrompts({
     .join(', ');
 }
 
+export function describeStylePreset(preset: StyleRuntimePreset): StyleRuntimePreset {
+  if (!preset.artistDescriptions) return preset;
+  const describe = describeArtists(preset.artistDescriptions);
+  const style = { ...preset.style };
+  for (const { sourceKeys } of STYLE_LAYER_FIELD_DEFINITIONS)
+    for (const key of sourceKeys) {
+      const value = style[key];
+      if (typeof value === 'string') style[key] = describe(value);
+    }
+  return { ...preset, style };
+}
+
+function visualFields(slots: SelectedStyleSlot[]) {
+  return Object.fromEntries(
+    STYLE_LAYER_FIELD_DEFINITIONS.map(({ id }) => [id, joinSelectedStyleLayerValue(slots, id)]),
+  );
+}
+
 export function createSelectedStylesGenerationPlan({
   slots,
   hasReferenceImages,
@@ -428,6 +447,11 @@ export function createSelectedStylesGenerationPlan({
     : slots;
   const layers = effectiveSlots.map(createSelectedStyleLayer).filter(hasEffectiveFields);
   if (!layers.length) return null;
+  const described = effectiveSlots.some(
+    (slot) => slot.enabled !== false && slot.preset.artistDescriptions,
+  )
+    ? effectiveSlots.map((slot) => ({ ...slot, preset: describeStylePreset(slot.preset) }))
+    : null;
   const roleInstruction = preserveReference
     ? 'Apply visual treatment to the supplied references. Preserve subject identity, pose, framing, camera and composition. The user prompt supplies requested changes; do not invent props, subjects or a setting.'
     : hasReferenceImages
@@ -459,14 +483,16 @@ export function createSelectedStylesGenerationPlan({
         effectiveSlots,
         preserveReference ? DEFAULT_STYLE_DIVERSITY_HINT : diversityHint,
       ),
-      aesthetic: joinSelectedStyleLayerValue(effectiveSlots, 'aesthetic'),
-      subjectTreatment: joinSelectedStyleLayerValue(effectiveSlots, 'subjectTreatment'),
-      colorTone: joinSelectedStyleLayerValue(effectiveSlots, 'colorTone'),
-      lightingShadow: joinSelectedStyleLayerValue(effectiveSlots, 'lightingShadow'),
-      textureMaterial: joinSelectedStyleLayerValue(effectiveSlots, 'textureMaterial'),
-      cameraComposition: joinSelectedStyleLayerValue(effectiveSlots, 'cameraComposition'),
-      atmosphereMood: joinSelectedStyleLayerValue(effectiveSlots, 'atmosphereMood'),
-      renderingQuality: joinSelectedStyleLayerValue(effectiveSlots, 'renderingQuality'),
+      ...visualFields(effectiveSlots),
+      ...(described && {
+        describedStyle: {
+          ...visualFields(described),
+          aesthetics: described
+            .map(createSelectedStyleLayer)
+            .filter(hasEffectiveFields)
+            .map((layer) => layer.aesthetic),
+        },
+      }),
       creativeBrief: '',
       negativePrompt,
     },

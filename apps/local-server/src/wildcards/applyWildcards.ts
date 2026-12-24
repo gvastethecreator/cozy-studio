@@ -233,9 +233,19 @@ export function applyWildcards(
   const effective = typeof params?.effectivePrompt === 'string' ? params.effectivePrompt : null;
   // The compiled text holds the prompt as the user typed it, foreign `__list__` calls included.
   const embedded = [template, prompt].find((text) => effective?.includes(text));
+  const described = params?.describedStyle;
   const recipeParams =
     params && embedded
-      ? { ...params, effectivePrompt: effective!.replace(embedded, () => resolved.text) }
+      ? {
+          ...params,
+          effectivePrompt: effective!.replace(embedded, () => resolved.text),
+          ...(isRecord(described) &&
+            typeof described.effectivePrompt === 'string' && {
+              describedStyle: {
+                effectivePrompt: described.effectivePrompt.replace(embedded, () => resolved.text),
+              },
+            }),
+        }
       : params;
   return {
     ok: true,

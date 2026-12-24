@@ -7,6 +7,7 @@ export interface LegacyPreset {
   name: string;
   displayName?: string;
   style: Record<string, unknown>;
+  artistDescriptions?: import('../artistDescriptions.js').ArtistDescription[];
 }
 export const LEGACY_FIELD_IDS = {
   aesthetic: 'aesthetic',

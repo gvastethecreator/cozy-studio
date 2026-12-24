@@ -88,6 +88,7 @@ describe('stylePresetManifests', () => {
             name: 'Preset A',
             category: 'Cinematic',
             negativePrompt: 'text, watermark',
+            artistDescriptions: [{ name: 'Nira Velun', description: 'fine ink contours' }],
             style: {
               aesthetic: 'noir',
               subject_treatment: 'sculptural',
@@ -109,6 +110,19 @@ describe('stylePresetManifests', () => {
     expect(composeStyleRuntimePacksFromManifests(packManifests, presetManifests)).toEqual(
       runtimePacks,
     );
+    const attributes = presetManifests[0].attributes!;
+    const entry = attributes.artistDescriptions![0];
+    for (const invalid of [
+      [],
+      [entry, entry],
+      [{ ...entry, name: ' ' }],
+      [{ ...entry, description: 'x'.repeat(301) }],
+    ]) {
+      attributes.artistDescriptions = invalid;
+      expect(validateStyleManifestGraph(packManifests, presetManifests).errors).toContain(
+        'Style preset preset-a has invalid attributes.artistDescriptions',
+      );
+    }
   });
 
   it('composes runtime category names from pack subcategories instead of stale preset fields', () => {

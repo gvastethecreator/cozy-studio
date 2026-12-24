@@ -1,5 +1,6 @@
 import type { StyleRuntimePreset } from './styles/runtimeTypes';
-import { createSelectedStyleLayer } from './styleLayerComposer';
+import { getProviderManifest } from '../../packages/shared/src/providers/registry';
+import { createSelectedStyleLayer, describeStylePreset } from './styleLayerComposer';
 import {
   buildLegacyStylePrompt,
   serializeLegacyStyleLayers,
@@ -11,7 +12,9 @@ export function buildStylePromptText(preset: StyleRuntimePreset): string {
   return buildLegacyStylePrompt({ selectedStyles: [layer] });
 }
 
-export function serializeWorkflowStyle(preset: StyleRuntimePreset): string {
+export function serializeWorkflowStyle(preset: StyleRuntimePreset, providerId?: string): string {
+  if (getProviderManifest(providerId)?.facts.styleTransfer === 'artist_descriptions')
+    preset = describeStylePreset(preset);
   const layer = createSelectedStyleLayer({ preset, packId: '', packName: '', strength: 1 }, 0);
   return serializeLegacyStyleLayers([layer], { preserveReference: true });
 }

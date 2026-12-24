@@ -7,7 +7,7 @@ import {
   type WorkflowProviderRequirements,
 } from '../../packages/shared/src/providers/manifest';
 import {
-  builtInProvidersFor,
+  BUILT_IN_PROVIDER_MANIFESTS,
   getProviderManifest,
 } from '../../packages/shared/src/providers/registry';
 import type { RecipeModule } from './types';
@@ -25,7 +25,10 @@ export function createRecipeModule(
   },
 ): RecipeModule {
   const requires = module.requires ?? DEFAULT_REQUIREMENTS;
-  return { ...module, requires, supportedProviders: builtInProvidersFor(requires) };
+  const supportedProviders = BUILT_IN_PROVIDER_MANIFESTS.filter(({ id }) =>
+    isRecipeProviderSupported({ id: module.id, requires }, id),
+  ).map(({ id }) => id);
+  return { ...module, requires, supportedProviders };
 }
 
 export function getRecipeParameter(module: RecipeModule, parameterId: string) {
@@ -41,11 +44,14 @@ export function isRecipeTaskSupported(module: RecipeModule, task: GenerationTask
 }
 
 export function isRecipeProviderSupported(
-  module: RecipeModule,
+  module: Pick<RecipeModule, 'id' | 'requires'>,
   providerId: GenerationProviderId | null | undefined,
 ) {
   if (!providerId) return true;
   const manifest = getProviderManifest(providerId);
+  // A provider can support Styles without qualifying for other workflows.
+  if (module.id === 'styles' && manifest?.origin === 'built_in' && manifest.facts.styleTransfer)
+    return true;
   return manifest !== null && providerMeetsRequirements(manifest, module.requires);
 }
 

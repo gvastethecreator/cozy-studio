@@ -40,7 +40,7 @@ Pass `styles` to `studio_generate` or `studio_plan_generation`:
 | `reinterpret` | Restages the references. No effect without references.            | Restages the references.                                         |
 | `generate`    | Runs as `preserve`.                                               | Ignores the references. Use it when there are no `referenceIds`. |
 
-For open choices or paid credits preview the styled call with `studio_plan_generation`. Its `styles` field gives `compiler`, `mode` and `issues`, and `providerPrompt` shows the compiled prompt.
+For open choices or paid credits preview the styled call with `studio_plan_generation`. Its `styles` field gives `compiler`, `mode` and `issues`, and `providerPrompt` shows the compiled prompt. The built-in OpenAI Images API uses pack-supplied descriptions for artist names in style fields. Keep the user’s text and wildcard picks unchanged. A moderation refusal ends the job. Never reword or switch providers automatically.
 
 | Error                                                                               | Action                                                                                                                                                                      |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

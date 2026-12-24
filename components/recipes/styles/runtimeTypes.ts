@@ -1,5 +1,9 @@
 import type { Policy as IntentionalPolicy } from '../../../packages/shared/src/styles/intentional-v1/types';
 import type { StyleSearchFields } from '../../../packages/shared/src/styles/styleSearch';
+import {
+  validArtistDescriptions,
+  type ArtistDescription,
+} from '../../../packages/shared/src/styles/artistDescriptions';
 
 /** The Intentional styles policy of a preset, for the preset version it was written against. */
 export interface StyleRuntimeIntentional {
@@ -12,6 +16,7 @@ export interface StyleRuntimePreset {
   name: string;
   displayName?: string;
   styleAnchors?: string[];
+  artistDescriptions?: ArtistDescription[];
   category?: string;
   domain?: string;
   createdAt?: string | number;
@@ -64,12 +69,15 @@ const STYLE_VISUAL_DNA_KEYS = [
 
 /** Keeps only the visual DNA fields, so the UI and the server compile the same preset. */
 export function normalizeStyleRuntimePreset(preset: StyleRuntimePreset): StyleRuntimePreset {
+  const { artistDescriptions, ...rest } = preset;
   const normalizedStyle = Object.fromEntries(
     STYLE_VISUAL_DNA_KEYS.map((key) => [key, preset.style[key]]),
   ) as StyleRuntimePreset['style'];
 
   return {
-    ...preset,
+    ...rest,
+    // One malformed entry must not stop the pack, or every other pack, from loading.
+    ...(validArtistDescriptions(artistDescriptions) && { artistDescriptions }),
     style: normalizedStyle,
   };
 }

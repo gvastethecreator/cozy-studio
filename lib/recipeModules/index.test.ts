@@ -109,7 +109,16 @@ describe('recipeModules', () => {
       title: 'Styles',
       defaultTask: 'image_generate',
       supportedTasks: ['image_generate', 'image_edit', 'style_preset_card'],
-      supportedProviders: ['codex', 'chatgpt', 'grok', 'google', 'antigravity', 'neon', 'dry_run'],
+      supportedProviders: [
+        'codex',
+        'chatgpt',
+        'grok',
+        'google',
+        'antigravity',
+        'neon',
+        'openai',
+        'dry_run',
+      ],
     });
     expect(styles?.parameters.map((parameter) => parameter.id)).toContain('presetId');
   });
@@ -149,6 +158,8 @@ describe('recipeModules', () => {
     expect(styles && isRecipeProviderSupported(styles, 'codex')).toBe(true);
     expect(styles && isRecipeProviderSupported(styles, 'grok')).toBe(true);
     expect(styles && isRecipeProviderSupported(styles, 'fal')).toBe(false);
+    expect(styles && isRecipeProviderSupported(styles, 'openai')).toBe(true);
+    expect(builtInProvidersFor({})).not.toContain('openai');
   });
 
   it('derives workflow availability from editing, identity, layout and map support', () => {
@@ -284,6 +295,7 @@ describe('recipeModules', () => {
             'google',
             'antigravity',
             'neon',
+            'openai',
             'dry_run',
           ],
         },

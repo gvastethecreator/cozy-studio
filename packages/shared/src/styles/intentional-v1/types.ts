@@ -113,6 +113,7 @@ export interface EffectiveAvoidRule {
 export interface CompiledRequest {
   compilerVersion: string;
   effectivePrompt: string;
+  describedPrompt?: string;
   appliedFields: AppliedField[];
   avoidRules: EffectiveAvoidRule[];
   issues: Issue[];

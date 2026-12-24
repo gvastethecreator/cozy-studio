@@ -9,6 +9,7 @@ export const openaiProviderManifest = defineProviderManifest({
   auth: { apiKey: true },
   requiresSecret: true,
   facts: {
+    styleTransfer: 'artist_descriptions',
     maxInputImages: 16,
     features: ['multi_reference', 'precise_edit'],
     maxOutputCount: 1,

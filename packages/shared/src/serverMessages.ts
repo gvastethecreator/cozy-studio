@@ -399,6 +399,7 @@ export type ServerMessageCode =
   | 'job.noCredits'
   | 'job.noImage'
   | 'job.onlyReview'
+  | 'job.openaiModeration'
   | 'job.openaiImage'
   | 'job.openaiText'
   | 'job.editMask'

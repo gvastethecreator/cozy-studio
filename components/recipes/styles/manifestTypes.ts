@@ -15,6 +15,7 @@ export interface StylePresetManifestAssets {
 }
 
 export interface StylePresetManifestAttributes {
+  artistDescriptions?: import('../../../packages/shared/src/styles/artistDescriptions').ArtistDescription[];
   negativePrompt?: string;
   camera?: unknown;
   render?: unknown;

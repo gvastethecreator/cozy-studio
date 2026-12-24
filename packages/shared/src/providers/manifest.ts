@@ -21,6 +21,8 @@ export interface ProviderAuth {
 
 /** Fixed, non-secret limits and controls. The UI derives its provider chrome from these. */
 export interface ProviderManifestFacts {
+  /** Explicit support for the built-in Styles workflow with pack-provided artist descriptions. */
+  styleTransfer?: 'artist_descriptions';
   maxInputImages: number;
   /** Images one generation can request. */
   maxOutputCount: number;

@@ -67,7 +67,10 @@ const referenceInstructions = {
   avoid: 'Treat this as a negative visual example, never as required subject content.',
 } as const;
 /** No random instructions, hidden restaging, style-name anchors or inactive-field DNA are emitted. */
-export async function compileStyleRequest(raw: RequestInput): Promise<CompiledRequest> {
+export async function compileStyleRequest(
+  raw: RequestInput,
+  descriptions: ((text: string) => string)[] = [],
+): Promise<CompiledRequest> {
   validateRequest(raw);
   const input = jsonClone(raw);
   await verifyLayerHashes(input.layers);
@@ -187,6 +190,7 @@ export async function compileStyleRequest(raw: RequestInput): Promise<CompiledRe
         ids,
       );
     }
+  const avoidOwners = new Map<string, string>();
   const avoidMap = new Map<string, EffectiveAvoidRule>();
   const addAvoid = (text: string, strict: boolean, layerId: string) => {
     const clean = text.trim(),
@@ -195,7 +199,10 @@ export async function compileStyleRequest(raw: RequestInput): Promise<CompiledRe
     if (old) {
       old.strict = old.strict || strict;
       if (layerId && !old.layerIds.includes(layerId)) old.layerIds.push(layerId);
-    } else avoidMap.set(key, { text: clean, strict, layerIds: layerId ? [layerId] : [] });
+    } else {
+      if (layerId) avoidOwners.set(clean, layerId);
+      avoidMap.set(key, { text: clean, strict, layerIds: layerId ? [layerId] : [] });
+    }
   };
   input.baseAvoidRules.forEach((t) => addAvoid(t, false, ''));
   for (const layer of input.layers) {
@@ -298,6 +305,13 @@ export async function compileStyleRequest(raw: RequestInput): Promise<CompiledRe
   ];
   // Pack DNA phrases these fields as "with structural permission, ..."; this line settles it.
   if (allowedChanges.length) lines.push(`Allowed changes: ${allowedChanges.join(', ')}.`);
+  // Record only pack-owned lines. The user prompt, targets and base avoid rules stay literal.
+  const described = new Map<number, string>();
+  function packLine(prefix: string, value: string, index: number, suffix = '') {
+    const text = descriptions[index]?.(value) ?? value;
+    if (text !== value) described.set(lines.length, prefix + text + suffix);
+    lines.push(prefix + value + suffix);
+  }
   for (const [index, layer] of input.layers.entries()) {
     const fields = appliedFields.filter((f) => f.layerId === layer.layerId);
     if (!fields.length) continue;
@@ -317,19 +331,26 @@ export async function compileStyleRequest(raw: RequestInput): Promise<CompiledRe
       ),
     ];
     if (media.length)
-      lines.push(
-        `Output medium: ${media.join(' + ')}. Render the whole image in this medium, not just its surface details.`,
+      packLine(
+        'Output medium: ',
+        media.join(' + '),
+        index,
+        '. Render the whole image in this medium, not just its surface details.',
       );
     for (const f of fields)
-      lines.push(`${f.field} [field priority ${f.weight.toFixed(2)}]: ${f.text}`);
+      packLine(`${f.field} [field priority ${f.weight.toFixed(2)}]: `, f.text, index);
   }
   if (input.variation.enabled) lines.push('EXPLICIT VARIATION', input.variation.instruction.trim());
   const avoidRules = [...avoidMap.values()];
-  if (avoidRules.length)
-    lines.push(
-      'AVOID INSTRUCTIONS',
-      ...avoidRules.map((r) => `${r.strict ? 'Strictly avoid' : 'Avoid'}: ${r.text}`),
+  if (avoidRules.length) lines.push('AVOID INSTRUCTIONS');
+  for (const rule of avoidRules) {
+    const owner = avoidOwners.get(rule.text);
+    packLine(
+      rule.strict ? 'Strictly avoid: ' : 'Avoid: ',
+      rule.text,
+      input.layers.findIndex((layer) => layer.layerId === owner),
     );
+  }
   const effectivePrompt = lines.join('\n');
   const referencePlan = jsonClone(input.references);
   // This hashes only the effective style request. Provider model/output/seed belong to the backend's final request hash.
@@ -341,6 +362,9 @@ export async function compileStyleRequest(raw: RequestInput): Promise<CompiledRe
   return {
     compilerVersion: CORE_VERSION,
     effectivePrompt,
+    ...(described.size && {
+      describedPrompt: lines.map((line, i) => described.get(i) ?? line).join('\n'),
+    }),
     appliedFields,
     avoidRules,
     issues,

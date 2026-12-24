@@ -1,3 +1,4 @@
+import { validArtistDescriptions } from '../../packages/shared/src/styles/artistDescriptions';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
 import {
   rankStyleSearch,
@@ -248,6 +249,7 @@ export function toStylePresetManifestRef(packId: string, presetId: string) {
 function createAttributes(preset: StyleRuntimePreset, avoidRules: string[]) {
   return {
     negativePrompt: preset.negativePrompt ?? avoidRules.join(', '),
+    ...(preset.artistDescriptions && { artistDescriptions: preset.artistDescriptions }),
     ...(preset.camera !== undefined ? { camera: preset.camera } : {}),
     ...(preset.render !== undefined ? { render: preset.render } : {}),
     ...(preset.type !== undefined ? { type: preset.type } : {}),
@@ -472,6 +474,11 @@ export function validateStyleManifestGraph(
     if (preset.displayName !== undefined && !isCompletePresetText(preset.displayName)) {
       errors.push(`Style preset ${preset.id} has empty displayName`);
     }
+    if (
+      preset.attributes?.artistDescriptions !== undefined &&
+      !validArtistDescriptions(preset.attributes.artistDescriptions)
+    )
+      errors.push(`Style preset ${preset.id} has invalid attributes.artistDescriptions`);
     if (preset.styleAnchors !== undefined && !hasNonEmptyStringList(preset.styleAnchors)) {
       errors.push(`Style preset ${preset.id} has empty styleAnchors`);
     }
@@ -668,6 +675,9 @@ export function composeStyleRuntimePacksFromManifests(
               ? { negativePrompt: createNegativePrompt(preset) }
               : {}),
             style: preset.visualDna,
+            ...(preset.attributes?.artistDescriptions && {
+              artistDescriptions: preset.attributes.artistDescriptions,
+            }),
             ...(preset.attributes?.camera !== undefined
               ? { camera: preset.attributes.camera }
               : {}),

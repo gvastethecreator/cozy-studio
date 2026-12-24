@@ -366,7 +366,7 @@ export function createGrokImagineHttpExecutor({
                   job: context.job,
                   compiledInput: context.compiledInput,
                   responseJson: { keys: isRecord(json) ? Object.keys(json) : [] },
-                  image: { data: b64, mimeType: 'image/png' },
+                  image: { data: b64, mimeType: null },
                   requestAttempts: 1,
                   startedAt,
                   diagnostics: {

@@ -801,7 +801,7 @@ export function createChatgptResponsesImageExecutor({
                       job: { id: job.id },
                       compiledInput: compiled,
                       responseJson: { quality, size },
-                      image: { data: finalB64, mimeType: 'image/png' },
+                      image: { data: finalB64, mimeType: null },
                       requestAttempts: 1,
                       startedAt,
                       diagnostics: {

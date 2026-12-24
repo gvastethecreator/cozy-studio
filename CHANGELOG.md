@@ -10,6 +10,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 - Choose a provider for this draft in Create. Change the default separately in Settings.
 - Agents can plan, resume and export supported workflows on the page or over MCP. Review each paid step before sending. The page also supports filing, undo and batch retries.
+- Studio now saves JPEG and WebP images from Grok Imagine and ChatGPT (Create).
 - Library searches wait for current results. Missing edit inputs now explain what to replace before retrying.
 
 - **Default and Styles** are the two built-in workflows. Choose the others you want (Create → Workflow → Add workflows).

@@ -15,6 +15,9 @@ import type { ProviderRuntimePreflight } from '../runtimeConfig';
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
+const JPEG_B64 =
+  '/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AGH//2Q==';
+
 const READY_PREFLIGHT: ProviderRuntimePreflight = {
   providerId: 'grok',
   runtimeKind: 'subscription_http',
@@ -107,7 +110,10 @@ describe('Grok Imagine HTTP executor', () => {
     ).toThrow('must use HTTPS');
   });
 
-  it('maps chat models to grok-imagine-image-2.0 and stores inline PNG without leaking the token', async () => {
+  it.each([
+    ['image/png', '.png', PNG_B64],
+    ['image/jpeg', '.jpg', JPEG_B64],
+  ])('stores inline %s without leaking the token', async (mimeType, extension, data) => {
     expect(resolveGrokImagineHttpModel('grok-4.5', {})).toBe('grok-imagine-image-2.0');
     const writes: Array<{ filePath: string; content: unknown }> = [];
     const fetchMock = async (input: string | URL | Request, init?: RequestInit) => {
@@ -118,7 +124,7 @@ describe('Grok Imagine HTTP executor', () => {
       expect(body.response_format).toBe('b64_json');
       expect(body.aspect_ratio).toBe('16:9');
       expect(JSON.stringify(init?.headers)).toContain('xai-secret');
-      return new Response(JSON.stringify({ data: [{ b64_json: PNG_B64 }] }), {
+      return new Response(JSON.stringify({ data: [{ b64_json: data }] }), {
         headers: { 'content-type': 'application/json' },
       });
     };
@@ -135,7 +141,13 @@ describe('Grok Imagine HTTP executor', () => {
     });
 
     const result = await Effect.runPromise(Effect.scoped(executor(createContext())));
-    expect(result.assets[0]?.mimeType).toBe('image/png');
+    const asset = result.assets[0];
+    expect(asset?.mimeType).toBe(mimeType);
+    expect(asset?.sourcePath?.endsWith(extension)).toBe(true);
+    expect(writes).toContainEqual({
+      filePath: asset?.sourcePath,
+      content: Buffer.from(data, 'base64'),
+    });
     const transcript = writes.find((write) => write.filePath.includes('transcripts'));
     expect(String(transcript?.content)).not.toContain('xai-secret');
   });

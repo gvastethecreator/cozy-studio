@@ -243,6 +243,23 @@ export interface WorkflowOffersResponse {
   pendingRecipeIds: string[];
 }
 
+/** Frozen recipe ids of the workflows that moved from Studio to extensions: on by default first. */
+export const REMOVED_STARTER_RECIPE_IDS = [
+  'remaster',
+  'character',
+  'camera',
+  'spritesheet',
+  'timeline',
+  'visual-perception',
+  'relight',
+] as const;
+export const REMOVED_OPTIONAL_RECIPE_IDS = [
+  'sprite-atlas',
+  'animation-sequence',
+  'character-lab',
+  'cinematic',
+] as const;
+
 export type WorkflowUpgradeReview =
   | { action: 'dismiss' }
   | { action: 'complete'; recipeIds: string[] };

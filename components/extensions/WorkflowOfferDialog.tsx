@@ -25,10 +25,12 @@ import {
 import { isRegisteredRecipeId } from '../../lib/recipeIds';
 import { localizeExtension } from '../../packages/shared/src/extensionApi/manifest';
 import type { CodeExtensionListItem } from '../../packages/shared/src/extensionApi/api';
-import type {
-  WorkflowOffer,
-  WorkflowOffersResponse,
-  WorkflowUpgradeReview,
+import {
+  REMOVED_OPTIONAL_RECIPE_IDS,
+  REMOVED_STARTER_RECIPE_IDS,
+  type WorkflowOffer,
+  type WorkflowOffersResponse,
+  type WorkflowUpgradeReview,
 } from '../../packages/shared/src/extensions';
 import { listCodeExtensions } from '../../services/studio-api/codeExtensions';
 import {
@@ -46,6 +48,11 @@ function choiceKey(choice: WorkflowOffer) {
   return JSON.stringify([choice.id, choice.version, choice.source, choice.sha256]);
 }
 
+const REMOVED_RECIPE_IDS: ReadonlySet<string> = new Set([
+  ...REMOVED_STARTER_RECIPE_IDS,
+  ...REMOVED_OPTIONAL_RECIPE_IDS,
+]);
+
 function reviewChoices(
   extensions: readonly CodeExtensionListItem[],
   result: Pick<WorkflowOffersResponse, 'available' | 'state'>,
@@ -53,10 +60,22 @@ function reviewChoices(
 ) {
   const starters = new Set(result.available.filter((offer) => offer.default).map(choiceKey));
   const known = new Set(extensions.map(({ id }) => id));
+  const enabled = new Set(
+    extensions
+      .filter(({ state }) => state === 'enabled')
+      .flatMap(({ workflows }) => workflows.map(({ recipeId }) => recipeId)),
+  );
+  // An upgrade offers what the user had on. A package may add recipes that are new since then, but
+  // never one the user had off, one that Studio runs or one that another extension already owns.
   const wanted = ({ recipeIds }: WorkflowOffer) =>
     !retired ||
-    (recipeIds.length > 0 &&
-      recipeIds.every((id) => retired.includes(id) && !isRegisteredRecipeId(id)));
+    (recipeIds.some((id) => retired.includes(id)) &&
+      recipeIds.every(
+        (id) =>
+          !isRegisteredRecipeId(id) &&
+          !enabled.has(id) &&
+          (retired.includes(id) || !REMOVED_RECIPE_IDS.has(id)),
+      ));
   const local: Choice[] = extensions
     .flatMap((item) => {
       if (

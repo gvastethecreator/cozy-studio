@@ -1,18 +1,13 @@
+import {
+  REMOVED_OPTIONAL_RECIPE_IDS,
+  REMOVED_STARTER_RECIPE_IDS,
+} from '../../../packages/shared/src/extensions';
 import { EDITABLE_STUDIO_SETTINGS_KEY, type StudioSettingsStorage } from './studioSettingsStore';
 
 export const REMOVED_WORKFLOWS_KEY = 'removed_workflows';
 
-// Frozen public module IDs from before removal. Character Sheet uses a different recipe ID.
-const STARTERS = [
-  'remaster',
-  'character-sheet',
-  'camera',
-  'spritesheet',
-  'timeline',
-  'visual-perception',
-  'relight',
-];
-const OPTIONAL = ['sprite-atlas', 'animation-sequence', 'character-lab', 'cinematic'];
+// The old settings named modules. Only Character Sheet used another id than its recipe.
+const moduleId = (recipeId: string) => (recipeId === 'character' ? 'character-sheet' : recipeId);
 const LAB_ALIASES = [
   'character-poses',
   'character-sprites',
@@ -44,11 +39,9 @@ function previouslyEnabled(storage: StudioSettingsStorage, inUse: (ids: string[]
   }
   const off = new Set(Array.isArray(disabled) ? disabled : []);
   const decided = readWorkflowModuleDefaults(storage);
-  const enabled = STARTERS.filter((id) => !off.has(id)).map((id) =>
-    id === 'character-sheet' ? 'character' : id,
-  );
+  const enabled: string[] = REMOVED_STARTER_RECIPE_IDS.filter((id) => !off.has(moduleId(id)));
   // A direct upgrade from 0.3.0 has no first-state decision for these four.
-  for (const id of OPTIONAL) {
+  for (const id of REMOVED_OPTIONAL_RECIPE_IDS) {
     if (off.has(id)) continue;
     if (decided.has(id) || inUse(id === 'character-lab' ? [id, ...LAB_ALIASES] : [id])) {
       enabled.push(id);

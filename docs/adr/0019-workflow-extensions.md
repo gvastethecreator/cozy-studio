@@ -113,7 +113,7 @@ Studio marks a new installation with `.default-workflows-pending` before creatin
 
 Studio downloads up to 32 archives in sequence, at most 32 MiB in total. A network failure or an empty or incompatible set leaves the pending marker for the next start. One start claims the batch by creating `.default-workflows-offered` exclusively before installation. Later additions and reinstalls require the user to choose **Add workflows**. A local ZIP stays disabled and must use namespaced workflow IDs. The user can review it in Settings.
 
-The upgrade review is independent of the first-run markers. Exclude IDs still registered in Studio and workflows with an enabled owner.
+The upgrade review is independent of the first-run markers. Exclude IDs still registered in Studio and workflows with an enabled owner. A package that covers a pending workflow stays in the offer when a newer version adds recipes. A package that also holds a removed workflow the user had off does not.
 
 Consequences:
 

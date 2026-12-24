@@ -275,6 +275,14 @@ _Avoid_: monolithic preset pack, category dump, generated style bundle, hardcode
 Private style pack made for one project, such as one game. Its Style Pack Manifest sets `project.name`. Studio lists it under Projects in the style explorer, outside the style collections, and suggests it to Workspaces whose name holds that project name.
 _Avoid_: hardcoded project collection, workspace pack
 
+**Pack Store**:
+Outside service where a person owns style packs. A Studio has one only when an address and a public key are configured (ADR 0025). Studio lists **My packs** there and installs their signed releases; it never sells, and it knows no pack.
+_Avoid_: marketplace, shop, extension source
+
+**Open Gift**:
+Free style pack that a signed public file offers for a time. It waits in the status bar and belongs to nobody's account. A gift that one person sends to another is a store gift, not an Open Gift.
+_Avoid_: promotion, reward, notification
+
 **Workspace Style Scope**:
 The style packs, pack categories and single presets that the user links to one Workspace's project. Create opens the style picker on them and the style explorer shows them as Project styles. It is a shortcut, not a default: it never puts a style into a draft or a generation.
 _Avoid_: style defaults, workspace styles preset, auto-applied styles

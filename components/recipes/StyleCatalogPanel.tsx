@@ -61,6 +61,7 @@ import { getStyleCollectionIcon } from './styleNavigationPresentation';
 import type { StylesBrowserViewModel } from './StylesBrowser';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
+import { useLookInStore } from './lookInStore';
 interface StylePresetGroupSectionProps {
   groupKey: string;
   title: string;
@@ -644,6 +645,7 @@ function StyleCatalogEmptyState({
   } = model;
   const isMine = currentPackId === USER_STYLE_PACK_ID;
   const pageClass = 'min-h-[50vh]';
+  const lookInStore = useLookInStore();
 
   if (styleCollectionsLoadError && getStyleCollectionIdFromTabId(currentPackId))
     return (
@@ -769,6 +771,7 @@ function StyleCatalogEmptyState({
                 variant: 'default',
                 onClick: () => navigateToStyleTab(ALL_STYLE_CARDS_TAB_ID, { keepSearch: true }),
               },
+              ...lookInStore,
               {
                 label: t('emptyState.clearSearch'),
                 variant: 'ghost',

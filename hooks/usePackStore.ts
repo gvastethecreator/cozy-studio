@@ -13,11 +13,13 @@ export type PackStore = NonNullable<StoreState['store']>;
 interface StoreFeatures {
   store: boolean;
   gifts: boolean;
+  /** The person can hide the links. */
+  links: boolean;
 }
 
 // The settings, which every page reads anyway, say what this Studio has. Most have neither a store
 // nor a gift address: then nothing here asks for anything.
-let features: StoreFeatures = { store: false, gifts: false };
+let features: StoreFeatures = { store: false, gifts: false, links: false };
 const NOTHING: StoreState = { store: null };
 let current = NOTHING;
 let asked: Promise<StoreState> | null = null;
@@ -64,6 +66,22 @@ export const usePackStore = () =>
     () => current,
     () => NOTHING,
   ).store;
+
+/**
+ * The plain address of the store for a link, or null. It carries nothing about the person or
+ * about what they looked for.
+ */
+export function useStoreLink() {
+  const store = usePackStore();
+  const show = useSyncExternalStore(
+    subscribe,
+    () => features.links,
+    () => false,
+  );
+  return show ? (store?.url ?? null) : null;
+}
+
+export const openStore = (url: string) => void window.open(url, '_blank', 'noopener,noreferrer');
 
 /** Whether this Studio has a gift address. */
 export const giftsAvailable = () => features.gifts;

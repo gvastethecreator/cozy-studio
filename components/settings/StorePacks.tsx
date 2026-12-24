@@ -192,6 +192,20 @@ export function StoreConnectRow({
   );
 }
 
+/** The end of Discover for a person who already signed in. */
+export function StoreDoorRow({ href }: { href: string }) {
+  const { t } = useT();
+  return (
+    <ul className="settings-list">
+      <SettingsListRow
+        mark={<Bag width={18} height={18} aria-hidden="true" />}
+        name={t('store.door.title')}
+        action={<StoreLink href={href}>{t('store.open')}</StoreLink>}
+      />
+    </ul>
+  );
+}
+
 const isCurrent = ({ installedVersion, version }: StorePack) =>
   installedVersion !== null && compareExtensionVersions(version, installedVersion) <= 0;
 

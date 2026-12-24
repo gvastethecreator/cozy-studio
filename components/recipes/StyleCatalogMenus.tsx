@@ -13,6 +13,7 @@ import {
   MenuTrigger,
 } from '@/components/ui/menu';
 import {
+  IconArrowUpRight,
   IconArrowsMaximize,
   IconArrowsMinimize,
   IconBriefcase,
@@ -22,10 +23,12 @@ import {
   IconPencil,
   IconPlus,
   IconSettings,
+  IconShoppingBag,
   IconStack2,
 } from '@tabler/icons-react';
 import type { WorkspaceProjectStyles } from './workspaceStyleScope';
 import { lookForNextGift } from '../../hooks/useGift';
+import { openStore, useStoreLink } from '../../hooks/usePackStore';
 import { useT } from '../../lib/i18n';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { getPackIcon } from './stylePackIcons';
@@ -39,6 +42,7 @@ type PacksModel = Pick<
 
 function PackItems({ model }: { model: PacksModel }) {
   const { t } = useT();
+  const storeUrl = useStoreLink();
   const { projectPacks } = model.projectStyles;
   const projectIds = new Set(projectPacks.map((pack) => pack.id));
   const items = (packs: WorkspaceProjectStyles['projectPacks']) =>
@@ -70,6 +74,15 @@ function PackItems({ model }: { model: PacksModel }) {
         <IconSettings />
         {t('styleBrowser.header.managePacks')}
       </MenuItem>
+      {storeUrl ? (
+        <MenuItem onClick={() => openStore(storeUrl)}>
+          <IconShoppingBag />
+          {t('store.link.packs')}
+          <MenuShortcut>
+            <IconArrowUpRight className="size-3.5" aria-hidden="true" />
+          </MenuShortcut>
+        </MenuItem>
+      ) : null}
     </>
   );
 }

@@ -138,6 +138,8 @@ import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyl
 import { jobImageMetadata } from './providers/jobImageMetadata';
 import { needsResolution } from './wildcards/applyWildcards';
 import { ReferenceImportConflictError, readAllowedReference } from './referenceImport';
+import type { StoreAgentDoor } from './store/agent';
+import { StoreError, STORE_ERROR_STATUS } from './store/errors';
 
 type HttpCall = (path: string, payload?: unknown) => Promise<Response>;
 
@@ -905,6 +907,8 @@ interface Dependencies {
   extensionHost?: Pick<ExtensionHost, 'listTools' | 'findTool' | 'callTool' | 'isCodeExtension'> &
     Partial<Pick<ExtensionHost, 'agentExtensions' | 'agentSkill'>> &
     WorkflowDoor;
+  /** The person's packs in the store and the open gift. Null in a Studio without them. */
+  storeDoor?: StoreAgentDoor | null;
 }
 
 export function createMcpRoutes({
@@ -914,6 +918,7 @@ export function createMcpRoutes({
   importReferenceFile,
   publishEvent,
   extensionHost,
+  storeDoor,
 }: Dependencies) {
   const routes = new Hono<ComfyStartEnv>();
   const MCP_WINDOW_MS = 10 * 60_000;
@@ -981,7 +986,10 @@ export function createMcpRoutes({
   };
   // Tools of enabled code extensions, read from their manifests: listing never starts a process.
   routes.get('/extension-tools', async (c) =>
-    c.json({ tools: extensionHost ? await extensionHost.listTools() : [] }),
+    c.json({
+      tools: extensionHost ? await extensionHost.listTools() : [],
+      ...(storeDoor ? { features: storeDoor.features } : {}),
+    }),
   );
   routes.post('/call', async (c) => {
     const clientHeader = c.req.header('X-Cozy-Mcp-Client')?.trim() || null;
@@ -2476,9 +2484,29 @@ export function createMcpRoutes({
         }
         return send('PATCH', '/api/settings', args);
       }
-      case 'studio_available_extensions':
-        return get('/api/extensions/available');
+      case 'studio_available_extensions': {
+        const published = await get('/api/extensions/available');
+        if (!storeDoor || !published.ok) return published;
+        const listing = (await published.json()) as { sources?: unknown[] };
+        return c.json({
+          ...listing,
+          sources: [...(listing.sources ?? []), ...(await storeDoor.sources())],
+        });
+      }
+      case 'studio_gift':
+        return c.json({ gift: (await storeDoor?.gift()) ?? null });
       case 'studio_install_extension': {
+        if (storeDoor && (args.sourceId === 'store' || args.sourceId === 'gift')) {
+          try {
+            return c.json(await storeDoor.install(args.sourceId, String(args.extensionId)));
+          } catch (error) {
+            if (!(error instanceof StoreError)) throw error;
+            return c.json(
+              { error: error.message, code: error.code },
+              STORE_ERROR_STATUS[error.code],
+            );
+          }
+        }
         // ADR 0016: only the user installs, enables or trusts code. A code release is refused.
         const available = (await readJson('/api/extensions/available')) as {
           sources?: { id: string; extensions: { id: string; kind?: string }[] }[];

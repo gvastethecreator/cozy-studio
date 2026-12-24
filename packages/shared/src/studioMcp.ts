@@ -346,6 +346,11 @@ export const studioMcpSettingsPatch = z
       })
       .optional(),
     notifyOnUpdates: z.boolean().optional(),
+    giftPacks: z
+      .boolean()
+      .optional()
+      .describe('Show an open gift pack in the status bar when there is one.'),
+    storeLinks: z.boolean().optional().describe('Show the links to the pack store.'),
     updateChannel: z.enum(['commits', 'releases']).optional(),
     autoTagGenerated: z.boolean().optional(),
     createThumbnailPosition: z.enum(['right', 'below']).optional(),
@@ -387,6 +392,15 @@ const smartRule = z.strictObject({
   createdTo: z.iso.datetime({ offset: true }).optional(),
   color: z.enum(CATALOG_COLORS).optional(),
 });
+
+/**
+ * Tools and settings that exist only in a Studio with a gift address or a pack store (ADR 0025). The
+ * bridge announces them when the running Studio names the feature.
+ */
+export const optionalMcpFeatures = {
+  gift: { tool: 'studio_gift', setting: 'giftPacks' },
+  store: { tool: null, setting: 'storeLinks' },
+} as const;
 
 export const studioMcpTools = {
   studio_status: {
@@ -949,6 +963,12 @@ export const studioMcpTools = {
     access: 'read',
     description:
       'After checking installed options, list remote packs and code by source. Check error, bytes, installedVersion, installedLayers and updateAvailable. Only the user installs kind code in Settings > Extensions. For an approved data pack use the source id as sourceId and entry id as extensionId with studio_install_extension.',
+    schema: empty,
+  },
+  studio_gift: {
+    access: 'read',
+    description:
+      'Read the open gift: a free style pack that waits in the status bar for a time. Returns gift null when there is none. The person tears it open there. Only when they ask you to install it, call studio_install_extension with the returned sourceId and extensionId; layers do not apply. title and styles stay null until the pack is downloaded.',
     schema: empty,
   },
   studio_install_extension: {

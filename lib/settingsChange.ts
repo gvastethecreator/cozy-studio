@@ -51,6 +51,7 @@ const DESCRIPTIONS: { [K in keyof Values]: Description<K> } = {
   duplicateImports: ['importDuplicates', () => t('settings.change.updated')],
   notifyOnUpdates: ['notifyUpdates', onOff],
   giftPacks: ['giftPacks', onOff],
+  storeLinks: ['storeLinks', onOff],
   updateChannel: [
     'updateChannel',
     (value) => t(value === 'releases' ? 'updates.releases' : 'updates.commits'),

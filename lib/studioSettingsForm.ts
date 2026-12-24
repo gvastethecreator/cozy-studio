@@ -40,6 +40,7 @@ export interface StudioSettingsFormState {
   autoDetectOutputSources: boolean;
   notifyOnUpdates: boolean;
   giftPacks: boolean;
+  storeLinks: boolean;
   updateChannel: EditableStudioSettings['updateChannel'];
   clearReviewJobsOnStartup: boolean;
   toolsPanelSide: EditableStudioSettings['toolsPanelSide'];
@@ -75,6 +76,7 @@ export function createInitialStudioSettingsFormState(): StudioSettingsFormState 
     autoDetectOutputSources: true,
     notifyOnUpdates: false,
     giftPacks: true,
+    storeLinks: true,
     updateChannel: 'commits',
     clearReviewJobsOnStartup: false,
     toolsPanelSide: 'left',
@@ -108,6 +110,7 @@ export function getStudioSettingsFormState(
     autoDetectOutputSources: settings.autoDetectOutputSources,
     notifyOnUpdates: settings.notifyOnUpdates,
     giftPacks: settings.giftPacks ?? true,
+    storeLinks: settings.storeLinks ?? true,
     updateChannel: settings.updateChannel,
     clearReviewJobsOnStartup: settings.clearReviewJobsOnStartup,
     toolsPanelSide: settings.toolsPanelSide,
@@ -147,6 +150,7 @@ export function buildStudioSettingsPatch(
     autoDetectOutputSources: formState.autoDetectOutputSources,
     notifyOnUpdates: formState.notifyOnUpdates,
     giftPacks: formState.giftPacks,
+    storeLinks: formState.storeLinks,
     updateChannel: formState.updateChannel,
     clearReviewJobsOnStartup: formState.clearReviewJobsOnStartup,
     toolsPanelSide: formState.toolsPanelSide,

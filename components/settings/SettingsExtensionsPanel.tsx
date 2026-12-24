@@ -17,8 +17,13 @@ import { ConfirmationModal } from '../ConfirmationModal';
 import { SettingsGroup, SettingsInfo, SettingsProblem, SettingsRow } from './SettingsLayout';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
 import { lookForNextGift } from '../../hooks/useGift';
-import { usePackStore, useStoreConnecting, refreshPackStore } from '../../hooks/usePackStore';
-import { StoreConnectRow, StorePacksSection } from './StorePacks';
+import {
+  refreshPackStore,
+  usePackStore,
+  useStoreConnecting,
+  useStoreLink,
+} from '../../hooks/usePackStore';
+import { StoreConnectRow, StoreDoorRow, StorePacksSection } from './StorePacks';
 import { PackCoverGrid, PackDetail, PackList, type BrowsablePack } from './StylePackBrowser';
 import {
   forgetExtensionHub,
@@ -515,6 +520,7 @@ export function SettingsExtensionsPanel() {
   const [query, setQuery] = useState('');
   const [storeNote, setStoreNote] = useState<string | null>(null);
   const store = usePackStore();
+  const storeLink = useStoreLink();
   const signedIn = store !== null && store.account !== 'signed_out';
   const openSection = (next: PackSection) => {
     setSection(next);
@@ -790,7 +796,7 @@ export function SettingsExtensionsPanel() {
                 {store && signedIn && section === 'mine' ? (
                   <StorePacksSection
                     store={store}
-                    showLink
+                    showLink={storeLink !== null}
                     onBack={() => openSection('installed')}
                     onInstalled={() => void refresh()}
                     onSignedOut={(told) => {
@@ -823,7 +829,11 @@ export function SettingsExtensionsPanel() {
                     onOpenPack={(key) => setOpenKey(key)}
                     updateAction={updateAction}
                     storeRow={
-                      store && !signedIn ? <StoreConnectRow store={store} showLink /> : null
+                      store && !signedIn ? (
+                        <StoreConnectRow store={store} showLink={storeLink !== null} />
+                      ) : storeLink ? (
+                        <StoreDoorRow href={storeLink} />
+                      ) : null
                     }
                   />
                 )}

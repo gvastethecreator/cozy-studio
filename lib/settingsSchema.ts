@@ -520,6 +520,13 @@ export const SETTINGS_ROWS = [
     keywords: ['gift', 'free pack', 'status bar', 'regalo', 'barra de estado'],
   },
   {
+    id: 'storeLinks',
+    group: 'styles.store',
+    labelKey: 'settings.row.storeLinks',
+    tooltipKey: 'settings.tip.storeLinks',
+    keywords: ['shop', 'buy', 'more packs', 'tienda', 'comprar', 'enlaces'],
+  },
+  {
     id: 'userStyles',
     group: 'styles.user',
     labelKey: 'settings.row.userStyles',

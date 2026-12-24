@@ -1,5 +1,6 @@
 import { IconAlertTriangle, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { EmptyState } from '../EmptyState';
+import { useLookInStore } from './lookInStore';
 import { NoStylePacksNotice } from './NoStylePacksNotice';
 import { useT } from '../../lib/i18n';
 import { getStyleCategoryDisplayName } from './styles/collections/categoryDisplayNames';
@@ -330,6 +331,7 @@ function PagedStyleCatalogEmpty({
   onSearchAll?: () => void;
 }) {
   const { t } = useT();
+  const lookInStore = useLookInStore();
   if (!hasStyles) return <NoStylePacksNotice />;
   if (query)
     return (
@@ -347,6 +349,7 @@ function PagedStyleCatalogEmpty({
                 },
               ]
             : []),
+          ...(onSearchAll ? lookInStore : []),
           ...(onClearSearch
             ? [
                 {
@@ -356,6 +359,7 @@ function PagedStyleCatalogEmpty({
                 },
               ]
             : []),
+          ...(onSearchAll ? [] : lookInStore),
         ]}
       />
     );

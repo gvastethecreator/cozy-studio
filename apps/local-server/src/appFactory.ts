@@ -201,6 +201,7 @@ import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubS
 import { createExtensionRoutes } from './extensionRoutes';
 import { acceptStoreSettings, resolveStoreConfig, showStoreSettings } from './store/config';
 import { StoreError } from './store/errors';
+import { createStoreAgentDoor } from './store/agent';
 import { createGiftService } from './store/gift';
 import { createStoreService } from './store/service';
 import { createStoreRoutes } from './storeRoutes';
@@ -1018,6 +1019,7 @@ export async function createStudioApp(
     settings: () => readEditableStudioSettings(settingsStorage),
   });
   app.route('/api/store', createStoreRoutes(store, gift));
+  const storeDoor = createStoreAgentDoor({ store, gift });
   app.route(
     '/api/extensions',
     createExtensionRoutes({
@@ -1350,6 +1352,7 @@ export async function createStudioApp(
       readSettings: () => readEditableStudioSettings(settingsStorage),
       publishEvent,
       extensionHost,
+      storeDoor,
       importReference: (input) =>
         guardMutation(() => {
           const library = ensureDefaultLibrary();

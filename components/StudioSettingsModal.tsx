@@ -1,7 +1,7 @@
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useGiftsAvailable } from '../hooks/usePackStore';
+import { useGiftsAvailable, usePackStore } from '../hooks/usePackStore';
 import { useSettingsChanges } from '../hooks/useSettingsChanges';
 import { useTheme, type AppearancePreferences } from '../hooks/useTheme';
 import { useMediaQuery } from '../lib/animation/runtime';
@@ -178,6 +178,7 @@ function SettingsDomainContent({
   } = modal;
   const formDisabled = !settings;
   const gifts = useGiftsAvailable();
+  const store = usePackStore() !== null;
   const activeDomain = destination.section;
   const domainLabel = t(settingsSection(activeDomain).labelKey);
   /** Controls that save as they change: off until the saved values are here. */
@@ -251,18 +252,31 @@ function SettingsDomainContent({
       return (
         <div className="settings-form-stack">
           <SettingsExtensionsPanel />
-          {gifts &&
+          {(gifts || store) &&
             saved(
               <SettingsGroup id="styles.store">
-                <SettingsRow id="giftPacks">
-                  <Switch
-                    aria-label={t('settings.row.giftPacks')}
-                    checked={formState.giftPacks}
-                    onCheckedChange={(giftPacks) =>
-                      setFormState((current) => ({ ...current, giftPacks }))
-                    }
-                  />
-                </SettingsRow>
+                {gifts ? (
+                  <SettingsRow id="giftPacks">
+                    <Switch
+                      aria-label={t('settings.row.giftPacks')}
+                      checked={formState.giftPacks}
+                      onCheckedChange={(giftPacks) =>
+                        setFormState((current) => ({ ...current, giftPacks }))
+                      }
+                    />
+                  </SettingsRow>
+                ) : null}
+                {store ? (
+                  <SettingsRow id="storeLinks">
+                    <Switch
+                      aria-label={t('settings.row.storeLinks')}
+                      checked={formState.storeLinks}
+                      onCheckedChange={(storeLinks) =>
+                        setFormState((current) => ({ ...current, storeLinks }))
+                      }
+                    />
+                  </SettingsRow>
+                ) : null}
               </SettingsGroup>,
             )}
           <SettingsUserStylesPanel />
@@ -343,11 +357,12 @@ function SettingsSearch({
   const resultsId = useId();
   const query = value.trim();
   const gifts = useGiftsAvailable();
+  const store = usePackStore() !== null;
   const results = searchSettings(
     query,
     t,
     visibleStudioSettingsDomainTabs().map((section) => section.id),
-    gifts ? [] : ['giftPacks'],
+    [...(gifts ? [] : (['giftPacks'] as const)), ...(store ? [] : (['storeLinks'] as const))],
   );
   return (
     <form

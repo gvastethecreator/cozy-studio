@@ -5,7 +5,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { studioMcpTools } from '../packages/shared/src/studioMcp';
+import { optionalMcpFeatures, studioMcpTools } from '../packages/shared/src/studioMcp';
 import { advertisedMcpSchema } from '../packages/shared/src/mcpSchemaPatterns';
 import { COMFY_START_TIMEOUT_SECONDS } from '../packages/shared/src/extensionApi/comfyLauncher';
 import { resolveStudioDataRoot } from '../apps/local-server/src/config';
@@ -97,18 +97,27 @@ interface ExtensionToolListing {
   description: string;
   inputSchema: { type: 'object' };
 }
-const readExtensionTools = async (): Promise<ExtensionToolListing[]> => {
+interface StudioListing {
+  tools: ExtensionToolListing[];
+  /** Optional parts of this Studio, such as the pack store. Without them nothing names one. */
+  features: string[];
+}
+const readListing = async (): Promise<StudioListing> => {
   try {
     const response = await fetch(new URL('/api/mcp/extension-tools', studioBase()), {
       signal: AbortSignal.timeout(3000),
       redirect: 'error',
     });
-    const body = (await response.json()) as { tools?: unknown };
-    if (response.ok && Array.isArray(body.tools)) return body.tools as ExtensionToolListing[];
+    const body = (await response.json()) as { tools?: unknown; features?: unknown };
+    if (response.ok && Array.isArray(body.tools))
+      return {
+        tools: body.tools as ExtensionToolListing[],
+        features: Array.isArray(body.features) ? (body.features as string[]) : [],
+      };
   } catch {
     /* Offline or an older Studio: no extension tools. */
   }
-  return [];
+  return { tools: [], features: [] };
 };
 
 const failure = (text: string) => ({ content: [{ type: 'text' as const, text }], isError: true });
@@ -134,7 +143,7 @@ const refresh = setInterval(async () => {
   checking = true;
   const previous = listed;
   try {
-    const current = JSON.stringify(await readExtensionTools());
+    const current = JSON.stringify(await readListing());
     if (listed === previous && current !== previous) {
       listed = current;
       await server.sendToolListChanged();
@@ -148,8 +157,21 @@ const refresh = setInterval(async () => {
 refresh.unref();
 server.onclose = () => clearInterval(refresh);
 server.setRequestHandler(ListToolsRequestSchema, async () => {
-  const extensionTools = await readExtensionTools();
-  listed = JSON.stringify(extensionTools);
+  const listing = await readListing();
+  const { tools: extensionTools, features } = listing;
+  listed = JSON.stringify(listing);
+  const absent = Object.entries(optionalMcpFeatures).flatMap(([feature, parts]) =>
+    features.includes(feature) ? [] : [parts],
+  );
+  const inputSchema = (name: string, schema: z.ZodType) => {
+    const input = z.toJSONSchema(schema, { io: 'input' }) as {
+      type: 'object';
+      properties?: Record<string, unknown>;
+    };
+    if (name === 'studio_update_settings')
+      for (const { setting } of absent) delete input.properties?.[setting];
+    return input;
+  };
   return {
     tools: [
       ...extensionTools
@@ -160,17 +182,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           inputSchema: tool.inputSchema,
           annotations: { readOnlyHint: tool.access === 'read', openWorldHint: false },
         })),
-      ...Object.entries(studioMcpTools).map(([name, tool]) => ({
-        name,
-        description: tool.description,
-        inputSchema: z.toJSONSchema(tool.schema, { io: 'input' }) as { type: 'object' },
-        annotations: {
-          readOnlyHint: tool.access === 'read',
-          destructiveHint: destructiveTools.has(name),
-          idempotentHint: name !== 'studio_apply_update',
-          openWorldHint: networkTools.has(name),
-        },
-      })),
+      ...Object.entries(studioMcpTools)
+        .filter(([name]) => !absent.some(({ tool }) => tool === name))
+        .map(([name, tool]) => ({
+          name,
+          description: tool.description,
+          inputSchema: inputSchema(name, tool.schema),
+          annotations: {
+            readOnlyHint: tool.access === 'read',
+            destructiveHint: destructiveTools.has(name),
+            idempotentHint: name !== 'studio_apply_update',
+            openWorldHint: networkTools.has(name),
+          },
+        })),
       {
         name: 'studio_guide',
         description:
@@ -209,7 +233,7 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
   const launching =
     name.endsWith('_start') &&
     !Object.hasOwn(studioMcpTools, name) &&
-    (await readExtensionTools()).some((tool) => tool.name === name && tool.comfyStart);
+    (await readListing()).tools.some((tool) => tool.name === name && tool.comfyStart);
   const seconds = launching ? COMFY_START_TIMEOUT_SECONDS : slowTools.has(name) ? 120 : 30;
   const base = studioBase();
   const clientName = server.getClientVersion()?.name;

@@ -79,7 +79,17 @@ These tools need Full control access.
    - The call can take up to 120 seconds. After a timeout, check `studio_extensions` before you retry.
    - Studio verifies every download and writes the pack in one step. A failed install keeps the previous version.
    - A code extension (`kind: "code"`) returns 403 `user_action_required` for install and remove. Tell the user to do it in Settings > Extensions, where they approve what it may do.
-   - Done when `studio_extensions` lists the pack at the new version and `studio_find_styles` with its `stylePack.id` as `packId` returns presets.
+
+### Packs from the store and gifts
+
+Most Studios have no pack store. When this one does:
+
+- `studio_available_extensions` has a source `store` with the packs that the person already has. Install one with `sourceId: "store"`, only when they ask. Read its `error`: signing in is for the person, in Settings > Styles > Discover.
+- `studio_gift` reads the open gift, a free pack that waits in the status bar for a time. Tell the person about it when they ask for new styles. They open it there. Install it with the returned `sourceId` and `extensionId` only when they ask you to.
+- `code` `occupied` means that something else in this Studio has the same identifier. Nothing was replaced. Tell the person; do not remove the other one yourself.
+- An answer with `installing` means that the download goes on. Check `studio_extensions` later.
+- Never ask for a code, an email or a link from an email, and never buy. Give the person the way in Studio.
+  - Done when `studio_extensions` lists the pack at the new version and `studio_find_styles` with its `stylePack.id` as `packId` returns presets.
 
 3. Remove.
    - `studio_remove_extension` with `{extensionId}` deletes a downloaded pack and its layers from disk. Built-in and local packs cannot be removed. Follow **Ask before destructive steps** in [SKILL.md](../SKILL.md).

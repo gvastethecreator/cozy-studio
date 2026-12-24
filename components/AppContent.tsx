@@ -313,6 +313,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       setStoreFeatures({
         gifts: giftPacks !== undefined,
         store: storeLinks !== undefined,
+        links: storeLinks ?? false,
       }),
     [giftPacks, storeLinks],
   );

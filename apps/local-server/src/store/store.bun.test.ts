@@ -14,6 +14,7 @@ import {
 import { createExtensionStore } from '../extensionStore';
 import { createFileSecretBackend, createProviderSecretStore } from '../providers/secretStore';
 import { createStoreRoutes } from '../storeRoutes';
+import { createStoreAgentDoor } from './agent';
 import { createStoreClient } from './client';
 import { resolveStoreConfig } from './config';
 import { downloadSigned, partPath } from './download';
@@ -862,6 +863,7 @@ describe('store session', () => {
     const none = createStoreRoutes(null);
     expect(await (await none.request('/')).json()).toEqual({ store: null });
     expect((await none.request('/packs')).status).toBe(404);
+    expect(createStoreAgentDoor({ store: null, gift: null })).toBeNull();
 
     const dir = await tempDir();
     const calls: string[] = [];
@@ -870,13 +872,12 @@ describe('store session', () => {
       return Response.json({}, { status: 500 });
     });
     const installDir = path.join(dir, 'extensions');
-    const routes = createStoreRoutes(
-      createStoreService({
-        config: { store, gift: null, publicKeys },
-        extensionStore: createExtensionStore([installDir]),
-        installDir,
-      }),
-    );
+    const service = createStoreService({
+      config: { store, gift: null, publicKeys },
+      extensionStore: createExtensionStore([installDir]),
+      installDir,
+    });
+    const routes = createStoreRoutes(service);
     for (const [method, route] of [
       ['POST', '/connect'],
       ['POST', '/packs/g1/install'],
@@ -888,6 +889,15 @@ describe('store session', () => {
       expect((await routes.request(`http://127.0.0.1${route}`, { method })).status).toBe(403);
     const signedOut = await routes.request('/packs');
     expect([signedOut.status, await signedOut.json()]).toMatchObject([401, { code: 'signed_out' }]);
+    const agents = createStoreAgentDoor({ store: service, gift: null })!;
+    expect(await agents.sources()).toMatchObject([
+      {
+        id: 'store',
+        extensions: [],
+        error: expect.stringContaining('Only the person can sign in'),
+      },
+    ]);
+    expect(await code(agents.install('store', 'example.pack-a'))).toBe('signed_out');
     expect(calls).toEqual([]);
 
     // Reading and acting take one decision about the origin.

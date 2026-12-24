@@ -90,7 +90,7 @@ describe('folder picker', () => {
         headers: { 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify({ purpose: 'images' }),
       });
-    const studio = { Origin: 'http://127.0.0.1:17222', 'X-Requested-With': 'CozyStudio' };
+    const studio = { Origin: 'http://127.0.0.1', 'X-Requested-With': 'CozyStudio' };
 
     expect((await request({})).status).toBe(403);
     const first = request(studio);

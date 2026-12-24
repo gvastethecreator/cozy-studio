@@ -177,7 +177,7 @@ describe('catalog routes', () => {
     ]);
     const openFolder = vi.fn(async (_filePath: string) => {});
     const routes = createRoutes(store, undefined, openFolder);
-    const headers = { Origin: 'http://localhost:17222', 'X-Requested-With': 'CozyStudio' };
+    const headers = { Origin: 'http://localhost', 'X-Requested-With': 'CozyStudio' };
     expect((await routes.request('/local/open-folder', { method: 'POST', headers })).status).toBe(
       200,
     );

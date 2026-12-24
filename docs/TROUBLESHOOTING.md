@@ -196,7 +196,7 @@ Edit sources must already be inside the Studio data folder that the job captured
 
 Symptoms: `dev:ui` opens, but jobs and assets do not sync.
 
-Use `bun run dev`, or run `dev:server` and `dev:ui` in parallel.
+Use `bun run dev`. To run `dev:server` and `dev:ui` in parallel, first set `STUDIO_UI_ORIGIN` for the server to the address of the UI, for example `STUDIO_UI_ORIGIN=http://127.0.0.1:17222` in `.env.local`. Without it, the server answers that UI with `Forbidden origin`.
 
 ### The UI starts slowly
 

@@ -444,11 +444,11 @@ describe('createStudioApp', () => {
     });
 
     const response = await studio.app.request('/api/health', {
-      headers: { Origin: 'http://localhost:17222' },
+      headers: { Origin: 'http://localhost' },
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:17222');
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost');
   });
 
   it('starts without writing retired workflow defaults or mounting run and depth endpoints', async () => {

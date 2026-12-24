@@ -10,7 +10,7 @@ Follow the [checkout setup](README.md#quick-start) for the Bun and Node.js versi
 bun run dev
 ```
 
-This command starts the UI and the backend together. If a healthy instance is already running, use it. To work on one side, use `bun run dev:ui` or `bun run dev:server`. The UI still needs the backend for jobs and assets. The default ports are 17222 (UI) and 17223 (API).
+This command starts the UI and the backend together. If a healthy instance is already running, use it. To work on one side, use `bun run dev:ui` or `bun run dev:server`. The UI still needs the backend for jobs and assets, and a backend that you start alone accepts that UI only with its address in `STUDIO_UI_ORIGIN`, for example `STUDIO_UI_ORIGIN=http://127.0.0.1:17222` in `.env.local`. The default ports are 17222 (UI) and 17223 (API).
 
 The app uses React with Vite+, a Bun/Hono local API and SQLite through `bun:sqlite`. Read the relevant [architecture](docs/ARCHITECTURE.md) section before you change a product boundary. [CONTEXT.md](CONTEXT.md) defines the domain terms.
 

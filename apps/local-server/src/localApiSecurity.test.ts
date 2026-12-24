@@ -1,33 +1,56 @@
-import { describe, expect, it } from 'vitest';
-import { createLocalApiSecurityMiddleware, isAllowedLocalApiOrigin } from './localApiSecurity';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  createLocalApiSecurityMiddleware,
+  isAllowedLocalApiOrigin,
+  isLocalStudioAction,
+} from './localApiSecurity';
 import { Hono } from 'hono';
 
 describe('localApiSecurity', () => {
-  it('allows standard default loopback origins on port 17222 and 17223', () => {
-    expect(isAllowedLocalApiOrigin('http://localhost:17222')).toBe(true);
-    expect(isAllowedLocalApiOrigin('http://127.0.0.1:17222')).toBe(true);
-    expect(isAllowedLocalApiOrigin('http://[::1]:17222')).toBe(true);
-    expect(isAllowedLocalApiOrigin('http://localhost:17223')).toBe(true);
-    expect(isAllowedLocalApiOrigin('http://127.0.0.1:17223')).toBe(true);
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
-  it('allows dynamic loopback origins on any port for localhost, 127.0.0.1, and [::1]', () => {
-    expect(isAllowedLocalApiOrigin('http://localhost:5173')).toBe(true);
-    expect(isAllowedLocalApiOrigin('http://localhost:17225')).toBe(true);
-    expect(isAllowedLocalApiOrigin('http://127.0.0.1:18000')).toBe(true);
-    expect(isAllowedLocalApiOrigin('http://[::1]:5174')).toBe(true);
+  const server = 'http://127.0.0.1:18000/api/test';
+  const allowed = (origin?: string) => isAllowedLocalApiOrigin(origin, server);
+  const acts = (origin: string) =>
+    isLocalStudioAction({
+      url: server,
+      header: (name) => (name === 'Origin' ? origin : 'CozyStudio'),
+    });
+
+  it('takes the page of this server and the configured interface, and no other local page', () => {
+    vi.stubEnv('STUDIO_UI_ORIGIN', '');
+    const own = ['http://127.0.0.1:18000', 'http://localhost:18000', 'http://[::1]:18000'];
+    for (const origin of own)
+      expect([origin, allowed(origin), acts(origin)]).toEqual([origin, true, true]);
+    const others = ['http://localhost:5173', 'http://localhost:17222', 'https://127.0.0.1:18000'];
+    for (const origin of others)
+      expect([origin, allowed(origin), acts(origin)]).toEqual([origin, false, false]);
+
+    vi.stubEnv('STUDIO_UI_ORIGIN', 'http://127.0.0.1:5173');
+    for (const origin of ['http://localhost:5173', own[0]])
+      expect([origin, allowed(origin), acts(origin)]).toEqual([origin, true, true]);
+    expect(allowed('http://localhost:17222')).toBe(false);
+
+    // The general list lets a page read and write; it does not make it Studio's own page.
+    vi.stubEnv('STUDIO_ALLOWED_ORIGINS', 'http://127.0.0.1:4000');
+    expect([allowed('http://127.0.0.1:4000'), acts('http://127.0.0.1:4000')]).toEqual([
+      true,
+      false,
+    ]);
+    // Programs, such as the agent bridge, send no origin and are not a page.
+    expect([allowed(undefined), acts('')]).toEqual([true, false]);
   });
 
   it('rejects file:// origins', () => {
-    expect(isAllowedLocalApiOrigin('file://')).toBe(false);
-    expect(isAllowedLocalApiOrigin('file:///C:/CozyStudio/index.html')).toBe(false);
+    expect(allowed('file://')).toBe(false);
+    expect(allowed('file:///C:/CozyStudio/index.html')).toBe(false);
   });
 
   it('rejects external or non-loopback origins', () => {
-    expect(isAllowedLocalApiOrigin('https://example.com')).toBe(false);
-    expect(isAllowedLocalApiOrigin('http://evil.attacker.org:17222')).toBe(false);
-    expect(isAllowedLocalApiOrigin('http://192.168.1.100:17222')).toBe(false);
-    expect(isAllowedLocalApiOrigin('invalid-url')).toBe(false);
+    expect(allowed('https://example.com')).toBe(false);
+    expect(allowed('http://evil.attacker.org:17222')).toBe(false);
+    expect(allowed('http://192.168.1.100:17222')).toBe(false);
+    expect(allowed('invalid-url')).toBe(false);
   });
 
   it('rejects rebinding hosts even without Origin and preserves allowed browser clients', async () => {
@@ -72,13 +95,11 @@ describe('localApiSecurity', () => {
     expect(noOriginResponse.headers.get('Access-Control-Allow-Origin')).toBeNull();
 
     const allowedResponse = await app.request('/test', {
-      headers: { Origin: 'http://localhost:17225' },
+      headers: { Origin: 'http://localhost' },
     });
     expect(allowedResponse.status).toBe(200);
     expect(allowedResponse.headers.get('Vary')).toBe('Accept-Encoding, Origin');
-    expect(allowedResponse.headers.get('Access-Control-Allow-Origin')).toBe(
-      'http://localhost:17225',
-    );
+    expect(allowedResponse.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost');
 
     const forbiddenResponse = await app.request('/test', {
       headers: { Origin: 'https://malicious.org' },

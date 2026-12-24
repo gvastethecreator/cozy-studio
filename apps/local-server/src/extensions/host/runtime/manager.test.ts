@@ -133,7 +133,7 @@ it('keeps the search index controls on the local page for every spelling of the 
   for (const rest of ['search/action', 'search%5Caction', 'search/act%09ion', '/search/action'])
     expect((await post(rest)).status).toBe(403);
   expect(proxy).not.toHaveBeenCalled();
-  const local = { Origin: 'http://localhost:17222', 'X-Requested-With': 'CozyStudio' };
+  const local = { Origin: 'http://localhost', 'X-Requested-With': 'CozyStudio' };
   expect((await post('search/action', local)).status).toBe(200);
   expect((await post('search/status')).status).toBe(200);
 });

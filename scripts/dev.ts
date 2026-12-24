@@ -68,6 +68,7 @@ function startProcesses() {
         env: {
           ...process.env,
           STUDIO_SERVER_PORT: String(availableBackendPort),
+          STUDIO_UI_ORIGIN: `http://127.0.0.1:${defaultUiPort}`,
           STUDIO_MANAGED_RESTART: '1',
         },
       }),

@@ -117,7 +117,8 @@ flow; load only its needed components and hooks.
 3. Verify local runtime.
    - Start with `bun run dev` for full local stack when possible.
    - Use `bun run dev:server` and `bun run dev:ui` separately only when that
-     makes diagnosis clearer.
+     makes diagnosis clearer. The server then needs the address of the UI in
+     `STUDIO_UI_ORIGIN`; `bun run dev` sets it.
    - Check `GET /api/health` and `/api/onboarding/probe`, and open the UI. Default ports are UI `17222` and API `17223`; read configured overrides without printing secrets.
    - MCP access defaults to Read only. The checkout registers the server as `cozy-studio-mcp` in `.mcp.json`, `.cursor/mcp.json`, and `.grok/config.toml`. When connected, read the mode from `studio_status` and leave it unchanged for setup. `studio_onboarding` reports readiness, sign-in state and the setup guide steps, and `studio_available_extensions` shows whether a default starter pack installed. Report the mode and Settings → Agents → Agent access (MCP). For generation or cancellation, follow `skills/cozy-studio-mcp/SKILL.md`; missing write access is a user action in Settings.
    - Check `/api/codex/session` only for an explicitly requested Codex provider.

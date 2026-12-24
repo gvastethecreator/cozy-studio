@@ -1,14 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
 
-const DEFAULT_ALLOWED_ORIGINS = [
-  'http://localhost:17222',
-  'http://127.0.0.1:17222',
-  'http://[::1]:17222',
-  'http://localhost:17223',
-  'http://127.0.0.1:17223',
-  'http://[::1]:17223',
-];
-
 const CORS_METHODS = 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS';
 const CORS_HEADERS = 'Content-Type, Authorization, X-Requested-With, If-Match';
 
@@ -37,7 +28,7 @@ function readEnvAllowedOrigins() {
 
 function createAllowedOriginSet(extraOrigins: Iterable<string> = []) {
   const origins = new Set<string>();
-  for (const origin of [...DEFAULT_ALLOWED_ORIGINS, ...readEnvAllowedOrigins(), ...extraOrigins]) {
+  for (const origin of [...readEnvAllowedOrigins(), ...extraOrigins]) {
     const normalized = normalizeOrigin(origin);
     if (normalized) origins.add(normalized);
   }
@@ -64,17 +55,36 @@ export function isLoopbackHostname(hostname: string) {
   );
 }
 
+/** `localhost`, `127.0.0.1` and `[::1]` name the same page; the scheme and the port have to match. */
+function pageOf(value: string) {
+  const origin = normalizeOrigin(value);
+  if (!origin) return null;
+  const url = new URL(origin);
+  return isLoopbackHostname(url.hostname) ? `${url.protocol}//loopback:${url.port}` : origin;
+}
+
+/**
+ * Whether an origin is the interface of this Studio: the page that this server itself serves, or the
+ * page that `STUDIO_UI_ORIGIN` names. The page of another program on this computer has another port
+ * and does not pass, also on the port of the development UI.
+ */
+export function isStudioInterfaceOrigin(origin: string, requestUrl: string) {
+  const page = pageOf(origin);
+  const configured = process.env.STUDIO_UI_ORIGIN?.trim() ?? '';
+  return page !== null && [requestUrl, configured].some((value) => pageOf(value) === page);
+}
+
 /** An action that puts a window on this computer: only Studio's own page on a loopback host. */
 export function isLocalStudioAction(request: {
   url: string;
   header(name: string): string | undefined;
 }) {
   try {
-    const origin = new URL(request.header('Origin') ?? '');
+    const origin = request.header('Origin') ?? '';
     return (
       request.header('X-Requested-With') === 'CozyStudio' &&
-      (origin.protocol === 'http:' || origin.protocol === 'https:') &&
-      isLoopbackHostname(origin.hostname) &&
+      isStudioInterfaceOrigin(origin, request.url) &&
+      isLoopbackHostname(new URL(origin).hostname) &&
       isLoopbackHostname(new URL(request.url).hostname)
     );
   } catch {
@@ -82,27 +92,22 @@ export function isLocalStudioAction(request: {
   }
 }
 
+/**
+ * A request without an origin comes from a program, such as the agent bridge, and not from a page. A
+ * page has to be the interface of this Studio or an origin that the configuration names.
+ */
 export function isAllowedLocalApiOrigin(
   origin: string | undefined,
-  allowedOrigins: Iterable<string> = DEFAULT_ALLOWED_ORIGINS,
+  requestUrl: string,
+  allowedOrigins: Iterable<string> = [],
 ) {
   if (!origin) return true;
   const normalized = normalizeOrigin(origin);
-  if (!normalized) return false;
-  const originSet = createAllowedOriginSet(allowedOrigins);
-  if (originSet.has(normalized)) return true;
-  try {
-    const url = new URL(normalized);
-    if (
-      (url.protocol === 'http:' || url.protocol === 'https:') &&
-      isLoopbackHostname(url.hostname)
-    ) {
-      return true;
-    }
-  } catch {
-    return false;
-  }
-  return false;
+  return (
+    normalized !== null &&
+    (isStudioInterfaceOrigin(normalized, requestUrl) ||
+      createAllowedOriginSet(allowedOrigins).has(normalized))
+  );
 }
 
 export function createLocalApiSecurityMiddleware(
@@ -119,7 +124,7 @@ export function createLocalApiSecurityMiddleware(
 
     if (
       origin &&
-      (!normalizedOrigin || !isAllowedLocalApiOrigin(normalizedOrigin, allowedOrigins))
+      (!normalizedOrigin || !isAllowedLocalApiOrigin(normalizedOrigin, c.req.url, allowedOrigins))
     ) {
       applyCorsHeaders(c.res.headers, null);
       return c.json(

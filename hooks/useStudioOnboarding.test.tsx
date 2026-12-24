@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React, { act } from 'react';
-import { cleanup, renderHook } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   createDefaultOnboardingProgress,
@@ -40,6 +40,7 @@ vi.mock('./useLibrarySetup', () => ({
   useLibrarySetup: () => ({ status: 'idle', stage: null, log: [], error: null, create: vi.fn() }),
 }));
 const { useStudioOnboarding } = await import('./useStudioOnboarding');
+const { AgentsStep } = await import('../components/onboarding/steps/AgentsStep');
 
 afterEach(cleanup);
 
@@ -78,7 +79,7 @@ function renderOnboarding(initialSettings: EditableStudioSettings) {
   return { ...view, saveSettings };
 }
 
-it('keeps a failed review open and records a later skip even after a successful retry', async () => {
+it('keeps a failed review open, records a later skip and asks before Full control', async () => {
   const settings = makeSettings();
   const { result, saveSettings } = renderOnboarding(settings);
   saveSettings.mockImplementation(async (patch) => {
@@ -109,6 +110,21 @@ it('keeps a failed review open and records a later skip even after a successful 
   expect(result.current.progress.visited).not.toContain('workflows');
   for (const call of saveSettings.mock.calls)
     expect(call[0]).not.toHaveProperty('disabledWorkflowModules');
+
+  saveSettings.mockClear();
+  render(<AgentsStep controller={{ ...result.current, setupPrompt: '' }} />);
+  const choose = (name: RegExp) =>
+    act(async () => fireEvent.click(screen.getByRole('radio', { name })));
+  const answer = (name: string) =>
+    act(async () => fireEvent.click(screen.getByRole('button', { name })));
+  await choose(/^Full control/);
+  await answer('Cancel');
+  expect(saveSettings).not.toHaveBeenCalled();
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: /^Read only/ }).checked).toBe(true);
+  await choose(/^Organize/);
+  await choose(/^Full control/);
+  await answer('Give full control');
+  expect(saveSettings.mock.calls).toEqual([[{ mcpAccess: 'organize' }], [{ mcpAccess: 'write' }]]);
 });
 
 it('adopts fresh server progress after a reset instead of keeping the finished local copy', async () => {

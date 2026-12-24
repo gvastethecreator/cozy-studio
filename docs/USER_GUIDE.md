@@ -36,7 +36,7 @@ Settings → **Agents** connects an agent to Studio. Choose yours, copy the comm
 - **Organize**: also changes tags and collection memberships, undoes organize changes and saves smart collections
 - **Full control**: also generation, imports, settings, style packs and updates
 
-To let an agent import local image references by path, set **Agent access (MCP)** to **Full control**. Add its folder under **Allowed import folders**, then save. The permission includes subfolders. An empty list turns off import by path. Studio copies and optimizes the image and does not change the source. See [Studio MCP](agents/mcp.md#import-an-image-reference) for the limits and tool inputs.
+To let an agent import local image references by path, set **Agent access (MCP)** to **Full control**. Studio asks before it gives Full control. Add its folder under **Allowed import folders**. The permission includes subfolders. An empty list turns off import by path. Studio copies and optimizes the image and does not change the source. See [Studio MCP](agents/mcp.md#import-an-image-reference) for the limits and tool inputs.
 
 ## Find, select and compare images
 

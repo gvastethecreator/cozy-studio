@@ -20,11 +20,10 @@ import {
   getStudioSettingsFormState,
   type StudioSettingsFormState,
 } from '../lib/studioSettingsForm';
+import { consentFor, useSettingsConsent } from './useSettingsConsent';
 import { useTheme, type AppearancePreferences } from './useTheme';
 
 type FormValues = Partial<StudioSettingsFormState>;
-/** A change that asks first: it lets agents, or ChatGPT, spend what is the user's. */
-export type SettingsConsent = 'fullControl' | 'credits';
 
 const NOTICE_MS = 6000;
 /** Changes of one setting closer than this are one change: Undo goes back to before the first. */
@@ -33,12 +32,6 @@ const SAME_CHANGE_MS = 1500;
 const pick = <T extends object>(from: T, keys: string[]) =>
   Object.fromEntries(keys.map((key) => [key, from[key as keyof T]])) as Partial<T>;
 const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
-const consentFor = (values: FormValues): SettingsConsent | null =>
-  values.mcpAccess === 'write'
-    ? 'fullControl'
-    : values.chatgptCreditSpend === 'use'
-      ? 'credits'
-      : null;
 
 /**
  * Saves each change of Settings at once. The change shows before the server answers. A notice names
@@ -62,9 +55,6 @@ export function useSettingsChanges(
   useLayoutEffect(() => {
     latest.current = formState;
   }, [formState]);
-  const [consent, setConsent] = useState<{ kind: SettingsConsent; values: FormValues } | null>(
-    null,
-  );
 
   const notice = useRef<{ id: string; was: SettingsValues; at: number } | null>(null);
   /** One notice at a time: the last change is the one to undo. */
@@ -143,6 +133,9 @@ export function useSettingsChanges(
     [announce, onUpdate],
   );
 
+  const { consent, saveWithConsent, answerConsent } = useSettingsConsent<FormValues>(
+    useCallback((values) => void save(values), [save]),
+  );
   const changeForm: Dispatch<SetStateAction<StudioSettingsFormState>> = useCallback(
     (action) => {
       const before = latest.current;
@@ -154,11 +147,9 @@ export function useSettingsChanges(
         ),
       );
       if (Object.keys(values).length === 0) return;
-      const kind = consentFor(values);
-      if (kind) setConsent({ kind, values });
-      else void save(values);
+      saveWithConsent(values);
     },
-    [save],
+    [saveWithConsent],
   );
 
   const changeAppearance = useCallback(
@@ -174,11 +165,7 @@ export function useSettingsChanges(
     formState,
     changeForm,
     changeAppearance,
-    /** The question that is open, if any. */
-    consent: consent?.kind ?? null,
-    answerConsent: (allowed: boolean) => {
-      setConsent(null);
-      if (allowed && consent) void save(consent.values);
-    },
+    consent,
+    answerConsent,
   };
 }

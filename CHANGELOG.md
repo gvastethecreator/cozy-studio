@@ -128,7 +128,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Trash** has its row in Maintenance: how much space it takes, how many images it holds and **Empty**, which says how many it deletes and asks first (Settings → Maintenance).
 - **Settings save at once:** there is no Save bar. A text saves when you leave its field, a slider when you release it. A notice names the change, and **Undo** in it brings the old value back (Settings).
 - When a change cannot be saved, the old value comes back and the notice says why, with **Retry**. A file name template that is not valid is not saved, and the field says which one Studio still uses (Settings).
-- Full control for agents and **Use credits** ask before they apply (Settings → Agents and Settings → Providers).
+- Full control for agents and **Use credits** ask before they apply (Settings → Agents, Settings → Providers and the setup guide).
 - **Check for updates**, **Restart Studio** and the setup guide no longer wait for you to save first (Settings → Version & help).
 
 ### Breaking changes and upgrade

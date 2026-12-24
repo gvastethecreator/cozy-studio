@@ -8,6 +8,7 @@ import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
 import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
 import { SettingsAgentsPanel } from './settings/SettingsAgentsPanel';
+import { SettingsConsentDialog } from './settings/SettingsConsentDialog';
 import { SettingsHelpPanel } from './settings/SettingsHelpPanel';
 import { ConfirmationModal } from './ConfirmationModal';
 import type { Workspace } from '../types';
@@ -771,27 +772,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
             </div>
           </div>
         </PortalContainerContext.Provider>
-        <ConfirmationModal
-          isOpen={consent !== null}
-          title={t(
-            consent === 'credits'
-              ? 'settings.consent.credits.title'
-              : 'settings.consent.fullControl.title',
-          )}
-          description={t(
-            consent === 'credits'
-              ? 'settings.consent.credits.body'
-              : 'settings.consent.fullControl.body',
-          )}
-          confirmLabel={t(
-            consent === 'credits'
-              ? 'settings.providers.creditPolicy.use'
-              : 'settings.consent.fullControl.confirm',
-          )}
-          tone="warning"
-          onClose={() => answerConsent(false)}
-          onConfirm={() => answerConsent(true)}
-        />
+        <SettingsConsentDialog consent={consent} onAnswer={answerConsent} />
         <ConfirmationModal
           isOpen={confirmDiscard}
           title={t('settings.chrome.discardTitle')}

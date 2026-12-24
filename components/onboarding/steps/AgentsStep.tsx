@@ -1,7 +1,9 @@
 import { Button } from '@/components/ui/button';
+import { useSettingsConsent } from '../../../hooks/useSettingsConsent';
 import type { StudioOnboardingController } from '../../../hooks/useStudioOnboarding';
 import { useT } from '../../../lib/i18n';
 import { AgentConnect } from '../../AgentConnect';
+import { SettingsConsentDialog } from '../../settings/SettingsConsentDialog';
 import { Note, Pill, StepFrame } from '../ui';
 
 function ConnectAgent() {
@@ -21,6 +23,7 @@ function ConnectAgent() {
 
 export function AgentsStep({ controller }: { controller: StudioOnboardingController }) {
   const { t } = useT();
+  const { consent, saveWithConsent, answerConsent } = useSettingsConsent(controller.saveSettings);
   const access = controller.settings?.mcpAccess ?? 'read';
   const isDone = controller.model.steps.agents.state === 'done';
   const options = [
@@ -45,7 +48,7 @@ export function AgentsStep({ controller }: { controller: StudioOnboardingControl
               type="radio"
               name="ob-agent-access"
               checked={access === option.id}
-              onChange={() => void controller.saveSettings({ mcpAccess: option.id })}
+              onChange={() => saveWithConsent({ mcpAccess: option.id })}
             />
             <span>
               <span className="ob-title">
@@ -67,12 +70,13 @@ export function AgentsStep({ controller }: { controller: StudioOnboardingControl
           type="button"
           variant="link"
           size="sm"
-          onClick={() => void controller.saveSettings({ mcpAccess: 'off' })}
+          onClick={() => saveWithConsent({ mcpAccess: 'off' })}
         >
           {t('onboarding.agents.offLink')}
         </Button>
       )}
       <ConnectAgent />
+      <SettingsConsentDialog consent={consent} onAnswer={answerConsent} />
     </StepFrame>
   );
 }

@@ -72,6 +72,33 @@ export function createStoreConnector(
   } | null = null;
   let error: StoreErrorCode | null = null;
 
+  // Keep a local ending when the shop cannot serve the return page.
+  const finish = async (
+    response: ServerResponse,
+    language: ConnectLanguage,
+    result: 'done' | 'failed',
+  ) => {
+    const page = new URL('/connect', client.origin);
+    const available = await fetch(page, {
+      method: 'HEAD',
+      redirect: 'error',
+      credentials: 'omit',
+      signal: AbortSignal.timeout(2500),
+    }).then(
+      (reply) => reply.ok,
+      () => false,
+    );
+    if (!available) return answer(response, result === 'done' ? 200 : 502, language, result);
+    page.hash = result;
+    response.writeHead(303, {
+      Location: page.href,
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      Connection: 'close',
+    });
+    response.end();
+  };
+
   const cancel = () => {
     current?.close();
     current = null;
@@ -124,10 +151,10 @@ export function createStoreConnector(
               throw new StoreError('cancelled', 'Cancelled.');
             }
             await onConnected(tokens);
-            answer(response, 200, language, 'done');
+            await finish(response, language, 'done');
             if (current === attempt) error = null;
           } catch (reason) {
-            answer(response, 502, language, 'failed');
+            await finish(response, language, 'failed');
             if (current === attempt) {
               error = reason instanceof StoreError ? reason.code : 'failed';
               // The code was refused, not the account: "sign in again" would be the wrong advice.
@@ -168,7 +195,7 @@ export function createStoreConnector(
         server.unref();
         redirect = `http://127.0.0.1:${(server.address() as AddressInfo).port}${CALLBACK}`;
         const url = new URL('/connect', client.origin);
-        url.search = new URLSearchParams({ method: 'S256', challenge, redirect, state }).toString();
+        url.hash = new URLSearchParams({ method: 'S256', challenge, redirect, state }).toString();
         attempt.info = {
           url: url.href,
           visual: visualCode('S256', challenge, redirect, state),

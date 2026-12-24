@@ -17,6 +17,7 @@ import { createStoreRoutes } from '../storeRoutes';
 import { createStoreAgentDoor } from './agent';
 import { createStoreClient } from './client';
 import { resolveStoreConfig } from './config';
+import { createStoreConnector } from './connect';
 import { downloadSigned, partPath } from './download';
 import { createGiftService } from './gift';
 import { StoreError } from './errors';
@@ -856,6 +857,45 @@ describe('store session', () => {
     const client = createStoreClient(serve(() => Response.redirect(`${other}/v1/me`)));
     expect(await code(client.json('/me', { access: 'secret' }))).toBe('offline');
     expect(await code(client.json('/../../me'))).toBe('invalid');
+    expect(seen).toEqual([]);
+
+    let online = true;
+    const shop = serve((req) =>
+      req.method === 'HEAD'
+        ? new Response(null, { status: online ? 200 : 503 })
+        : Response.json({
+            device: 'fixture',
+            access: 'a'.repeat(43),
+            refresh: 'b'.repeat(43),
+            expires_in: 600,
+          }),
+    );
+    let allow = true;
+    const connector = createStoreConnector(createStoreClient(shop), async () => {
+      if (!allow) throw new StoreError('denied', 'Refused.');
+    });
+    cleanups.push(() => connector.cancel());
+    for (const result of ['done', 'failed', 'offline']) {
+      allow = result === 'done';
+      online = result !== 'offline';
+      const link = new URL((await connector.start('en')).url);
+      expect(link.search).toBe('');
+      const fields = new URLSearchParams(link.hash.slice(1));
+      const callback = new URL(fields.get('redirect')!);
+      callback.search = new URLSearchParams({
+        state: fields.get('state')!,
+        code: 'c'.repeat(43),
+        next: other,
+      }).toString();
+      const reply = await fetch(callback, { redirect: 'manual' });
+      if (online) {
+        expect(reply.status).toBe(303);
+        expect(reply.headers.get('location')).toBe(shop + '/connect#' + result);
+      } else {
+        expect(reply.headers.has('location')).toBe(false);
+        expect(await reply.text()).toContain('Cozy Studio did not connect');
+      }
+    }
     expect(seen).toEqual([]);
   });
 

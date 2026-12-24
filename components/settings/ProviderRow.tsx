@@ -21,6 +21,16 @@ export interface ProviderInUse {
   notice?: ReactNode;
 }
 
+/** A control that leaves the page takes the focus with it: it goes back to the provider's row. */
+export function keepFocusOnProvider(providerId: string, within: ParentNode = document) {
+  const row = [...within.querySelectorAll<HTMLElement>('[data-provider]')].find(
+    (item) => item.dataset.provider === providerId,
+  );
+  // Anywhere else, the person has moved on.
+  if (row && document.activeElement?.contains(row) && document.activeElement !== row)
+    row.querySelector<HTMLElement>(':is(button, input):not(:disabled)')?.focus();
+}
+
 /**
  * One provider, the same for built-in, custom and extension providers: its icon, its name and state,
  * one action, and everything else behind the arrow.

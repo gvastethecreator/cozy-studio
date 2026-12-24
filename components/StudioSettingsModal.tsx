@@ -9,8 +9,7 @@ import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
 import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
 import { SettingsAgentsPanel } from './settings/SettingsAgentsPanel';
-import { StudioHelpGuide } from './StudioHelpGuide';
-import { SettingsAboutPanel } from './settings/SettingsAboutPanel';
+import { SettingsHelpPanel } from './settings/SettingsHelpPanel';
 import { ConfirmationModal } from './ConfirmationModal';
 import type { Workspace } from '../types';
 import type { StudioResetFacts } from '../hooks/useStudioActionConfirmations';
@@ -95,6 +94,8 @@ interface StudioSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenSetup?: () => void;
+  /** Steps of the setup guide still to do; null until Studio knows. */
+  setupStepsLeft?: number | null;
   onOpenNews?: () => void;
   onOpenChangeComplete?: (open: boolean) => void;
   settings: EditableStudioSettings | null;
@@ -294,42 +295,24 @@ function SettingsDomainContent({
                 setFormState((current) => ({ ...current, updateChannel }))
               }
               disabled={formDisabled}
-            />
-            {saved(
-              <SettingsRow id="notifyUpdates">
-                <Switch
-                  aria-label={t('settings.row.notifyUpdates')}
-                  checked={formState.notifyOnUpdates}
-                  onCheckedChange={(nextChecked) =>
-                    setFormState((current) => ({ ...current, notifyOnUpdates: nextChecked }))
-                  }
-                />
-              </SettingsRow>,
-            )}
+            >
+              {saved(
+                <SettingsRow id="notifyUpdates">
+                  <Switch
+                    aria-label={t('settings.row.notifyUpdates')}
+                    checked={formState.notifyOnUpdates}
+                    onCheckedChange={(nextChecked) =>
+                      setFormState((current) => ({ ...current, notifyOnUpdates: nextChecked }))
+                    }
+                  />
+                </SettingsRow>,
+              )}
+            </SettingsUpdatesPanel>
           </SettingsGroup>
-          <SettingsGroup id="help.setup">
-            <SettingsRow id="setupGuide">
-              {/* Opening the setup would drop unsaved changes. */}
-              <Button
-                type="button"
-                variant="outline"
-                disabled={hasChanges || !modal.onOpenSetup}
-                onClick={modal.onOpenSetup}
-              >
-                {t('onboarding.settingsRow.open')}
-              </Button>
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="help.about">
-            <SettingsRow id="aboutStudio" layout="stack">
-              <SettingsAboutPanel />
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="help.guide">
-            <SettingsRow id="gettingStarted" layout="stack">
-              <StudioHelpGuide />
-            </SettingsRow>
-          </SettingsGroup>
+          <SettingsHelpPanel
+            setupStepsLeft={modal.setupStepsLeft ?? null}
+            onOpenSetup={hasChanges ? undefined : modal.onOpenSetup}
+          />
         </div>
       );
   }
@@ -540,11 +523,14 @@ function focusSettingsRow(
   const panel = dialog?.querySelector<HTMLElement>('.studio-settings-content');
   if (!panel) return;
   const row = findSettingsRowElement(panel, rowId);
-  const closed = row?.closest<HTMLElement>('[role="region"][inert]');
+  // The setting, or what a row to read holds, can be behind an arrow.
+  const closed = (row?.querySelector('[data-settings-start]') ?? row)?.closest<HTMLElement>(
+    '[role="region"][inert]',
+  );
   if (closed && opens) {
-    // The row is behind an arrow: open it, and take the focus when it is there.
+    // Open it, and take the focus when all of it is there: then it also fits in the view.
     panel.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(closed.id)}"]`)?.click();
-    requestAnimationFrame(() => focusSettingsRow(dialog, rowId, false));
+    window.setTimeout(() => focusSettingsRow(dialog, rowId, false), 220);
     return;
   }
   for (
@@ -555,7 +541,7 @@ function focusSettingsRow(
     if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
   }
   const control =
-    // A row to read, such as the guide, starts at its beginning and not at its first link.
+    // A row to read, such as the shortcuts, starts at its beginning and not at its arrow.
     row?.querySelector<HTMLElement>('[data-settings-start]') ??
     (row?.matches('summary') ? row : null) ??
     row?.querySelector<HTMLElement>('.settings-organization-tab[aria-pressed="true"]') ??
@@ -566,9 +552,7 @@ function focusSettingsRow(
   // A list without items (for example, no installed extensions) has no control to focus.
   if (row && !control) row.tabIndex = -1;
   (control ?? row ?? panel).focus({ preventScroll: true });
-  if (control?.matches('[data-settings-start]'))
-    control.closest('[data-settings-group]')?.scrollIntoView({ block: 'start' });
-  else row?.scrollIntoView({ block: 'center' });
+  row?.scrollIntoView({ block: control?.matches('[data-settings-start]') ? 'start' : 'center' });
   if (row) {
     row.dataset.flash = 'true';
     window.setTimeout(() => delete row.dataset.flash, 1400);

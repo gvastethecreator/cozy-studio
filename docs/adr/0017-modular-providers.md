@@ -121,7 +121,7 @@ One store holds every Provider Secret that Studio saves: built-in API keys, cust
 
 ### Level 2: declarative custom providers
 
-A custom provider is a descriptor the user creates in Settings → Providers → Add another provider. It holds no code and no secret. Studio runs it with the executor of its kind.
+A custom provider is a descriptor the user creates in Settings → Providers → **Your own…**. It holds no code and no secret. Studio runs it with the executor of its kind.
 
 #### Kinds
 
@@ -221,7 +221,7 @@ On save, and again on load:
 
 #### Where it shows
 
-- **Settings → Providers.** Every provider is one row. A custom provider's row holds Test, Edit, Export and Remove; **Add another provider**, at the end of the list, creates or imports one. The form is generated from the kind's schema, with the key field from the secret store (masked hint, source, Replace, Remove). **Test** runs a check that spends nothing: `GET {baseUrl}/models` for `openai-images` when the server answers it, `/object_info` for Comfy, and format checks only for `fal` and `replicate`, which have no free call. It never generates.
+- **Settings → Providers.** Every provider is one row, under **In use**, **Connected** or **To connect**. A custom provider's row holds Test, Edit, Export and Remove; **Your own…**, beside **To connect**, creates or imports one. The form is generated from the kind's schema, with the key field from the secret store (masked hint, source, Replace, Remove). **Test** runs a check that spends nothing: `GET {baseUrl}/models` for `openai-images` when the server answers it, `/object_info` for Comfy, and format checks only for `fal` and `replicate`, which have no free call. It never generates.
 - **Provider picker.** Custom providers appear after the built-ins with their label, a generic mark (first letter on the kind's colour), and the Untested chip until they have run. Controls come from `capabilities`.
 - **MCP.** `studio_providers` lists them with `origin: "custom"`, `kind`, `label`, `models`, `tested`, the host of `baseUrl` and `costEstimate`. It never lists keys or full URLs with paths. `studio_plan_generation` and `studio_generate` accept `providerId: "custom.<slug>"`; the plan returns `costEstimate: { source: "user_declared", perImage, currency, total }` when `cost` is set, else `null` with the note "no price known". Agents cannot create, edit or remove custom providers, at any access level.
 - **Usage and cost.** Studio counts finished images per custom provider from the jobs table (today, this month). With a declared `cost` it shows "≈ 0.40 USD this month, your estimate". Without it, only the count. Studio does not read vendor billing.

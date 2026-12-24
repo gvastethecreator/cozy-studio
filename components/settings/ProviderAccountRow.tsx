@@ -130,11 +130,14 @@ function AccountRow({
   const { provider, preflight, inUse, onUse, onRefreshProviders, onChooseModels } = props;
   const { providerId, canExecute, status } = provider;
   const off = status === 'off';
+  // The provider in use cannot make images yet: its next step is the main action of the page.
+  const lacksStep = Boolean(inUse) && !canExecute && !off;
+  const stepVariant = lacksStep ? 'default' : 'secondary';
   const missing = usesLocalProgram(providerId) && preflight?.localRuntimeState === 'missing';
   const installGuide = missing ? INSTALL_GUIDES[providerId] : undefined;
   const chooseModels =
     providerId === 'comfy' && !canExecute && !off && onChooseModels ? (
-      <Button type="button" variant="secondary" size="sm" onClick={onChooseModels}>
+      <Button type="button" variant={stepVariant} size="sm" onClick={onChooseModels}>
         {t('settings.providers.chooseModels')}
       </Button>
     ) : null;
@@ -155,7 +158,7 @@ function AccountRow({
       return (
         <Button
           type="button"
-          variant="secondary"
+          variant={stepVariant}
           size="sm"
           disabled={unread ? signIn.busy : signIn.signInDisabled}
           onClick={() => {
@@ -170,7 +173,7 @@ function AccountRow({
     }
     if (installGuide)
       return (
-        <Button variant="secondary" size="sm" asChild>
+        <Button variant={stepVariant} size="sm" asChild>
           <a href={installGuide} target="_blank" rel="noopener noreferrer">
             <IconExternalLink aria-hidden="true" />
             {t('settings.providers.howToInstall')}
@@ -180,7 +183,7 @@ function AccountRow({
     // The open details have the form; the button would say it twice.
     if (hasKeyForm || (providerId === 'antigravity' && !missing))
       return open ? null : (
-        <Button type="button" variant="secondary" size="sm" onClick={reveal}>
+        <Button type="button" variant={stepVariant} size="sm" onClick={reveal}>
           {t(
             hasKeyForm && providerId !== 'neon'
               ? 'settings.customProviders.row.addKey'
@@ -198,9 +201,9 @@ function AccountRow({
       badge={canExecute ? <ProviderUntestedBadge providerId={providerId} /> : null}
       state={providerRowState(props, signIn, t)}
       action={
-        inUse ? (
+        inUse && !lacksStep ? (
           <>
-            {off ? <ComfyStartButton short /> : chooseModels}
+            {off ? <ComfyStartButton short /> : null}
             {inUse.model}
           </>
         ) : (
@@ -209,10 +212,11 @@ function AccountRow({
       }
       notice={inUse?.notice}
       inUse={Boolean(inUse)}
-      startOpen={Boolean(inUse) && !canExecute && !off}
+      // A sign-in starts from the row; a key or a program needs its details.
+      startOpen={lacksStep && !signIn}
       details={
         <>
-          {inUse?.options}
+          {lacksStep ? null : inUse?.options}
           {canExecute || off || hasKeyForm || providerId === 'chatgpt' ? null : (
             <p className={chooseModels ? 'settings-google-meta' : 'settings-provider-attention'}>
               {providerId === 'grok'
@@ -226,8 +230,15 @@ function AccountRow({
             {...props}
             signIn={signIn}
             signInId={signInId}
-            signInOutside={!inUse && !canExecute}
+            signInOutside={!canExecute}
           />
+          {/* Its model waits for the connection, which comes first. */}
+          {lacksStep ? (
+            <>
+              {inUse?.model}
+              {inUse?.options}
+            </>
+          ) : null}
           {canExecute || (inUse && !hasKeyForm) ? (
             <ProviderConnection provider={provider} preflight={preflight} keyShown={hasKeyForm} />
           ) : null}

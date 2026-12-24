@@ -7,23 +7,24 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { useId, useState } from 'react';
-import { IconCoffee, IconFileText, IconRefresh } from '@tabler/icons-react';
+import { useState, type ReactNode } from 'react';
+import { IconCoffee, IconPower, IconRefresh } from '@tabler/icons-react';
 import type {
   RepositoryUpdateChannel,
   RepositoryUpdateStatus,
 } from '../../packages/shared/src/repositoryUpdates';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { localizedServerText } from '../../lib/serverText';
-import { formatDateTime, t, useT } from '../../lib/i18n';
+import { formatDate, formatTime, t, useT } from '../../lib/i18n';
 import {
   useRepositoryUpdateStatus,
   type RepositoryUpdateAction,
 } from '../../hooks/useRepositoryUpdateStatus';
-import { WidgetHeader, WidgetNotice, WidgetRow, WidgetRows } from '../shell/widgetParts';
+import { WidgetNotice } from '../shell/widgetParts';
 import { UpdateChangelogDialog } from '../shell/UpdateChangelogDialog';
 import { useUpdateShowcase } from '../../hooks/useUpdateShowcase';
-import { SettingsRow } from './SettingsLayout';
+import { RowMark, RowState, type RowTone } from './RowDetails';
+import { SettingsListRow, SettingsProblem, SettingsRow } from './SettingsLayout';
 
 function useRepositoryUpdates() {
   const store = useRepositoryUpdateStatus();
@@ -63,22 +64,20 @@ function useRepositoryUpdates() {
   };
 }
 
-type StateTone = 'muted' | 'accent' | 'success' | 'danger' | 'busy';
-
-const DOTS: Record<StateTone, string> = {
-  muted: 'bg-[color:var(--wb-muted)] opacity-75',
-  accent: 'bg-[color:var(--wb-accent)]',
-  success: 'bg-[color:var(--wb-success)]',
-  danger: 'bg-[color:var(--wb-danger)]',
-  busy: 'animate-pulse bg-[color:var(--wb-accent)] motion-reduce:animate-none',
-};
+/** When it last looked for updates; today, the hour is enough. */
+function checkedText(checkedAt: string) {
+  const time = formatTime(checkedAt, { hour: 'numeric', minute: '2-digit' });
+  return new Date(checkedAt).toDateString() === new Date().toDateString()
+    ? t('updates.checkedToday', { time })
+    : t('updates.checkedOn', { date: formatDate(checkedAt, { dateStyle: 'medium' }) });
+}
 
 /** The one line that says how Studio is. */
 function updateState(
   status: RepositoryUpdateStatus | null,
   action: RepositoryUpdateAction,
   failed: boolean,
-): { text: string; tone: StateTone } {
+): { text: string; tone: RowTone } {
   if (status?.phase === 'updating' || action === 'applying')
     return {
       text: t(status?.source === 'release' ? 'updates.staging' : 'updates.updatingDeps'),
@@ -89,15 +88,21 @@ function updateState(
   if (status?.phase === 'checking' || action === 'checking')
     return { text: t('updates.checking'), tone: 'busy' };
   if (failed) return { text: t('updates.state.failed'), tone: 'danger' };
-  if (status?.behind) return { text: t('updates.statusAvailable'), tone: 'accent' };
+  if (status?.behind)
+    return {
+      text: `${t('updates.statusAvailable')} · ${availableText(status)}`,
+      tone: 'accent',
+    };
   return status?.checkedAt
-    ? { text: t('updates.state.current'), tone: 'success' }
+    ? {
+        text: `${t('updates.state.current')} · ${checkedText(status.checkedAt)}`,
+        tone: 'ready',
+      }
     : { text: t('updates.state.unchecked'), tone: 'muted' };
 }
 
 /** What an update would install. */
 function availableText(status: RepositoryUpdateStatus) {
-  if (!status.behind) return status.checkedAt && !status.error ? t('updates.row.none') : '—';
   return status.channel === 'releases'
     ? `v${(status.latestVersion ?? '').replace(/^v/, '')}`
     : t('updates.row.commits', { count: status.behind });
@@ -135,19 +140,22 @@ function UpdateConfirmation({
   );
 }
 
-/** Settings → Version & help: what is installed, what is available and the one action for it. */
+/** Settings → Version & help: what is installed, what is new and the one action for it. */
 export function SettingsUpdatesPanel({
   onOpenNews,
   hasUnsavedChanges,
   channel,
   onChannelChange,
   disabled,
+  children,
 }: {
   onOpenNews?: () => void;
   hasUnsavedChanges: boolean;
   channel: RepositoryUpdateChannel;
   onChannelChange: (channel: RepositoryUpdateChannel) => void;
   disabled: boolean;
+  /** The notice of updates, which sits under the version. */
+  children: ReactNode;
 }) {
   useT();
   const {
@@ -162,7 +170,6 @@ export function SettingsUpdatesPanel({
     check,
     confirm,
   } = useRepositoryUpdates();
-  const noLauncherId = useId();
   const showcase = useUpdateShowcase(status?.showcase, status?.latestVersion ?? null);
   const [notes, setNotes] = useState<{
     open: boolean;
@@ -194,24 +201,62 @@ export function SettingsUpdatesPanel({
         ? localizedServerText(status.blockerText, status.blocker)
         : null;
   const noLauncher = Boolean(status && !status.managedRestart && !reason && !updating);
+  const version = status?.currentVersion?.replace(/^v/, '');
+  const canCheck = !controlsDisabled && status?.phase !== 'checking';
+  const updateAhead = Boolean(status?.behind || status?.canUpdate || updating);
   return (
     <>
-      <SettingsRow id="studioUpdates" layout="stack">
-        <section
-          className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3) text-xs"
-          aria-label={t('updates.sectionLabel')}
-        >
-          <WidgetHeader
-            icon={<IconCoffee aria-hidden="true" className="size-5" />}
-            title="Cozy Studio"
-            // After a failure the notice below has the button: one place to try again.
-            action={
-              problem && !updating ? null : (
+      <ul className="settings-list">
+        <SettingsListRow
+          data-settings-row="studioUpdates"
+          mark={
+            <RowMark>
+              <IconCoffee className="size-5" />
+            </RowMark>
+          }
+          name={version ? `Cozy Studio ${version}` : 'Cozy Studio'}
+          badge={
+            // On the commits of main, the version alone does not say what is installed.
+            status?.channel === 'commits' && status.currentCommit ? (
+              <code className="settings-list-tag">{status.currentCommit.slice(0, 8)}</code>
+            ) : null
+          }
+          detail={
+            <span role="status">
+              <RowState tone={state.tone}>{state.text}</RowState>
+            </span>
+          }
+          action={
+            <>
+              {hasNotes ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-haspopup="dialog"
+                  onClick={() => setNotes({ open: true, status, showcase })}
+                >
+                  {t('statusBar.update.notes')}
+                </Button>
+              ) : null}
+              {onOpenNews && !updateAhead ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={controlsDisabled || disabled}
+                  onClick={onOpenNews}
+                >
+                  {t('news.reopen')}
+                </Button>
+              ) : null}
+              {/* After a failure the notice below has the button: one place to try again. */}
+              {problem && !updating ? null : (
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size={updateAhead ? 'icon-sm' : 'sm'}
                   type="button"
-                  disabled={controlsDisabled || status?.phase === 'checking'}
+                  disabled={!canCheck}
                   aria-label={t('updates.checkNow')}
                   data-tooltip={t('updates.checkNow')}
                   onClick={() => void check()}
@@ -220,134 +265,36 @@ export function SettingsUpdatesPanel({
                     aria-hidden="true"
                     className={cn(working && 'animate-spin motion-reduce:animate-none')}
                   />
-                  <span className="max-sm:sr-only">{t('updates.check')}</span>
+                  {updateAhead ? null : t('updates.check')}
                 </Button>
-              )
-            }
-          >
-            <span
-              aria-hidden="true"
-              className={cn('size-2 shrink-0 rounded-full transition-colors', DOTS[state.tone])}
-            />
-            <span className="min-w-0">{state.text}</span>
-          </WidgetHeader>
-          {status ? (
-            <WidgetRows>
-              <WidgetRow label={t('updates.row.installed')}>
-                {status.currentVersion ? `v${status.currentVersion.replace(/^v/, '')}` : null}
-                {status.currentVersion && status.currentCommit ? ' ' : null}
-                {status.currentCommit ? (
-                  <code className="text-[11px] text-[color:var(--wb-muted)]">
-                    {status.currentCommit.slice(0, 8)}
-                  </code>
-                ) : null}
-              </WidgetRow>
-              <WidgetRow
-                label={t('updates.row.available')}
-                className={status.behind ? 'font-semibold' : undefined}
-              >
-                {availableText(status)}
-              </WidgetRow>
-              <WidgetRow label={t('updates.row.checked')} className="tabular-nums">
-                {status.checkedAt
-                  ? formatDateTime(status.checkedAt, { dateStyle: 'medium', timeStyle: 'short' })
-                  : t('updates.row.never')}
-              </WidgetRow>
-            </WidgetRows>
-          ) : null}
-          {!updating && problem ? (
-            <WidgetNotice tone="danger" alert>
-              <div className="flex flex-wrap items-center justify-between gap-x-(--space-3) gap-y-(--space-2)">
-                <span className="min-w-0">{problem}</span>
+              )}
+              {updateAhead ? (
                 <Button
-                  variant="secondary"
+                  variant="default"
                   size="sm"
                   type="button"
-                  disabled={controlsDisabled || status?.phase === 'checking'}
-                  onClick={() => void check()}
+                  disabled={controlsDisabled || !status?.canUpdate}
+                  onClick={() => status && setConfirmation({ action: 'update', status })}
                 >
-                  <IconRefresh
-                    aria-hidden="true"
-                    className={cn(working && 'animate-spin motion-reduce:animate-none')}
-                  />
-                  {t('settings.retry')}
+                  {t('updates.updateRestart')}
                 </Button>
-              </div>
-            </WidgetNotice>
+              ) : null}
+            </>
+          }
+        >
+          {(problem && !updating) || reason ? (
+            <div className="grid gap-(--space-2) pb-(--space-3)">
+              {problem && !updating ? (
+                <SettingsProblem onRetry={() => void check()} busy={!canCheck}>
+                  {problem}
+                </SettingsProblem>
+              ) : null}
+              {reason ? <WidgetNotice tone="warning">{reason}</WidgetNotice> : null}
+            </div>
           ) : null}
-          {reason ? <WidgetNotice tone="warning">{reason}</WidgetNotice> : null}
-          <div className="flex flex-wrap gap-(--space-2)">
-            {status?.behind || status?.canUpdate || updating ? (
-              <Button
-                variant="default"
-                size="sm"
-                type="button"
-                disabled={controlsDisabled || !status?.canUpdate}
-                onClick={() => status && setConfirmation({ action: 'update', status })}
-              >
-                {t('updates.updateRestart')}
-              </Button>
-            ) : null}
-            <span
-              className="contents"
-              data-tooltip={noLauncher ? t('statusBar.restart.noLauncher') : undefined}
-            >
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                disabled={controlsDisabled || !status?.canRestart}
-                aria-describedby={noLauncher ? noLauncherId : undefined}
-                onClick={() => status && setConfirmation({ action: 'restart', status })}
-              >
-                {t('updates.restartStudio')}
-              </Button>
-            </span>
-            {noLauncher ? (
-              <span id={noLauncherId} className="sr-only">
-                {t('statusBar.restart.noLauncher')}
-              </span>
-            ) : null}
-            {hasNotes ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                aria-haspopup="dialog"
-                onClick={() => setNotes({ open: true, status, showcase })}
-              >
-                <IconFileText aria-hidden="true" />
-                {t('statusBar.update.notes')}
-              </Button>
-            ) : null}
-            {onOpenNews ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={controlsDisabled || disabled}
-                onClick={onOpenNews}
-              >
-                {t('news.reopen')}
-              </Button>
-            ) : null}
-          </div>
-          {notes ? (
-            <UpdateChangelogDialog
-              open={notes.open}
-              onClose={() => setNotes({ ...notes, open: false })}
-              title={t('statusBar.update.notes')}
-              updateStatus={notes.status}
-              showcase={notes.showcase}
-            />
-          ) : null}
-          <UpdateConfirmation
-            confirmation={confirmation}
-            setConfirmation={setConfirmation}
-            confirm={confirm}
-          />
-        </section>
-      </SettingsRow>
+        </SettingsListRow>
+      </ul>
+      {children}
       <SettingsRow
         id="updateChannel"
         status={
@@ -379,6 +326,36 @@ export function SettingsUpdatesPanel({
           </Select>
         )}
       </SettingsRow>
+      <SettingsRow
+        id="restartStudio"
+        status={noLauncher ? t('statusBar.restart.noLauncher') : undefined}
+      >
+        <Button
+          variant="secondary"
+          size="sm"
+          type="button"
+          disabled={controlsDisabled || !status?.canRestart}
+          aria-label={t('updates.restartStudio')}
+          onClick={() => status && setConfirmation({ action: 'restart', status })}
+        >
+          <IconPower aria-hidden="true" />
+          {t('updates.restart')}
+        </Button>
+      </SettingsRow>
+      {notes ? (
+        <UpdateChangelogDialog
+          open={notes.open}
+          onClose={() => setNotes({ ...notes, open: false })}
+          title={t('statusBar.update.notes')}
+          updateStatus={notes.status}
+          showcase={notes.showcase}
+        />
+      ) : null}
+      <UpdateConfirmation
+        confirmation={confirmation}
+        setConfirmation={setConfirmation}
+        confirm={confirm}
+      />
     </>
   );
 }

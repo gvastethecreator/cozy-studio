@@ -76,7 +76,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **View** gathers how the images look: grid, mosaic, list or cards, their size, the order, the titles and the details panel (Library).
 - **Save** the filters you have on as a smart collection, from the foot of any filter menu (Library).
 - On a narrow window the Library toolbar is one row: search, filters, view and actions. The filter key opens every filter in one panel (Library).
-- Settings → Providers shows one row per provider. The one in use sits at the top with its model beside it. Each of the others has one button: Use, Sign in, Add key or Start. Accounts, keys and other options open under their row. Your own servers and ComfyUI workflows are in the same list, and **Add another provider** at its end holds every way to add one.
+- Settings → Providers shows one row per provider. The one in use sits at the top with its model beside it. Each of the others has one button: Use, Sign in, Add key or Start. Accounts, keys and other options open under their row. Your own servers and ComfyUI workflows have the same row, and **Your own…** holds every way to add one.
 - Connecting a provider shows which step you are on, with its link beside it, one clear place to paste and any problem next to its fix. The first setup uses the same guide (Settings → Providers).
 - Activity shows one card for each request, with its images, one reason when it fails and one button to retry only the images that failed. **Edit** brings a failed request back to Create, with its settings and references.
 - In Activity, one filter menu replaces the tabs, and Cancel stops all the images of a request.
@@ -91,7 +91,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Agents have their own section in Settings: access, import folders and ready-made prompts for a check. Links to the old place still open them.
 - **Maintenance** opens with one sentence: everything is fine, or what to fix with its button beside it. Small charts show the space in use, the images of each week and the state of thumbnails, copies, database and logs. Every fix says what it will do and asks first (Settings → Maintenance).
 - A message such as “Studio Settings saved” no longer covers the Save button (Settings).
-- A file that is not a provider says so in one sentence, and the problems of a provider file show in your language (Settings → Providers → Add another provider).
+- A file that is not a provider says so in one sentence, and the problems of a provider file show in your language (Settings → Providers → Your own…).
 - ComfyUI has its full name everywhere, and a short provider key shows as “••••” (Settings → Providers).
 
 ### Settings
@@ -120,6 +120,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Workspaces in one list:** each one shows how many images it holds and its linked styles. The arrow opens its name, its color and emoji, its styles, its folder, **Export** and **Delete** (Settings → Workspaces).
 - **Delete a workspace** in Settings: Studio first says how many images go to the Trash (Settings → Workspaces).
 - **Style packs and your own styles** are one after the other, without tabs. **Discover** opens the packs you can add, and each pack page says its version, size and license (Settings → Styles).
+- **Providers in three groups:** the one in use, the ones that are connected and the ones to connect, each with its count. A provider that connects moves up and keeps the focus. When a server of yours does not answer, its row offers **Test again** (Settings → Providers).
+- **Version and help on one page:** the version, whether it is up to date and when Studio last looked are in one line. The setup guide says how many steps are left (Settings → Version & help).
+- **Keyboard shortcuts** have their own list with a search, now with renaming, the Trash, styles and zoom. **?** opens it from any view (Settings → Version & help).
 
 ### Breaking changes and upgrade
 

@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+  type SyntheticEvent,
+} from 'react';
 import type { GenerationProviderId } from '../../packages/shared/src/generationContracts';
 import type {
   GenerationProviderCapabilitiesResponse,
@@ -34,8 +41,8 @@ import {
   ProviderRunOptions,
 } from './ProviderExecutionDefaultsFields';
 import { ProviderAccountRow, UseProviderButton } from './ProviderAccountRow';
-import { ProviderRow, type ProviderInUse } from './ProviderRow';
-import { AddProvider, CustomProviderRow, useCustomProviders } from './CustomProvidersSection';
+import { ProviderRow, keepFocusOnProvider, type ProviderInUse } from './ProviderRow';
+import { CustomProviderRow, useAddProvider, useCustomProviders } from './CustomProvidersSection';
 import { CustomProviderPage, issueText } from './CustomProviderPage';
 
 interface SettingsProvidersPanelProps {
@@ -48,6 +55,26 @@ interface SettingsProvidersPanelProps {
 }
 
 type ProviderCapability = GenerationProviderCapabilitiesResponse['providers'][number];
+
+/**
+ * A provider keeps the focus when it changes group: its old row leaves the page, so the focus goes to
+ * the first control of the new one. `places` changes when a provider moves.
+ */
+function useFocusFollowsProvider(places: string) {
+  const lists = useRef<HTMLDivElement>(null);
+  const touched = useRef<string | null>(null);
+  useEffect(() => {
+    if (touched.current && lists.current) keepFocusOnProvider(touched.current, lists.current);
+  }, [places]);
+  const follow = (providerId: string | null) => {
+    touched.current = providerId;
+  };
+  const touch = (event: SyntheticEvent) =>
+    follow(
+      (event.target as Element).closest<HTMLElement>('[data-provider]')?.dataset.provider ?? null,
+    );
+  return { follow, lists: { ref: lists, onFocusCapture: touch, onClickCapture: touch } };
+}
 
 export function SettingsProvidersPanel({
   formState,
@@ -113,17 +140,8 @@ export function SettingsProvidersPanel({
       !defaultCapability || defaultCapability.canExecute || defaultCapability.status === 'off';
   const canChoose = ({ providerId, canExecute, status }: ProviderCapability) =>
     providerOptions.includes(providerId) && (canExecute || status === 'off');
-  const inUseRow = useRef<HTMLDivElement>(null);
-  const [chosen, setChosen] = useState<GenerationProviderId | null>(null);
-  const chooseProvider = (providerId: GenerationProviderId) => {
+  const chooseProvider = (providerId: GenerationProviderId) =>
     setFormState((prev) => ({ ...prev, defaultProviderId: providerId }));
-    setChosen(providerId);
-  };
-  // Its button is gone from the list: the focus follows the provider to the top.
-  useEffect(() => {
-    if (chosen && chosen === defaultProviderId)
-      inUseRow.current?.querySelector<HTMLElement>('button, input')?.focus();
-  }, [chosen, defaultProviderId]);
   // Custom providers have their own row, with Test, Edit and Remove (ADR 0017).
   const isCustom = (providerId: GenerationProviderId) =>
     getProviderManifest(providerId)?.origin === 'custom';
@@ -198,12 +216,6 @@ export function SettingsProvidersPanel({
   });
   // A custom provider's page replaces the list: 'new', or the provider id.
   const [customPage, setCustomPage] = useState<string | null>(null);
-  // Back from a page, the list opens where the custom providers are.
-  const [cameBack, setCameBack] = useState(false);
-  const closeCustomPage = () => {
-    setCustomPage(null);
-    setCameBack(true);
-  };
   const customRecord =
     customPage && customPage !== 'new'
       ? customProviders.records?.find((record) => record.descriptor.id === customPage)
@@ -211,6 +223,29 @@ export function SettingsProvidersPanel({
   const isInUse = (record: CustomProviderView) => record.descriptor.id === defaultProviderId;
   const defaultRecord = customProviders.records?.find(isInUse);
   const otherRecords = customProviders.records?.filter((record) => !isInUse(record)) ?? [];
+  const lacksKey = ({ descriptor }: CustomProviderView) =>
+    descriptor.auth.type !== 'none' && apiKeyProps(descriptor.id).apiKey?.configured === false;
+  const connected = otherProviders.filter(canChoose);
+  const connectedRecords = otherRecords.filter((record) => !lacksKey(record));
+  const toConnect = otherProviders.filter((provider) => !canChoose(provider));
+  const recordsToConnect = otherRecords.filter(lacksKey);
+  const connectedCount = otherExtensions.length + connected.length + connectedRecords.length;
+  const { follow, lists } = useFocusFollowsProvider(
+    [
+      customPage,
+      defaultProviderId,
+      ...connected.map(({ providerId }) => providerId),
+      ...connectedRecords.map(({ descriptor }) => descriptor.id),
+      '|',
+      ...toConnect.map(({ providerId }) => providerId),
+      ...recordsToConnect.map(({ descriptor }) => descriptor.id),
+    ].join(' '),
+  );
+  /** Back in the list, the focus goes to the provider of the page. */
+  const closeCustomPage = (providerId = customPage) => {
+    follow(providerId);
+    setCustomPage(null);
+  };
   const customRow = (record: CustomProviderView, use?: ProviderInUse) => {
     const id = record.descriptor.id;
     const capability = capabilityByProvider.get(id);
@@ -229,13 +264,12 @@ export function SettingsProvidersPanel({
       />
     );
   };
-  const [modelsOpen, setModelsOpen] = useState(false);
-  const chooseComfyModels = () => setModelsOpen(true);
+  const addProvider = useAddProvider({ providers: customProviders, onOpen: setCustomPage });
   const accountRow = (provider: ProviderCapability) => (
     <ProviderAccountRow
       key={provider.providerId}
       provider={provider}
-      onChooseModels={chooseComfyModels}
+      onChooseModels={addProvider.openModels}
       onUse={canChoose(provider) ? () => chooseProvider(provider.providerId) : undefined}
       {...accountProps(provider.providerId)}
     />
@@ -255,7 +289,7 @@ export function SettingsProvidersPanel({
           setSecretStatus(next.secrets);
           void onRefreshProviders?.();
         }}
-        onBack={closeCustomPage}
+        onBack={() => closeCustomPage()}
         onRemoved={async (label) => {
           closeCustomPage();
           await customProviders.afterChange(t('settings.customProviders.removed', { label }));
@@ -264,7 +298,7 @@ export function SettingsProvidersPanel({
           const result = providerId
             ? await updateCustomProvider(providerId, payload)
             : await createCustomProvider(payload);
-          closeCustomPage();
+          closeCustomPage(result.provider.descriptor.id);
           await customProviders.afterChange(
             withWarnings(
               t(providerId ? 'settings.customProviders.saved' : 'settings.customProviders.added', {
@@ -279,10 +313,10 @@ export function SettingsProvidersPanel({
   }
 
   return (
-    <>
+    <div className="contents" {...lists}>
       <SettingsGroup id="providers.default">
         <SettingsRow id="defaultProvider" layout="stack">
-          <div ref={inUseRow}>
+          <div>
             {defaultRecord ? (
               customRow(defaultRecord, inUse)
             ) : defaultCapability && !extensionSelected ? (
@@ -290,7 +324,7 @@ export function SettingsProvidersPanel({
                 key={defaultProviderId}
                 provider={defaultCapability}
                 inUse={inUse}
-                onChooseModels={chooseComfyModels}
+                onChooseModels={addProvider.openModels}
                 {...accountProps(defaultProviderId)}
               />
             ) : (
@@ -325,42 +359,45 @@ export function SettingsProvidersPanel({
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup id="providers.accounts">
-        <SettingsRow id="accounts" layout="stack">
-          {providerCapabilities ? (
-            <div className="settings-provider-accounts-list">
-              <ul className="settings-provider-rows">
-                {otherExtensions.map((id) => (
-                  <ProviderRow
-                    key={id}
-                    providerId={id}
-                    name={providerBrandChipLabel(id)}
-                    badge={<ProviderUntestedBadge providerId={id} />}
-                    state={{ tone: 'ready', text: t('extensions.provider.ready') }}
-                    action={<UseProviderButton providerId={id} onUse={() => chooseProvider(id)} />}
-                    details={<p>{t('extensions.provider.options')}</p>}
-                  />
-                ))}
-                {/* One list, so a row stays open when its provider becomes ready and moves up. */}
-                {[
-                  ...otherProviders.filter(canChoose).map(accountRow),
-                  ...otherRecords.map((record) => customRow(record)),
-                  ...otherProviders.filter((provider) => !canChoose(provider)).map(accountRow),
-                ]}
-              </ul>
-              <AddProvider
-                providers={customProviders}
-                onOpen={setCustomPage}
-                modelsOpen={modelsOpen}
-                onModelsOpenChange={setModelsOpen}
-                scrollIntoViewOnMount={cameBack}
+      {connectedCount > 0 ? (
+        <SettingsGroup id="providers.connected" count={connectedCount}>
+          <ul className="settings-provider-rows">
+            {otherExtensions.map((id) => (
+              <ProviderRow
+                key={id}
+                providerId={id}
+                name={providerBrandChipLabel(id)}
+                badge={<ProviderUntestedBadge providerId={id} />}
+                state={{ tone: 'ready', text: t('extensions.provider.ready') }}
+                action={<UseProviderButton providerId={id} onUse={() => chooseProvider(id)} />}
+                details={<p>{t('extensions.provider.options')}</p>}
               />
-            </div>
+            ))}
+            {connected.map(accountRow)}
+            {connectedRecords.map((record) => customRow(record))}
+          </ul>
+        </SettingsGroup>
+      ) : null}
+
+      {addProvider.status}
+
+      <SettingsGroup
+        id="providers.accounts"
+        count={providerCapabilities ? toConnect.length + recordsToConnect.length : undefined}
+        action={addProvider.menu}
+      >
+        <SettingsRow id="accounts" layout="stack">
+          {addProvider.opened}
+          {providerCapabilities ? (
+            <ul className="settings-provider-rows">
+              {recordsToConnect.map((record) => customRow(record))}
+              {toConnect.map(accountRow)}
+            </ul>
           ) : (
             <p className="settings-note">{t('settings.providers.statusLoading')}</p>
           )}
         </SettingsRow>
       </SettingsGroup>
-    </>
+    </div>
   );
 }

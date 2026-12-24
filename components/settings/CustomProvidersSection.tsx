@@ -1,4 +1,4 @@
-import { IconPlus, IconServer, IconUpload } from '@tabler/icons-react';
+import { IconPlus, IconRefresh, IconServer, IconUpload } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
@@ -39,6 +39,7 @@ import { UseProviderButton } from './ProviderAccountRow';
 import {
   ComfyOffState,
   ProviderRow,
+  keepFocusOnProvider,
   type ProviderInUse,
   type ProviderRowState,
 } from './ProviderRow';
@@ -85,27 +86,22 @@ export function useCustomProviders(onRefreshProviders?: () => Promise<void> | vo
 export type CustomProviders = ReturnType<typeof useCustomProviders>;
 
 /**
- * The end of Settings → Providers: one menu for every way to add a provider (ADR 0017, level 2),
- * and what each opens: the ComfyUI models, a file to review or an agent's question.
+ * One menu for every way to add a provider (ADR 0017, level 2), for the heading of the providers to
+ * connect, and what each opens above the list: the ComfyUI models, a file to review or an agent's
+ * question.
  */
-export function AddProvider({
+export function useAddProvider({
   providers,
   onOpen,
-  modelsOpen,
-  onModelsOpenChange: setModelsOpen,
-  scrollIntoViewOnMount = false,
 }: {
   providers: CustomProviders;
   /** Opens the page for `'new'`. */
   onOpen: (page: string) => void;
-  /** The ComfyUI models: the menu opens them, and so does the ComfyUI row. */
-  modelsOpen: boolean;
-  onModelsOpenChange: (open: boolean) => void;
-  /** Set when the user comes back from a provider page. */
-  scrollIntoViewOnMount?: boolean;
 }) {
   const { t } = useT();
   const { loadError, status, afterChange } = providers;
+  // The menu opens the ComfyUI models, and so does the ComfyUI row.
+  const [modelsOpen, setModelsOpen] = useState(false);
   const [imported, setImported] = useState<{
     descriptor: CustomProviderDescriptor;
     warnings: CustomProviderIssue[];
@@ -115,11 +111,8 @@ export function AddProvider({
   const [importIssues, setImportIssues] = useState<CustomProviderIssue[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (scrollIntoViewOnMount) sectionRef.current?.scrollIntoView?.({ block: 'end' });
-  }, [scrollIntoViewOnMount]);
-  // What the menu opens sits under the list, past the end of the view. It grows when its content
-  // arrives, so the view follows it for a moment.
+  // What the menu opens can start past the end of the view. It grows when its content arrives, so
+  // the view follows it for a moment.
   useEffect(() => {
     const section = sectionRef.current;
     if (!section || !(modelsOpen || imported || importIssues.length)) return;
@@ -160,52 +153,57 @@ export function AddProvider({
     }
   };
 
-  return (
+  const menu = (
+    <>
+      <Menu modal={false}>
+        <MenuTrigger
+          render={<Button variant="secondary" size="sm" />}
+          type="button"
+          data-tooltip={t('settings.providers.addOtherTip')}
+        >
+          <IconPlus aria-hidden="true" />
+          {t('settings.providers.addOther')}
+        </MenuTrigger>
+        <MenuContent side="bottom" align="end" className="w-72 p-1.5">
+          <MenuItem
+            data-tooltip={t('settings.providers.addServerNote')}
+            onSelect={() => onOpen('new')}
+          >
+            <IconServer className="size-4" aria-hidden="true" />
+            {t('settings.providers.addServer')}
+          </MenuItem>
+          <MenuItem
+            data-tooltip={t('settings.providerPresets.openNote')}
+            onSelect={() => {
+              clearImport();
+              setModelsOpen(true);
+            }}
+          >
+            <ComfyIcon size={16} />
+            {t('comfyModels.title')}
+          </MenuItem>
+          <MenuItem onSelect={() => fileInput.current?.click()}>
+            <IconUpload className="size-4" aria-hidden="true" />
+            {t('settings.customProviders.importFile')}
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label={t('settings.customProviders.importFile')}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void readImport(file);
+        }}
+      />
+    </>
+  );
+  const opened = (
     <div ref={sectionRef} className="settings-provider-add">
-      <div>
-        <Menu modal={false}>
-          <MenuTrigger render={<Button variant="ghost" size="sm" />} type="button">
-            <IconPlus aria-hidden="true" />
-            {t('settings.providers.addOther')}
-          </MenuTrigger>
-          <MenuContent side="top" align="start" className="w-72 p-1.5">
-            <MenuItem
-              data-tooltip={t('settings.providers.addServerNote')}
-              onSelect={() => onOpen('new')}
-            >
-              <IconServer className="size-4" aria-hidden="true" />
-              {t('settings.providers.addServer')}
-            </MenuItem>
-            <MenuItem
-              data-tooltip={t('settings.providerPresets.openNote')}
-              onSelect={() => {
-                clearImport();
-                setModelsOpen(true);
-              }}
-            >
-              <ComfyIcon size={16} />
-              {t('comfyModels.title')}
-            </MenuItem>
-            <MenuItem onSelect={() => fileInput.current?.click()}>
-              <IconUpload className="size-4" aria-hidden="true" />
-              {t('settings.customProviders.importFile')}
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          aria-label={t('settings.customProviders.importFile')}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file) void readImport(file);
-          }}
-        />
-      </div>
-
       <ComfySetupRequestCard
         onAdded={(label) => afterChange(t('settings.providerPresets.added', { label }))}
       />
@@ -245,12 +243,18 @@ export function AddProvider({
           {loadError}
         </p>
       ) : null}
-
-      <p role="status" aria-live="polite" className={status ? 'settings-google-status' : 'sr-only'}>
-        {status ?? ''}
-      </p>
     </div>
   );
+  return {
+    menu,
+    opened,
+    openModels: () => setModelsOpen(true),
+    status: (
+      <p role="status" aria-live="polite" className={status ? 'settings-footline' : 'sr-only'}>
+        {status ?? ''}
+      </p>
+    ),
+  };
 }
 
 function ImportPreview({
@@ -406,6 +410,8 @@ export function CustomProviderRow({
       .finally(() => {
         setTesting(false);
         setChecks((count) => count + 1);
+        // The button that ran it was off meanwhile, or gives way to the one in the row.
+        requestAnimationFrame(() => keepFocusOnProvider(id));
       });
   };
   const state: ProviderRowState = needsKey
@@ -436,10 +442,28 @@ export function CustomProviderRow({
             </Button>
           ) : off ? (
             <ComfyStartButton short />
+          ) : testFailed ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={testing}
+              onClick={runTest}
+            >
+              <IconRefresh aria-hidden="true" />
+              {t(
+                testing
+                  ? 'settings.customProviders.row.testing'
+                  : 'settings.customProviders.row.testAgain',
+              )}
+            </Button>
           ) : null}
           {inUse
             ? inUse.model
-            : onUse && !needsKey && !off && <UseProviderButton providerId={id} onUse={onUse} />}
+            : onUse &&
+              !needsKey &&
+              !off &&
+              !testFailed && <UseProviderButton providerId={id} onUse={onUse} />}
         </>
       }
       notice={
@@ -491,7 +515,7 @@ export function CustomProviderRow({
               <Button type="button" variant="secondary" size="sm" onClick={onEdit}>
                 {t('settings.customProviders.row.edit')}
               </Button>
-              {off || needsKey ? null : (
+              {off || needsKey || testFailed ? null : (
                 <Button
                   type="button"
                   variant="secondary"

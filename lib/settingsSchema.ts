@@ -150,6 +150,12 @@ export const SETTINGS_GROUPS = [
     icon: 'defaultProvider',
   },
   {
+    id: 'providers.connected',
+    section: 'providers',
+    labelKey: 'settings.group.connected',
+    icon: 'providers',
+  },
+  {
     id: 'providers.accounts',
     section: 'providers',
     labelKey: 'settings.group.accounts',
@@ -256,17 +262,10 @@ export const SETTINGS_GROUPS = [
   {
     id: 'help.version',
     section: 'help',
-    labelKey: 'settings.group.updates',
+    labelKey: 'settings.group.version',
     icon: 'updates',
   },
-  { id: 'help.about', section: 'help', labelKey: 'settings.group.about', icon: 'about' },
-  {
-    id: 'help.setup',
-    section: 'help',
-    labelKey: 'onboarding.settingsRow.title',
-    icon: 'startup',
-  },
-  { id: 'help.guide', section: 'help', labelKey: 'settings.group.guide', icon: 'guide' },
+  { id: 'help.guide', section: 'help', labelKey: 'settings.group.help', icon: 'guide' },
 ] as const satisfies readonly GroupDefinition[];
 
 export type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]['id'];
@@ -1008,7 +1007,6 @@ export const SETTINGS_ROWS = [
     tooltipKey: 'settings.tip.studioUpdates',
     keywords: [
       'version',
-      'restart',
       'check',
       'update and restart',
       'update',
@@ -1016,7 +1014,6 @@ export const SETTINGS_ROWS = [
       'new version',
       'actualizar',
       'versión nueva',
-      'reiniciar',
     ],
   },
   {
@@ -1034,8 +1031,14 @@ export const SETTINGS_ROWS = [
     keywords: ['notice', 'notification', 'aviso', 'notificación', 'actualizar'],
   },
   {
+    id: 'restartStudio',
+    group: 'help.version',
+    labelKey: 'updates.restartStudio',
+    keywords: ['restart', 'reboot', 'reiniciar', 'apagar'],
+  },
+  {
     id: 'aboutStudio',
-    group: 'help.about',
+    group: 'help.guide',
     labelKey: 'settings.group.about',
     tooltipKey: 'settings.tip.aboutStudio',
     keywords: [
@@ -1056,7 +1059,7 @@ export const SETTINGS_ROWS = [
   },
   {
     id: 'setupGuide',
-    group: 'help.setup',
+    group: 'help.guide',
     labelKey: 'onboarding.settingsRow.title',
     tooltipKey: 'onboarding.settingsRow.description',
     keywords: [
@@ -1074,17 +1077,14 @@ export const SETTINGS_ROWS = [
     group: 'help.guide',
     labelKey: 'settings.row.gettingStarted',
     tooltipKey: 'settings.tip.gettingStarted',
-    keywords: [
-      'help',
-      'guide',
-      'keyboard',
-      'shortcuts',
-      'atajos',
-      'teclado',
-      'keys',
-      'ayuda',
-      'guía',
-    ],
+    keywords: ['help', 'guide', 'ayuda', 'guía'],
+  },
+  {
+    id: 'keyboardShortcuts',
+    group: 'help.guide',
+    labelKey: 'settings.guide.shortcutsTitle',
+    tooltipKey: 'settings.guide.shortcutsDetail',
+    keywords: ['keyboard', 'shortcuts', 'keys', 'hotkeys', 'atajos', 'teclado', 'teclas'],
   },
 ] as const satisfies readonly RowDefinition[];
 
@@ -1111,7 +1111,7 @@ export type SettingsSearchResult = {
 };
 
 /** Lowercase and without accents, so "sesion" finds "sesión". */
-const plain = (text: string) =>
+export const plainText = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -1128,7 +1128,7 @@ export function searchSettings(
   visibleSections: readonly SettingsSectionId[],
 ): SettingsSearchResult[] {
   // A plural finds the singular too.
-  const words = plain(query)
+  const words = plainText(query)
     .split(/[^\p{L}\p{N}@]+/u)
     .map((word) => (word.length > 3 ? word.replace(/s$/, '') : word))
     .filter(Boolean);
@@ -1146,7 +1146,7 @@ export function searchSettings(
       [groupLabel, sectionLabel, ...(row.keywords ?? [])].join(' '),
       row.tooltipKey ? translate(row.tooltipKey) : '',
     ].findIndex((part) => {
-      text += ` ${plain(part).replace(/[^\p{L}\p{N}@]+/gu, ' ')}`;
+      text += ` ${plainText(part).replace(/[^\p{L}\p{N}@]+/gu, ' ')}`;
       return words.every((word) => text.includes(` ${word}`));
     });
     if (rank < 0) continue;

@@ -135,7 +135,7 @@ it('tells the truth about readiness without sending the user to Settings from Se
   );
 
   expect(
-    screen.getByText('fal.ai cannot generate yet. Set it up below, or pick another provider.'),
+    screen.getByText('fal.ai can’t make images yet. Connect it, or use another provider.'),
   ).toBeTruthy();
   const chatgpt = document.querySelector('[data-provider="chatgpt"]')!;
   expect(chatgpt.textContent).toContain('Not set up');

@@ -3,6 +3,7 @@ import { IconChevronDown as Chevron } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useT } from '../../lib/i18n';
+import type { SettingsRowId } from '../../lib/settingsSchema';
 import { SettingsListRow } from './SettingsLayout';
 
 // The unfolding part of a list row, the same for extensions and providers.
@@ -100,6 +101,7 @@ export function UnfoldingRow({
   state,
   action,
   startOpen = false,
+  row,
   children,
 }: {
   mark: ReactNode;
@@ -108,6 +110,8 @@ export function UnfoldingRow({
   state: ReactNode;
   action?: ReactNode;
   startOpen?: boolean;
+  /** The setting it is, for the search and for links. */
+  row?: SettingsRowId;
   children: ReactNode;
 }) {
   const { t } = useT();
@@ -121,6 +125,7 @@ export function UnfoldingRow({
   }
   return (
     <SettingsListRow
+      data-settings-row={row}
       mark={mark}
       name={<span id={nameId}>{name}</span>}
       badge={badge}
@@ -144,13 +149,15 @@ export function UnfoldingRow({
   );
 }
 
-export type RowTone = 'ready' | 'busy' | 'warning' | 'muted';
+export type RowTone = 'ready' | 'busy' | 'warning' | 'muted' | 'accent' | 'danger';
 
 const DOTS: Record<RowTone, string> = {
   ready: 'bg-[color:var(--wb-success)]',
   busy: 'bg-[color:var(--wb-warning)] animate-pulse motion-reduce:animate-none',
   warning: 'bg-[color:var(--wb-warning)]',
   muted: 'bg-[color:var(--wb-muted)] opacity-75',
+  accent: 'bg-[color:var(--wb-accent)]',
+  danger: 'bg-[color:var(--wb-danger)]',
 };
 
 /** The state of a list row: a dot and the words that say the same. */

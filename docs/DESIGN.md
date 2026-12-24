@@ -176,7 +176,7 @@ Generated reports and embedded HTML previews are separate documents, not Studio 
 ## Interaction
 
 - Global drag and drop for references.
-- Useful shortcuts: `Escape`, carousel navigation and comparison. `?` opens the getting started guide in Settings, which lists every shortcut (`components/StudioHelpGuide.tsx`); add a new shortcut to that list.
+- Useful shortcuts: `Escape`, carousel navigation and comparison. `?` opens the keyboard shortcuts in Settings, ready to search (`components/settings/KeyboardShortcuts.tsx`); add a new shortcut to that list.
 - Skip to content is the first Tab stop. It moves focus past the rail and header to the current view.
 - When the live connection to the local server drops, the status bar says that the Studio server is offline and announces its return. The provider pills alone do not explain a server loss.
 - The status bar never cuts a word. When it runs out of room it hides whole items in a fixed order (`FIT_STEPS` in `components/shell/StudioStatusBar.tsx`); a hidden label becomes the icon's tooltip. The workspace and the default provider show in Library and Create, where the view depends on them. Activity shows on every view except Jobs, which is the full list. Where they show, the workspace, the default provider and Activity with its running jobs stay at every width. Its panels share one header, rows and notice (`components/shell/widgetParts.tsx`).

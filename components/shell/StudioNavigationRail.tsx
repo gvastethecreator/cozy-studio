@@ -68,7 +68,7 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
       }
       if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
       event.preventDefault();
-      if (help) openStudioSettings('help', 'gettingStarted');
+      if (help) openStudioSettings('help', 'keyboardShortcuts');
       else toggle();
     };
     window.addEventListener('keydown', onKeyDown);

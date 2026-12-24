@@ -750,10 +750,6 @@
   .studio-settings-dialog .studio-dialog-actions > [role='status'] {
     flex-basis: 100%;
   }
-  .studio-help-intro {
-    flex-direction: column;
-    text-align: center;
-  }
 }
 
 /* Output folder levels and example path */
@@ -789,40 +785,6 @@
   overflow-wrap: anywhere;
 }
 
-.studio-help-guide {
-  display: grid;
-  gap: var(--space-6);
-}
-/* Text that takes the focus only to be read; it is not a control. */
-:is(.studio-help-guide, .studio-help-shortcuts h3):focus {
-  outline: none;
-}
-.studio-help-intro {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.studio-help-guide ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: var(--space-3);
-  counter-reset: help-step;
-}
-.studio-help-guide li {
-  padding: var(--space-4) var(--space-4);
-  border: var(--border-size) solid var(--border);
-  border-radius: var(--wb-radius);
-  counter-increment: help-step;
-}
-.studio-help-guide li strong::before {
-  content: counter(help-step) '. ';
-}
-.studio-help-guide li p {
-  margin-top: 6px;
-  font-size: var(--type-sm);
-  line-height: 1.65;
-  color: var(--wb-muted);
-}
 .studio-help-link {
   justify-self: start;
   font-size: var(--type-sm);
@@ -834,55 +796,87 @@
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: 2px;
 }
-.studio-help-shortcuts {
-  container-type: inline-size;
+/* Text that takes the focus only to be read; it is not a control. */
+.studio-first-steps:focus {
+  outline: none;
+}
+.studio-first-steps,
+.studio-first-steps ol,
+.studio-shortcuts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
-.studio-help-shortcuts h3 {
-  scroll-margin-top: var(--space-2);
-  font-size: var(--type-ui);
-  font-weight: 600;
+.studio-first-steps ol {
+  counter-reset: first-steps;
 }
-.studio-help-shortcuts dl {
+.studio-first-steps li {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-  gap: var(--space-1) var(--space-6);
-}
-.studio-help-shortcuts dl > div {
-  display: grid;
-  grid-template-columns: minmax(128px, auto) 1fr;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-height);
-  border-bottom: var(--border-size) solid var(--border);
-}
-@container (width < 300px) {
-  .studio-help-shortcuts dl > div {
-    grid-template-columns: 1fr;
-    gap: var(--space-1);
-    padding-block: var(--space-2);
-  }
-}
-.studio-help-shortcuts dt {
-  color: var(--wb-muted);
-  font-size: var(--type-xs);
-}
-.studio-help-shortcuts dd {
+  grid-template-columns: 1rem minmax(0, 1fr);
+  column-gap: var(--space-2);
+  color: var(--wb-ink);
   font-size: var(--type-sm);
+  counter-increment: first-steps;
 }
-.studio-help-shortcuts kbd {
+.studio-first-steps li::before {
+  content: counter(first-steps);
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.studio-first-steps strong {
+  font-weight: 500;
+}
+.studio-first-steps li p {
+  grid-column: 2;
+  color: var(--wb-muted);
+}
+.studio-shortcuts > input {
+  max-width: 20rem;
+}
+.studio-shortcuts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 0 var(--space-6);
+}
+.studio-shortcuts dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 2rem;
+  padding-block: var(--space-1);
+}
+.studio-shortcuts dt {
+  flex: 1 1 45%;
+  min-width: 0;
+  color: var(--wb-ink);
+}
+.studio-shortcuts dd {
+  color: var(--wb-muted);
+  text-align: end;
+}
+/* The keys of one shortcut stay together; two shortcuts for the same can take two lines. */
+.studio-shortcuts dd > span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.studio-shortcuts kbd {
   display: inline-block;
   min-width: 1.75em;
   padding: 1px 6px;
-  border: var(--border-size) solid var(--border);
-  border-bottom-width: 2px;
   border-radius: calc(var(--wb-radius) * 0.75);
-  background: var(--wb-well);
+  background: var(--wb-panel);
   color: var(--wb-ink);
   font-family: var(--wb-mono, monospace);
   font-size: var(--type-xs);
   text-align: center;
+}
+/* The links under the last card: source, licences and support. */
+.settings-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-radius: var(--wb-radius);
 }
 
 /* Lists in Settings share one row: mark, name and detail, actions. A thin line parts the rows. */
@@ -1213,7 +1207,7 @@
   max-width: 45cqi;
 }
 .settings-provider-row > .settings-provider-attention {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-2) calc(2rem + var(--space-3));
 }
 .settings-provider-row .settings-account-auth {
   margin-top: 0;
@@ -1241,6 +1235,11 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
+  .settings-provider-row[data-in-use]
+    .settings-provider-row-action:not(:has(.settings-provider-row-model)) {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
   .settings-provider-row-model {
     flex: 1 1 10rem;
     width: auto;
@@ -1260,16 +1259,13 @@
     display: none;
   }
 }
-.settings-provider-accounts-list {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-3);
-}
+/* Above the providers to connect: what their menu opens. Closed, it takes no room. */
 .settings-provider-add {
-  display: grid;
   scroll-margin-top: var(--space-4);
   min-width: 0;
-  gap: var(--space-3);
+}
+.settings-provider-add > * {
+  margin-bottom: var(--space-3);
 }
 .settings-provider-options {
   display: grid;

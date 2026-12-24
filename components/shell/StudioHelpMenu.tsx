@@ -12,26 +12,6 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/compo
 import { useT } from '../../lib/i18n';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 
-// Settings scrolls to the guide row first; the shortcut list sits below it.
-function showShortcuts() {
-  openStudioSettings('help', 'gettingStarted');
-  let attempts = 0;
-  const scroll = () => {
-    const heading = document.getElementById('studio-help-shortcuts-title');
-    if (heading) {
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          heading.focus({ preventScroll: true });
-          heading.scrollIntoView({ block: 'start' });
-        }),
-      );
-      return;
-    }
-    if (++attempts < 40) window.setTimeout(scroll, 50);
-  };
-  scroll();
-}
-
 /** The rail's Help entry: a menu of the guide, the shortcut list, setup, updates and about. */
 export function StudioHelpMenu({
   showLabels,
@@ -60,7 +40,10 @@ export function StudioHelpMenu({
           <Book width={15} height={15} aria-hidden="true" />
           <span>{t('settings.row.gettingStarted')}</span>
         </MenuItem>
-        <MenuItem shortcut="?" onClick={() => run(showShortcuts)}>
+        <MenuItem
+          shortcut="?"
+          onClick={() => run(() => openStudioSettings('help', 'keyboardShortcuts'))}
+        >
           <Keyboard width={15} height={15} aria-hidden="true" />
           <span>{t('settings.guide.shortcutsTitle')}</span>
         </MenuItem>

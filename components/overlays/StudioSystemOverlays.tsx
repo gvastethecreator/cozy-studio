@@ -154,8 +154,10 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               }}
               onOpenSetup={() => {
                 closeSettings();
-                onboarding.open({ step: 'welcome' });
+                // Finished, it starts again; half way, it goes on where it was.
+                onboarding.open(onboarding.model.leftCount > 0 ? undefined : { step: 'welcome' });
               }}
+              setupStepsLeft={onboarding.isReady ? onboarding.model.leftCount : null}
               settings={settings}
               libraryDir={settingsLibraryDir}
               isLoading={isLoadingSettings}

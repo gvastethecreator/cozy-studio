@@ -34,7 +34,6 @@ export function SettingsHelpPanel({
 }: {
   /** null: not known yet. */
   setupStepsLeft: number | null;
-  /** Off while there are changes to save: opening the setup would drop them. */
   onOpenSetup?: () => void;
 }) {
   const { t } = useT();

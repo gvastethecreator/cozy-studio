@@ -72,7 +72,6 @@ export interface StudioSystemOverlayFlags {
   isOnboardingOpen: boolean;
   isSettingsModalOpen: boolean;
   isLoadingSettings: boolean;
-  isSavingSettings: boolean;
   isLoadingOutputSources: boolean;
   isRegisteringOutputSource: boolean;
   isResettingStudio: boolean;
@@ -101,9 +100,8 @@ export interface StudioSystemOverlaysProps {
       /** Repeats what failed; null when the fix is somewhere else, such as Save. */
       retryError?: (() => void | Promise<void>) | null;
       isLoading: boolean;
-      isSaving: boolean;
       refresh: () => void | Promise<void>;
-      update: (patch: EditableStudioSettingsPatch) => void | Promise<void | boolean>;
+      update: (patch: EditableStudioSettingsPatch) => Promise<void>;
     };
     providerDomain: {
       capabilities: GenerationProviderCapabilitiesResponse | null;

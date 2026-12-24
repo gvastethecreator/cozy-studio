@@ -154,7 +154,6 @@ function renderToolbar(overrides: Partial<ToolbarProps> = {}) {
     activeProviderId: 'codex',
     commandCenter,
     onSelectProvider: vi.fn(),
-    isProviderSaving: false,
     onOpenSettings: vi.fn(),
     layout: 'rail',
     ...overrides,

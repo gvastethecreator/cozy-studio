@@ -53,7 +53,6 @@ function ComfyModelsItem({ onOpen }: { onOpen: () => void }) {
 export default function ProviderQuickSwitchMenu({
   providerId,
   providerOptions,
-  isProviderSaving,
   selectProvider,
   onOpenComfyModels,
   onOpenSettings,
@@ -61,7 +60,6 @@ export default function ProviderQuickSwitchMenu({
 }: {
   providerId: GenerationProviderId;
   providerOptions: CommandCenterProviderProjection[];
-  isProviderSaving: boolean;
   selectProvider: (providerId: GenerationProviderId) => void;
   onOpenComfyModels: () => void;
   onOpenSettings?: () => void;
@@ -106,7 +104,7 @@ export default function ProviderQuickSwitchMenu({
               ? `${accessibleName}, ${t('providers.untested')}`
               : accessibleName
         }
-        disabled={isProviderSaving || (!connect && !option.canExecute && option.status !== 'off')}
+        disabled={!connect && !option.canExecute && option.status !== 'off'}
         data-tooltip-title={option.label}
         data-tooltip={optionTooltip}
         onClick={() => (connect ? openProviderSettings() : selectProvider(option.id))}

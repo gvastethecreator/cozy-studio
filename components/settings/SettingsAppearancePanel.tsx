@@ -6,7 +6,6 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/Slider';
 import { Switch } from '@/components/ui/switch';
 import type { Dispatch, SetStateAction } from 'react';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
@@ -14,6 +13,7 @@ import {
   ACCENT_PALETTES,
   DEFAULT_APPEARANCE_TUNING,
   useTheme,
+  type AppearancePreferences,
   type SurfaceSpacingPreset,
 } from '../../hooks/useTheme';
 import { playUiSound, unlockUiSounds } from '../../services/uiSounds';
@@ -25,6 +25,7 @@ import { formatPercent, useT } from '../../lib/i18n';
 import { ACCENT_LABELS } from '../../lib/accentLabels';
 import type { MessageKey } from '../../lib/i18n/en';
 import type { AppearanceMode } from '../../lib/workbenchAmbient';
+import { SettingsSlider } from './SettingsFields';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 import { ThemePicker } from './ThemePicker';
 
@@ -34,20 +35,19 @@ const APPEARANCE_MODES: { value: AppearanceMode; labelKey: MessageKey }[] = [
   { value: 'system', labelKey: 'settings.appearance.mode.system' },
 ];
 
-function SliderValue({ children }: { children: string }) {
-  return <span className="settings-slider-value">{children}</span>;
-}
-
 export function SettingsAppearancePanel({
   value,
   onChange,
+  onAppearanceChange: save,
 }: {
   value: StudioSettingsFormState;
   onChange: Dispatch<SetStateAction<StudioSettingsFormState>>;
+  onAppearanceChange: (patch: Partial<AppearancePreferences>) => void;
 }) {
   const { preferences, previewPreferences, appearance } = useTheme();
   const { t } = useT();
-  const preview = (patch: Partial<typeof preferences>) =>
+  /** What a slider shows while it moves. */
+  const preview = (patch: Partial<AppearancePreferences>) =>
     previewPreferences({ ...preferences, ...patch });
   const palette =
     ACCENT_PALETTES.find((entry) => entry.name === preferences.accent) ?? ACCENT_PALETTES[0];
@@ -64,33 +64,34 @@ export function SettingsAppearancePanel({
         preferences={preferences}
         appearance={appearance}
         palette={palette}
-        onPreview={preview}
+        onSave={save}
       />
-      <AppearanceDisplaySection preferences={preferences} onPreview={preview} />
+      <AppearanceDisplaySection preferences={preferences} onPreview={preview} onSave={save} />
       <AppearanceFineTuneSection
         preferences={preferences}
         hasFineTuning={hasFineTuning}
         onPreview={preview}
+        onSave={save}
       />
-      <AppearanceSoundsSection preferences={preferences} onPreview={preview} />
+      <AppearanceSoundsSection preferences={preferences} onSave={save} />
       <AppearanceLayoutSection value={value} onChange={onChange} />
     </div>
   );
 }
 
-type ThemePreferences = ReturnType<typeof useTheme>['preferences'];
+type ChangeAppearance = (patch: Partial<AppearancePreferences>) => void;
 type ThemeAppearance = ReturnType<typeof useTheme>['appearance'];
 
 function AppearanceThemeSection({
   preferences,
   appearance,
   palette,
-  onPreview,
+  onSave,
 }: {
-  preferences: ThemePreferences;
+  preferences: AppearancePreferences;
   appearance: ThemeAppearance;
   palette: (typeof ACCENT_PALETTES)[number];
-  onPreview: (patch: Partial<ThemePreferences>) => void;
+  onSave: ChangeAppearance;
 }) {
   const { t } = useT();
   return (
@@ -102,7 +103,7 @@ function AppearanceThemeSection({
           resolvedAppearance={appearance}
           tuning={preferences}
           accent={{ hue: palette.hue, rgb500: palette.colors[500] }}
-          onChange={(theme) => onPreview({ theme })}
+          onChange={(theme) => onSave({ theme })}
         />
       </SettingsRow>
       <SettingsRow id="appearanceMode">
@@ -119,7 +120,7 @@ function AppearanceThemeSection({
               role="radio"
               aria-checked={preferences.appearance === mode.value}
               className="studio-segment"
-              onClick={() => onPreview({ appearance: mode.value })}
+              onClick={() => onSave({ appearance: mode.value })}
             >
               {t(mode.labelKey)}
             </Button>
@@ -143,7 +144,7 @@ function AppearanceThemeSection({
                 aria-pressed={preferences.accent === entry.name}
                 data-tooltip={name}
                 className="settings-accent-swatch"
-                onClick={() => onPreview({ accent: entry.name })}
+                onClick={() => onSave({ accent: entry.name })}
               >
                 <span style={{ backgroundColor: `rgb(${entry.colors[500]})` }} />
               </button>
@@ -158,32 +159,33 @@ function AppearanceThemeSection({
 function AppearanceDisplaySection({
   preferences,
   onPreview,
+  onSave,
 }: {
-  preferences: ThemePreferences;
-  onPreview: (patch: Partial<ThemePreferences>) => void;
+  preferences: AppearancePreferences;
+  onPreview: ChangeAppearance;
+  onSave: ChangeAppearance;
 }) {
   const { t } = useT();
-  const zoomPercent = formatPercent(preferences.zoomSensitivity * 100);
   return (
     <SettingsGroup id="appearance.display">
       <SettingsRow id="textSize">
-        <Slider
+        <SettingsSlider
           aria-label={t('settings.row.textSize')}
-          aria-valuetext={`${preferences.fontSize}px`}
           min={13}
           max={20}
           step={1}
           value={preferences.fontSize}
-          onValueChange={(nextValue) => onPreview({ fontSize: nextValue })}
+          format={(size) => `${size}px`}
+          onPreview={(fontSize) => onPreview({ fontSize })}
+          onSave={(fontSize) => onSave({ fontSize })}
         />
-        <SliderValue>{`${preferences.fontSize}px`}</SliderValue>
       </SettingsRow>
       <SettingsRow id="motion">
         <Select<string>
           modal={false}
           value={String(preferences.motion)}
           onValueChange={(nextValue: string | null) =>
-            onPreview({ motion: (nextValue ?? '') === 'reduced' ? 'reduced' : 'system' })
+            onSave({ motion: (nextValue ?? '') === 'reduced' ? 'reduced' : 'system' })
           }
           items={[
             { value: 'system', label: t('settings.appearance.motion.system') },
@@ -200,16 +202,15 @@ function AppearanceDisplaySection({
         </Select>
       </SettingsRow>
       <SettingsRow id="zoomSensitivity">
-        <Slider
+        <SettingsSlider
           aria-label={t('settings.appearance.zoomSensitivity')}
-          aria-valuetext={zoomPercent}
           min={IMAGE_WHEEL_ZOOM_MIN_SENSITIVITY}
           max={IMAGE_WHEEL_ZOOM_MAX_SENSITIVITY}
           step={0.05}
           value={preferences.zoomSensitivity}
-          onValueChange={(nextValue) => onPreview({ zoomSensitivity: nextValue })}
+          format={(speed) => formatPercent(speed * 100)}
+          onSave={(zoomSensitivity) => onSave({ zoomSensitivity })}
         />
-        <SliderValue>{zoomPercent}</SliderValue>
       </SettingsRow>
     </SettingsGroup>
   );
@@ -219,33 +220,27 @@ function AppearanceFineTuneSection({
   preferences,
   hasFineTuning,
   onPreview,
+  onSave,
 }: {
-  preferences: ThemePreferences;
+  preferences: AppearancePreferences;
   hasFineTuning: boolean;
-  onPreview: (patch: Partial<ThemePreferences>) => void;
+  onPreview: ChangeAppearance;
+  onSave: ChangeAppearance;
 }) {
   const { t } = useT();
-  const brightnessLabel = formatPercent(preferences.surfaceBrightness, {
-    signDisplay: 'exceptZero',
-  });
   const slider = (
     key: 'surfaceBrightness' | 'surfaceContrast' | 'surfaceSaturation' | 'surfaceTint',
-    labelKey: MessageKey,
     range: { min: number; max: number; step: number },
-    label: string,
+    format = (value: number) => formatPercent(value),
   ) => (
-    <>
-      <Slider
-        aria-label={t(labelKey)}
-        aria-valuetext={label}
-        min={range.min}
-        max={range.max}
-        step={range.step}
-        value={preferences[key]}
-        onValueChange={(nextValue) => onPreview({ [key]: nextValue })}
-      />
-      <SliderValue>{label}</SliderValue>
-    </>
+    <SettingsSlider
+      aria-label={t(`settings.row.${key}`)}
+      {...range}
+      value={preferences[key]}
+      format={format}
+      onPreview={(value) => onPreview({ [key]: value })}
+      onSave={(value) => onSave({ [key]: value })}
+    />
   );
 
   return (
@@ -257,7 +252,7 @@ function AppearanceFineTuneSection({
             variant="ghost"
             type="button"
             onClick={() =>
-              onPreview({
+              onSave({
                 surfaceBrightness: DEFAULT_APPEARANCE_TUNING.surfaceBrightness,
                 surfaceContrast: DEFAULT_APPEARANCE_TUNING.surfaceContrast,
                 surfaceSaturation: DEFAULT_APPEARANCE_TUNING.surfaceSaturation,
@@ -274,43 +269,25 @@ function AppearanceFineTuneSection({
       <details className="settings-disclosure" open={hasFineTuning || undefined}>
         <summary>{t('settings.appearance.fineTuneSummary')}</summary>
         <SettingsRow id="surfaceBrightness">
-          {slider(
-            'surfaceBrightness',
-            'settings.row.surfaceBrightness',
-            { min: -20, max: 20, step: 1 },
-            brightnessLabel,
+          {slider('surfaceBrightness', { min: -20, max: 20, step: 1 }, (value) =>
+            formatPercent(value, { signDisplay: 'exceptZero' }),
           )}
         </SettingsRow>
         <SettingsRow id="surfaceContrast">
-          {slider(
-            'surfaceContrast',
-            'settings.row.surfaceContrast',
-            { min: 60, max: 150, step: 5 },
-            formatPercent(preferences.surfaceContrast),
-          )}
+          {slider('surfaceContrast', { min: 60, max: 150, step: 5 })}
         </SettingsRow>
         <SettingsRow id="surfaceSaturation">
-          {slider(
-            'surfaceSaturation',
-            'settings.row.surfaceSaturation',
-            { min: 0, max: 160, step: 5 },
-            formatPercent(preferences.surfaceSaturation),
-          )}
+          {slider('surfaceSaturation', { min: 0, max: 160, step: 5 })}
         </SettingsRow>
         <SettingsRow id="surfaceTint">
-          {slider(
-            'surfaceTint',
-            'settings.row.surfaceTint',
-            { min: 0, max: 100, step: 5 },
-            formatPercent(preferences.surfaceTint),
-          )}
+          {slider('surfaceTint', { min: 0, max: 100, step: 5 })}
         </SettingsRow>
         <SettingsRow id="spacing">
           <Select<string>
             modal={false}
             value={preferences.spacing}
             onValueChange={(nextValue: string | null) =>
-              onPreview({ spacing: (nextValue ?? 'tight') as SurfaceSpacingPreset })
+              onSave({ spacing: (nextValue ?? 'tight') as SurfaceSpacingPreset })
             }
             items={[
               { value: 'tight', label: t('settings.appearance.spacing.tight') },
@@ -337,13 +314,12 @@ function AppearanceFineTuneSection({
 
 function AppearanceSoundsSection({
   preferences,
-  onPreview,
+  onSave,
 }: {
-  preferences: ThemePreferences;
-  onPreview: (patch: Partial<ThemePreferences>) => void;
+  preferences: AppearancePreferences;
+  onSave: ChangeAppearance;
 }) {
   const { t } = useT();
-  const soundVolumeLabel = formatPercent(preferences.uiSoundsVolume * 100);
   return (
     <SettingsGroup id="appearance.sounds">
       <SettingsRow id="uiSounds">
@@ -353,7 +329,7 @@ function AppearanceSoundsSection({
           checked={preferences.uiSounds}
           onCheckedChange={(nextChecked) => {
             if (!nextChecked) playUiSound('toggle-off');
-            onPreview({ uiSounds: nextChecked });
+            onSave({ uiSounds: nextChecked });
             if (nextChecked) {
               void unlockUiSounds().then((ready) => {
                 if (ready) playUiSound('toggle-on');
@@ -364,16 +340,15 @@ function AppearanceSoundsSection({
       </SettingsRow>
       {preferences.uiSounds && (
         <SettingsRow id="soundVolume">
-          <Slider
+          <SettingsSlider
             aria-label={t('settings.row.soundVolume')}
-            aria-valuetext={soundVolumeLabel}
             min={0.1}
             max={1}
             step={0.05}
             value={preferences.uiSoundsVolume}
-            onValueChange={(nextValue) => onPreview({ uiSoundsVolume: nextValue })}
+            format={(volume) => formatPercent(volume * 100)}
+            onSave={(uiSoundsVolume) => onSave({ uiSoundsVolume })}
           />
-          <SliderValue>{soundVolumeLabel}</SliderValue>
         </SettingsRow>
       )}
     </SettingsGroup>

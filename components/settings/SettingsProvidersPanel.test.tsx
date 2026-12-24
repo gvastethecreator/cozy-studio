@@ -67,6 +67,7 @@ it('offers image choices while preserving custom OpenAI models', () => {
     DIRECT_GIF_IMAGE_MODELS,
   );
   fireEvent.change(model, { target: { value: 'custom-openai-image-model' } });
+  fireEvent.blur(model);
   expect(formState.providerDefaults.openai?.model).toBe('custom-openai-image-model');
   formState.defaultProviderId = 'chatgpt';
   view.rerender(

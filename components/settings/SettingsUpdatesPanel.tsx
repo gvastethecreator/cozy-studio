@@ -143,14 +143,12 @@ function UpdateConfirmation({
 /** Settings → Version & help: what is installed, what is new and the one action for it. */
 export function SettingsUpdatesPanel({
   onOpenNews,
-  hasUnsavedChanges,
   channel,
   onChannelChange,
   disabled,
   children,
 }: {
   onOpenNews?: () => void;
-  hasUnsavedChanges: boolean;
   channel: RepositoryUpdateChannel;
   onChannelChange: (channel: RepositoryUpdateChannel) => void;
   disabled: boolean;
@@ -184,7 +182,7 @@ export function SettingsUpdatesPanel({
         status.currentVersion === status.latestVersion &&
         (status.releaseNotes?.length || showcase)));
 
-  const controlsDisabled = busy || updating || hasUnsavedChanges;
+  const controlsDisabled = busy || updating;
   const portable = status?.source === 'release';
   const problem =
     error ||
@@ -192,14 +190,9 @@ export function SettingsUpdatesPanel({
     connectionError;
   const state = updateState(status, action, Boolean(problem));
   const working = state.tone === 'busy';
-  // The reason the buttons below are off; unsaved settings come first because Save is at hand.
-  const reason = updating
-    ? null
-    : hasUnsavedChanges
-      ? t('updates.saveFirst')
-      : status?.blocker
-        ? localizedServerText(status.blockerText, status.blocker)
-        : null;
+  // The reason the buttons below are off.
+  const reason =
+    !updating && status?.blocker ? localizedServerText(status.blockerText, status.blocker) : null;
   const noLauncher = Boolean(status && !status.managedRestart && !reason && !updating);
   const version = status?.currentVersion?.replace(/^v/, '');
   const canCheck = !controlsDisabled && status?.phase !== 'checking';

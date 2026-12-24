@@ -18,7 +18,6 @@ export interface ProviderQuickSwitchProps {
   providerOptions: CommandCenterProviderProjection[];
   compactMode?: boolean;
   hasSiblingChip?: boolean;
-  isProviderSaving: boolean;
   onSelectProvider: (providerId: GenerationProviderId) => Promise<void> | void;
   onOpenSettings?: () => void;
   placement?: 'bottom-right' | 'top-left' | 'top-right';
@@ -33,7 +32,6 @@ export function ProviderQuickSwitch({
   providerOptions,
   compactMode = false,
   hasSiblingChip = false,
-  isProviderSaving,
   onSelectProvider,
   onOpenSettings,
   placement = 'bottom-right',
@@ -48,11 +46,11 @@ export function ProviderQuickSwitch({
 
   const selectProvider = React.useCallback(
     (providerId: GenerationProviderId) => {
-      if (providerId === provider.id || isProviderSaving) return;
+      if (providerId === provider.id) return;
       setOpen(false);
       void onSelectProvider(providerId);
     },
-    [isProviderSaving, onSelectProvider, provider.id],
+    [onSelectProvider, provider.id],
   );
 
   return (
@@ -88,7 +86,6 @@ export function ProviderQuickSwitch({
               <ProviderQuickSwitchMenu
                 providerId={provider.id}
                 providerOptions={providerOptions}
-                isProviderSaving={isProviderSaving}
                 selectProvider={selectProvider}
                 onOpenComfyModels={() => setModelsOpen(true)}
                 onOpenSettings={onOpenSettings}

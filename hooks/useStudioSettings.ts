@@ -67,11 +67,11 @@ export interface StudioSettingsController {
     settingsDomain: {
       settings: EditableStudioSettings | null;
       isLoading: boolean;
-      isSaving: boolean;
       error: string | null;
       refresh: () => Promise<void>;
-      update: (patch: EditableStudioSettingsPatch) => Promise<boolean>;
-      /** Saves without the "Saved" toast, one request after another. */
+      /** Saves for Settings, which shows the result itself. Throws when it was not saved. */
+      update: (patch: EditableStudioSettingsPatch) => Promise<void>;
+      /** Saves and says when it fails. Both send one request after another. */
       patch: (patch: EditableStudioSettingsPatch) => Promise<boolean>;
     };
     providerDomain: {
@@ -126,7 +126,6 @@ export function useStudioSettings({
 }: UseStudioSettingsOptions = {}): StudioSettingsController {
   const [settings, setSettings] = useState<EditableStudioSettings | null>(getBootstrapSettings);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [outputSources, setOutputSources] = useState<ExternalOutputSourcesResponse | null>(null);
   const [reportedCapabilities, setProviderCapabilities] =
     useState<GenerationProviderCapabilitiesResponse | null>(getBootstrapCapabilities);
@@ -328,65 +327,57 @@ export function useStudioSettings({
     return run;
   }, []);
 
-  const updateSettings = useCallback(
+  const writeSettings = useCallback(
     (patch: EditableStudioSettingsPatch) =>
       enqueueSettingsSave(async () => {
         savingRef.current = true;
         revisions.current.settings += 1;
-        setIsSaving(true);
         try {
           const nextSettings = await updateEditableStudioSettings(patch);
           revisions.current.settings += 1;
-          if (!isMountedRef.current) return false;
+          if (!isMountedRef.current) return;
           setDomainError('settings', null);
           setSettings(nextSettings);
           setLanguage(nextSettings.language);
-          addToast?.(t('settings.saved'), 'success');
-          invalidateGenerationProviderReads();
-          await refreshDomains(true, false);
-          return true;
-        } catch (cause) {
-          if (!isMountedRef.current) return false;
-          const message = cause instanceof Error ? cause.message : t('settings.err.save');
-          setDomainError('settings', message);
-          addToast?.(message, 'error');
-          return false;
         } finally {
           savingRef.current = false;
-          if (isMountedRef.current) setIsSaving(false);
         }
       }),
-    [addToast, refreshDomains, enqueueSettingsSave, setDomainError],
+    [enqueueSettingsSave, setDomainError],
+  );
+
+  const updateSettings = useCallback(
+    async (patch: EditableStudioSettingsPatch) => {
+      await writeSettings(patch);
+      // What depends on the change loads again behind the page; the change itself is saved.
+      if (patch.defaultProviderId || patch.providerDefaults || patch.chatgptCreditSpend) {
+        invalidateGenerationProviderReads();
+        void refreshProviders();
+      }
+      if (patch.autoDetectOutputSources !== undefined || patch.outputDirectory !== undefined)
+        void refreshOutputSources();
+    },
+    [refreshOutputSources, refreshProviders, writeSettings],
   );
 
   const patchSettings = useCallback(
-    (patch: EditableStudioSettingsPatch) =>
-      enqueueSettingsSave(async () => {
-        savingRef.current = true;
-        revisions.current.settings += 1;
-        try {
-          const nextSettings = await updateEditableStudioSettings(patch);
-          revisions.current.settings += 1;
-          if (!isMountedRef.current) return true;
-          setDomainError('settings', null);
-          setSettings(nextSettings);
-          setLanguage(nextSettings.language);
-          if (patch.defaultProviderId) {
-            invalidateGenerationProviderReads();
-            await refreshProviders();
-          }
-          return true;
-        } catch (cause) {
-          if (!isMountedRef.current) return false;
-          const message = cause instanceof Error ? cause.message : t('settings.err.save');
-          setDomainError('settings', message);
-          addToast?.(message, 'error');
-          return false;
-        } finally {
-          savingRef.current = false;
+    async (patch: EditableStudioSettingsPatch) => {
+      try {
+        await writeSettings(patch);
+        if (isMountedRef.current && patch.defaultProviderId) {
+          invalidateGenerationProviderReads();
+          await refreshProviders();
         }
-      }),
-    [addToast, refreshProviders, enqueueSettingsSave, setDomainError],
+        return true;
+      } catch (cause) {
+        if (!isMountedRef.current) return false;
+        const message = cause instanceof Error ? cause.message : t('settings.err.save');
+        setDomainError('settings', message);
+        addToast?.(message, 'error');
+        return false;
+      }
+    },
+    [addToast, refreshProviders, setDomainError, writeSettings],
   );
 
   const registerOutputSource = useCallback(
@@ -764,7 +755,6 @@ export function useStudioSettings({
         settingsDomain: {
           settings,
           isLoading,
-          isSaving,
           error,
           retryError,
           refresh: refreshSettings,
@@ -810,7 +800,6 @@ export function useStudioSettings({
       isLoading,
       isLoadingOutputSources,
       isRegisteringOutputSource,
-      isSaving,
       backfillThumbnails,
       compactStorage,
       loadOutputSourceFiles,

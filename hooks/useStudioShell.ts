@@ -1242,7 +1242,6 @@ export function useStudioShell(): StudioShellController {
         onSelectProvider: async (providerId) => {
           config.updateGenerationConfig('draftProviderId', providerId);
         },
-        isProviderSaving: studioSettings.data.settingsDomain.isSaving,
         onOpenSettings: viewState.overlays.settings.open,
         codexTransport: codexDefaultTransport,
         codexAvailableTransports,
@@ -1264,7 +1263,6 @@ export function useStudioShell(): StudioShellController {
       studioRuntime.maintenance.verifyCodexSession,
       studioSettings.data.settingsDomain.settings,
       config.updateGenerationConfig,
-      studioSettings.data.settingsDomain.isSaving,
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
       activeProviderId,
@@ -1372,7 +1370,6 @@ export function useStudioShell(): StudioShellController {
       onSelectProvider: async (providerId) => {
         config.updateGenerationConfig('draftProviderId', providerId);
       },
-      isProviderSaving: studioSettings.data.settingsDomain.isSaving,
     }),
     [
       pipeline.isGenerating,
@@ -1405,7 +1402,6 @@ export function useStudioShell(): StudioShellController {
       studioSettings.data.settingsDomain.settings,
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
-      studioSettings.data.settingsDomain.isSaving,
       config.updateGenerationConfig,
       studioRuntime.status.diagnostics.statusItems,
       studioRuntime.activity.studioJobs,

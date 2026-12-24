@@ -96,7 +96,7 @@ The bridge answers `studio_guide` itself from `skills/cozy-studio-mcp/` and this
 
 The setting controls the MCP gateway, not the app's own UI and API. Local MCP clients share this setting; there are no per-client credentials. The loopback host and browser-origin checks still apply. No tool returns provider secrets or transcripts. No tool can change `mcpAccess` or `mcpAllowedImportRoots`.
 
-**Allowed import folders**, in the same Settings section, controls which local folders agents can read through `studio_import_reference_file`. Add or remove a folder and save. The default is empty, which turns off import by path. This permission includes subfolders. Remove a folder or clear the list to revoke access on the next call.
+**Allowed import folders**, in the same Settings section, controls which local folders agents can read through `studio_import_reference_file`. Each folder you add or remove applies at once. The default is empty, which turns off import by path. This permission includes subfolders. Remove a folder or clear the list to revoke access on the next call.
 
 ### Workflow run actions
 

@@ -58,8 +58,8 @@ it('keeps loaded settings and confirms a saved PATCH when provider diagnostics f
     await result.current.data.settingsDomain.update({ commandCenterCompactMode: true });
   });
   expect(result.current.data.settingsDomain.settings).toEqual(saved);
-  expect(addToast).toHaveBeenCalledWith('Studio Settings saved', 'success');
-  expect(addToast).not.toHaveBeenCalledWith(expect.anything(), 'error');
+  // Settings shows the result of its own changes.
+  expect(addToast).not.toHaveBeenCalled();
 });
 
 it('does not let an older settings read replace a confirmed save', async () => {
@@ -121,7 +121,10 @@ it('keeps a settings save error when a maintenance refresh finishes', async () =
   const { result } = renderHook(() => useStudioSettings());
   await waitFor(() => expect(result.current.data.settingsDomain.isLoading).toBe(false));
   await act(async () => {
-    await result.current.data.settingsDomain.update({ notifyOnUpdates: true });
+    await expect(
+      result.current.data.settingsDomain.update({ notifyOnUpdates: true }),
+    ).rejects.toThrow('Save refused');
+    expect(await result.current.data.settingsDomain.patch({ notifyOnUpdates: true })).toBe(false);
   });
   expect(result.current.data.settingsDomain.error).toContain('Save refused');
   await act(async () => {

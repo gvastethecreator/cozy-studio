@@ -61,7 +61,7 @@ A folder in Bring in images is an import source, not the generation destination.
 
 ### A provider check fails next to saved settings
 
-A failed provider diagnostic can show beside settings that loaded or saved correctly. It does not mean that the settings write failed. Refreshing diagnostics keeps your unsaved edits.
+A failed provider diagnostic can show beside settings that loaded or saved correctly. It does not mean that the settings write failed: when a change cannot be saved, a notice says so and the old value comes back.
 
 ## ChatGPT
 

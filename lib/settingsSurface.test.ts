@@ -16,7 +16,6 @@ function createSettingsSurfaceArgs() {
       settings: null,
       error: null,
       isLoading: false,
-      isSaving: false,
       refresh: noopAsync,
       update: noopAsync,
     },

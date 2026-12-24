@@ -6,10 +6,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Slider } from '@/components/ui/Slider';
 import { Switch } from '@/components/ui/switch';
 import { formatPercent, useT } from '../../lib/i18n';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
+import { SettingsSlider } from './SettingsFields';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 
 /** What a style starts with when it joins a prompt. */
@@ -24,23 +24,17 @@ export function StyleDefaults({
   return (
     <SettingsGroup id="styles.defaults">
       <SettingsRow id="styleIntensity">
-        <Slider
+        <SettingsSlider
           aria-label={t('settings.general.styleIntensity')}
-          aria-valuetext={formatPercent(value.defaultStyleIntensity * 100)}
           min={0.1}
           max={1}
           step={0.05}
           value={value.defaultStyleIntensity}
-          onValueChange={(nextValue) =>
-            onChange((current) => ({
-              ...current,
-              defaultStyleIntensity: nextValue,
-            }))
+          format={(intensity) => formatPercent(intensity * 100)}
+          onSave={(defaultStyleIntensity) =>
+            onChange((current) => ({ ...current, defaultStyleIntensity }))
           }
         />
-        <span className="settings-slider-value">
-          {formatPercent(value.defaultStyleIntensity * 100)}
-        </span>
       </SettingsRow>
       <SettingsRow id="referenceMode">
         <Select<string>

@@ -25,6 +25,7 @@ import type { StudioOutputOrganizationSettings } from '../../packages/shared/src
 import { useT } from '../../lib/i18n';
 import { applyWorkspaceFolders, undoFileMoves } from '../../services/studio-api/catalog';
 import { FolderPicker } from '../FolderPicker';
+import { SettingsInput, useFieldDraft } from './SettingsFields';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 import { localizedServerText } from '../../lib/serverText';
 
@@ -104,11 +105,19 @@ export function SettingsOutputPanel({
   const selectedLevels = new Set(levels);
   const setLevels = (next: string[]) =>
     onChange((current) => ({ ...current, outputSubfolderPreset: next.join('/') }));
-  const problem = validateOutputTemplate(value.outputFileNameTemplate);
-  const error =
-    problem && localizedServerText(outputTemplateText(value.outputFileNameTemplate), problem);
-  const organization = buildStudioSettingsPatch(value)
-    .outputOrganization as StudioOutputOrganizationSettings;
+  const setTemplate = (outputFileNameTemplate: string) =>
+    onChange((current) => ({ ...current, outputFileNameTemplate }));
+  const template = useFieldDraft(
+    value.outputFileNameTemplate,
+    setTemplate,
+    (text) => !validateOutputTemplate(text),
+  );
+  const problem = validateOutputTemplate(template.text);
+  const error = problem && localizedServerText(outputTemplateText(template.text), problem);
+  const organization = buildStudioSettingsPatch({
+    ...value,
+    outputFileNameTemplate: template.text,
+  }).outputOrganization as StudioOutputOrganizationSettings;
   const relative = error
     ? null
     : formatOutputRelativePath(organization, {
@@ -136,13 +145,13 @@ export function SettingsOutputPanel({
     <div className="settings-form-stack">
       <SettingsGroup id="output.folder">
         <SettingsRow id="outputDirectory">
-          <Input
+          <SettingsInput
             aria-label={t('settings.output.directoryAria')}
             data-tooltip={root}
             value={value.outputDirectory}
             placeholder={`${libraryDir ?? t('settings.output.dataFolder')}/outputs`}
-            onChange={(event) =>
-              onChange((current) => ({ ...current, outputDirectory: event.target.value }))
+            onSave={(outputDirectory) =>
+              onChange((current) => ({ ...current, outputDirectory: outputDirectory.trim() }))
             }
           />
           <FolderPicker
@@ -306,8 +315,9 @@ export function SettingsOutputPanel({
             value={String(showCustomName ? 'custom' : value.outputFileNameTemplate)}
             onValueChange={(nextValue: string | null) => {
               setCustomName((nextValue ?? '') === 'custom');
-              if ((nextValue ?? '') !== 'custom')
-                onChange((current) => ({ ...current, outputFileNameTemplate: nextValue ?? '' }));
+              if (!nextValue || nextValue === 'custom') return;
+              template.discard();
+              setTemplate(nextValue);
             }}
             items={[
               ...NAME_PRESETS.map((item) => ({ value: item.value, label: t(item.labelKey) })),
@@ -336,10 +346,7 @@ export function SettingsOutputPanel({
               aria-label={t('settings.output.templateAria')}
               aria-invalid={Boolean(error)}
               aria-describedby={`output-filename-help${error ? ' output-filename-error' : ''}`}
-              value={value.outputFileNameTemplate}
-              onChange={(event) =>
-                onChange((current) => ({ ...current, outputFileNameTemplate: event.target.value }))
-              }
+              {...template.field}
             />
           </SettingsRow>
           <p id="output-filename-help" className="settings-note">
@@ -352,9 +359,9 @@ export function SettingsOutputPanel({
           <p
             id="output-filename-error"
             role="alert"
-            className="text-sm text-[color:var(--wb-danger)]"
+            className="pb-(--space-3) text-sm [overflow-wrap:anywhere] text-[color:var(--wb-danger)]"
           >
-            {error}
+            {error} {t('settings.output.templateKept', { template: value.outputFileNameTemplate })}
           </p>
         ) : (
           <div

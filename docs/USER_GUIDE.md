@@ -4,9 +4,9 @@ For installation and your first image, start with the [README](../README.md#quic
 
 ## Find a setting
 
-Open **Settings** from the navigation rail. Settings starts in **General**. Search opens the matching section and focuses its control. Changes apply when you select **Save**. **Discard** restores the saved values, including the theme, accent and motion previews. Refreshing diagnostics keeps your unsaved edits.
+Open **Settings** from the navigation rail. Settings starts in **General**. Search opens the matching section and focuses its control. Each change saves at once: text when you leave its field or press Enter, and a slider when you release it. A notice names the change, and **Undo** in it restores the previous value. If a change cannot be saved, Studio restores the old value, says so and offers **Retry**. Full control for agents and spending ChatGPT credits ask before they apply.
 
-An invalid or empty filename template blocks Save and stays visible in the footer from any section. **Fix filename template** returns to the field. Provider settings and the setup guide's **Open in Settings** open **Providers**.
+An invalid or empty filename template is not saved. The field explains the problem and names the template that Studio still uses. Press Escape to restore it. Provider settings and the setup guide's **Open in Settings** open **Providers**.
 
 | Section             | Use it for                                                                          |
 | ------------------- | ----------------------------------------------------------------------------------- |
@@ -182,7 +182,7 @@ The setup guide walks through the Library, a way to generate, styles, workflows 
 
 The setup guide shows the actual images destination. Studio uses the Pictures folder that your OS reports. To use another images folder for new jobs, change it in Settings → Folders & names. Existing files do not move.
 
-To group new images by workspace, turn on **Use workspace as the top folder** in Settings → Folders & names and save. Studio adds a workspace subfolder inside the selected output directory, before any other folder levels. Jobs already in the queue keep the destination captured when they were submitted.
+To group new images by workspace, turn on **Use workspace as the top folder** in Settings → Folders & names. Studio adds a workspace subfolder inside the selected output directory, before any other folder levels. Jobs already in the queue keep the destination captured when they were submitted.
 
 To use another Studio data folder, set an absolute `STUDIO_LIBRARY_DIR` in `.env.local`. `STUDIO_IMAGES_DIR` sets the default images folder for a new data folder. Paths must be absolute for the OS that runs the server. Studio keeps an existing images destination or `STUDIO_LIBRARY_DIR`, and it does not migrate an older data folder automatically.
 
@@ -429,4 +429,4 @@ Git updates fast-forward to the checked commit, run `bun install --frozen-lockfi
 
 Portable updates download the matching release ZIP, verify its checksum and stage a new `app/` folder. The root launcher carries over `.env.local` and starts the new app. If it fails before the server begins listening, the launcher restores the previous app. The data folder stays in place; database backups are never restored automatically. See [platform support](PLATFORMS.md) for recovery and unsigned first-run instructions.
 
-**Restart Studio** also works without an update. Save pending settings first. Portable archives started with the launcher in their main folder can restart. Servers started without a managed launcher cannot update or restart from Settings.
+**Restart Studio** also works without an update. Portable archives started with the launcher in their main folder can restart. Servers started without a managed launcher cannot update or restart from Settings.

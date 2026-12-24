@@ -95,7 +95,6 @@ function renderHeader(
     onToggleQueue: vi.fn(),
     onOpenSettings: vi.fn(),
     onSelectProvider: vi.fn(),
-    isProviderSaving: false,
     onSelectRecipe: vi.fn(),
     ...overrides,
   };

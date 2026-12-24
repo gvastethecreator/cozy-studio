@@ -34,10 +34,12 @@ export function addToastToStore(
   duration = 4000,
   action?: ToastMessage['action'],
   placement?: ToastMessage['placement'],
+  /** Off when the control that changed already made its own sound. */
+  sound = true,
 ): string {
   const id = Math.random().toString(36).slice(2, 11);
   toasts = [...toasts, { id, message: msg, type, duration, action, placement }];
-  if (placement !== 'status') {
+  if (sound && placement !== 'status') {
     playUiSound(TOAST_SOUNDS[type], { dropIfLocked: true });
   }
   // The message stack owns the one timer: it pauses while the pointer or focus is on a message,

@@ -29,7 +29,6 @@ function createController(): StudioOverlayController {
         isOnboardingOpen: false,
         isSettingsModalOpen: false,
         isLoadingSettings: false,
-        isSavingSettings: false,
         isLoadingOutputSources: false,
         isRegisteringOutputSource: false,
         isResettingStudio: false,

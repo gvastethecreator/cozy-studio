@@ -20,8 +20,8 @@ const DIALOG_ACTIONS = '.studio-dialog-actions, [data-slot$="-footer"], footer';
 
 /**
  * How far above the viewport's bottom edge the stack sits so it clears the dialog's action row, or
- * null when there is no such row. While a message shows, a row can come in under it, such as Save
- * after a second change, so the dialog is watched until the last message leaves.
+ * null when there is no such row. While a message shows, a row can come in under it, such as the
+ * actions of a page that opens in the dialog, so the dialog is watched until the last message leaves.
  */
 function useActionsClearance(overlay: Element | null, messages: readonly unknown[]) {
   const [bottom, setBottom] = useState<number | null>(null);

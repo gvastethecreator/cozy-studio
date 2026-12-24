@@ -69,7 +69,6 @@ export interface SettingsMaintenancePanelProps {
   onRequestEmptyTrash: (count: number, onEmptied: () => void) => void;
   isRebuilding: boolean;
   /** While Settings saves. */
-  disabled: boolean;
 }
 
 /** What the charts need besides the storage audit: read-only, loaded together. */
@@ -193,7 +192,6 @@ export function SettingsMaintenancePanel({
   onRebuild,
   onRequestEmptyTrash,
   isRebuilding,
-  disabled,
 }: SettingsMaintenancePanelProps) {
   const { t, formatBytes, formatNumber, formatPercent, formatTime } = useT();
   const {
@@ -209,7 +207,7 @@ export function SettingsMaintenancePanel({
   const { workspaces, activeWorkspaceId } = useWorkspaceState();
   const health = useLibraryHealthData();
   const inputs = useInputStore();
-  const busy = runningAction !== null || inputs.busy === 'moving' || disabled || isRebuilding;
+  const busy = runningAction !== null || inputs.busy === 'moving' || isRebuilding;
   const checking = isLoadingAudit || health.loading || inputs.busy === 'reading';
 
   // The panel reads the audit once when it opens; Check reads everything again.

@@ -201,7 +201,6 @@ export interface ToolbarProps {
   activeProviderReadiness?: ProviderReadiness;
   commandCenter?: StudioCommandCenterProjection;
   onSelectProvider?: (providerId: GenerationProviderId) => Promise<void> | void;
-  isProviderSaving?: boolean;
   onOpenSettings?: () => void;
   activeRecipe?: ImageGenerationConfig['recipeId'];
   mode?: 'full' | 'context-only';
@@ -259,7 +258,6 @@ function useToolbarController(props: ToolbarProps) {
     codexAvailableTransports,
     commandCenter,
     onSelectProvider,
-    isProviderSaving = false,
     onOpenSettings,
     activeRecipe = null,
     mode = 'full',
@@ -1123,7 +1121,6 @@ function useToolbarController(props: ToolbarProps) {
     batchCounts,
     commandCenter,
     onSelectProvider,
-    isProviderSaving,
     onOpenSettings,
     showCodexModelChrome,
     showGoogleModelChrome,
@@ -1484,7 +1481,6 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
     isRail,
     commandCenter,
     onSelectProvider,
-    isProviderSaving,
     onOpenSettings,
     btnClass,
     showCodexModelChrome,
@@ -1508,7 +1504,6 @@ function ToolbarProviderControls({ model }: { model: ToolbarModel }) {
           providerOptions={commandCenter.providerOptions}
           compactMode={commandCenter.compactMode}
           hasSiblingChip={hasModelChip}
-          isProviderSaving={isProviderSaving}
           onSelectProvider={onSelectProvider}
           onOpenSettings={onOpenSettings}
           placement="top-left"
@@ -1591,7 +1586,6 @@ function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
         type="button"
         variant="secondary"
         size="sm"
-        disabled={model.isProviderSaving}
         onClick={() =>
           choice ? void onSelectProvider(choice.id) : openStudioSettings('providers', 'accounts')
         }

@@ -466,6 +466,8 @@ type ThemeContextValue = {
   savedPreferences: AppearancePreferences;
   previewPreferences: (preferences: AppearancePreferences | null) => void;
   commitPreferences: (preferences: AppearancePreferences) => void;
+  /** Saves some preferences over the saved ones and ends the preview. */
+  changePreferences: (patch: Partial<AppearancePreferences>) => void;
   /** The appearance in use, with System resolved. */
   appearance: WorkbenchAppearance;
   currentTheme: string;
@@ -654,6 +656,14 @@ function useThemeState(): ThemeContextValue {
       setStoredUiSoundsVolume,
     ],
   );
+  const savedRef = useRef(savedPreferences);
+  useLayoutEffect(() => {
+    savedRef.current = savedPreferences;
+  }, [savedPreferences]);
+  const changePreferences = useCallback(
+    (patch: Partial<AppearancePreferences>) => commitPreferences({ ...savedRef.current, ...patch }),
+    [commitPreferences],
+  );
   useLayoutEffect(() => {
     document.documentElement.dataset.motion = motion;
     window.dispatchEvent(new Event(MOTION_CHANGE_EVENT));
@@ -823,6 +833,7 @@ function useThemeState(): ThemeContextValue {
       savedPreferences,
       previewPreferences: setPreview,
       commitPreferences,
+      changePreferences,
       appearance,
       currentTheme: palette.name,
       cycleTheme,
@@ -836,6 +847,7 @@ function useThemeState(): ThemeContextValue {
       preferences,
       savedPreferences,
       commitPreferences,
+      changePreferences,
     ],
   );
 }

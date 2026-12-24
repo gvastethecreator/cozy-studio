@@ -68,7 +68,6 @@ export interface HeaderToolbarProps {
   onToggleQueue: () => void;
   onOpenSettings: () => void;
   onSelectProvider: (providerId: GenerationProviderId) => Promise<void>;
-  isProviderSaving: boolean;
   onSelectRecipe: (id: RecipeId, aliasId?: RecipeAliasId | null) => void;
 }
 

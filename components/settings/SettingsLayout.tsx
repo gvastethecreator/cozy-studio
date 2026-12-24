@@ -47,8 +47,8 @@ import {
 import type { TranslationKey } from '../../lib/i18n';
 
 /**
- * Settings hosts pages that replace a section, such as a custom provider's page. While one is open
- * Settings hides its own Save bar, and asks before it drops the page's unsaved changes.
+ * Settings hosts pages that replace a section, such as a custom provider's page. Such a page has its
+ * own Save, and Settings asks before it drops the page's unsaved changes.
  */
 export interface SettingsSubpageHost {
   /** Marks a page open, with or without unsaved changes; null when it closes. */

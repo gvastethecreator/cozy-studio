@@ -112,9 +112,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Bring in images** lists every import folder in one place, ComfyUI included. **Add folder…** opens your system's folder dialog, and each row says how many new images it holds (Settings → Library).
 - **Remove folder** takes an import folder off the list. Its files stay on your disk, the images you imported stay in your Library, and **Undo** brings the folder back (Settings → Library).
 - **Save to workspace** lets you choose where the images you import go (Settings → Library).
-- - Choose the images to import by looking at them: an import folder shows its newest pictures, Shift+click takes a whole stretch, and the button says how many will come in.
-- - Settings, Agents shows how to connect yours: choose Claude Code, Codex, Grok Build, Antigravity, Cursor, GitHub Copilot, OpenCode or Claude Desktop, and copy the command or the lines for its settings file. The last agent that called, and why Studio refused a call, show above.
-- - The four levels of agent access are in view with what each one adds, and the folders an agent may import from are added and removed one by one.
+- Choose the images to import by looking at them: an import folder shows its newest pictures, Shift+click takes a whole stretch, and the button says how many will come in.
+- Settings, Agents shows how to connect yours: choose Claude Code, Codex, Grok Build, Antigravity, Cursor, GitHub Copilot, OpenCode or Claude Desktop, and copy the command or the lines for its settings file. The last agent that called, and why Studio refused a call, show above.
+- The four levels of agent access are in view with what each one adds, and the folders an agent may import from are added and removed one by one.
 - Settings has 12 sections in five groups instead of 14 in a row. Wildcards and Helpers are one page, and so are Updates, the setup guide and About. Links and agents that use the old names still open the right page.
 - What new styles start with is now in **Styles**, the workspace results in Create and the review list in **General**, repeated files in **Library**, and the styles, export and import of a workspace in **Workspaces**. **Generation & output** is now **Folders & names**.
 - **Workspaces in one list:** each one shows how many images it holds and its linked styles. The arrow opens its name, its color and emoji, its styles, its folder, **Export** and **Delete** (Settings → Workspaces).
@@ -125,6 +125,10 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Keyboard shortcuts** have their own list with a search, now with renaming, the Trash, styles and zoom. **?** opens it from any view (Settings → Version & help).
 - **Settings on a narrow window** use the whole width: the sections are a list, each one opens as a page and the arrow at the top takes you back. The search and links go straight to the setting (Settings).
 - **Trash** has its row in Maintenance: how much space it takes, how many images it holds and **Empty**, which says how many it deletes and asks first (Settings → Maintenance).
+- **Settings save at once:** there is no Save bar. A text saves when you leave its field, a slider when you release it. A notice names the change, and **Undo** in it brings the old value back (Settings).
+- When a change cannot be saved, the old value comes back and the notice says why, with **Retry**. A file name template that is not valid is not saved, and the field says which one Studio still uses (Settings).
+- Full control for agents and **Use credits** ask before they apply (Settings → Agents and Settings → Providers).
+- **Check for updates**, **Restart Studio** and the setup guide no longer wait for you to save first (Settings → Version & help).
 
 ### Breaking changes and upgrade
 

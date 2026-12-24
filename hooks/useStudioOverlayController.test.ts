@@ -89,11 +89,10 @@ describe('buildStudioOverlayController', () => {
           settings: null,
           error: null,
           isLoading: false,
-          isSaving: false,
           refresh: () => {
             calls.push('refreshSettings');
           },
-          update: () => {
+          update: async () => {
             calls.push('updateSettings');
           },
         },
@@ -265,11 +264,10 @@ describe('buildStudioOverlayController', () => {
           settings: null,
           error: null,
           isLoading: false,
-          isSaving: false,
           refresh: () => {
             calls.push('refreshSettings');
           },
-          update: () => {
+          update: async () => {
             calls.push('updateSettings');
           },
         },

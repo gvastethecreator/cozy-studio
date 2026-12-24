@@ -8,7 +8,6 @@ import {
   type DuplicateImportPolicy,
   type EditableStudioSettings,
   type EditableStudioSettingsPatch,
-  type StudioOutputMode,
   type StudioOutputSubfolderToken,
 } from '../packages/shared/src/studioSettings';
 
@@ -36,8 +35,6 @@ export interface StudioSettingsFormState {
   preferredWorkflow: PreferredWorkflow;
   outputDirectory: string;
   defaultProviderId: GenerationProviderId;
-  defaultOutputMode: StudioOutputMode;
-  preferredOutputPath: string;
   outputSubfolderPreset: string;
   outputFileNameTemplate: string;
   autoDetectOutputSources: boolean;
@@ -71,8 +68,6 @@ export function createInitialStudioSettingsFormState(): StudioSettingsFormState 
     defaultProviderId: 'chatgpt',
     preferredWorkflow: 'default',
     outputDirectory: '',
-    defaultOutputMode: 'studio_library',
-    preferredOutputPath: '',
     outputSubfolderPreset: encodeSubfolderTokens([]),
     outputFileNameTemplate:
       createDefaultEditableStudioSettings().outputOrganization.fileNameTemplate,
@@ -106,8 +101,6 @@ export function getStudioSettingsFormState(
     defaultProviderId: settings.defaultProviderId,
     preferredWorkflow: settings.preferredWorkflow ?? 'default',
     outputDirectory: settings.outputDirectory ?? '',
-    defaultOutputMode: settings.defaultOutputMode,
-    preferredOutputPath: settings.preferredOutputPath ?? '',
     outputSubfolderPreset: encodeSubfolderTokens(settings.outputOrganization.subfolderTokens),
     outputFileNameTemplate: settings.outputOrganization.fileNameTemplate,
     autoDetectOutputSources: settings.autoDetectOutputSources,
@@ -135,14 +128,11 @@ export function getStudioSettingsFormState(
 export function buildStudioSettingsPatch(
   formState: StudioSettingsFormState,
 ): EditableStudioSettingsPatch {
-  const preferredOutputPath = formState.preferredOutputPath.trim();
   return {
     language: formState.language,
     defaultProviderId: formState.defaultProviderId,
     preferredWorkflow: formState.preferredWorkflow,
     outputDirectory: formState.outputDirectory.trim() || null,
-    defaultOutputMode: formState.defaultOutputMode,
-    preferredOutputPath: preferredOutputPath || null,
     outputOrganization: {
       subfolderTokens: formState.outputSubfolderPreset
         .split('/')
@@ -174,4 +164,18 @@ export function buildStudioSettingsPatch(
     duplicateImports: formState.duplicateImports,
     providerDefaults: formState.providerDefaults,
   };
+}
+
+/** Only what changed, so a save never touches what an agent or another window changed meanwhile. */
+export function changedStudioSettingsPatch(
+  before: StudioSettingsFormState,
+  next: StudioSettingsFormState,
+): EditableStudioSettingsPatch {
+  const from = buildStudioSettingsPatch(before);
+  const to = buildStudioSettingsPatch(next);
+  return Object.fromEntries(
+    Object.entries(to).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(from[key as keyof typeof from]),
+    ),
+  );
 }

@@ -64,7 +64,6 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
       error: settingsError,
       retryError,
       isLoading: isLoadingSettings,
-      isSaving: isSavingSettings,
       refresh: refreshSettings,
       update: updateSettings,
     },
@@ -162,7 +161,6 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               settings={settings}
               libraryDir={settingsLibraryDir}
               isLoading={isLoadingSettings}
-              isSaving={isSavingSettings}
               providerCapabilities={providerCapabilities}
               providerRuntimePreflight={providerRuntimePreflight}
               outputSources={outputSources}

@@ -8,7 +8,6 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { localizedServerText } from '../../lib/serverText';
 import { findNeonModel } from '../../packages/shared/src/providers/neon';
 import type { ProviderDefaultSettings } from '../../packages/shared/src/studioSettings';
@@ -34,6 +33,7 @@ import {
   type ProviderDefaultsFields,
 } from '../../packages/shared/src/providers/manifest';
 import { getProviderManifest } from '../../packages/shared/src/providers/registry';
+import { SettingsInput } from './SettingsFields';
 
 interface ProviderDefaultsProps {
   value: ProviderDefaultSettings;
@@ -156,9 +156,9 @@ function FieldsModelControl({
   const suggestions = field.suggestions ?? [];
   return (
     <>
-      <Input
+      <SettingsInput
         value={value.model ?? ''}
-        onChange={(event) => onChange({ model: event.target.value.trim() || null })}
+        onSave={(model) => onChange({ model: model.trim() || null })}
         // The default model itself, as a placeholder says it; the field is too narrow for more.
         placeholder={isText && defaultModel ? labelFor(defaultModel) : defaultSource}
         list={suggestions.length > 0 ? suggestionsId : undefined}
@@ -353,9 +353,9 @@ export function ProviderRunOptions({ value, onChange, preflight }: ProviderDefau
               ]}
             />
           ) : (
-            <Input
+            <SettingsInput
               value={value.reasoningEffort ?? ''}
-              onChange={(event) => onChange({ reasoningEffort: event.target.value.trim() || null })}
+              onSave={(effort) => onChange({ reasoningEffort: effort.trim() || null })}
               placeholder={t('settings.defaults.provider')}
               aria-label={t('settings.defaults.effort')}
               className="min-w-0 w-full font-mono"

@@ -159,7 +159,6 @@ export function buildStudioOverlayController({
         isOnboardingOpen: onboarding.controller.isOpen,
         isSettingsModalOpen,
         isLoadingSettings: settingsModule.settingsDomain.isLoading,
-        isSavingSettings: settingsModule.settingsDomain.isSaving,
         isLoadingOutputSources: settingsModule.outputSourcesDomain.isLoadingOutputSources,
         isRegisteringOutputSource: settingsModule.outputSourcesDomain.isRegisteringOutputSource,
         isResettingStudio: settingsModule.isResettingStudio,

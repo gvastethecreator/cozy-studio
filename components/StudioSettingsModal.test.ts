@@ -15,6 +15,7 @@ import {
   visibleStudioSettingsDomainTabs,
 } from '../lib/studioSettingsDomains';
 import { setLanguage, t } from '../lib/i18n';
+import { getToastsSnapshot } from '../contexts/toastStore';
 import { findCatalogDuplicates } from '../services/studio-api/maintenance';
 import { archiveCatalogByFilter } from '../services/studio-api/catalog';
 import { importLibraryArchive } from '../services/studio-api/workspaces';
@@ -69,7 +70,7 @@ const theme = vi.hoisted(() => ({
   preferences: {},
   savedPreferences: {},
   previewPreferences: vi.fn(),
-  commitPreferences: vi.fn(),
+  changePreferences: vi.fn(),
 }));
 vi.mock('../hooks/useTheme', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -106,7 +107,6 @@ function renderSettingsModal(
       settings: createDefaultEditableStudioSettings(),
       libraryDir: 'D:/Library',
       isLoading: false,
-      isSaving: false,
       error: null,
       providerCapabilities: null,
       providerRuntimePreflight: null,
@@ -118,7 +118,7 @@ function renderSettingsModal(
       importingOutputSources: {},
       onClose: vi.fn(),
       onRefresh: vi.fn(),
-      onUpdate: vi.fn(),
+      onUpdate: vi.fn().mockResolvedValue(undefined),
       onExportLegacyWorkspaceSnapshot: vi.fn(),
       onRegisterOutputSource: vi.fn(),
       onRemoveOutputSource: vi.fn(),
@@ -170,27 +170,52 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   );
 });
 
-it('explains blocked saving from every section and returns focus to the invalid filename', () => {
-  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-    configurable: true,
-    value: vi.fn(),
-  });
-  renderSettingsModal();
+it('saves each change at once, asks before Full control and restores a value that was not saved', async () => {
+  const settings = createDefaultEditableStudioSettings();
+  const onUpdate = vi.fn().mockResolvedValue(undefined);
+  const notice = () => getToastsSnapshot().at(-1);
+  renderSettingsModal({ settings, onUpdate });
+  const reviews = screen.getByRole('switch', { name: t('settings.row.clearReview') });
+
+  // Only the key that changed is sent. The parent still has the old settings here.
+  await act(async () => fireEvent.click(reviews));
+  expect(onUpdate.mock.calls).toEqual([[{ clearReviewJobsOnStartup: true }]]);
+  expect(notice()?.type).toBe('success');
+  onUpdate.mockRejectedValueOnce(new Error('Disk is full'));
+  await act(async () => fireEvent.click(reviews));
+  expect(notice()).toMatchObject({ type: 'error', action: { label: t('library.retry') } });
+  expect(notice()?.message).toContain('Disk is full');
+  expect(reviews.getAttribute('aria-checked')).toBe('false');
+
+  // An invalid filename stays in its field.
+  onUpdate.mockClear();
   fireEvent.click(screen.getByRole('button', { name: 'Folders & names' }));
-  fireEvent.change(screen.getByLabelText('File name template'), { target: { value: '{unknown}' } });
-  expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
-  const error = screen.getByRole('alert').textContent;
-  fireEvent.click(screen.getByRole('button', { name: 'General' }));
-  expect(screen.getByRole('status').textContent).toContain(error);
-  expect(screen.getByRole('button', { name: 'Folders & names · Error' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Fix filename template' }));
-  expect(document.activeElement).toBe(screen.getByLabelText('File name template'));
-  fireEvent.click(screen.getByRole('button', { name: 'Fix filename template' }));
-  expect(document.activeElement).toBe(screen.getByLabelText('File name template'));
-  fireEvent.change(screen.getByLabelText('File name template'), { target: { value: '{jobId}' } });
-  expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
-  expect(screen.queryByRole('button', { name: 'Fix filename template' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Folders & names' })).toBeTruthy();
+  const template = screen.getByLabelText('File name template');
+  fireEvent.change(template, { target: { value: '{unknown}' } });
+  fireEvent.blur(template);
+  expect(screen.getByRole('alert').textContent).toContain(
+    getStudioSettingsFormState(settings).outputFileNameTemplate,
+  );
+  expect(onUpdate).not.toHaveBeenCalled();
+  fireEvent.change(template, { target: { value: '{jobId}' } });
+  await act(async () => fireEvent.blur(template));
+  expect(onUpdate.mock.calls).toMatchObject([
+    [{ outputOrganization: { fileNameTemplate: '{jobId}' } }],
+  ]);
+
+  onUpdate.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Agents' }));
+  const fullControl = () => fireEvent.click(screen.getByRole('radio', { name: /^Full control/ }));
+  fullControl();
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  expect(onUpdate).not.toHaveBeenCalled();
+  fullControl();
+  await act(async () =>
+    fireEvent.click(
+      screen.getByRole('button', { name: t('settings.consent.fullControl.confirm') }),
+    ),
+  );
+  expect(onUpdate.mock.calls).toEqual([[{ mcpAccess: 'write' }]]);
 });
 
 describe('StudioSettingsModal provider defaults', () => {

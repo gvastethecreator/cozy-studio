@@ -19,21 +19,6 @@
 .studio-settings-dialog .studio-dialog-actions {
   padding: var(--space-3) var(--space-4);
 }
-/* The bar comes in with the first change and leaves when nothing is left to save. */
-.studio-settings-actions {
-  animation: settings-actions-in 180ms var(--motion-ease-out);
-}
-@keyframes settings-actions-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .studio-settings-actions {
-    animation: none;
-  }
-}
 .studio-settings-header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -154,14 +139,6 @@
 .studio-settings-page {
   display: none;
 }
-.studio-settings-nav-error {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--wb-danger);
-}
 .studio-settings-content {
   min-width: 0;
   min-height: 0;
@@ -171,6 +148,8 @@
   /* A reading page: twice the inset of a panel. */
   --settings-pad-top: calc(2 * var(--panel-inset));
   padding: var(--settings-pad-top);
+  /* The last row can scroll clear of the notice that follows each change. */
+  padding-bottom: calc(var(--settings-pad-top) + 3.5rem);
   background: var(--wb-bg);
 }
 /* A sticky header sticks inside the padding, so it must take the top padding back or the list
@@ -700,11 +679,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .studio-settings-nav-error {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-  }
 }
 /* Narrow: the sections fill the window as a list, and each one opens as a page with its way back. */
 @media (max-width: 760px) {
@@ -756,9 +730,6 @@
     flex: none;
     margin-left: auto;
     color: var(--wb-muted);
-  }
-  .studio-settings-nav-error {
-    margin-left: 0;
   }
   .studio-settings-page:not([hidden]) {
     display: flex;

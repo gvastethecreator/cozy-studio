@@ -51,7 +51,6 @@ interface GenerationToolbarProviderContext {
   antigravityDefaultModel?: ToolbarProps['antigravityDefaultModel'];
   commandCenter?: ToolbarProps['commandCenter'];
   onSelectProvider?: ToolbarProps['onSelectProvider'];
-  isProviderSaving?: boolean;
   onOpenSettings?: ToolbarProps['onOpenSettings'];
   codexTransport?: ToolbarProps['codexTransport'];
   codexAvailableTransports?: ToolbarProps['codexAvailableTransports'];

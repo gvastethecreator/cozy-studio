@@ -53,7 +53,6 @@ describe('ProviderQuickSwitch', () => {
       <ProviderQuickSwitch
         provider={CODEX}
         providerOptions={[GOOGLE, CODEX, GROK]}
-        isProviderSaving={false}
         onSelectProvider={onSelectProvider}
         onOpenSettings={onOpenSettings}
       />,

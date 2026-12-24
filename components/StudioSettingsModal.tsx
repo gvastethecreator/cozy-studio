@@ -1,10 +1,9 @@
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { CozyLoader as LoaderCircle } from './CozyMascot';
-import { useTheme } from '../hooks/useTheme';
+import { useSettingsChanges } from '../hooks/useSettingsChanges';
+import { useTheme, type AppearancePreferences } from '../hooks/useTheme';
 import { useMediaQuery } from '../lib/animation/runtime';
-import { outputTemplateText, validateOutputTemplate } from '../packages/shared/src/outputLayout';
 import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
 import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
@@ -16,7 +15,6 @@ import type { StudioResetFacts } from '../hooks/useStudioActionConfirmations';
 import {
   IconChevronLeft as ChevronLeft,
   IconChevronRight as ChevronRight,
-  IconDeviceFloppyFilled as Save,
   IconSearchFilled as Search,
   IconSettingsFilled as Settings,
   IconX as X,
@@ -41,12 +39,7 @@ import type {
   EditableStudioSettings,
   EditableStudioSettingsPatch,
 } from '../packages/shared/src/studioSettings';
-import {
-  buildStudioSettingsPatch,
-  createInitialStudioSettingsFormState,
-  getStudioSettingsFormState,
-  type StudioSettingsFormState,
-} from '../lib/studioSettingsForm';
+import type { StudioSettingsFormState } from '../lib/studioSettingsForm';
 import {
   STUDIO_OPEN_SETTINGS_EVENT,
   visibleStudioSettingsDomainTabs,
@@ -89,7 +82,6 @@ import { SettingsWildcardsPanel } from './settings/SettingsWildcardsPanel';
 import { SettingsHelpersPanel } from './settings/SettingsHelpersPanel';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PortalContainerContext } from '@/lib/portal-container';
-import { localizedServerText } from '../lib/serverText';
 
 interface StudioSettingsModalProps {
   onExportLegacyWorkspaceSnapshot: () => void;
@@ -103,7 +95,6 @@ interface StudioSettingsModalProps {
   settings: EditableStudioSettings | null;
   libraryDir: string | null;
   isLoading: boolean;
-  isSaving: boolean;
   providerCapabilities: GenerationProviderCapabilitiesResponse | null;
   providerRuntimePreflight: GenerationProviderRuntimePreflightResponse | null;
   outputSources: ExternalOutputSourcesResponse | null;
@@ -113,11 +104,12 @@ interface StudioSettingsModalProps {
   isRegisteringOutputSource: boolean;
   importingOutputSources: Record<string, boolean>;
   error: string | null;
-  /** Repeats what failed; null when the fix is somewhere else, such as Save. */
+  /** Repeats what failed; null when the fix is somewhere else. */
   onRetryError?: (() => void | Promise<void>) | null;
   onRefresh: () => void | Promise<void>;
   onRefreshOutputSources?: (options?: { probe?: boolean }) => void | Promise<void>;
-  onUpdate: (patch: EditableStudioSettingsPatch) => void | Promise<void | boolean>;
+  /** Saves one change. Throws when it was not saved. */
+  onUpdate: (patch: EditableStudioSettingsPatch) => Promise<void>;
   onRegisterOutputSource: (input: RegisterExternalOutputSourceInput) => void | Promise<void>;
   onRemoveOutputSource: (source: RegisteredExternalOutputSource) => void | Promise<void>;
   onLoadOutputSourceFiles: (sourceId: string) => void | Promise<void>;
@@ -142,7 +134,7 @@ function SettingsDomainContent({
   destination,
   formState,
   setFormState,
-  hasChanges,
+  onAppearanceChange,
   providerOptions,
   onShowRow,
   modal,
@@ -151,16 +143,15 @@ function SettingsDomainContent({
   destination: StudioSettingsRequest;
   formState: StudioSettingsFormState;
   setFormState: React.Dispatch<React.SetStateAction<StudioSettingsFormState>>;
-  hasChanges: boolean;
+  onAppearanceChange: (patch: Partial<AppearancePreferences>) => void;
   providerOptions: string[];
   onShowRow: (section: StudioSettingsDomainId, row: SettingsRowId) => void;
   modal: StudioSettingsModalProps;
-  /** Closes Settings, after a question when there are unsaved changes. */
+  /** Closes Settings, after a question when an open page has unsaved changes. */
   onClose: () => void;
 }) {
   const { t } = useT();
   const {
-    isSaving,
     settings,
     libraryDir,
     providerCapabilities,
@@ -183,10 +174,10 @@ function SettingsDomainContent({
     isResettingStudio,
     onResetStudio,
   } = modal;
-  const formDisabled = isSaving || !settings;
+  const formDisabled = !settings;
   const activeDomain = destination.section;
   const domainLabel = t(settingsSection(activeDomain).labelKey);
-  /** Controls whose values Settings saves together: off while there is nothing to change yet. */
+  /** Controls that save as they change: off until the saved values are here. */
   const saved = (controls: React.ReactNode) => (
     <fieldset disabled={formDisabled} className="min-w-0">
       <legend className="sr-only">{domainLabel}</legend>
@@ -199,6 +190,7 @@ function SettingsDomainContent({
         domain={domain}
         formState={formState}
         onFormChange={setFormState}
+        onAppearanceChange={onAppearanceChange}
         libraryDir={libraryDir}
         providerOptions={providerOptions}
         providerCapabilities={providerCapabilities}
@@ -284,7 +276,6 @@ function SettingsDomainContent({
           onRebuild={onResetStudio}
           onRequestEmptyTrash={modal.onRequestEmptyTrash}
           isRebuilding={isResettingStudio}
-          disabled={isSaving}
         />
       );
     case 'help':
@@ -293,7 +284,6 @@ function SettingsDomainContent({
           <SettingsGroup id="help.version">
             <SettingsUpdatesPanel
               onOpenNews={modal.onOpenNews}
-              hasUnsavedChanges={hasChanges}
               channel={formState.updateChannel}
               onChannelChange={(updateChannel) =>
                 setFormState((current) => ({ ...current, updateChannel }))
@@ -315,7 +305,7 @@ function SettingsDomainContent({
           </SettingsGroup>
           <SettingsHelpPanel
             setupStepsLeft={modal.setupStepsLeft ?? null}
-            onOpenSetup={hasChanges ? undefined : modal.onOpenSetup}
+            onOpenSetup={modal.onOpenSetup}
           />
         </div>
       );
@@ -414,73 +404,6 @@ function SettingsSearch({
   );
 }
 
-function SettingsDialogActions({
-  hasChanges,
-  isSaving,
-  fileNameError,
-  canSave,
-  onFixFileName,
-  onDiscard,
-  onSave,
-}: {
-  hasChanges: boolean;
-  isSaving: boolean;
-  fileNameError: string | null;
-  canSave: boolean;
-  onFixFileName: () => void;
-  onDiscard: () => void;
-  onSave: () => Promise<void>;
-}) {
-  const { t } = useT();
-  // Nothing to save: the bar is not there, and the header closes Settings.
-  if (!hasChanges && !isSaving) return null;
-  return (
-    <div className="studio-dialog-actions studio-settings-actions">
-      <span role="status" className="mr-auto text-xs studio-muted">
-        {fileNameError ? (
-          <span className="text-[color:var(--wb-danger)]">
-            <span className="block">{fileNameError}</span>
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onFixFileName}
-              className="studio-hit-target underline"
-            >
-              {t('settings.chrome.fixFilename')}
-            </Button>
-          </span>
-        ) : isSaving ? (
-          t('settings.chrome.savingSettings')
-        ) : (
-          t('settings.chrome.unsaved')
-        )}
-      </span>
-      <Button
-        variant="secondary"
-        type="button"
-        disabled={isSaving}
-        onClick={onDiscard}
-        className="px-(--space-4)"
-      >
-        {t('settings.chrome.discard')}
-      </Button>
-      <Button
-        variant={canSave ? 'default' : 'secondary'}
-        type="button"
-        onClick={onSave}
-        disabled={!canSave}
-      >
-        {isSaving ? (
-          <LoaderCircle size={15} className="animate-spin" />
-        ) : (
-          <Save width={15} height={15} />
-        )}
-        {isSaving ? t('settings.chrome.saving') : t('settings.chrome.save')}
-      </Button>
-    </div>
-  );
-}
-
 function findSettingsRowElement(root: HTMLElement | null, rowId: SettingsRowId | null) {
   if (!root || !rowId) return null;
   const selector = `[data-settings-row="${CSS.escape(rowId)}"]`;
@@ -567,9 +490,10 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   const { t } = useT();
   const narrow = useMediaQuery('(max-width: 760px)');
   const iconRail = useMediaQuery('(max-width: 1100px)') && !narrow;
-  const { isOpen, onClose, settings, isLoading, isSaving, error, onRetryError, onUpdate } = props;
-  const [formState, setFormState] = useState<StudioSettingsFormState>(
-    createInitialStudioSettingsFormState,
+  const { isOpen, onClose, settings, isLoading, error, onRetryError, onUpdate } = props;
+  const { formState, changeForm, changeAppearance, consent, answerConsent } = useSettingsChanges(
+    settings,
+    onUpdate,
   );
   const [destination, setDestination] = useState<StudioSettingsRequest>({ section: 'general' });
   const activeDomain = destination.section;
@@ -578,7 +502,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
   const [view, setView] = useState<'list' | 'section'>('list');
   const movedView = useRef(false);
   const [focusRequest, setFocusRequest] = useState(0);
-  const dirtyRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // A page that replaces a section (a custom provider's page) brings its own actions.
   const [subpage, setSubpage] = useState<{ dirty: boolean } | null>(null);
@@ -598,9 +521,8 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     [confirmLeave],
   );
   const requestClose = () => {
-    if (isSaving) return;
     pendingLeave.current = null;
-    if (dirtyRef.current || subpageDirtyRef.current) setConfirmDiscard(true);
+    if (subpageDirtyRef.current) setConfirmDiscard(true);
     else onClose();
   };
   useEffect(() => {
@@ -625,7 +547,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     window.addEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
     return () => window.removeEventListener(STUDIO_OPEN_SETTINGS_EVENT, showRequested);
   }, [isOpen, confirmLeave]);
-  const { preferences, savedPreferences, previewPreferences, commitPreferences } = useTheme();
+  const { previewPreferences } = useTheme();
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -681,35 +603,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     return () => cancelAnimationFrame(frame);
   }, [activeDomain, focusRequest]);
 
-  const [savedForm, setSavedForm] = useState(createInitialStudioSettingsFormState);
-  const savedFormRef = useRef(savedForm);
-  const wasOpen = useRef(false);
-  useLayoutEffect(() => {
-    if (isOpen && settings) {
-      const next = getStudioSettingsFormState(settings);
-      const reopening = !wasOpen.current;
-      // Read before the ref moves: React can run the updater later.
-      const previous = savedFormRef.current;
-      setFormState((current) =>
-        reopening || JSON.stringify(current) === JSON.stringify(previous) ? next : current,
-      );
-      savedFormRef.current = next;
-      setSavedForm(next);
-    }
-    wasOpen.current = isOpen;
-  }, [isOpen, settings]);
-  const hasChanges =
-    JSON.stringify(preferences) !== JSON.stringify(savedPreferences) ||
-    JSON.stringify(buildStudioSettingsPatch(formState)) !==
-      JSON.stringify(buildStudioSettingsPatch(savedForm));
-  useLayoutEffect(() => {
-    dirtyRef.current = hasChanges;
-  }, [hasChanges]);
-  const fileNameProblem = validateOutputTemplate(formState.outputFileNameTemplate);
-  const fileNameError =
-    fileNameProblem &&
-    localizedServerText(outputTemplateText(formState.outputFileNameTemplate), fileNameProblem);
-
   const { defaultProviderId, providerDefaults } = formState;
 
   const { providerCapabilities } = props;
@@ -729,21 +622,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
         .sort(compareGenerationProviderPresentation),
     [defaultProviderId, providerCapabilities, providerDefaults],
   );
-
-  // The bar leaves with its buttons, so the focus goes back to the section.
-  const focusContent = () =>
-    dialogRef.current
-      ?.querySelector<HTMLElement>('.studio-settings-content')
-      ?.focus({ preventScroll: true });
-  const canSave = hasChanges && !fileNameError && Boolean(settings) && !isSaving && !isLoading;
-  const handleSave = async () => {
-    if (!canSave) return;
-    const nextAppearance = { ...preferences };
-    const saved = await onUpdate(buildStudioSettingsPatch(formState));
-    if (saved === false) return;
-    commitPreferences(nextAppearance);
-    focusContent();
-  };
 
   return (
     <Dialog
@@ -805,7 +683,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                   </span>
                   {area.sections.map((section) => {
                     const label = t(section.labelKey);
-                    const hasError = section.id === 'output' && Boolean(fileNameError);
                     // In the list of a narrow window, no section is open.
                     const isShown = activeDomain === section.id && !(narrow && view === 'list');
                     return (
@@ -818,7 +695,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                             moveTo('section', section.id);
                         }}
                         aria-current={isShown ? 'page' : undefined}
-                        aria-label={hasError ? `${label} ${t('settings.chrome.error')}` : label}
+                        aria-label={label}
                         // One Tab stop for the list; the arrow keys move inside it.
                         tabIndex={activeDomain === section.id ? 0 : -1}
                         // The wide list shows the names; the icon rail needs them beside each icon.
@@ -833,9 +710,6 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                           active={isShown}
                         />
                         <span className="studio-settings-nav-label">{label}</span>
-                        {hasError ? (
-                          <span className="studio-settings-nav-error" aria-hidden="true" />
-                        ) : null}
                         <ChevronRight
                           className="studio-settings-nav-chevron"
                           width={16}
@@ -866,7 +740,7 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
 
             <div
               tabIndex={-1}
-              aria-busy={isLoading || isSaving}
+              aria-busy={isLoading}
               data-motion-panel
               key={activeDomain}
               className="studio-dialog-body studio-settings-content custom-scrollbar"
@@ -886,8 +760,8 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
                 <SettingsDomainContent
                   destination={destination}
                   formState={formState}
-                  setFormState={setFormState}
-                  hasChanges={hasChanges}
+                  setFormState={changeForm}
+                  onAppearanceChange={changeAppearance}
                   providerOptions={providerOptions}
                   onShowRow={showRow}
                   modal={props}
@@ -896,22 +770,28 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
               </SettingsSubpageContext.Provider>
             </div>
           </div>
-          {subpage ? null : (
-            <SettingsDialogActions
-              hasChanges={hasChanges}
-              isSaving={isSaving}
-              fileNameError={fileNameError}
-              canSave={canSave}
-              onFixFileName={() => showRow('output', 'filenameTemplate')}
-              onDiscard={() => {
-                setFormState(savedForm);
-                previewPreferences(null);
-                focusContent();
-              }}
-              onSave={handleSave}
-            />
-          )}
         </PortalContainerContext.Provider>
+        <ConfirmationModal
+          isOpen={consent !== null}
+          title={t(
+            consent === 'credits'
+              ? 'settings.consent.credits.title'
+              : 'settings.consent.fullControl.title',
+          )}
+          description={t(
+            consent === 'credits'
+              ? 'settings.consent.credits.body'
+              : 'settings.consent.fullControl.body',
+          )}
+          confirmLabel={t(
+            consent === 'credits'
+              ? 'settings.providers.creditPolicy.use'
+              : 'settings.consent.fullControl.confirm',
+          )}
+          tone="warning"
+          onClose={() => answerConsent(false)}
+          onConfirm={() => answerConsent(true)}
+        />
         <ConfirmationModal
           isOpen={confirmDiscard}
           title={t('settings.chrome.discardTitle')}
@@ -927,9 +807,8 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
             setConfirmDiscard(false);
             const leave = pendingLeave.current;
             pendingLeave.current = null;
-            if (leave) return leave();
-            previewPreferences(null);
-            onClose();
+            if (leave) leave();
+            else onClose();
           }}
         />
       </DialogContent>

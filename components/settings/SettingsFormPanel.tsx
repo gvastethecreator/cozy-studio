@@ -12,11 +12,13 @@ import { type StudioSettingsDomainId } from '../../lib/studioSettingsDomains';
 import { SettingsProvidersPanel } from './SettingsProvidersPanel';
 import { SettingsGroup, SettingsRow } from './SettingsLayout';
 import { useT } from '../../lib/i18n';
+import type { AppearancePreferences } from '../../hooks/useTheme';
 
 interface SettingsFormPanelProps {
   domain: Extract<StudioSettingsDomainId, 'appearance' | 'library' | 'providers' | 'output'>;
   formState: StudioSettingsFormState;
   onFormChange: React.Dispatch<React.SetStateAction<StudioSettingsFormState>>;
+  onAppearanceChange: (patch: Partial<AppearancePreferences>) => void;
   libraryDir: string | null;
   providerOptions: GenerationProviderId[];
   providerCapabilities: GenerationProviderCapabilitiesResponse | null;
@@ -28,6 +30,7 @@ export function SettingsFormPanel({
   domain,
   formState,
   onFormChange: setFormState,
+  onAppearanceChange,
   libraryDir,
   providerOptions,
   providerCapabilities,
@@ -65,7 +68,11 @@ export function SettingsFormPanel({
         </SettingsGroup>
       )}
       {domain === 'appearance' && (
-        <SettingsAppearancePanel value={formState} onChange={setFormState} />
+        <SettingsAppearancePanel
+          value={formState}
+          onChange={setFormState}
+          onAppearanceChange={onAppearanceChange}
+        />
       )}
       {domain === 'providers' && (
         <SettingsProvidersPanel

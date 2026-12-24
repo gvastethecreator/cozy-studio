@@ -149,6 +149,7 @@ export interface StudioSystemOverlaysProps {
       pruneToolingLogs: (input?: { retainPerTask?: number }) => void | Promise<void>;
     };
     libraryDir: string | null;
+    onRequestDeleteWorkspace: (workspace: Workspace & { imageCount: number }) => void;
     onResetStudio: (facts: StudioResetFacts) => void;
     isResettingStudio: boolean;
   };

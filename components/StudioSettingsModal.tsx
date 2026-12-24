@@ -9,10 +9,10 @@ import { SettingsGeneralPanel } from './settings/SettingsGeneralPanel';
 import { SettingsOrganizationPanel } from './settings/SettingsOrganizationPanel';
 import { SettingsUpdatesPanel } from './settings/SettingsUpdatesPanel';
 import { SettingsAgentsPanel } from './settings/SettingsAgentsPanel';
-import { SettingsLibraryArchivePanel } from './settings/SettingsLibraryArchivePanel';
 import { StudioHelpGuide } from './StudioHelpGuide';
 import { SettingsAboutPanel } from './settings/SettingsAboutPanel';
 import { ConfirmationModal } from './ConfirmationModal';
+import type { Workspace } from '../types';
 import type { StudioResetFacts } from '../hooks/useStudioActionConfirmations';
 import {
   IconDeviceFloppyFilled as Save,
@@ -81,10 +81,7 @@ import {
   SettingsMaintenancePanel,
   type SettingsMaintenancePanelProps,
 } from './settings/SettingsMaintenancePanel';
-import {
-  SettingsUserStylesPanel,
-  SettingsWorkspaceStylesPanel,
-} from './settings/SettingsStylesPanel';
+import { SettingsUserStylesPanel } from './settings/SettingsStylesPanel';
 import { StyleDefaults } from './settings/StyleDefaults';
 import { SettingsWorkspacesPanel } from './settings/SettingsWorkspacesPanel';
 import { SettingsWildcardsPanel } from './settings/SettingsWildcardsPanel';
@@ -131,6 +128,8 @@ interface StudioSettingsModalProps {
     workspaceId?: string | null,
   ) => void | Promise<void>;
   maintenance: SettingsMaintenancePanelProps['maintenance'];
+  /** Asks first, with the number of images that go to the Trash. */
+  onRequestDeleteWorkspace: (workspace: Workspace & { imageCount: number }) => void;
   onResetStudio: (facts: StudioResetFacts) => void;
   isResettingStudio: boolean;
 }
@@ -241,33 +240,13 @@ function SettingsDomainContent({
       );
     case 'workspaces':
       return (
-        <div className="settings-form-stack">
-          <SettingsWorkspacesPanel
-            formState={formState}
-            libraryDir={libraryDir}
-            onShowRow={onShowRow}
-          />
-          <SettingsGroup id="workspaces.styles">
-            <SettingsRow id="workspaceStyles" layout="stack">
-              <SettingsWorkspaceStylesPanel />
-            </SettingsRow>
-          </SettingsGroup>
-          <SettingsGroup id="workspaces.archive">
-            <SettingsRow id="libraryArchive" layout="stack">
-              <SettingsLibraryArchivePanel />
-            </SettingsRow>
-            <SettingsRow id="workspaceMetadata">
-              <Button
-                variant="secondary"
-                type="button"
-                aria-label={t('settings.library.exportWorkspaceMetadata')}
-                onClick={onExportLegacyWorkspaceSnapshot}
-              >
-                {t('settings.library.exportMetadataAction')}
-              </Button>
-            </SettingsRow>
-          </SettingsGroup>
-        </div>
+        <SettingsWorkspacesPanel
+          formState={formState}
+          libraryDir={libraryDir}
+          onShowRow={onShowRow}
+          onRequestDeleteWorkspace={modal.onRequestDeleteWorkspace}
+          onExportMetadata={onExportLegacyWorkspaceSnapshot}
+        />
       );
     case 'styles':
       return (
@@ -517,7 +496,11 @@ function SettingsDialogActions({
 
 function findSettingsRowElement(root: HTMLElement | null, rowId: SettingsRowId | null) {
   if (!root || !rowId) return null;
-  const direct = root.querySelector<HTMLElement>(`[data-settings-row="${CSS.escape(rowId)}"]`);
+  const selector = `[data-settings-row="${CSS.escape(rowId)}"]`;
+  // Every workspace has the same rows: a link means the ones of the active workspace.
+  const direct =
+    root.querySelector<HTMLElement>(`[aria-current="true"] ${selector}`) ??
+    root.querySelector<HTMLElement>(selector);
   if (direct) return direct;
   const fallbackId = settingsRow(rowId)?.fallbackRow;
   return fallbackId
@@ -549,10 +532,21 @@ function moveInNavigation(event: React.KeyboardEvent<HTMLElement>) {
 }
 
 /** Shows a row: opens its disclosures, scrolls to it, focuses its control and flashes it. */
-function focusSettingsRow(dialog: HTMLDivElement | null, rowId: SettingsRowId | null) {
+function focusSettingsRow(
+  dialog: HTMLDivElement | null,
+  rowId: SettingsRowId | null,
+  opens = true,
+) {
   const panel = dialog?.querySelector<HTMLElement>('.studio-settings-content');
   if (!panel) return;
   const row = findSettingsRowElement(panel, rowId);
+  const closed = row?.closest<HTMLElement>('[role="region"][inert]');
+  if (closed && opens) {
+    // The row is behind an arrow: open it, and take the focus when it is there.
+    panel.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(closed.id)}"]`)?.click();
+    requestAnimationFrame(() => focusSettingsRow(dialog, rowId, false));
+    return;
+  }
   for (
     let ancestor = row?.parentElement;
     ancestor && ancestor !== panel;

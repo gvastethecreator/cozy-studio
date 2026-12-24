@@ -222,7 +222,7 @@ export function useStudioActionConfirmations({
           aside: {
             label: t('studio.reset.export'),
             tip: t('studio.reset.exportTip'),
-            run: () => openStudioSettings('library', 'libraryArchive'),
+            run: () => openStudioSettings('workspaces', 'libraryArchive'),
           },
         },
         resetStudio,

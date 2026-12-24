@@ -258,11 +258,13 @@
 }
 .settings-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
 .settings-group-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   min-height: 32px;
@@ -273,14 +275,16 @@
   line-height: 1.3;
   color: var(--wb-ink);
 }
+.settings-group-count {
+  color: var(--wb-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
 .settings-group-action {
   min-width: 0;
   margin-left: auto;
 }
 /* The button stays beside the heading; a typed path and its problem take the line below. */
-.settings-group-header:has(.studio-folder-picker[data-add]) {
-  flex-wrap: wrap;
-}
 .settings-group-action > .studio-folder-picker[data-add],
 .settings-group-action:has(> .studio-folder-picker[data-add]) {
   display: contents;
@@ -720,7 +724,7 @@
     flex: auto;
   }
   .studio-settings-content [role='combobox'],
-  :is([data-settings-row='duplicates'], [data-settings-row='workspaceFolderLayout']) button,
+  [data-settings-row='duplicates'] button,
   .studio-settings-dialog .settings-google-actions button {
     height: auto;
     min-height: var(--control-height);
@@ -960,6 +964,44 @@
   .settings-list-row-line[data-mark] > .settings-list-row-action:has(> [aria-expanded]:only-child) {
     grid-column: 3;
   }
+}
+/* Lined up with the name; the padding keeps the focus rings inside the clip. */
+.settings-row-details-flat {
+  padding: 2px 4px var(--space-2) calc(2rem + var(--space-3));
+}
+@container (max-width: 34rem) {
+  .settings-row-details-flat {
+    padding-left: 4px;
+  }
+}
+/* The settings of one item, behind its arrow. */
+.settings-detail-rows {
+  display: grid;
+  min-width: 0;
+}
+.settings-detail-rows > :not(:first-child) {
+  border-top: var(--border-size) solid var(--border);
+}
+/* What is true for the whole list, under it. */
+.settings-footline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-inline: var(--space-2);
+  color: var(--wb-muted);
+  font-size: var(--type-sm);
+}
+.settings-footline > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  border-radius: var(--wb-radius);
+}
+.settings-footline svg {
+  flex: none;
 }
 /* The new images of an import folder: nine in a line, three on a narrow window. */
 .import-images {

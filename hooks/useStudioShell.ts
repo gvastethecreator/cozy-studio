@@ -641,6 +641,7 @@ export function useStudioShell(): StudioShellController {
     maintenanceDomain: studioSettings.data.maintenanceDomain,
     libraryDir: studioRuntime.status.diagnostics.health?.libraryDir ?? null,
     fallbackLibraryDir: studioRuntime.onboarding.health?.libraryDir ?? null,
+    onRequestDeleteWorkspace: requestDeleteWorkspace,
     onResetStudio: requestResetStudio,
     isResettingStudio,
   });

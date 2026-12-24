@@ -117,6 +117,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - - The four levels of agent access are in view with what each one adds, and the folders an agent may import from are added and removed one by one.
 - Settings has 12 sections in five groups instead of 14 in a row. Wildcards and Helpers are one page, and so are Updates, the setup guide and About. Links and agents that use the old names still open the right page.
 - What new styles start with is now in **Styles**, the workspace results in Create and the review list in **General**, repeated files in **Library**, and the styles, export and import of a workspace in **Workspaces**. **Generation & output** is now **Folders & names**.
+- **Workspaces in one list:** each one shows how many images it holds and its linked styles. The arrow opens its name, its color and emoji, its styles, its folder, **Export** and **Delete** (Settings → Workspaces).
+- **Delete a workspace** in Settings: Studio first says how many images go to the Trash (Settings → Workspaces).
+- **Style packs and your own styles** are one after the other, without tabs. **Discover** opens the packs you can add, and each pack page says its version, size and license (Settings → Styles).
 
 ### Breaking changes and upgrade
 

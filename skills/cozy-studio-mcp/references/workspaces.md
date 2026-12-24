@@ -35,7 +35,7 @@ Done when `studio_workspaces` lists the workspace.
 
 ## Import or export a Library ZIP
 
-The user opens Settings > Workspaces > **Backup & export**. Export downloads the active workspace's original images, tags and collections. Import accepts a Library ZIP up to 1 GiB and creates and selects a new workspace; it does not merge into Default or replace an existing workspace. Report missing or skipped images from the result. These controls have no MCP tool.
+The user opens Settings > Workspaces. **Export**, behind the arrow of each workspace, downloads its original images, tags and collections. **Import**, above the list, accepts a Library ZIP up to 1 GiB and creates and selects a new workspace; it does not merge into Default or replace an existing workspace. Report missing or skipped images from the result. These controls have no MCP tool.
 
 ## Read a workspace
 
@@ -60,7 +60,7 @@ With Full control access, `studio_set_collection_folders` takes `{workspaceId, c
 
 - It applies only while `workspace` is the first output subfolder and an Output Folder is selected (`studio_settings`, `outputOrganization.subfolderTokens`).
 - Turning it on or off moves no file. Ask the user before you change it.
-- `studio_preview_collection_folders` takes `{workspaceId}` and shows which existing images would move into their collection folders (`moveCount`, `collections`, up to 50 `moves`). It moves nothing. To move them, the user confirms in Settings > Workspaces > **Move images**, which also has Undo; agents cannot move or undo them.
+- `studio_preview_collection_folders` takes `{workspaceId}` and shows which existing images would move into their collection folders (`moveCount`, `collections`, up to 50 `moves`). It moves nothing. To move them, the user opens that workspace in Settings > Workspaces and confirms **Move images**, which also has Undo; agents cannot move or undo them.
 - While it is on, `studio_organize_images` moves a file when the image joins its first collection, or leaves the collection whose folder holds it. `studio_undo_organize` moves it back. Tell the user that files move on disk before you organize such a workspace.
 - When the user renames or deletes a collection, its folder moves too: renamed, or emptied into each image's next collection or the workspace folder.
 - An image in several collections keeps the folder of the first manual collection it joined. The user can pick another one with **Use as folder** in the image details; agents cannot.
@@ -73,11 +73,11 @@ With Organize access, `studio_set_appearance` takes `{workspaceId, accent?, emoj
 
 Agent tools do not rename or delete workspaces, rename tags or collections, or set favorites. When the user asks for one of these changes, tell them where to make it:
 
-| Change                                             | Where in Studio                                                                                                                                        |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Rename a workspace                                 | Settings > **Workspaces**.                                                                                                                             |
-| Delete a workspace                                 | Settings > **Workspaces**. Its images move to the Trash, where the user can restore them, and its tags and collections are deleted. Default is locked. |
-| Mark a favorite                                    | **Add to favorites** in the image viewer.                                                                                                              |
-| Rename tags and collections, set collection emojis | Settings > Library > **Tags & collections**.                                                                                                           |
+| Change                                             | Where in Studio                                                                                                                                                                           |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rename a workspace                                 | Settings > **Workspaces**, behind the arrow of the workspace.                                                                                                                             |
+| Delete a workspace                                 | Settings > **Workspaces**, behind the arrow of the workspace. Its images move to the Trash, where the user can restore them, and its tags and collections are deleted. Default is locked. |
+| Mark a favorite                                    | **Add to favorites** in the image viewer.                                                                                                                                                 |
+| Rename tags and collections, set collection emojis | Settings > Library > **Tags & collections**.                                                                                                                                              |
 
 To group images from two workspaces, add them to a collection in each workspace.

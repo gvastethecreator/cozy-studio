@@ -21,6 +21,7 @@ export function useSettingsSurface({
   maintenanceDomain,
   libraryDir,
   fallbackLibraryDir,
+  onRequestDeleteWorkspace,
   onResetStudio,
   isResettingStudio,
 }: UseSettingsSurfaceArgs): SettingsSurfaceModule {
@@ -40,6 +41,7 @@ export function useSettingsSurface({
         maintenanceDomain,
         libraryDir,
         fallbackLibraryDir,
+        onRequestDeleteWorkspace,
         onResetStudio,
         isResettingStudio,
       }),
@@ -50,6 +52,7 @@ export function useSettingsSurface({
       isResettingStudio,
       libraryDir,
       maintenanceDomain,
+      onRequestDeleteWorkspace,
       onResetStudio,
       outputSourcesDomain,
       providerDomain,

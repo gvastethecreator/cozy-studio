@@ -48,6 +48,7 @@ function createSettingsSurfaceArgs() {
     },
     libraryDir: null,
     fallbackLibraryDir: 'D:/Studio Library',
+    onRequestDeleteWorkspace: noopAsync,
     onResetStudio: noopAsync,
     isResettingStudio: false,
   };

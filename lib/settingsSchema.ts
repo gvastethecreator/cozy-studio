@@ -19,7 +19,6 @@ export type SettingsIconName =
   | 'startup'
   | 'styles'
   | 'userStyles'
-  | 'workspaceStyles'
   | 'wildcards'
   | 'helpers'
   | 'theme'
@@ -35,7 +34,6 @@ export type SettingsIconName =
   | 'dataFolder'
   | 'sources'
   | 'tags'
-  | 'archive'
   | 'packs'
   | 'modules'
   | 'agents'
@@ -211,24 +209,6 @@ export const SETTINGS_GROUPS = [
     section: 'workspaces',
     labelKey: 'settings.group.workspacesList',
     icon: 'workspaces',
-  },
-  {
-    id: 'workspaces.default',
-    section: 'workspaces',
-    labelKey: 'settings.group.workspacesDefault',
-    icon: 'folder',
-  },
-  {
-    id: 'workspaces.styles',
-    section: 'workspaces',
-    labelKey: 'settings.group.workspaceStyles',
-    icon: 'workspaceStyles',
-  },
-  {
-    id: 'workspaces.archive',
-    section: 'workspaces',
-    labelKey: 'settings.group.archive',
-    icon: 'archive',
   },
   {
     id: 'output.folder',
@@ -761,25 +741,34 @@ export const SETTINGS_ROWS = [
       'crear',
       'borrar',
       'renombrar',
+      'default',
+      'predeterminado',
     ],
   },
   {
-    id: 'defaultWorkspace',
-    group: 'workspaces.default',
-    labelKey: 'settings.row.defaultWorkspace',
-    tooltipKey: 'settings.tip.defaultWorkspace',
-    keywords: ['outputs', 'default', 'workspace'],
+    id: 'workspaceName',
+    group: 'workspaces.list',
+    labelKey: 'settings.row.workspaceName',
+    tooltipKey: 'settings.tip.workspaceName',
+    keywords: ['rename workspace', 'emoji', 'color', 'renombrar espacio'],
+  },
+  {
+    id: 'collectionFolders',
+    group: 'workspaces.list',
+    labelKey: 'settings.workspaces.collectionFolders',
+    tooltipKey: 'settings.workspaces.collectionFoldersHint',
+    keywords: ['collection', 'subfolder', 'move images', 'colección', 'subcarpeta'],
   },
   {
     id: 'workspaceFolderLayout',
-    group: 'workspaces.default',
+    group: 'workspaces.list',
     labelKey: 'settings.row.workspaceFolderLayout',
     tooltipKey: 'settings.tip.workspaceFolderLayout',
     keywords: ['folder', 'output', 'directory', 'workspace'],
   },
   {
     id: 'workspaceStyles',
-    group: 'workspaces.styles',
+    group: 'workspaces.list',
     labelKey: 'settings.row.workspaceStyles',
     tooltipKey: 'settings.tip.workspaceStyles',
     keywords: [
@@ -794,7 +783,7 @@ export const SETTINGS_ROWS = [
   },
   {
     id: 'libraryArchive',
-    group: 'workspaces.archive',
+    group: 'workspaces.list',
     labelKey: 'settings.row.libraryArchive',
     tooltipKey: 'settings.tip.libraryArchive',
     keywords: [
@@ -813,7 +802,7 @@ export const SETTINGS_ROWS = [
   },
   {
     id: 'workspaceMetadata',
-    group: 'workspaces.archive',
+    group: 'workspaces.list',
     labelKey: 'settings.row.workspaceMetadata',
     tooltipKey: 'settings.tip.workspaceMetadata',
     keywords: ['snapshot', 'legacy'],

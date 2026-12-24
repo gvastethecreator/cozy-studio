@@ -17,6 +17,8 @@ export interface BrowsablePack {
   version: string;
   title: string;
   subtitle: string;
+  /** Where it comes from and what it holds, for its own page. */
+  facts?: string;
   loadPreview: () => Promise<StylePackPreviewResponse>;
 }
 
@@ -270,6 +272,7 @@ export function PackDetail({
           <span>{pack.title}</span>
         </h3>
         <p className="text-xs studio-muted">{pack.subtitle}</p>
+        {pack.facts ? <p className="text-xs studio-muted">{pack.facts}</p> : null}
         {note ? <p className="text-xs studio-muted">{note}</p> : null}
         {preview?.description ? (
           <p className="mt-(--space-2) text-sm">{preview.description}</p>

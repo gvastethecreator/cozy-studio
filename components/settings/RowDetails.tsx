@@ -48,12 +48,15 @@ export function RowDetails({
   open,
   children,
   regionRef,
+  flat = false,
 }: {
   id: string;
   labelledBy: string;
   open: boolean;
   children: ReactNode;
   regionRef?: Ref<HTMLDivElement>;
+  /** Settings of the item, lined up with its name: no well, so their controls keep their tone. */
+  flat?: boolean;
 }) {
   return (
     <div
@@ -66,7 +69,14 @@ export function RowDetails({
       style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}
     >
       <div className="min-h-0 overflow-hidden">
-        <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--space-3) rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-(--space-3) text-xs leading-relaxed [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
+        <div
+          className={cn(
+            'mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--space-3) text-xs leading-relaxed [&>:first-child]:border-t-0 [&>:first-child]:pt-0',
+            flat
+              ? 'settings-row-details-flat'
+              : 'rounded-[var(--wb-radius)] bg-[color:var(--wb-well)] p-(--space-3)',
+          )}
+        >
           {children}
         </div>
       </div>

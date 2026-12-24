@@ -1,46 +1,54 @@
-import { FileUploadInput } from '@/components/ui/file-upload';
-import { Button } from '@/components/ui/button';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
+import { t } from '../../lib/i18n';
 import { LIBRARY_ARCHIVE_MAX_BYTES } from '../../packages/shared/src/libraryArchive';
 import { exportLibraryArchive, importLibraryArchive } from '../../services/studio-api/workspaces';
 import { downloadBlob } from '../../utils/fileUtils';
-import { t } from '../../lib/i18n';
 
-export function SettingsLibraryArchivePanel() {
-  const { activeWorkspaceId, adoptWorkspace } = useWorkspaceState();
+/** A ZIP of one workspace: out of its row, or in from the heading. The result shows where it ran. */
+export function useWorkspaceArchive() {
+  const { adoptWorkspace } = useWorkspaceState();
   const { addToast } = useToastUi();
-  const picker = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const reportError = (error: unknown) => {
-    const message = error instanceof Error ? error.message : t('settings.archive.failed');
-    setStatus(message);
-    addToast(message, 'error');
+  // 'import', or the id of the workspace that goes out.
+  const [busy, setBusy] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ target: string; text: string; failed: boolean } | null>(
+    null,
+  );
+  const begin = (target: string, text: string) => {
+    setBusy(target);
+    setStatus({ target, text, failed: false });
   };
-  const exportWorkspace = async () => {
-    setBusy(true);
-    setStatus(t('settings.archive.preparing'));
+  const reportError = (target: string, error: unknown) => {
+    const text = [
+      t(target === 'import' ? 'settings.archive.importFailed' : 'settings.archive.exportFailed'),
+      error instanceof Error ? error.message : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    setStatus({ target, text, failed: true });
+    addToast(text, 'error');
+  };
+  const exportWorkspace = async (workspaceId: string) => {
+    begin(workspaceId, t('settings.archive.preparing'));
     try {
-      const result = await exportLibraryArchive(activeWorkspaceId);
+      const result = await exportLibraryArchive(workspaceId);
       downloadBlob(result.blob, result.filename);
-      const message = [
+      const text = [
         t('settings.archive.downloaded', { count: result.images }),
         result.missing ? t('settings.archive.missingOnDisk', { count: result.missing }) : '',
       ]
         .filter(Boolean)
         .join(' ');
-      setStatus(message);
-      addToast(message, result.missing ? 'warning' : 'success');
+      setStatus({ target: workspaceId, text, failed: false });
+      addToast(text, result.missing ? 'warning' : 'success');
     } catch (error) {
-      reportError(error);
+      reportError(workspaceId, error);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const importWorkspace = async (file: File) => {
-    setBusy(true);
-    setStatus(t('settings.archive.importing'));
+    begin('import', t('settings.archive.importing'));
     try {
       if (file.size > LIBRARY_ARCHIVE_MAX_BYTES) throw new Error(t('settings.archive.tooLarge'));
       const result = await importLibraryArchive(file);
@@ -80,7 +88,7 @@ export function SettingsLibraryArchivePanel() {
       ]
         .filter(Boolean)
         .join(' ');
-      setStatus(message);
+      setStatus({ target: 'import', text: message, failed: false });
       addToast(
         importedNotes.filter(Boolean).join(' '),
         result.skipped.length || result.missing.length || result.skippedStylePacks.length
@@ -88,54 +96,10 @@ export function SettingsLibraryArchivePanel() {
           : 'success',
       );
     } catch (error) {
-      reportError(error);
+      reportError('import', error);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
-  return (
-    <div className="grid gap-(--space-2)">
-      <div className="flex flex-wrap gap-(--space-2)">
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={() => void exportWorkspace()}
-          aria-label={t('settings.archive.exportLabel')}
-          className="px-(--space-3)"
-        >
-          {t('settings.archive.exportLabel')}
-        </Button>
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy}
-          onClick={() => picker.current?.click()}
-          className="px-(--space-3)"
-        >
-          {t('settings.archive.import')}
-        </Button>
-        <FileUploadInput
-          ref={picker}
-
-          accept=".zip,application/zip"
-          className="hidden"
-          aria-label={t('settings.archive.zipLabel')}
-          disabled={busy}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
-            if (file) void importWorkspace(file);
-          }}
-        />
-      </div>
-      <p
-        role="status"
-        aria-live="polite"
-        className="mt-(--space-2) break-words text-xs studio-muted"
-      >
-        {status}
-      </p>
-    </div>
-  );
+  return { busy, status, exportWorkspace, importWorkspace };
 }

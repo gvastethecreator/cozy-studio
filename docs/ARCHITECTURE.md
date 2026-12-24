@@ -62,7 +62,7 @@ graph TD
 - The image actions menu opens originals through their asset URLs. A local browser can ask `POST /api/catalog/:id/open-folder` to open the containing folder. The server resolves the Catalog Entry inside its registered storage folder before launching the file manager.
 - **Generation:** `services/localGenerationRun.ts` submits an atomic Persistent Job batch and returns catalog-derived results with a complete or partial status.
 - **Export:** `lib/studioLegacyWorkspaceSnapshotExport.ts` derives the export-only legacy workspace JSON. There is no browser batch store, import or recovery path.
-- **Library Archive:** `SettingsLibraryArchivePanel` uses the workspace API to export originals and metadata as a ZIP, or import it into a new workspace. This does not import the legacy snapshot shape.
+- **Library Archive:** `useWorkspaceArchive` in Settings > Workspaces uses the workspace API to export originals and metadata as a ZIP, or import it into a new workspace. This does not import the legacy snapshot shape.
 - **Routes.** `components/shell/StudioViewport.tsx` demand-loads Library, Create and Styles. Enabled extensions can request `keepMounted` to keep their view state between visits.
 - **Style Packs.** The Styles tab and Create catalog share the installed Style Pack registry. Default Create keeps structured style layers. Named workflows put a preset's visual directions in their editable prompt. Provider card variants never replace the default card or the Style Preset Manifest.
 - **URL state:** `hooks/useLibraryUrlState.ts` owns the Library query parameters. `WorkspaceContext` resolves the URL workspace only after the workspace list loads. An unknown ID becomes `default`.

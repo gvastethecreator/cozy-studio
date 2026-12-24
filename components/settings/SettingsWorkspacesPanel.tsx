@@ -1,364 +1,579 @@
 import { Button } from '@/components/ui/button';
+import { FileUploadInput } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { IconFolderFilled as Folder, IconPlus as Plus } from '@tabler/icons-react';
-import { Fragment, useRef, useState, type FormEvent } from 'react';
-import { useWorkspaceState } from '../../contexts/WorkspaceContext';
+import {
+  IconArchiveFilled as Archive,
+  IconChevronRight as ChevronRight,
+  IconFolderFilled as Folder,
+  IconPlus as Plus,
+  IconTrashFilled as Trash,
+  IconUpload as Upload,
+} from '@tabler/icons-react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
 import { useT } from '../../lib/i18n';
+import {
+  INSTALLED_STYLE_PACK_SUMMARIES,
+  subscribeInstalledStylePacks,
+} from '../../lib/installedStylePacks';
 import type { SettingsRowId } from '../../lib/settingsSchema';
 import type { StudioSettingsDomainId } from '../../lib/studioSettingsDomains';
 import type { StudioSettingsFormState } from '../../lib/studioSettingsForm';
 import { isDefaultWorkspace } from '../../lib/workspaceLifecycle';
 import { cleanOutputPathPart } from '../../packages/shared/src/outputLayout';
-import {
-  pickNextWorkspaceAccent,
-  type WorkspaceAccent,
-} from '../../packages/shared/src/workspaceContracts';
+import { pickNextWorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
+import { queryCatalogWorkspaceSummaries } from '../../services/studio-api/catalog';
 import type { Workspace } from '../../types';
+import { suggestWorkspaceProjectPacks } from '../recipes/workspaceStyleScope';
+import { WorkspaceStyleScopeDialog } from '../recipes/WorkspaceStyleScopeDialog';
 import { WorkspaceAppearancePicker } from '../workspaces/WorkspaceAppearancePicker';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
 import { CollectionFolderMoves } from './CollectionFolderMoves';
-import { SettingsGroup, SettingsListRow, SettingsRow } from './SettingsLayout';
+import { RowDetails, RowDetailsButton } from './RowDetails';
+import { SettingsGroup, SettingsListRow, SettingsProblem, SettingsRow } from './SettingsLayout';
+import { useWorkspaceArchive } from './useWorkspaceArchive';
 
-function workspaceFolderPath({
-  workspace,
-  outputRoot,
-  usesWorkspaceTopFolder,
-}: {
-  workspace: Workspace;
-  outputRoot: string;
-  usesWorkspaceTopFolder: boolean;
-}) {
-  const normalizedRoot = outputRoot.replaceAll('\\', '/').replace(/\/+$/, '');
-  if (!usesWorkspaceTopFolder) return normalizedRoot;
-  const slug = isDefaultWorkspace(workspace.id)
-    ? 'default'
-    : (workspace.folderName ?? cleanOutputPathPart(workspace.name || workspace.id, workspace.id));
-  return `${normalizedRoot}/${slug}`;
+type ShowRow = (section: StudioSettingsDomainId, row: SettingsRowId) => void;
+
+/** A long path breaks after a separator, not in the middle of a name. */
+function PathText({ path }: { path: string }) {
+  return (
+    <span className="font-mono">
+      {path.split(/(?<=[\\/])/).map((part, index) => (
+        <Fragment key={index}>
+          {part}
+          <wbr />
+        </Fragment>
+      ))}
+    </span>
+  );
 }
 
-function WorkspaceSettingsRow({
+/** How many live images each workspace holds; empty until they arrive. */
+function useImageCounts(workspaceCount: number) {
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const read = useCallback(async () => {
+    const summaries = await queryCatalogWorkspaceSummaries({ deleted: false });
+    const next = Object.fromEntries(
+      summaries.map(({ workspaceId, imageCount }) => [workspaceId, imageCount]),
+    );
+    setCounts(next);
+    return next;
+  }, []);
+  useEffect(() => {
+    // Without the counts, a row still says everything else.
+    read().catch(() => setCounts(null));
+  }, [read, workspaceCount]);
+  return { counts, read };
+}
+
+/** The name saves when you leave the field or press Enter; Escape brings the saved one back. */
+function WorkspaceName({ workspace, name }: { workspace: Workspace; name: string }) {
+  const { t } = useT();
+  const { renameWorkspace, updateWorkspaceAppearance } = useWorkspaceState();
+  const [draft, setDraft] = useState(name);
+  const [saved, setSaved] = useState(name);
+  if (saved !== name) {
+    setSaved(name);
+    setDraft(name);
+  }
+  const save = () => {
+    const next = draft.trim();
+    if (!next) setDraft(name);
+    else if (next !== name) renameWorkspace(workspace.id, next);
+  };
+  const lookLabel = t('settings.workspaces.appearanceLabel', { name });
+  return (
+    <SettingsRow id="workspaceName">
+      <Popover>
+        <PopoverTrigger
+          render={<Button variant="ghost" size="icon" type="button" />}
+          aria-label={lookLabel}
+          data-tooltip={lookLabel}
+        >
+          <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="lg" keepEmpty />
+        </PopoverTrigger>
+        <PopoverContent
+          side="bottom"
+          align="start"
+          aria-label={lookLabel}
+          className="w-auto max-w-[min(300px,calc(100vw-2rem))] p-(--space-3)"
+        >
+          <WorkspaceAppearancePicker
+            accent={workspace.accent ?? null}
+            emoji={workspace.emoji ?? null}
+            onChange={(patch) => updateWorkspaceAppearance?.(workspace.id, patch)}
+          />
+        </PopoverContent>
+      </Popover>
+      <Input
+        aria-label={t('settings.workspaces.renameLabel', { name })}
+        value={draft}
+        maxLength={80}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Enter') save();
+          if (event.key !== 'Escape' || draft === name) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setDraft(name);
+        }}
+      />
+    </SettingsRow>
+  );
+}
+
+function WorkspaceRow({
   workspace,
   isActive,
+  imageCount,
   folderPath,
-  usesWorkspaceTopFolder,
-  onSwitch,
-  onRename,
-  onUpdateAppearance,
-  onSetCollectionFolders,
+  exporting,
+  exportStatus,
+  onExport,
+  onDelete,
+  onEditStyles,
+  onShowRow,
 }: {
   workspace: Workspace;
   isActive: boolean;
-  folderPath: string;
-  usesWorkspaceTopFolder: boolean;
-  onSetCollectionFolders?: (id: string, collectionFolders: boolean) => Promise<boolean>;
-  onSwitch?: (id: string) => void;
-  onRename?: (id: string, name: string) => void;
-  onUpdateAppearance?: (
-    id: string,
-    patch: { accent?: WorkspaceAccent | null; emoji?: string | null },
-  ) => void;
+  imageCount: number | undefined;
+  /** Its own folder; null while every workspace saves in the same one. */
+  folderPath: string | null;
+  exporting: boolean;
+  exportStatus: ReactNode;
+  onExport: () => void;
+  onDelete: () => void;
+  onEditStyles: () => void;
+  onShowRow: ShowRow;
 }) {
   const { t } = useT();
-  const isDefault = isDefaultWorkspace(workspace.id);
-  const displayName = workspace.name || t('settings.workspaces.defaultName');
-  const [editing, setEditing] = useState(false);
-  const [draftName, setDraftName] = useState(displayName);
+  const { setActiveWorkspace, setWorkspaceCollectionFolders } = useWorkspaceState();
+  const name = workspace.name || t('settings.workspaces.defaultName');
+  const nameId = useId();
+  const detailsId = useId();
+  const [open, setOpen] = useState(false);
   const [movesSignal, setMovesSignal] = useState(0);
-  const editButton = useRef<HTMLButtonElement>(null);
 
-  const finishEditing = () => {
-    setEditing(false);
-    requestAnimationFrame(() => editButton.current?.focus());
-  };
-
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = draftName.trim();
-    if (!trimmed) return;
-    if (trimmed !== displayName) onRename?.(workspace.id, trimmed);
-    finishEditing();
-  };
-
-  const appearanceControl = (
-    <Popover>
-      <PopoverTrigger
-        render={<Button variant="ghost" size="icon" type="button" />}
-        aria-label={t('settings.workspaces.appearanceLabel', { name: displayName })}
-        data-tooltip={t('settings.workspaces.appearanceLabel', { name: displayName })}
-      >
-        <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="lg" keepEmpty />
-      </PopoverTrigger>
-      <PopoverContent
-        side="bottom"
-        align="start"
-        aria-label={t('settings.workspaces.appearanceLabel', { name: displayName })}
-        className="w-auto max-w-[min(300px,calc(100vw-2rem))] p-(--space-3)"
-      >
-        <WorkspaceAppearancePicker
-          accent={workspace.accent ?? null}
-          emoji={workspace.emoji ?? null}
-          onChange={(patch) => onUpdateAppearance?.(workspace.id, patch)}
-        />
-      </PopoverContent>
-    </Popover>
-  );
-
-  if (editing) {
-    return (
-      <li className="settings-list-row">
-        <form
-          className="flex min-h-14 flex-wrap items-center gap-(--space-2) py-(--space-2)"
-          onSubmit={handleSave}
-          onKeyDown={(event) => {
-            if (
-              event.key !== 'Escape' ||
-              event.defaultPrevented ||
-              event.nativeEvent.isComposing ||
-              !event.currentTarget.contains(event.target as Node)
-            )
-              return;
-            event.preventDefault();
-            event.stopPropagation();
-            finishEditing();
-          }}
-        >
-          {appearanceControl}
-          <Input
-            aria-label={t('settings.workspaces.renameLabel', { name: displayName })}
-            value={draftName}
-            maxLength={80}
-            autoFocus
-            onChange={(event) => setDraftName(event.target.value)}
-            className="flex-[1_1_8rem]"
-          />
-          <Button variant="default" type="submit" disabled={!draftName.trim()}>
-            {t('settings.workspaces.save')}
-          </Button>
-          <Button variant="secondary" type="button" onClick={finishEditing}>
-            {t('settings.workspaces.cancel')}
-          </Button>
-        </form>
-      </li>
-    );
-  }
+  const installed = new Set(INSTALLED_STYLE_PACK_SUMMARIES.map((pack) => pack.id));
+  const linked = [...new Set((workspace.styleScope ?? []).map((ref) => ref.packId))];
+  const missing = linked.filter((id) => !installed.has(id)).length;
+  const canLink = installed.size > 0 || linked.length > 0;
 
   return (
     <SettingsListRow
       data-settings-workspace-id={workspace.id}
-      mark={appearanceControl}
-      name={displayName}
+      aria-current={isActive ? 'true' : undefined}
+      mark={<WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="lg" keepEmpty />}
+      name={<span id={nameId}>{name}</span>}
       badge={
+        isActive ? (
+          <span className="settings-list-tag" data-active>
+            {t('settings.workspaces.activeBadge')}
+          </span>
+        ) : null
+      }
+      detail={
         <>
-          {isDefault ? (
-            <span className="settings-list-tag">{t('settings.workspaces.defaultBadge')}</span>
-          ) : null}
-          {isActive ? (
-            <span className="settings-list-tag" data-active>
-              {t('settings.workspaces.activeBadge')}
+          {[
+            imageCount === undefined
+              ? null
+              : imageCount === 0
+                ? t('settings.workspaces.empty')
+                : t('settings.workspaces.images', { count: imageCount }),
+            linked.length === 0
+              ? t('settings.workspaces.noStyles')
+              : t('settings.workspaces.stylePacks', { count: linked.length }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          {missing > 0 ? (
+            <span className="text-[color:var(--wb-warning)]">
+              {' · '}
+              {t('settings.styles.missingPacks', { count: missing })}
             </span>
           ) : null}
         </>
       }
-      // A long path breaks after a separator, not in the middle of a name.
-      detail={
-        <span className="font-mono">
-          {folderPath.split(/(?<=[\\/])/).map((part, index) => (
-            <Fragment key={index}>
-              {part}
-              <wbr />
-            </Fragment>
-          ))}
-        </span>
-      }
       action={
         <>
-          <label
-            className="flex items-center gap-(--space-2) text-[length:var(--wbp-label)] text-[color:var(--wb-muted)]"
-            data-tooltip={t(
-              usesWorkspaceTopFolder
-                ? 'settings.workspaces.collectionFoldersHint'
-                : 'settings.workspaces.collectionFoldersOff',
-            )}
+          {isActive ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              aria-label={`${t('settings.workspaces.switch')} ${name}`}
+              onClick={(event) => {
+                setActiveWorkspace(workspace.id);
+                // The button leaves with the click, so the focus goes to the arrow beside it.
+                (event.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
+              }}
+            >
+              {t('settings.workspaces.switch')}
+            </Button>
+          )}
+          <RowDetailsButton
+            open={open}
+            onOpenChange={setOpen}
+            controls={detailsId}
+            label={t('extensions.row.details', { name })}
+          />
+        </>
+      }
+    >
+      <RowDetails id={detailsId} labelledBy={nameId} open={open} flat>
+        <div className="settings-detail-rows">
+          <WorkspaceName workspace={workspace} name={name} />
+          <SettingsRow
+            id="workspaceStyles"
+            status={canLink ? null : t('settings.styles.noInstalledPacks')}
+          >
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              disabled={!canLink}
+              aria-label={`${t('settings.row.workspaceStyles')}: ${name}`}
+              onClick={onEditStyles}
+            >
+              {linked.length === 0
+                ? t('settings.workspaces.chooseStyles')
+                : t('settings.workspaces.packs', { count: linked.length })}
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </SettingsRow>
+          <SettingsRow
+            id="collectionFolders"
+            status={
+              folderPath ? null : (
+                <>
+                  {t('settings.workspaces.collectionFoldersOff')}{' '}
+                  <Button
+                    variant="link"
+                    type="button"
+                    className="h-auto p-0 text-[length:inherit]"
+                    onClick={() => onShowRow('output', 'workspaceFolders')}
+                  >
+                    {t('settings.workspaces.turnOnFolders')}
+                  </Button>
+                </>
+              )
+            }
           >
             <Switch
-              aria-label={t('settings.workspaces.collectionFoldersLabel', { name: displayName })}
+              aria-label={t('settings.workspaces.collectionFoldersLabel', { name })}
               checked={workspace.collectionFolders === true}
-              disabled={!usesWorkspaceTopFolder}
+              disabled={!folderPath}
               onCheckedChange={(checked) =>
-                void onSetCollectionFolders?.(workspace.id, checked).then(
-                  (saved) => saved && checked && setMovesSignal((signal) => signal + 1),
+                void setWorkspaceCollectionFolders?.(workspace.id, checked).then(
+                  (done) => done && checked && setMovesSignal((signal) => signal + 1),
                 )
               }
             />
-            {t('settings.workspaces.collectionFolders')}
-          </label>
-          {onSwitch ? (
-            // The active row keeps its button, so the rows stay aligned and it says why it is off.
-            <span data-tooltip={isActive ? t('settings.workspaces.alreadyOpen') : undefined}>
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                disabled={isActive}
-                aria-description={isActive ? t('settings.workspaces.alreadyOpen') : undefined}
-                onClick={() => onSwitch(workspace.id)}
-              >
-                {t('settings.workspaces.switch')}
-              </Button>
-            </span>
+          </SettingsRow>
+          {workspace.collectionFolders && folderPath ? (
+            <div className="py-(--space-2)">
+              <CollectionFolderMoves workspaceId={workspace.id} openSignal={movesSignal} />
+            </div>
           ) : null}
+          {folderPath ? (
+            <div className="settings-row">
+              <div className="settings-row-label">
+                <span>{t('settings.workspaces.folder')}</span>
+              </div>
+              <div className="settings-row-control text-[color:var(--wb-muted)]">
+                <PathText path={folderPath} />
+              </div>
+            </div>
+          ) : null}
+        </div>
+        <div
+          className="flex flex-wrap items-center gap-(--space-2)"
+          data-settings-row="libraryArchive"
+        >
           <Button
             variant="secondary"
             size="sm"
             type="button"
-            ref={editButton}
-            aria-label={`${t('settings.workspaces.edit')} ${displayName}`}
-            onClick={() => {
-              setDraftName(displayName);
-              setEditing(true);
-            }}
+            disabled={exporting}
+            aria-label={t('settings.archive.exportNamed', { name })}
+            data-tooltip={t('settings.archive.exportTip')}
+            onClick={onExport}
           >
-            {t('settings.workspaces.edit')}
+            <Archive aria-hidden="true" />
+            {t('settings.archive.export')}
           </Button>
-        </>
-      }
-    >
-      {workspace.collectionFolders && usesWorkspaceTopFolder ? (
-        <CollectionFolderMoves workspaceId={workspace.id} openSignal={movesSignal} />
-      ) : null}
+          {isDefaultWorkspace(workspace.id) ? (
+            <span className="ml-auto text-[color:var(--wb-muted)]">
+              {t('settings.workspaces.defaultLocked')}
+            </span>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              className="ml-auto"
+              aria-label={`${t('settings.workspaces.delete')} ${name}`}
+              onClick={onDelete}
+            >
+              <Trash aria-hidden="true" />
+              {t('settings.workspaces.delete')}
+            </Button>
+          )}
+        </div>
+        {exportStatus}
+      </RowDetails>
     </SettingsListRow>
   );
 }
 
+/** Settings → Workspaces: one row each, with its name, styles, folders and copy behind it. */
 export function SettingsWorkspacesPanel({
   formState,
   libraryDir,
   onShowRow,
+  onRequestDeleteWorkspace,
+  onExportMetadata,
 }: {
   formState: StudioSettingsFormState;
   libraryDir: string | null;
-  onShowRow: (section: StudioSettingsDomainId, row: SettingsRowId) => void;
+  onShowRow: ShowRow;
+  /** Asks first; the images go to the Trash. */
+  onRequestDeleteWorkspace: (workspace: Workspace & { imageCount: number }) => void;
+  onExportMetadata: () => void;
 }) {
   const { t } = useT();
-  const workspaceState = useWorkspaceState();
-  const {
-    workspaces,
-    activeWorkspaceId,
-    setActiveWorkspace,
-    createWorkspace,
-    renameWorkspace,
-    updateWorkspaceAppearance,
-    setWorkspaceCollectionFolders,
-  } = workspaceState;
+  const { addToast } = useToastUi();
+  const { workspaces, activeWorkspaceId, createWorkspace, setWorkspaceStyleScope } =
+    useWorkspaceState();
+  const { counts, read } = useImageCounts(workspaces.length);
+  const archive = useWorkspaceArchive();
+  const picker = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const newButton = useRef<HTMLButtonElement>(null);
+  // null: the form is closed.
+  const [newName, setNewName] = useState<string | null>(null);
+  const [stylesOf, setStylesOf] = useState<Workspace | null>(null);
+  const [, setPacksVersion] = useState(0);
+  // The registry changes its list in place; this renders it again.
+  useEffect(() => subscribeInstalledStylePacks(() => setPacksVersion((value) => value + 1)), []);
 
-  const [newName, setNewName] = useState('');
+  const outputRoot = (
+    formState.outputDirectory.trim() || `${libraryDir ?? 'Studio data folder'}/outputs`
+  )
+    .replaceAll('\\', '/')
+    .replace(/\/+$/, '');
+  const ownFolders = formState.outputSubfolderPreset.split('/').find(Boolean) === 'workspace';
+  const folderOf = (workspace: Workspace) => {
+    const slug = isDefaultWorkspace(workspace.id)
+      ? 'default'
+      : (workspace.folderName ?? cleanOutputPathPart(workspace.name || workspace.id, workspace.id));
+    return `${outputRoot}/${slug}`;
+  };
 
-  const outputRoot =
-    formState.outputDirectory.trim() || `${libraryDir ?? 'Studio data folder'}/outputs`;
-  const levels = formState.outputSubfolderPreset.split('/').filter(Boolean);
-  const usesWorkspaceTopFolder = levels[0] === 'workspace';
-  const defaultWorkspace = workspaces.find((item) => isDefaultWorkspace(item.id)) ?? workspaces[0];
-
-  const handleCreate = (event: FormEvent<HTMLFormElement>) => {
+  const closeForm = () => {
+    setNewName(null);
+    newButton.current?.focus();
+  };
+  const create = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmed = newName.trim();
-    if (!trimmed) return;
+    const name = newName?.trim();
+    if (!name) return;
+    const id = `ws-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     createWorkspace(
       {
-        id: `ws-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        name: trimmed,
+        id,
+        name,
         accent: pickNextWorkspaceAccent(workspaces.map((workspace) => workspace.accent)),
         createdAt: Date.now(),
       },
       { activate: false },
     );
-    setNewName('');
+    setNewName(null);
+    // The new row takes the focus, on the button that opens it.
+    requestAnimationFrame(() => {
+      const made = list.current?.querySelector<HTMLElement>(`[data-settings-workspace-id="${id}"]`);
+      made?.scrollIntoView({ block: 'nearest' });
+      made?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    });
+  };
+  const remove = async (workspace: Workspace) => {
+    try {
+      // The question says how many images move to the Trash, so it counts them now.
+      const now = await read();
+      onRequestDeleteWorkspace({ ...workspace, imageCount: now[workspace.id] ?? 0 });
+    } catch {
+      addToast(t('library.trash.countFailed'), 'error');
+    }
+  };
+  const statusOf = (target: string, onRetry?: () => void) => {
+    if (archive.status?.target !== target) return null;
+    return archive.status.failed ? (
+      <SettingsProblem onRetry={onRetry}>{archive.status.text}</SettingsProblem>
+    ) : (
+      <p role="status" className="settings-note break-words">
+        {archive.status.text}
+      </p>
+    );
   };
 
   return (
-    <div className="settings-form-stack">
-      <SettingsGroup id="workspaces.list">
-        <SettingsRow id="workspacesList" layout="stack">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3)">
-            <form className="flex flex-wrap items-center gap-(--space-2)" onSubmit={handleCreate}>
-              <div className="min-w-0 flex-[1_1_14rem]">
-                <Input
-                  value={newName}
-                  onChange={(event) => setNewName(event.target.value)}
-                  aria-label={t('settings.workspaces.create')}
-                  placeholder={t('settings.workspaces.newPlaceholder')}
-                  maxLength={80}
-                  className="w-full"
-                />
-              </div>
-              <Button variant="secondary" type="submit" disabled={!newName.trim()}>
-                <Plus width={15} height={15} aria-hidden="true" />
-                {t('settings.workspaces.create')}
-              </Button>
-            </form>
-            <ul className="settings-list">
-              {workspaces.map((workspace) => (
-                <WorkspaceSettingsRow
-                  key={workspace.id}
-                  workspace={workspace}
-                  isActive={workspace.id === activeWorkspaceId}
-                  folderPath={workspaceFolderPath({
-                    workspace,
-                    outputRoot,
-                    usesWorkspaceTopFolder,
-                  })}
-                  usesWorkspaceTopFolder={usesWorkspaceTopFolder}
-                  onSwitch={setActiveWorkspace}
-                  onRename={renameWorkspace}
-                  onUpdateAppearance={updateWorkspaceAppearance}
-                  onSetCollectionFolders={setWorkspaceCollectionFolders}
-                />
-              ))}
-            </ul>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--space-3)">
+      <SettingsGroup
+        id="workspaces.list"
+        count={workspaces.length}
+        action={
+          <div className="flex gap-(--space-2)">
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              disabled={archive.busy !== null}
+              aria-label={t('settings.archive.import')}
+              data-tooltip={t('settings.archive.importTip')}
+              onClick={() => picker.current?.click()}
+            >
+              <Upload aria-hidden="true" />
+              <span className="max-sm:sr-only">{t('settings.archive.importAction')}</span>
+            </Button>
+            <Button
+              ref={newButton}
+              variant="secondary"
+              size="sm"
+              type="button"
+              aria-expanded={newName !== null}
+              onClick={() => (newName === null ? setNewName('') : closeForm())}
+            >
+              <Plus aria-hidden="true" />
+              {t('settings.workspaces.create')}
+            </Button>
+            <FileUploadInput
+              ref={picker}
+              accept=".zip,application/zip"
+              className="hidden"
+              aria-label={t('settings.archive.zipLabel')}
+              disabled={archive.busy !== null}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) void archive.importWorkspace(file);
+              }}
+            />
           </div>
+        }
+      >
+        <SettingsRow id="workspacesList" layout="stack">
+          {statusOf('import')}
+          <ul ref={list} className="settings-list">
+            {newName === null ? null : (
+              <li className="settings-list-row">
+                <form
+                  className="flex min-h-14 flex-wrap items-center gap-(--space-2) py-(--space-2)"
+                  onSubmit={create}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeForm();
+                  }}
+                >
+                  <Input
+                    aria-label={t('settings.workspaces.create')}
+                    placeholder={t('settings.workspaces.newPlaceholder')}
+                    value={newName}
+                    maxLength={80}
+                    autoFocus
+                    onChange={(event) => setNewName(event.target.value)}
+                    className="flex-[1_1_12rem]"
+                  />
+                  <Button variant="default" type="submit" disabled={!newName.trim()}>
+                    {t('workspaces.createNamed')}
+                  </Button>
+                  <Button variant="secondary" type="button" onClick={closeForm}>
+                    {t('settings.workspaces.cancel')}
+                  </Button>
+                </form>
+              </li>
+            )}
+            {workspaces.map((workspace) => (
+              <WorkspaceRow
+                key={workspace.id}
+                workspace={workspace}
+                isActive={workspace.id === activeWorkspaceId}
+                imageCount={counts ? (counts[workspace.id] ?? 0) : undefined}
+                folderPath={ownFolders ? folderOf(workspace) : null}
+                exporting={archive.busy !== null}
+                exportStatus={statusOf(
+                  workspace.id,
+                  () => void archive.exportWorkspace(workspace.id),
+                )}
+                onExport={() => void archive.exportWorkspace(workspace.id)}
+                onDelete={() => void remove(workspace)}
+                onEditStyles={() => setStylesOf(workspace)}
+                onShowRow={onShowRow}
+              />
+            ))}
+          </ul>
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup id="workspaces.default">
-        <SettingsRow id="defaultWorkspace">
-          <div className="flex items-center gap-(--space-2)">
-            {defaultWorkspace ? (
-              <WorkspaceMark
-                accent={defaultWorkspace.accent}
-                emoji={defaultWorkspace.emoji}
-                size="sm"
-              />
-            ) : null}
-            <span className="font-medium text-[color:var(--wb-ink)]">
-              {defaultWorkspace?.name || t('settings.workspaces.defaultName')}
-            </span>
-          </div>
-        </SettingsRow>
-        <SettingsRow
-          id="workspaceFolderLayout"
-          status={
-            <span>
-              {t(
-                usesWorkspaceTopFolder
-                  ? 'settings.workspaces.folderEnabled'
-                  : 'settings.workspaces.folderDisabled',
-                { path: outputRoot.replaceAll('\\', '/') },
-              )}
-            </span>
-          }
-        >
+      <div className="settings-footline">
+        <div data-settings-row="workspaceFolderLayout">
+          <Folder width={15} height={15} aria-hidden="true" />
+          <span>
+            {t(ownFolders ? 'settings.workspaces.savesInOwn' : 'settings.workspaces.savesIn')}{' '}
+            <PathText path={outputRoot} />
+          </span>
           <Button
-            variant="secondary"
+            variant="ghost"
+            size="sm"
             type="button"
-            onClick={() => onShowRow('output', 'workspaceFolders')}
+            aria-label={t('settings.workspaces.changeFolder')}
+            onClick={() => onShowRow('output', 'outputDirectory')}
           >
-            <Folder width={15} height={15} aria-hidden="true" />
-            {t('settings.workspaces.openFolderSettings')}
+            {t('settings.workspaces.change')}
           </Button>
-        </SettingsRow>
-      </SettingsGroup>
+        </div>
+        <div data-settings-row="workspaceMetadata">
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            aria-label={t('settings.library.exportWorkspaceMetadata')}
+            data-tooltip={t('settings.tip.workspaceMetadata')}
+            onClick={onExportMetadata}
+          >
+            {t('settings.library.exportMetadataAction')}
+          </Button>
+        </div>
+      </div>
+
+      {stylesOf ? (
+        <WorkspaceStyleScopeDialog
+          workspaceName={stylesOf.name || t('settings.workspaces.defaultName')}
+          scope={stylesOf.styleScope ?? []}
+          packs={INSTALLED_STYLE_PACK_SUMMARIES}
+          suggestedPackIds={suggestWorkspaceProjectPacks(
+            stylesOf.name || t('settings.workspaces.defaultName'),
+            INSTALLED_STYLE_PACK_SUMMARIES,
+          ).map((pack) => pack.id)}
+          onSave={(nextScope) => setWorkspaceStyleScope?.(stylesOf.id, nextScope)}
+          onClose={() => setStylesOf(null)}
+        />
+      ) : null}
     </div>
   );
 }

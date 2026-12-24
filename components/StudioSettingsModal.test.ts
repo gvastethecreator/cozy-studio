@@ -60,6 +60,9 @@ vi.mock('../services/studio-api/maintenance', async (importOriginal) => ({
 vi.mock('../services/studio-api/catalog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   archiveCatalogByFilter: vi.fn(),
+  queryCatalogWorkspaceSummaries: vi
+    .fn()
+    .mockResolvedValue([{ workspaceId: 'ws-art', imageCount: 7 }]),
 }));
 
 const theme = vi.hoisted(() => ({
@@ -131,6 +134,7 @@ function renderSettingsModal(
         backfillThumbnails: vi.fn(),
         pruneToolingLogs: vi.fn(),
       },
+      onRequestDeleteWorkspace: vi.fn(),
       onResetStudio: vi.fn(),
       isResettingStudio: false,
       ...overrides,
@@ -138,7 +142,7 @@ function renderSettingsModal(
   );
 }
 
-it('finds Spanish settings and focuses maintenance and Library archive controls', () => {
+it('finds Spanish settings and focuses maintenance and Library archive controls', async () => {
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
     configurable: true,
     value: vi.fn(),
@@ -156,9 +160,12 @@ it('finds Spanish settings and focuses maintenance and Library archive controls'
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar ajustes' }), {
     target: { value: 'exportar espacio' },
   });
+  // The export is behind the arrow of the active workspace; the search opens it.
   fireEvent.click(screen.getByRole('button', { name: /^Exportar \/ importar espacio/ }));
-  expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: t('settings.archive.exportLabel') }),
+  await waitFor(() =>
+    expect(document.activeElement?.getAttribute('data-tooltip')).toBe(
+      t('settings.archive.exportTip'),
+    ),
   );
 });
 
@@ -385,8 +392,7 @@ describe('StudioSettingsModal provider defaults', () => {
       skippedStylePacks: [],
     });
     fireEvent.click(screen.getByRole('button', { name: 'Workspaces' }));
-    expect(screen.getByRole('button', { name: 'Export this workspace' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Import workspace ZIP' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Import a workspace ZIP' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Workspace archive ZIP'), {
       target: { files: [new File(['fixture'], 'library.zip', { type: 'application/zip' })] },
     });
@@ -441,25 +447,42 @@ describe('StudioSettingsModal provider defaults', () => {
       { id: 'ws-art', name: 'Concept Art' },
     ];
     let rerender: ReturnType<typeof render>['rerender'] = () => undefined;
-    renderSettingsModal({}, (element) => ({ rerender } = render(element)));
+    const onRequestDeleteWorkspace = vi.fn();
+    renderSettingsModal(
+      { onRequestDeleteWorkspace },
+      (element) => ({ rerender } = render(element)),
+    );
 
     // 1. Workspaces section: list, rename, appearance trigger, default badge, folder link
     fireEvent.click(screen.getByRole('button', { name: 'Workspaces' }));
     expect(document.querySelector('[data-settings-workspace-id="default"]')).not.toBeNull();
     expect(document.querySelector('[data-settings-workspace-id="ws-art"]')).not.toBeNull();
+    // Its settings are behind the arrow, out of reach until it opens.
+    const artDetails = screen.getByRole('button', { name: 'Details of Concept Art' });
+    const artRegion = document.getElementById(artDetails.getAttribute('aria-controls')!)!;
+    expect(artRegion.hasAttribute('inert')).toBe(true);
+    fireEvent.click(artDetails);
+    expect(artRegion.hasAttribute('inert')).toBe(false);
     expect(
       screen.getByRole('button', { name: 'Customize color and emoji for Concept Art' }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Concept Art' }));
     const renameInput = screen.getByLabelText('Rename workspace Concept Art');
     fireEvent.change(renameInput, {
       target: { value: 'World Art' },
     });
-    fireEvent.click(within(renameInput.closest('form')!).getByRole('button', { name: 'Save' }));
+    fireEvent.blur(renameInput);
     expect(workspaceState.renameWorkspace).toHaveBeenCalledWith('ws-art', 'World Art');
+    // The question before a deletion says how many images go to the Trash; the default one stays.
+    fireEvent.click(screen.getByRole('button', { name: 'Delete… Concept Art' }));
+    await waitFor(() =>
+      expect(onRequestDeleteWorkspace).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'ws-art', imageCount: 7 }),
+      ),
+    );
+    expect(screen.queryByRole('button', { name: 'Delete… Outputs' })).toBeNull();
 
-    // Jump to Output folder settings from Workspaces section
-    fireEvent.click(screen.getByRole('button', { name: 'Output folder settings' }));
+    // Jump to Folders & names from the Workspaces section
+    fireEvent.click(screen.getByRole('button', { name: 'Change the output folder' }));
     expect(document.querySelector('[data-settings-row="workspaceFolders"]')).not.toBeNull();
 
     // 2. Styles section owns Style packs, My styles & style defaults; Extensions owns the extension list

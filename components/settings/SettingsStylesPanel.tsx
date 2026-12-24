@@ -2,28 +2,21 @@ import { Button } from '@/components/ui/button';
 import {
   IconCopy as Copy,
   IconEdit as Edit,
-  IconLink as LinkIcon,
+  IconPaletteFilled as Palette,
   IconPlus as Plus,
   IconTrashFilled as Trash,
 } from '@tabler/icons-react';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
+import { lazy, Suspense, useState } from 'react';
+import { useToastUi } from '../../contexts/GlobalContext';
 import { useT } from '../../lib/i18n';
-import {
-  INSTALLED_STYLE_PACK_SUMMARIES,
-  subscribeInstalledStylePacks,
-} from '../../lib/installedStylePacks';
 import type { UserStylePreset } from '../../packages/shared/src';
 import {
   archiveUserStylePreset,
   duplicateUserStylePreset,
 } from '../../services/studio-api/userStyles';
-import type { Workspace } from '../../types';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { useUserStyleLibrary } from '../recipes/useUserStyleLibrary';
-import { suggestWorkspaceProjectPacks } from '../recipes/workspaceStyleScope';
-import { WorkspaceStyleScopeDialog } from '../recipes/WorkspaceStyleScopeDialog';
-import { WorkspaceMark } from '../workspaces/WorkspaceMark';
+import { RowMark } from './RowDetails';
 import { SettingsGroup, SettingsListRow, SettingsProblem, SettingsRow } from './SettingsLayout';
 
 const UserStyleEditorSurface = lazy(() =>
@@ -69,20 +62,24 @@ export function SettingsUserStylesPanel() {
     }
   };
 
+  const newStyle = (
+    <Button
+      variant="secondary"
+      size="sm"
+      type="button"
+      onClick={() => void library.open({ kind: 'create' })}
+    >
+      <Plus width={15} height={15} aria-hidden="true" />
+      {t('settings.styles.newStyle')}
+    </Button>
+  );
+  const empty = library.presets.length === 0;
+
   return (
     <SettingsGroup
       id="styles.user"
-      action={
-        <Button
-          variant="secondary"
-          size="sm"
-          type="button"
-          onClick={() => void library.open({ kind: 'create' })}
-        >
-          <Plus width={15} height={15} aria-hidden="true" />
-          <span className="max-sm:sr-only">{t('settings.styles.newStyle')}</span>
-        </Button>
-      }
+      count={library.presets.length || undefined}
+      action={empty ? undefined : newStyle}
     >
       <SettingsRow id="userStyles" layout="stack">
         {library.error ? (
@@ -91,13 +88,28 @@ export function SettingsUserStylesPanel() {
           </SettingsProblem>
         ) : null}
 
-        {library.presets.length === 0 && !library.error ? (
-          <p role="status" className="settings-note">
-            {t(library.loading ? 'settings.styles.loading' : 'settings.styles.emptyUserStyles')}
-          </p>
+        {empty && !library.error ? (
+          library.loading ? (
+            <p role="status" className="settings-note">
+              {t('settings.styles.loading')}
+            </p>
+          ) : (
+            <ul className="settings-list">
+              <SettingsListRow
+                mark={
+                  <RowMark>
+                    <Palette width={18} height={18} />
+                  </RowMark>
+                }
+                name={t('settings.styles.emptyUserStyles')}
+                detail={t('settings.styles.emptyUserStylesHint')}
+                action={newStyle}
+              />
+            </ul>
+          )
         ) : null}
 
-        {library.presets.length > 0 ? (
+        {!empty ? (
           <ul className="settings-list">
             {library.presets.map((style) => (
               <SettingsListRow
@@ -181,111 +193,5 @@ export function SettingsUserStylesPanel() {
         }}
       />
     </SettingsGroup>
-  );
-}
-
-export function SettingsWorkspaceStylesPanel() {
-  const { t } = useT();
-  const { workspaces, activeWorkspaceId, setWorkspaceStyleScope } = useWorkspaceState();
-  const [, setPacksVersion] = useState(0);
-  const [editingWorkspace, setEditingWorkspace] = useState<Workspace | null>(null);
-
-  useEffect(() => subscribeInstalledStylePacks(() => setPacksVersion((value) => value + 1)), []);
-
-  // The registry mutates this array in place; the subscription above re-renders on change.
-  const packs = INSTALLED_STYLE_PACK_SUMMARIES;
-  const installedIds = new Set(packs.map((pack) => pack.id));
-
-  const orderedWorkspaces = useMemo(
-    () =>
-      [...workspaces].sort(
-        (left, right) =>
-          Number(right.id === activeWorkspaceId) - Number(left.id === activeWorkspaceId),
-      ),
-    [workspaces, activeWorkspaceId],
-  );
-
-  const suggestedPackIds = editingWorkspace
-    ? suggestWorkspaceProjectPacks(
-        editingWorkspace.name || t('settings.workspaces.defaultName'),
-        packs,
-      ).map((pack) => pack.id)
-    : [];
-
-  return (
-    <>
-      {packs.length === 0 ? (
-        <p role="status" className="settings-note">
-          {t('settings.styles.noInstalledPacks')}
-        </p>
-      ) : null}
-      <ul className="settings-list">
-        {orderedWorkspaces.map((workspace) => {
-          const displayName = workspace.name || t('settings.workspaces.defaultName');
-          const scope = workspace.styleScope ?? [];
-          const missingPacks = [
-            ...new Set(scope.map((ref) => ref.packId).filter((id) => !installedIds.has(id))),
-          ];
-          return (
-            <SettingsListRow
-              key={workspace.id}
-              mark={
-                <WorkspaceMark
-                  accent={workspace.accent}
-                  emoji={workspace.emoji}
-                  size="md"
-                  keepEmpty
-                />
-              }
-              name={displayName}
-              badge={
-                workspace.id === activeWorkspaceId ? (
-                  <span className="settings-list-tag" data-active>
-                    {t('settings.workspaces.activeBadge')}
-                  </span>
-                ) : null
-              }
-              detail={
-                <>
-                  {scope.length > 0
-                    ? t('settings.styles.linkedCount', { count: scope.length })
-                    : t('settings.styles.noLinkedStyles')}
-                  {missingPacks.length > 0 ? (
-                    <span className="text-[color:var(--wb-warning)]">
-                      {' · '}
-                      {t('settings.styles.missingPacks', { count: missingPacks.length })}
-                    </span>
-                  ) : null}
-                </>
-              }
-              action={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  disabled={packs.length === 0 && scope.length === 0}
-                  aria-label={`${t('settings.styles.linkStyles')} ${displayName}`}
-                  onClick={() => setEditingWorkspace(workspace)}
-                >
-                  <LinkIcon width={14} height={14} aria-hidden="true" />
-                  {t('settings.styles.linkStyles')}
-                </Button>
-              }
-            />
-          );
-        })}
-      </ul>
-
-      {editingWorkspace ? (
-        <WorkspaceStyleScopeDialog
-          workspaceName={editingWorkspace.name || t('settings.workspaces.defaultName')}
-          scope={editingWorkspace.styleScope ?? []}
-          packs={packs}
-          suggestedPackIds={suggestedPackIds}
-          onSave={(nextScope) => setWorkspaceStyleScope?.(editingWorkspace.id, nextScope)}
-          onClose={() => setEditingWorkspace(null)}
-        />
-      ) : null}
-    </>
   );
 }

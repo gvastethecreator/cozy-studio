@@ -1,10 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { createContext, useContext, useEffect, useId } from 'react';
 import {
-  IconArchiveFilled as Archive,
   IconBellFilled as Bell,
   IconBookFilled as Book,
-  IconBookmarkFilled as Bookmark,
   IconClockFilled as Clock,
   IconCompassFilled as Compass,
   IconCopyFilled as CopyFilled,
@@ -145,7 +143,6 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   startup: Flash,
   styles: Palette,
   userStyles: Wand,
-  workspaceStyles: Bookmark,
   wildcards: At,
   helpers: BookHelpers,
   theme: Paint,
@@ -161,7 +158,6 @@ const SETTINGS_ICONS: Record<SettingsIconName, IconComponent> = {
   dataFolder: Database,
   sources: Network,
   tags: Label,
-  archive: Archive,
   packs: FolderFilled,
   modules: Component,
   agents: Robot,
@@ -214,10 +210,13 @@ export function SettingsGroup({
   id,
   action,
   hideHeading = false,
+  count,
   children,
 }: {
   id: SettingsGroupId;
   action?: ReactNode;
+  /** How many items the list below holds. */
+  count?: number;
   /** The one row inside says the same: the heading stays for screen readers. */
   hideHeading?: boolean;
   children: ReactNode;
@@ -232,6 +231,7 @@ export function SettingsGroup({
     <section className="settings-group" data-settings-group={id} aria-labelledby={headingId}>
       <header className={hideHeading ? 'sr-only' : 'settings-group-header'}>
         <h3 id={headingId}>{label}</h3>
+        {count === undefined ? null : <span className="settings-group-count">{count}</span>}
         {tip && !hideHeading ? <SettingsInfo text={tip} label={label} /> : null}
         {action ? <div className="settings-group-action">{action}</div> : null}
       </header>

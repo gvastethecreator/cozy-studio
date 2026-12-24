@@ -2,7 +2,9 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import {
+  IconArrowLeft as ArrowLeft,
   IconDownload as Download,
+  IconPlus as Plus,
   IconRefresh as RefreshCw,
   IconSearchFilled as Search,
 } from '@tabler/icons-react';
@@ -390,7 +392,10 @@ function buildInstalledBrowsablePacks(installed: InstalledListing | null): Brows
       version: extension.version,
       title: extension.title,
       subtitle: [
-        t('settings.packs.included', { count }),
+        t('settings.packs.styles', { count }),
+        t('settings.packs.version', { version: extension.version }),
+      ].join(' · '),
+      facts: [
         hidden > 0
           ? t('settings.packs.overlap', { unique: Math.max(0, count - hidden), hidden })
           : null,
@@ -428,7 +433,7 @@ function buildRemoteBrowsablePacks(
 function filterExtensionsBySection(
   sources: AvailableExtensionSource[] | null,
   remotePacks: Map<string, BrowsablePack[]>,
-  section: 'installed' | 'discover' | 'updates',
+  section: 'installed' | 'discover',
   query: string,
   bulkWithCards: boolean,
 ) {
@@ -437,9 +442,8 @@ function filterExtensionsBySection(
     `${pack.title} ${pack.packId} ${pack.subtitle}`.toLowerCase().includes(needle);
   const allRemote = (sources ?? []).flatMap((source) => source.extensions);
   const discoveryCount = allRemote.filter((extension) => !extension.installedVersion).length;
-  const updateCount = allRemote.filter((extension) => extension.updateAvailable).length;
   const sectionMatches = (extension: AvailableExtension) =>
-    section === 'updates' ? extension.updateAvailable : !extension.installedVersion;
+    section === 'installed' ? extension.updateAvailable : !extension.installedVersion;
   const sectionRemotePacks = new Map(
     (sources ?? []).map((source) => [
       source.id,
@@ -477,7 +481,6 @@ function filterExtensionsBySection(
   return {
     matches,
     discoveryCount,
-    updateCount,
     sectionRemotePacks,
     installable,
     bulkWantsCards,
@@ -501,7 +504,7 @@ export function SettingsExtensionsPanel() {
   const [bulkWithCards, setBulkWithCards] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [section, setSection] = useState<'installed' | 'discover' | 'updates'>('installed');
+  const [section, setSection] = useState<'installed' | 'discover'>('installed');
   const [query, setQuery] = useState('');
 
   const refresh = useCallback(async () => {
@@ -557,15 +560,8 @@ export function SettingsExtensionsPanel() {
     [installed, language],
   );
   const remotePacks = useMemo(() => buildRemoteBrowsablePacks(sources), [sources, language]);
-  const {
-    matches,
-    discoveryCount,
-    updateCount,
-    sectionRemotePacks,
-    installable,
-    bulkWantsCards,
-    bulkBytes,
-  } = filterExtensionsBySection(sources, remotePacks, section, query, bulkWithCards);
+  const { matches, discoveryCount, sectionRemotePacks, installable, bulkWantsCards, bulkBytes } =
+    filterExtensionsBySection(sources, remotePacks, section, query, bulkWithCards);
 
   const installAll = async () => {
     const failures: string[] = [];
@@ -664,23 +660,39 @@ export function SettingsExtensionsPanel() {
   return (
     <SettingsGroup
       id="styles.packs"
+      count={installed?.extensions.length}
       action={
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          type="button"
-          aria-label={t('settings.providers.checkAgain')}
-          data-tooltip={t('settings.providers.checkAgain')}
-          disabled={loading}
-          onClick={() => void refresh()}
-        >
-          <RefreshCw
-            width={15}
-            height={15}
-            aria-hidden="true"
-            className={loading ? 'animate-spin motion-reduce:animate-none' : undefined}
-          />
-        </Button>
+        <div className="flex gap-(--space-2)">
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            aria-label={t('settings.packs.check')}
+            disabled={loading}
+            onClick={() => void refresh()}
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={loading ? 'animate-spin motion-reduce:animate-none' : undefined}
+            />
+            <span className="max-sm:sr-only">{t('settings.packs.check')}</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            aria-pressed={section === 'discover'}
+            onClick={() => {
+              setSection('discover');
+              setQuery('');
+              setOpenKey(null);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            {t('settings.packs.discover')}
+            {discoveryCount > 0 ? <span className="studio-muted">{discoveryCount}</span> : null}
+          </Button>
+        </div>
       }
     >
       <SettingsRow id="stylePacks" layout="stack">
@@ -753,7 +765,6 @@ export function SettingsExtensionsPanel() {
                   installedPacks={installedPacks.filter(matches)}
                   sources={sources}
                   discoveryCount={discoveryCount}
-                  updateCount={updateCount}
                   tokenConfigured={tokenConfigured}
                   sectionRemotePacks={sectionRemotePacks}
                   installableCount={installable.length}
@@ -789,7 +800,6 @@ function ExtensionsPackListSection({
   installedPacks,
   sources,
   discoveryCount,
-  updateCount,
   tokenConfigured,
   sectionRemotePacks,
   installableCount,
@@ -804,15 +814,14 @@ function ExtensionsPackListSection({
   onOpenPack,
   updateAction,
 }: {
-  section: 'installed' | 'discover' | 'updates';
-  onSectionChange: (section: 'installed' | 'discover' | 'updates') => void;
+  section: 'installed' | 'discover';
+  onSectionChange: (section: 'installed' | 'discover') => void;
   query: string;
   onQueryChange: (value: string) => void;
   installed: InstalledListing | null;
   installedPacks: BrowsablePack[];
   sources: AvailableExtensionSource[] | null;
   discoveryCount: number;
-  updateCount: number;
   tokenConfigured: boolean;
   sectionRemotePacks: Map<string, BrowsablePack[]>;
   installableCount: number;
@@ -827,62 +836,48 @@ function ExtensionsPackListSection({
   onOpenPack: (key: string) => void;
   updateAction: (pack: BrowsablePack) => ReactNode;
 }) {
-  const total =
-    section === 'installed'
-      ? (installed?.extensions.length ?? 0)
-      : section === 'updates'
-        ? updateCount
-        : discoveryCount;
+  const total = section === 'installed' ? (installed?.extensions.length ?? 0) : discoveryCount;
+  const bulk = (
+    <BulkInstallControl
+      updates={section === 'installed'}
+      count={installableCount}
+      bulkBytes={bulkBytes}
+      busyId={busyId}
+      installAll={onInstallAll}
+      bulkWithCards={bulkWithCards}
+      setBulkWithCards={setBulkWithCards}
+      bulkProgress={bulkProgress}
+    />
+  );
   return (
     <>
-      <div className="settings-sticky-header grid gap-(--space-3)">
-        <nav
-          aria-label={t('settings.packs.sections')}
-          className="flex flex-wrap items-center gap-(--space-2)"
-        >
-          {(
-            [
-              [
-                'installed',
-                t('settings.packs.installedTab', { count: installed?.extensions.length ?? '…' }),
-              ],
-              [
-                'discover',
-                t('settings.packs.discoverTab', { count: sources ? discoveryCount : '…' }),
-              ],
-              ...(updateCount > 0 || section === 'updates'
-                ? [['updates', t('settings.packs.updatesTab', { count: updateCount })] as const]
-                : []),
-            ] as const
-          ).map(([id, label]) => (
-            <Button
-              key={id}
-              type="button"
-              variant="ghost"
-              aria-pressed={section === id}
-              data-pack-section={id}
-              className="font-normal aria-pressed:bg-[color:var(--accent-tint)] aria-pressed:font-semibold"
-              onClick={() => {
-                onSectionChange(id);
-                onQueryChange('');
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-          {section !== 'installed' ? (
-            <SettingsInfo
-              text={[
-                t('settings.packs.installHint'),
-                tokenConfigured ? t('settings.packs.token') : null,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              label={t('settings.packs.getMore')}
-            />
-          ) : null}
-        </nav>
-        {total >= SEARCH_FROM ? (
+      {section === 'discover' ? (
+        <div className="flex items-center gap-(--space-2)">
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            onClick={() => {
+              onSectionChange('installed');
+              onQueryChange('');
+            }}
+          >
+            <ArrowLeft aria-hidden="true" />
+            {t('settings.packs.back')}
+          </Button>
+          <SettingsInfo
+            text={[
+              t('settings.packs.installHint'),
+              tokenConfigured ? t('settings.packs.token') : null,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            label={t('settings.packs.getMore')}
+          />
+        </div>
+      ) : null}
+      {total >= SEARCH_FROM ? (
+        <div className="settings-sticky-header">
           <div className="styles-catalog-search">
             <Input
               type="search"
@@ -896,8 +891,9 @@ function ExtensionsPackListSection({
               onClear={() => onQueryChange('')}
             />
           </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
+      {section === 'installed' ? bulk : null}
       {section === 'installed' && (installed || !error) && (
         <InstalledPacksSection
           listing={installed}
@@ -907,18 +903,9 @@ function ExtensionsPackListSection({
         />
       )}
 
-      {(section === 'discover' || section === 'updates') && (
+      {section === 'discover' && (
         <section className="grid gap-(--space-3)" aria-label={t('settings.packs.getMore')}>
-          <BulkInstallControl
-            updates={section === 'updates'}
-            count={installableCount}
-            bulkBytes={bulkBytes}
-            busyId={busyId}
-            installAll={onInstallAll}
-            bulkWithCards={bulkWithCards}
-            setBulkWithCards={setBulkWithCards}
-            bulkProgress={bulkProgress}
-          />
+          {bulk}
 
           {sources?.length === 0 && !error ? (
             <p role="status" className="text-xs studio-muted">
@@ -932,17 +919,11 @@ function ExtensionsPackListSection({
           <AvailablePackSources
             sources={sources}
             remotePacks={sectionRemotePacks}
-            emptyLabel={t(
-              query.trim()
-                ? 'settings.packs.noneMatch'
-                : section === 'updates'
-                  ? 'settings.packs.upToDate'
-                  : 'settings.packs.nothingNew',
-            )}
+            emptyLabel={t(query.trim() ? 'settings.packs.noneMatch' : 'settings.packs.nothingNew')}
             onOpen={(pack) => onOpenPack(pack.key)}
           />
 
-          {section === 'discover' && <PrivateHubSection onChanged={onRefresh} />}
+          <PrivateHubSection onChanged={onRefresh} />
         </section>
       )}
     </>

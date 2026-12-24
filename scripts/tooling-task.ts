@@ -73,6 +73,7 @@ const BUN_TEST_FILES = [
   'apps/local-server/src/imagePipeline.bun.test.ts',
   'apps/local-server/src/libraryLocation.bun.test.ts',
   'apps/local-server/src/mcpRoutes.bun.test.ts',
+  'apps/local-server/src/store/store.bun.test.ts',
 ];
 
 const FMT_THREADS = resolveToolThreads('OXFMT_THREADS', DEFAULT_MAX_OXC_THREADS);

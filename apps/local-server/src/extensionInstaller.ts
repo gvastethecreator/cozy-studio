@@ -62,9 +62,21 @@ function verifyArchive(
     );
 }
 
+/** Which signed source installed a pack (ADR 0025). Studio writes it; an archive cannot bring one. */
+export const PACK_SOURCE_FILE = '.cozy-source.json';
+
+/** Also the spellings that Windows takes for the same file: other case, a final dot, a stream. */
+const isPackSource = (name: string) =>
+  path
+    .basename(name)
+    .toLowerCase()
+    .replace(/:.*$/, '')
+    .replace(/[. ]+$/, '') === PACK_SOURCE_FILE;
+
 async function extractZip(zip: JSZip, targetDir: string) {
   for (const file of Object.values(zip.files)) {
     const target = safeEntryPath(targetDir, file.name);
+    if (isPackSource(file.name)) continue;
     if (file.dir) {
       await mkdir(target, { recursive: true });
       continue;
@@ -134,6 +146,8 @@ async function waitForLock(target: string) {
 }
 
 interface ReplaceOptions {
+  /** Last look, after the wait for the turn and right before the first rename. It may refuse. */
+  beforeSwap?: () => Promise<void>;
   validateInstalled?: () => Promise<void>;
   replaceExisting?: boolean;
   /** The folder whose lock covers this swap: a layer shares the lock of its extension. */
@@ -141,10 +155,15 @@ interface ReplaceOptions {
 }
 
 /** Extracts into a staging folder, then swaps it in; the previous folder survives any failure. */
-function replaceFolder(
+export function replaceFolder(
   finalDir: string,
   fill: (stageDir: string) => Promise<void>,
-  { validateInstalled, replaceExisting = true, lockTarget = finalDir }: ReplaceOptions = {},
+  {
+    beforeSwap,
+    validateInstalled,
+    replaceExisting = true,
+    lockTarget = finalDir,
+  }: ReplaceOptions = {},
 ) {
   return enqueueWrite(async () => {
     const operation = `${process.pid}-${randomUUID()}`;
@@ -157,6 +176,7 @@ function replaceFolder(
       await mkdir(stageDir, { recursive: true });
       await fill(stageDir);
       unlock = await waitForLock(lockTarget);
+      await beforeSwap?.();
       if (existsSync(finalDir)) {
         if (!replaceExisting)
           throw withServerText(
@@ -447,7 +467,7 @@ export async function installCodeExtensionArchive({
         new ExtensionInstallError(`${entry.id}: archive cannot contain symbolic links`),
         serverText('extension.links', { id: entry.id }),
       );
-    if (file.dir) continue;
+    if (file.dir || isPackSource(file.name)) continue;
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The size cap needs a running total.
     const bytes = await inflateBounded(file, MAX_CODE_EXPANDED_BYTES - expanded);
     expanded += bytes.byteLength;

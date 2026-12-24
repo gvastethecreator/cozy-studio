@@ -1,5 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, unlinkSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+} from 'node:fs';
 import path from 'node:path';
 import type { ProviderSecretSource } from '../../../../packages/shared/src/providerSecrets';
 import { atomicWrite, resolveSubscriptionAuthFilePath } from '../auth/store';
@@ -16,11 +26,21 @@ const PROVIDER_SECRETS_FILE_VERSION = 1;
 
 export type StoredSecretSource = Exclude<ProviderSecretSource, 'env'>;
 
+/** Says, also after a restart, that nobody confirmed the saved value of one secret. */
+export interface PendingMark {
+  /** True as well when Studio cannot find out. */
+  isSet(): boolean;
+  set(): void;
+  clear(): void;
+}
+
 export interface ProviderSecretBackend {
   readonly source: StoredSecretSource;
   get(name: string): Promise<string | null>;
   set(name: string, value: string): Promise<void>;
   delete(name: string): Promise<void>;
+  /** Only the private file has a place for marks, beside it. */
+  pending?(name: string): PendingMark;
 }
 
 export function providerSecretName(providerId: string, slot: string) {
@@ -82,6 +102,32 @@ export function createFileSecretBackend(filePath: string): ProviderSecretBackend
       delete secrets[name];
       write(secrets);
     },
+    pending: (name) => createPendingMark(`${filePath}.${name.replaceAll('/', '-')}.pending`),
+  };
+}
+
+/** An empty file: the mark is that it exists. */
+function createPendingMark(filePath: string): PendingMark {
+  return {
+    isSet: () => {
+      try {
+        statSync(filePath);
+        return true;
+      } catch (error) {
+        return (error as NodeJS.ErrnoException).code !== 'ENOENT';
+      }
+    },
+    set: () => {
+      mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
+      const file = openSync(filePath, 'a', 0o600);
+      try {
+        // On the disk before the change that it announces.
+        fsyncSync(file);
+      } finally {
+        closeSync(file);
+      }
+    },
+    clear: () => rmSync(filePath, { force: true }),
   };
 }
 
@@ -105,6 +151,8 @@ export interface ProviderSecretStore {
     source?: StoredSecretSource,
   ): Promise<StoredSecretSource>;
   remove(providerId: string, slot: string, source?: StoredSecretSource): Promise<void>;
+  /** For an owner that must know after a restart whether its last change was confirmed. */
+  pending(providerId: string, slot: string): PendingMark;
 }
 
 export function createProviderSecretStore({
@@ -212,12 +260,21 @@ export function createProviderSecretStore({
       }
       cache.delete(name);
     },
+    pending(providerId, slot) {
+      const mark = file.pending?.(providerSecretName(providerId, slot));
+      if (!mark) throw new Error('No place for a pending mark.');
+      return mark;
+    },
   };
 }
 
 function isTestRun() {
   return process.env.VITEST === 'true' || process.env.NODE_ENV === 'test';
 }
+
+/** Whether a test run or whoever started Studio asked for the private file. */
+export const isFileSecretStoreChosen = () =>
+  isTestRun() || process.env.STUDIO_SECRET_STORE?.trim() === 'file';
 
 /** Tests use a per-process file and never the OS store, like the subscription auth store. */
 function defaultSecretsFilePath() {
@@ -256,9 +313,7 @@ let defaultStore: ProviderSecretStore | null = null;
 export function getProviderSecretStore() {
   defaultStore ??= createProviderSecretStore({
     os:
-      isTestRun() ||
-      process.env.STUDIO_SECRET_STORE?.trim() === 'file' ||
-      (process.platform === 'linux' && !linuxSecretStoreLoadable())
+      isFileSecretStoreChosen() || (process.platform === 'linux' && !linuxSecretStoreLoadable())
         ? null
         : createOsSecretBackend(),
     file: createFileSecretBackend(defaultSecretsFilePath()),

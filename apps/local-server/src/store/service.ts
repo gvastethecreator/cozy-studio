@@ -388,6 +388,13 @@ export function createStoreService({
     return { code, title: shortText(name), picture: (await pictures()).get(code) ?? null };
   };
 
+  const accountEmail = async (mark = session.mark()) => {
+    const profile = await session.json('/me', { mark });
+    if (!isRecord(profile) || typeof profile.email !== 'string' || !profile.email)
+      throw unreadable();
+    return profile.email;
+  };
+
   const parseOffer = async (row: unknown): Promise<StoreGiftOffer> => {
     if (
       !isRecord(row) ||
@@ -399,7 +406,7 @@ export function createStoreService({
       throw unreadable();
     return {
       id: row.id,
-      ...(await offerDetails(row.pack, row.title)),
+      ...(await offerDetails(row.pack, row.name)),
       sender: row.sender.slice(0, 40),
       until: row.until,
     };
@@ -483,6 +490,7 @@ export function createStoreService({
       if (pack) jobs.get(pack.id)?.abort.abort();
     },
 
+    accountEmail,
     async previewCode(code: string): Promise<StoreCodePreview> {
       const mark = session.mark();
       const value = await session.json('/codes/preview', {
@@ -491,12 +499,12 @@ export function createStoreService({
         mark,
         once: true,
       });
-      if (!isRecord(value) || typeof value.until !== 'number' || typeof value.account !== 'string')
-        throw unreadable();
-      const details = await offerDetails(value.pack, value.title);
+      if (!isRecord(value) || typeof value.until !== 'number') throw unreadable();
+      const account = await accountEmail(mark);
+      const details = await offerDetails(value.pack, value.name);
       if (mark !== session.mark()) throw new StoreError('signed_out', 'The connection changed.');
       previewed.add(code);
-      return { ...details, until: value.until, account: value.account };
+      return { ...details, until: value.until, account };
     },
     async redeemCode(code: string) {
       if (!previewed.has(code)) throw new StoreError('changed', 'See what the code gives first.');

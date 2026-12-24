@@ -75,6 +75,7 @@
     "POST /api/store/gift/prepare": "ui: the download that the opening shows; studio_install_extension does it in one step",
     "POST /api/store/gift/open": "tool:studio_install_extension",
     "POST /api/store/gift/dismiss": "user: only the person closes a gift for good",
+    "POST /api/store/me": "user: the verified address belongs only to the signed-in person",
     "* /api/store/connect": "user: signing in to the store is the person's own approval in their browser",
     "DELETE /api/store/session": "user: signing out of the store belongs to the person who signed in",
     "* /api/store/codes/*": "user: a code is worth money and cannot be used twice",

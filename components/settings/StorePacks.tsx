@@ -28,6 +28,7 @@ import {
   cancelStoreConnect,
   cancelStoreInstall,
   connectStore,
+  getStoreAccount,
   installStorePack,
   listStoreDevices,
   previewStoreCode,
@@ -463,6 +464,7 @@ function RedeemDialog({ onClosed, onRedeemed }: { onClosed: () => void; onRedeem
 /** The Studios of this account, and the ways out. */
 function StoreAccountSection({ onSignedOut }: { onSignedOut: (told: boolean) => void }) {
   const { t } = useT();
+  const [email, setEmail] = useState('');
   const [devices, setDevices] = useState<StoreDevice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -471,7 +473,9 @@ function StoreAccountSection({ onSignedOut }: { onSignedOut: (told: boolean) => 
   const load = async () => {
     setError(null);
     try {
-      setDevices(await listStoreDevices());
+      const [account, list] = await Promise.all([getStoreAccount(), listStoreDevices()]);
+      setEmail(account.email);
+      setDevices(list);
     } catch (reason) {
       setError(storeFailureText(reason));
     }
@@ -498,6 +502,7 @@ function StoreAccountSection({ onSignedOut }: { onSignedOut: (told: boolean) => 
       <summary>{t('store.account.title')}</summary>
       <div className="grid gap-(--space-3) pt-(--space-2)">
         {error ? <SettingsProblem onRetry={() => void load()}>{error}</SettingsProblem> : null}
+        {email && !error ? <p className="settings-note wrap-anywhere">{email}</p> : null}
         {!devices && !error ? <p className="settings-note">{t('store.account.loading')}</p> : null}
         {devices ? (
           <ul className="settings-list" aria-label={t('store.account.title')}>

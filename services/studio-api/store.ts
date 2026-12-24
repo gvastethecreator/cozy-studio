@@ -41,6 +41,7 @@ export const listStoreGifts = () => request<StoreGiftOffer[]>('/api/store/gifts'
 export const answerStoreGift = (id: string, answer: 'accept' | 'refuse') =>
   act<void>(`/gifts/${id}/${answer}`, 'POST');
 
+export const getStoreAccount = () => act<{ email: string }>('/me', 'POST');
 export const listStoreDevices = () => request<StoreDevice[]>('/api/store/devices');
 export const removeStoreDevice = (id: string) => act<void>(`/devices/${id}`, 'DELETE');
 

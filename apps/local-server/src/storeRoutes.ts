@@ -92,6 +92,10 @@ export function createStoreRoutes(store: StoreService | null, gift: GiftService 
   }
   if (!store) return app;
 
+  app.post('/me', async (c) => {
+    personOnly(c);
+    return c.json({ email: await store.accountEmail() });
+  });
   app.post('/connect', async (c) => {
     personOnly(c);
     return c.json(await store.connect((await json(c)).language === 'es' ? 'es' : 'en'));

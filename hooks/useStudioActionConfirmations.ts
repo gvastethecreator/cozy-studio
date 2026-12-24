@@ -47,7 +47,7 @@ interface UseStudioActionConfirmationsProps {
   deleteWorkspace: (workspaceId: string) => void | Promise<void>;
   resetStudio: () => void | Promise<void>;
   /** Purges the whole Trash, or only one workspace's trashed images when given its id. */
-  emptyTrash: (workspaceId?: string | null) => void;
+  emptyTrash: (workspaceId?: string | null) => unknown;
 }
 
 export function useStudioActionConfirmations({
@@ -176,7 +176,11 @@ export function useStudioActionConfirmations({
   );
 
   const requestEmptyTrash = useCallback(
-    (groupCount: number, workspace?: { id: string; name?: string | null } | null) => {
+    (
+      groupCount: number,
+      workspace?: { id: string; name?: string | null } | null,
+      onEmptied?: () => void,
+    ) => {
       const workspaceLabel = workspace ? workspace.name || workspace.id : null;
       requestConfirmation(
         {
@@ -187,7 +191,10 @@ export function useStudioActionConfirmations({
           confirmLabel: t('library.trash.empty'),
           tone: 'danger',
         },
-        () => emptyTrash(workspace?.id ?? null),
+        async () => {
+          await emptyTrash(workspace?.id ?? null);
+          onEmptied?.();
+        },
       );
     },
     [emptyTrash, requestConfirmation],

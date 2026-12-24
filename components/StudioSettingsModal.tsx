@@ -133,6 +133,7 @@ interface StudioSettingsModalProps {
   maintenance: SettingsMaintenancePanelProps['maintenance'];
   /** Asks first, with the number of images that go to the Trash. */
   onRequestDeleteWorkspace: (workspace: Workspace & { imageCount: number }) => void;
+  onRequestEmptyTrash: (count: number, onEmptied: () => void) => void;
   onResetStudio: (facts: StudioResetFacts) => void;
   isResettingStudio: boolean;
 }
@@ -281,6 +282,7 @@ function SettingsDomainContent({
         <SettingsMaintenancePanel
           maintenance={maintenance}
           onRebuild={onResetStudio}
+          onRequestEmptyTrash={modal.onRequestEmptyTrash}
           isRebuilding={isResettingStudio}
           disabled={isSaving}
         />

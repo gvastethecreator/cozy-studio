@@ -9,10 +9,12 @@ import {
   IconPhoto as Photo,
   IconRefresh as Refresh,
   IconTool as Tool,
+  IconTrash as Trash,
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ConfirmationModal } from '../ConfirmationModal';
 import type {
+  CatalogTrashSummaryFacet,
   CatalogWorkspaceSummary,
   InputStoreMoveResult,
   InputStoreStatus,
@@ -63,6 +65,8 @@ export interface SettingsMaintenancePanelProps {
     pruneToolingLogs: (input?: { retainPerTask?: number }) => void | Promise<void>;
   };
   onRebuild: (facts: StudioResetFacts) => void;
+  /** Asks first; `onEmptied` runs when the files are gone. */
+  onRequestEmptyTrash: (count: number, onEmptied: () => void) => void;
   isRebuilding: boolean;
   /** While Settings saves. */
   disabled: boolean;
@@ -73,9 +77,9 @@ function useLibraryHealthData() {
   const [data, setData] = useState<{
     summaries: CatalogWorkspaceSummary[] | null;
     growth: LibraryGrowthReport | null;
-    trashBytes: number;
+    trash: CatalogTrashSummaryFacet | null;
     freeBytes: number | null;
-  }>({ summaries: null, growth: null, trashBytes: 0, freeBytes: null });
+  }>({ summaries: null, growth: null, trash: null, freeBytes: null });
   const [loading, setLoading] = useState(false);
   const mounted = useRef(true);
   const load = useCallback(async () => {
@@ -90,7 +94,7 @@ function useLibraryHealthData() {
     setData({
       summaries,
       growth,
-      trashBytes: trash?.trash?.totalFileSizeBytes ?? 0,
+      trash: trash?.trash ?? null,
       freeBytes: health?.storage?.libraryFreeBytes ?? null,
     });
     setLoading(false);
@@ -187,6 +191,7 @@ function HealthRow({
 export function SettingsMaintenancePanel({
   maintenance,
   onRebuild,
+  onRequestEmptyTrash,
   isRebuilding,
   disabled,
 }: SettingsMaintenancePanelProps) {
@@ -274,10 +279,18 @@ export function SettingsMaintenancePanel({
     workspaces.find((workspace) => workspace.id === id)?.name ??
     (id === 'default' ? t('settings.health.defaultWorkspace') : id);
 
+  const { trash } = health;
+  const emptyTrash = async () => {
+    // The question says how many images it deletes, so it counts them now.
+    const now = (await getCatalogTrashFacets().catch(() => null))?.trash ?? trash;
+    if (now?.totalCount) onRequestEmptyTrash(now.totalCount, () => void health.reload());
+    else void health.reload();
+  };
+
   // Everything that is not an image, a thumbnail or the database, named one by one on hover.
   const other = [
     { label: t('settings.health.storage.logs'), bytes: logBytes },
-    { label: t('settings.health.storage.trash'), bytes: health.trashBytes },
+    { label: t('settings.health.storage.trash'), bytes: trash?.totalFileSizeBytes ?? 0 },
     {
       label: t('settings.health.storage.references'),
       bytes: folder('references') + (inputs.status?.store.bytes ?? 0),
@@ -389,6 +402,30 @@ export function SettingsMaintenancePanel({
   ].filter(Boolean);
   const none = t('settings.health.noImages');
   const unknown = { value: '—', note: t('settings.health.notChecked') };
+
+  /** The workspaces with the most images, one tone each; past four, the rest share the last. */
+  const spaceParts = (items: Array<{ id: string; name: string; count: number }>): ChartPart[] => {
+    const sorted = items.toSorted((a, b) => b.count - a.count);
+    const rest = sorted.length > 4 ? sorted.splice(3) : [];
+    return [
+      ...sorted.map(({ id, name, count }, index): ChartPart => ({
+        key: id,
+        value: count,
+        tone: TONES[index]!,
+        tip: t('settings.health.spaceTip', { name, count }),
+      })),
+      ...(rest.length
+        ? [
+            {
+              key: 'rest',
+              value: rest.reduce((total, { count }) => total + count, 0),
+              tone: TONES[3],
+              tip: t('settings.health.otherSpaces', { count: rest.length }),
+            },
+          ]
+        : []),
+    ];
+  };
 
   const [findingCopies, setFindingCopies] = useState(false);
   const activeName = spaceName(activeWorkspaceId);
@@ -673,6 +710,54 @@ export function SettingsMaintenancePanel({
         />
 
         <HealthRow
+          id="emptyTrash"
+          icon={<Trash aria-hidden="true" />}
+          name={t('settings.health.row.trash')}
+          tip={t('settings.health.tip.trash')}
+          chart={
+            <TickChart
+              label={t('settings.health.row.trash')}
+              parts={spaceParts(
+                (trash?.workspaces ?? []).map((space) => ({
+                  id: space.workspaceId,
+                  // A deleted workspace has no name; its images are still in the Trash.
+                  name: space.name || spaceName(space.workspaceId),
+                  count: space.count,
+                })),
+              )}
+            />
+          }
+          {...(!trash
+            ? unknown
+            : {
+                value: formatBytes(trash.totalFileSizeBytes),
+                note: trash.totalCount
+                  ? t('settings.health.images', { count: trash.totalCount })
+                  : t('settings.health.trashEmpty'),
+              })}
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              aria-label={t('library.trash.empty')}
+              data-tooltip={t(
+                trash?.totalCount
+                  ? 'settings.health.doTip.trash'
+                  : trash
+                    ? 'settings.health.trashEmpty'
+                    : 'settings.health.notChecked',
+              )}
+              disabled={busy || !trash?.totalCount}
+              className="text-[color:var(--wb-danger)]"
+              onClick={() => void emptyTrash()}
+            >
+              {t('settings.health.do.trash')}
+            </Button>
+          }
+        />
+
+        <HealthRow
           id="rebuild"
           icon={<Tool aria-hidden="true" />}
           name={t('settings.health.row.data')}
@@ -680,29 +765,13 @@ export function SettingsMaintenancePanel({
           chart={
             <TickChart
               label={t('settings.health.row.data')}
-              parts={[
-                ...spaces.slice(0, spaces.length > 4 ? 3 : 4).map((space, index): ChartPart => ({
-                  key: space.workspaceId,
-                  value: space.imageCount,
-                  tone: TONES[index]!,
-                  tip: t('settings.health.spaceTip', {
-                    name: spaceName(space.workspaceId),
-                    count: space.imageCount,
-                  }),
+              parts={spaceParts(
+                spaces.map((space) => ({
+                  id: space.workspaceId,
+                  name: spaceName(space.workspaceId),
+                  count: space.imageCount,
                 })),
-                ...(spaces.length > 4
-                  ? [
-                      {
-                        key: 'rest',
-                        value: spaces
-                          .slice(3)
-                          .reduce((total, space) => total + space.imageCount, 0),
-                        tone: TONES[3],
-                        tip: t('settings.health.otherSpaces', { count: spaces.length - 3 }),
-                      },
-                    ]
-                  : []),
-              ]}
+              )}
             />
           }
           {...(!health.summaries

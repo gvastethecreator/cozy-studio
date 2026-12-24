@@ -3236,6 +3236,7 @@ export const es: Dictionary = {
   'settings.health.row.database': 'Base de datos',
   'settings.health.row.logs': 'Registros',
   'settings.health.row.data': 'Datos de Studio',
+  'settings.health.row.trash': 'Papelera',
   'settings.health.tip.thumbnails':
     'Las imágenes pequeñas que muestra la Biblioteca. Cada raya es una parte de tus imágenes.',
   'settings.health.tip.copies':
@@ -3244,9 +3245,11 @@ export const es: Dictionary = {
     'Lo que usa la base de datos y la parte temporal que Studio vacía solo.',
   'settings.health.tip.logs': 'Notas que ayudan a encontrar un fallo.',
   'settings.health.tip.data': 'Tus imágenes en cada espacio.',
+  'settings.health.tip.trash': 'Imágenes borradas de todos los espacios.',
   'settings.health.do.thumbnails': 'Rehacer',
   'settings.health.do.copies': 'Buscar',
   'settings.health.do.close': 'Cerrar',
+  'settings.health.do.trash': 'Vaciar',
   'settings.health.doTip.thumbnails':
     'Hace las que faltan a partir de tus imágenes, que no cambian. Antes pregunta.',
   'settings.health.doTip.thumbnailsOff': 'Todas las imágenes tienen su miniatura.',
@@ -3259,6 +3262,7 @@ export const es: Dictionary = {
   'settings.health.doTip.logsOff': 'No hay registros viejos que quitar.',
   'settings.health.doTip.data':
     'Borra tu Biblioteca, cierra las sesiones de los proveedores y empieza de cero. Solo para un Studio atascado. Antes pregunta.',
+  'settings.health.doTip.trash': 'Las borra para siempre. Antes pregunta.',
   'settings.health.thumbnailsLabel': {
     one: '{ready} de {count} imagen tiene miniatura',
     other: '{ready} de {count} imágenes tienen miniatura',
@@ -3303,6 +3307,7 @@ export const es: Dictionary = {
   'settings.health.otherSpaces': { one: '{count} espacio más', other: '{count} espacios más' },
   'settings.health.storage.images': 'Imágenes',
   'settings.health.storage.trash': 'Papelera',
+  'settings.health.trashEmpty': 'La Papelera está vacía',
   'settings.health.storage.models': 'Modelos 3D',
   'settings.health.storage.other': 'Registros y otros',
   'settings.health.storage.thumbnails': 'Miniaturas',

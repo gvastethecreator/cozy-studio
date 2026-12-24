@@ -89,6 +89,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
     maintenanceDomain,
     libraryDir: settingsLibraryDir,
     onRequestDeleteWorkspace,
+    onRequestEmptyTrash,
     onResetStudio,
     isResettingStudio,
   } = settingsModule;
@@ -182,6 +183,7 @@ export const StudioSystemOverlays: React.FC<StudioSystemOverlaysProps> = ({
               onImportAllNewOutputSourceFiles={importAllNewOutputSourceFiles}
               maintenance={maintenanceDomain}
               onRequestDeleteWorkspace={onRequestDeleteWorkspace}
+              onRequestEmptyTrash={onRequestEmptyTrash}
               onResetStudio={onResetStudio}
               isResettingStudio={isResettingStudio}
             />

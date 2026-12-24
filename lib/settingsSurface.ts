@@ -12,6 +12,7 @@ export interface BuildSettingsSurfaceModuleArgs {
   libraryDir: string | null;
   fallbackLibraryDir?: string | null;
   onRequestDeleteWorkspace: SettingsSurfaceModule['onRequestDeleteWorkspace'];
+  onRequestEmptyTrash: SettingsSurfaceModule['onRequestEmptyTrash'];
   onResetStudio: SettingsSurfaceModule['onResetStudio'];
   isResettingStudio: boolean;
 }
@@ -30,6 +31,7 @@ export function buildSettingsSurfaceModule({
   libraryDir,
   fallbackLibraryDir = null,
   onRequestDeleteWorkspace,
+  onRequestEmptyTrash,
   onResetStudio,
   isResettingStudio,
 }: BuildSettingsSurfaceModuleArgs): SettingsSurfaceModule {
@@ -42,6 +44,7 @@ export function buildSettingsSurfaceModule({
     maintenanceDomain,
     libraryDir: libraryDir ?? fallbackLibraryDir ?? null,
     onRequestDeleteWorkspace,
+    onRequestEmptyTrash,
     onResetStudio,
     isResettingStudio,
   };

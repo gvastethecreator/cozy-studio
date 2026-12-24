@@ -115,6 +115,7 @@ Agents cannot do these. Tell the user where to do them.
 | Review duplicates and move selected copies to the Trash           | Settings > Maintenance > Exact copies > Find                                              |
 | Move images to the Trash                                          | Select them in the Library, then **Move to Trash**, or **Move to Trash** in an image menu |
 | Delete images permanently                                         | **Trash** in the navigation rail, select images, then **Delete permanently**              |
+| Empty the Trash of every workspace                                | Settings > Maintenance > Trash > Empty, or **Empty Trash** in the Trash                   |
 | Private pack hub password                                         | Settings > Styles > Style packs                                                           |
 | Provider keys                                                     | Settings > Providers > **Add key**, or `.env.local` and a restart                         |
 | Ports, Studio data folder, pack sources, worker limits            | `.env.local`, then restart Studio                                                         |

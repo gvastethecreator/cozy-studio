@@ -135,6 +135,7 @@ function renderSettingsModal(
         pruneToolingLogs: vi.fn(),
       },
       onRequestDeleteWorkspace: vi.fn(),
+      onRequestEmptyTrash: vi.fn(),
       onResetStudio: vi.fn(),
       isResettingStudio: false,
       ...overrides,

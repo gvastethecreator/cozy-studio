@@ -985,6 +985,23 @@ export const SETTINGS_ROWS = [
     ],
   },
   {
+    id: 'emptyTrash',
+    group: 'maintenance.storage',
+    labelKey: 'library.trash.empty',
+    tooltipKey: 'settings.health.doTip.trash',
+    keywords: [
+      'trash',
+      'bin',
+      'delete',
+      'permanently',
+      'free up space',
+      'papelera',
+      'borrar',
+      'eliminar',
+      'liberar espacio',
+    ],
+  },
+  {
     id: 'rebuild',
     group: 'maintenance.storage',
     labelKey: 'settings.maintenance.rebuild',

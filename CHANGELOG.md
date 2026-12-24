@@ -124,6 +124,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Version and help on one page:** the version, whether it is up to date and when Studio last looked are in one line. The setup guide says how many steps are left (Settings → Version & help).
 - **Keyboard shortcuts** have their own list with a search, now with renaming, the Trash, styles and zoom. **?** opens it from any view (Settings → Version & help).
 - **Settings on a narrow window** use the whole width: the sections are a list, each one opens as a page and the arrow at the top takes you back. The search and links go straight to the setting (Settings).
+- **Trash** has its row in Maintenance: how much space it takes, how many images it holds and **Empty**, which says how many it deletes and asks first (Settings → Maintenance).
 
 ### Breaking changes and upgrade
 

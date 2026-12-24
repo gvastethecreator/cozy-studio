@@ -117,7 +117,7 @@ Open Settings → **Workspaces**, open a workspace with its arrow and select **E
 
 ### Check the health of your Library
 
-Settings → **Maintenance** starts with one sentence that says if everything is fine, and with the fix beside it when something is not. Below it you see how much space Studio uses and how many images you made in each of the last 12 weeks. Then there is one row for thumbnails, exact copies, the database, the logs and the images of each workspace. Point at a chart to read its numbers. **Rebuild**, **Compact** and **Clean up** say what they will do and ask before they change anything. Your original images are not touched.
+Settings → **Maintenance** starts with one sentence that says if everything is fine, and with the fix beside it when something is not. Below it you see how much space Studio uses and how many images you made in each of the last 12 weeks. Then there is one row for thumbnails, exact copies, the database, the logs, the Trash and the images of each workspace. Point at a chart to read its numbers. **Rebuild**, **Compact** and **Clean up** say what they will do and ask before they change anything. **Empty** deletes for good the images in the Trash of every workspace, after it says how many. Nothing else touches your original images.
 
 ### Review duplicate images
 

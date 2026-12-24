@@ -3161,6 +3161,7 @@ export const en = {
   'settings.health.row.database': 'Database',
   'settings.health.row.logs': 'Logs',
   'settings.health.row.data': 'Studio data',
+  'settings.health.row.trash': 'Trash',
   'settings.health.tip.thumbnails':
     'The small pictures that the Library shows. A tick is a share of your images.',
   'settings.health.tip.copies':
@@ -3169,9 +3170,11 @@ export const en = {
     'What the database uses, and the temporary part that Studio empties by itself.',
   'settings.health.tip.logs': 'Notes that help to find a failure.',
   'settings.health.tip.data': 'Your images in each workspace.',
+  'settings.health.tip.trash': 'Deleted images of every workspace.',
   'settings.health.do.thumbnails': 'Rebuild',
   'settings.health.do.copies': 'Find',
   'settings.health.do.close': 'Close',
+  'settings.health.do.trash': 'Empty',
   'settings.health.doTip.thumbnails':
     'Makes the missing ones from your images, which stay as they are. It asks first.',
   'settings.health.doTip.thumbnailsOff': 'Every image has its thumbnail.',
@@ -3184,6 +3187,7 @@ export const en = {
   'settings.health.doTip.logsOff': 'There are no old logs to remove.',
   'settings.health.doTip.data':
     'Deletes your Library, signs you out of the providers and starts empty. Only for a Studio that is stuck. It asks first.',
+  'settings.health.doTip.trash': 'Deletes them for good. It asks first.',
   'settings.health.thumbnailsLabel': {
     one: '{ready} of {count} image has a thumbnail',
     other: '{ready} of {count} images have a thumbnail',
@@ -3228,6 +3232,7 @@ export const en = {
   },
   'settings.health.storage.images': 'Images',
   'settings.health.storage.trash': 'Trash',
+  'settings.health.trashEmpty': 'The Trash is empty',
   'settings.health.storage.models': '3D models',
   'settings.health.storage.other': 'Logs and other',
   'settings.health.storage.thumbnails': 'Thumbnails',

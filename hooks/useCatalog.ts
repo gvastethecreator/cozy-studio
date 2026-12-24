@@ -121,7 +121,7 @@ export interface UseStudioCatalogControllerResult {
   purgeCatalogImages: (imageIds: string[]) => Promise<boolean>;
   toggleCatalogFavorite: (imageId: string) => void;
   clearCatalogWorkspace: (workspaceId: string) => Promise<void>;
-  emptyCatalogTrash: (workspaceId?: string | null) => void;
+  emptyCatalogTrash: (workspaceId?: string | null) => Promise<boolean>;
   hydrateCatalogDetail: (imageId: string) => Promise<void>;
 }
 
@@ -443,12 +443,11 @@ export function useStudioCatalogController({
   );
 
   const emptyCatalogTrash = useCallback(
-    (workspaceId?: string | null) => {
-      void runCatalogMutation(
+    (workspaceId?: string | null) =>
+      runCatalogMutation(
         purgeCatalogByFilter({ isDeleted: true, ...(workspaceId ? { workspaceId } : {}) }),
         t('library.trash.error.empty'),
-      );
-    },
+      ),
     [runCatalogMutation],
   );
 

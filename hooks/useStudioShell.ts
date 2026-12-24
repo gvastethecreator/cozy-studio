@@ -630,6 +630,10 @@ export function useStudioShell(): StudioShellController {
     resetStudio,
     emptyTrash: emptyCatalogTrash,
   });
+  const requestEmptyWholeTrash = useCallback(
+    (count: number, onEmptied: () => void) => requestEmptyTrash(count, null, onEmptied),
+    [requestEmptyTrash],
+  );
 
   const settingsSurfaceModule = useSettingsSurface({
     isOpen: viewState.overlays.settings.isOpen,
@@ -642,6 +646,7 @@ export function useStudioShell(): StudioShellController {
     libraryDir: studioRuntime.status.diagnostics.health?.libraryDir ?? null,
     fallbackLibraryDir: studioRuntime.onboarding.health?.libraryDir ?? null,
     onRequestDeleteWorkspace: requestDeleteWorkspace,
+    onRequestEmptyTrash: requestEmptyWholeTrash,
     onResetStudio: requestResetStudio,
     isResettingStudio,
   });

@@ -143,6 +143,7 @@ describe('buildStudioOverlayController', () => {
         },
         libraryDir: 'D:/AI-Studio-Library',
         onRequestDeleteWorkspace: () => undefined,
+        onRequestEmptyTrash: () => undefined,
         onResetStudio: () => {
           calls.push('resetStudio');
         },
@@ -318,6 +319,7 @@ describe('buildStudioOverlayController', () => {
         },
         libraryDir: 'D:/from-settings-surface',
         onRequestDeleteWorkspace: () => undefined,
+        onRequestEmptyTrash: () => undefined,
         onResetStudio: () => {
           calls.push('resetStudio');
         },

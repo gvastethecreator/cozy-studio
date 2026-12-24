@@ -150,6 +150,7 @@ export interface StudioSystemOverlaysProps {
     };
     libraryDir: string | null;
     onRequestDeleteWorkspace: (workspace: Workspace & { imageCount: number }) => void;
+    onRequestEmptyTrash: (count: number, onEmptied: () => void) => void;
     onResetStudio: (facts: StudioResetFacts) => void;
     isResettingStudio: boolean;
   };

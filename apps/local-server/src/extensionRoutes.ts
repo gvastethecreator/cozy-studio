@@ -6,7 +6,7 @@ import {
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   compareExtensionVersions,
@@ -27,6 +27,7 @@ import {
   extractPreviewArchive,
   installExtensionArchive,
   installExtensionLayer,
+  removeInstalledExtension,
 } from './extensionInstaller';
 import type { ExtensionHubStore } from './extensionHubStore';
 import {
@@ -553,7 +554,12 @@ export function createExtensionRoutes({
         },
         409,
       );
-    await rm(extension.root, { recursive: true, force: true });
+    try {
+      await removeInstalledExtension(extension.root, id);
+    } catch (error) {
+      if (!(error instanceof ExtensionInstallError)) throw error;
+      return c.json({ error: error.message, errorText: errorServerText(error) }, 409);
+    }
     const { extensions } = await store.list({ refresh: true });
     // The default pack the page celebrates is gone: the empty state must not say otherwise.
     if (

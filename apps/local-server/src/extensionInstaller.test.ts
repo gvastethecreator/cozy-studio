@@ -7,7 +7,7 @@ import JSZip from 'jszip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installExtensionArchive } from './extensionInstaller';
 
-const fault = vi.hoisted(() => ({ swap: false, stageCleanup: false, previousCleanup: false }));
+const fault = vi.hoisted(() => ({ swap: false, stageCleanup: false }));
 vi.mock('node:fs/promises', async (original) => {
   const fs = (await original()) as typeof import('node:fs/promises');
   const { existsSync: exists } = await import('node:fs');
@@ -20,8 +20,6 @@ vi.mock('node:fs/promises', async (original) => {
     rm: async (target: string, options: Parameters<typeof fs.rm>[1]) => {
       if (fault.stageCleanup && target.includes('.stage-') && exists(target))
         throw new Error('staging cleanup denied');
-      if (fault.previousCleanup && target.includes('.previous-') && exists(target))
-        throw new Error('previous cleanup denied');
       return fs.rm(target, options);
     },
   };
@@ -69,7 +67,7 @@ async function release(version: string, extra?: (zip: JSZip) => void) {
 
 let installDir = '';
 afterEach(() => {
-  Object.assign(fault, { swap: false, stageCleanup: false, previousCleanup: false });
+  Object.assign(fault, { swap: false, stageCleanup: false });
   vi.restoreAllMocks();
   return rm(installDir, { recursive: true, force: true });
 });
@@ -82,13 +80,13 @@ describe('installExtensionArchive', () => {
     const pack = await readFile(path.join(installDir, 'example.pack-n', 'pack.json'), 'utf8');
     expect(JSON.parse(pack)).toEqual({ version: '1.1.0' });
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    fault.previousCleanup = true;
+    fault.stageCleanup = true;
     await installExtensionArchive({ ...(await release('1.2.0')), installDir });
     expect(warning).toHaveBeenCalledWith(
       '[extensions:install] Previous folder cleanup failed',
       expect.any(Error),
     );
-    fault.previousCleanup = false;
+    fault.stageCleanup = false;
     await installExtensionArchive({ ...(await release('1.3.0')), installDir });
     expect(
       JSON.parse(await readFile(path.join(installDir, 'example.pack-n', 'pack.json'), 'utf8')),

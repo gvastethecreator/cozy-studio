@@ -1,7 +1,13 @@
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, type Dirent } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { resolveStudioDataRoot } from './config';
+import {
+  CODE_EXTENSION_CHECKSUMS_FILE,
+  readManifestId,
+  recoverInterruptedSwaps,
+} from './extensionInstaller';
 import {
   EXTENSION_LAYERS,
   EXTENSION_MANIFEST_FILE,
@@ -52,6 +58,97 @@ function parseAnyManifest(raw: unknown): ParsedManifest {
   return parsed.ok ? { ok: true, kind: 'style-pack', manifest: parsed.manifest } : parsed;
 }
 
+/** The manifest of the extension that a folder's name says it holds; null for anything else. */
+async function readNamedManifest(folder: string, id: string) {
+  const parsed = parseAnyManifest(
+    JSON.parse(await readFile(path.join(folder, EXTENSION_MANIFEST_FILE), 'utf8')),
+  );
+  return parsed.ok && parsed.manifest.id === id ? parsed : null;
+}
+
+/** Whether a folder has every file that its own manifest, or its checksum list, names. */
+async function isCompleteExtension(folder: string, id: string) {
+  try {
+    const parsed = await readNamedManifest(folder, id);
+    if (!parsed) return false;
+    if (parsed.kind === 'style-pack') {
+      for (const file of Object.values(parsed.manifest.files))
+        JSON.parse(await readFile(path.join(folder, file), 'utf8'));
+      return true;
+    }
+    const { files } = JSON.parse(
+      await readFile(path.join(folder, CODE_EXTENSION_CHECKSUMS_FILE), 'utf8'),
+    ) as { files: Record<string, string> };
+    for (const [name, sha256] of Object.entries(files)) {
+      const target = insideRoot(folder, name);
+      if (!target) return false;
+      if (
+        createHash('sha256')
+          .update(await readFile(target))
+          .digest('hex') !== sha256
+      )
+        return false;
+    }
+    return EXTENSION_MANIFEST_FILE in files;
+  } catch {
+    return false;
+  }
+}
+
+/** A layer has no manifest: it must have a known name and hold only images with content. */
+async function isCompleteLayer(folder: string, name: string) {
+  if (!EXTENSION_LAYERS.some((known) => known === name)) return false;
+  const files = await readdir(folder, { withFileTypes: true, recursive: true });
+  for (const file of files) {
+    if (file.isDirectory()) continue;
+    if (!file.isFile() || !/\.(webp|png|jpe?g|avif)$/i.test(file.name)) return false;
+    if ((await stat(path.join(file.parentPath, file.name))).size === 0) return false;
+  }
+  return files.some((file) => file.isFile());
+}
+
+/** Not a folder that a swap uses while it works. */
+const isExtensionFolder = (entry: Dirent) =>
+  entry.isDirectory() && !entry.name.includes('.stage-') && !entry.name.includes('.previous-');
+
+/**
+ * Restores the interrupted installs of the install folder: extensions, then the style-pack layers.
+ * Returns whether a copy had to wait because Studio could not read an installed extension.
+ */
+async function recoverInstallFolder(source: string) {
+  if (!existsSync(source)) return false;
+  let waiting = false;
+  await recoverInterruptedSwaps(source, async (folder, id) => {
+    // Its folder can have another name. Then the extension is not missing, and a second one would
+    // stay after an uninstall.
+    let unreadable: unknown;
+    for (const entry of await readdir(source, { withFileTypes: true })) {
+      if (!isExtensionFolder(entry)) continue;
+      try {
+        if ((await readManifestId(path.join(source, entry.name))) === id) return false;
+      } catch (error) {
+        unreadable = error;
+      }
+    }
+    // The folder that Studio cannot read may be this extension. Only the stage of the same swap
+    // proves that the swap never finished: a finished one has no stage any more.
+    const operation = path.basename(folder).slice(`${id}.previous-`.length);
+    if (unreadable && !existsSync(path.join(source, `${id}.stage-${operation}`))) {
+      waiting = true;
+      throw unreadable;
+    }
+    return isCompleteExtension(folder, id);
+  });
+  for (const entry of await readdir(source, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const root = path.join(source, entry.name);
+    // A folder that is not a style pack under its own name is not the installer's to touch.
+    const parsed = await readNamedManifest(root, entry.name).catch(() => null);
+    if (parsed?.kind === 'style-pack') await recoverInterruptedSwaps(root, isCompleteLayer, root);
+  }
+  return waiting;
+}
+
 export interface ExtensionStore {
   /** Cached listing; pass refresh after installing or removing an extension. */
   list(options?: { refresh?: boolean }): Promise<ExtensionListing>;
@@ -95,7 +192,16 @@ function insideRoot(root: string, relativePath: string) {
 }
 
 export function createExtensionStore(sources: string[]): ExtensionStore {
+  let recovered: Promise<boolean> | null = null;
+
   async function scan(): Promise<ExtensionListing> {
+    // The first source is the install folder, the only one Studio writes to.
+    recovered ??= recoverInstallFolder(sources[0]).catch((error) => {
+      console.warn('[extensions] Interrupted installs could not be checked', error);
+      return false;
+    });
+    // A copy that had to wait gets another try at the next scan.
+    if (await recovered) recovered = null;
     const extensions: InstalledExtension[] = [];
     const codeExtensions: InstalledCodeExtension[] = [];
     const invalid: ExtensionListing['invalid'] = [];
@@ -105,28 +211,21 @@ export function createExtensionStore(sources: string[]): ExtensionStore {
         if (!existsSync(source)) return [];
         const entries = await readdir(source, { withFileTypes: true });
         return Promise.all(
-          entries
-            .filter(
-              (entry) =>
-                entry.isDirectory() &&
-                !entry.name.includes('.stage-') &&
-                !entry.name.includes('.previous-'),
-            )
-            .map(async (entry) => {
-              const root = path.join(source, entry.name);
-              const manifestPath = path.join(root, EXTENSION_MANIFEST_FILE);
-              if (!existsSync(manifestPath)) return null;
-              try {
-                const raw: unknown = JSON.parse(await readFile(manifestPath, 'utf8'));
-                return { root, source, parsed: parseAnyManifest(raw) };
-              } catch {
-                return {
-                  root,
-                  source,
-                  parsed: { ok: false as const, issues: ['extension.json is not valid JSON'] },
-                };
-              }
-            }),
+          entries.filter(isExtensionFolder).map(async (entry) => {
+            const root = path.join(source, entry.name);
+            const manifestPath = path.join(root, EXTENSION_MANIFEST_FILE);
+            if (!existsSync(manifestPath)) return null;
+            try {
+              const raw: unknown = JSON.parse(await readFile(manifestPath, 'utf8'));
+              return { root, source, parsed: parseAnyManifest(raw) };
+            } catch {
+              return {
+                root,
+                source,
+                parsed: { ok: false as const, issues: ['extension.json is not valid JSON'] },
+              };
+            }
+          }),
         );
       }),
     );

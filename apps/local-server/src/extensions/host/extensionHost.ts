@@ -1,11 +1,15 @@
 import { ANALYSIS_AGENT_TIMEOUT_MS } from '../../../../../packages/analysis/limits';
 import type { Database } from 'bun:sqlite';
 import {
+  errorServerText,
   serverText,
   withServerText,
   type ServerText,
 } from '../../../../../packages/shared/src/serverMessages';
-import type { ExtensionCompatibilityIssue } from '../../extensionInstaller';
+import {
+  removeInstalledExtension,
+  type ExtensionCompatibilityIssue,
+} from '../../extensionInstaller';
 import {
   findWorkflowLabel,
   type WorkflowLabel,
@@ -2025,7 +2029,14 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       turnedOff.add(id);
       options.trust.disable(id);
       await Promise.all([stopSupervisor(id), stopComfyFor(id, true)]);
-      await rm(installed.root, { recursive: true, force: true });
+      await removeInstalledExtension(installed.root, id).catch((error) => {
+        const text = errorServerText(error);
+        if (!text) throw error;
+        throw withServerText(
+          new ExtensionHostError('extension_unavailable', (error as Error).message, 409),
+          text,
+        );
+      });
       options.trust.forgetInstall(id);
       await options.store.list({ refresh: true });
       options.log('info', `[${id}] removed; its data folder stays`);

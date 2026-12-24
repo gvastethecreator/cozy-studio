@@ -5,8 +5,11 @@ import {
 } from '../../../packages/shared/src/serverMessages';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { setTimeout as sleep } from 'node:timers/promises';
 import JSZip from 'jszip';
 import {
   EXTENSION_MANIFEST_FILE,
@@ -74,23 +77,86 @@ async function extractZip(zip: JSZip, targetDir: string) {
 // ponytail: global write queue protects parent/layer swaps; use per-extension queues if throughput matters.
 let installWriteQueue = Promise.resolve();
 
+function enqueueWrite(run: () => Promise<void>) {
+  const result = installWriteQueue.then(run);
+  installWriteQueue = result.catch(() => undefined);
+  return result;
+}
+
+const LOCK_WAIT_MS = 30_000;
+const SQLITE_BUSY = 5;
+
+/**
+ * Takes the lock of one target; null while someone else holds it. The lock is a database
+ * transaction, so it also excludes other processes and ends with the process that holds it.
+ */
+async function tryLock(target: string) {
+  const folder = path.join(path.dirname(target), '.locks');
+  await mkdir(folder, { recursive: true });
+  const lock = new DatabaseSync(path.join(folder, `${path.basename(target)}.lock`));
+  try {
+    lock.exec('PRAGMA busy_timeout = 0; PRAGMA journal_mode = MEMORY; BEGIN EXCLUSIVE');
+  } catch (error) {
+    lock.close();
+    if ((error as { errcode?: number }).errcode === SQLITE_BUSY) return null;
+    throw error;
+  }
+  return () => lock.close();
+}
+
+function busy(target: string) {
+  const id = path.basename(target);
+  return withServerText(
+    new ExtensionInstallError(
+      `Another Studio may be changing ${id}. Close any other open Studio and try again. If it continues, restart the computer.`,
+    ),
+    serverText('extension.busy', { id }),
+  );
+}
+
+function unreadable(id: string, folder: string) {
+  return withServerText(
+    new ExtensionInstallError(
+      `Studio could not read a copy of ${id}, so it removed nothing. Try again. If it continues, check the permissions of ${folder}`,
+    ),
+    serverText('extension.unreadable', { id, folder }),
+  );
+}
+
+async function waitForLock(target: string) {
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    const unlock = await tryLock(target);
+    if (unlock) return unlock;
+    if (Date.now() > deadline) throw busy(target);
+    await sleep(100);
+  }
+}
+
+interface ReplaceOptions {
+  validateInstalled?: () => Promise<void>;
+  replaceExisting?: boolean;
+  /** The folder whose lock covers this swap: a layer shares the lock of its extension. */
+  lockTarget?: string;
+}
+
 /** Extracts into a staging folder, then swaps it in; the previous folder survives any failure. */
 function replaceFolder(
   finalDir: string,
   fill: (stageDir: string) => Promise<void>,
-  validateInstalled?: () => Promise<void>,
-  replaceExisting = true,
+  { validateInstalled, replaceExisting = true, lockTarget = finalDir }: ReplaceOptions = {},
 ) {
-  const result = installWriteQueue.then(async () => {
-    const stageDir = `${finalDir}.stage-${process.pid}`;
-    const previousDir = `${finalDir}.previous-${process.pid}-${randomUUID()}`;
+  return enqueueWrite(async () => {
+    const operation = `${process.pid}-${randomUUID()}`;
+    const stageDir = `${finalDir}.stage-${operation}`;
+    const previousDir = `${finalDir}.previous-${operation}`;
     let movedPrevious = false;
     let installedStage = false;
-    await rm(stageDir, { recursive: true, force: true });
+    let unlock: (() => void) | undefined;
     try {
       await mkdir(stageDir, { recursive: true });
       await fill(stageDir);
-      await mkdir(path.dirname(finalDir), { recursive: true });
+      unlock = await waitForLock(lockTarget);
       if (existsSync(finalDir)) {
         if (!replaceExisting)
           throw withServerText(
@@ -105,19 +171,165 @@ function replaceFolder(
       await validateInstalled?.();
     } catch (error) {
       try {
-        if (installedStage) await rm(finalDir, { recursive: true, force: true });
+        if (installedStage) await rename(finalDir, stageDir);
         if (movedPrevious) await rename(previousDir, finalDir);
       } finally {
+        unlock?.();
         await rm(stageDir, { recursive: true, force: true });
       }
       throw error;
     }
-    await rm(previousDir, { recursive: true, force: true }).catch((error) => {
+    try {
+      // It gives up its name first: a copy called previous is always whole, never half deleted.
+      if (movedPrevious) await rename(previousDir, stageDir);
+      await rm(stageDir, { recursive: true, force: true });
+    } catch (error) {
       console.warn('[extensions:install] Previous folder cleanup failed', error);
-    });
+    } finally {
+      unlock();
+    }
   });
-  installWriteQueue = result.catch(() => undefined);
-  return result;
+}
+
+/** The names of `replaceFolder`. The stage of an earlier Studio version has no unique part. */
+const PID = '([1-9]\\d*)';
+const UNIQUE = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const LEFTOVER = new RegExp(`^(.+)\\.(?:stage-${PID}(?:-${UNIQUE})?|previous-${PID}-${UNIQUE})$`);
+
+function isRunning(pid: number) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * Whether the process that made the folder may still be at work on it. Systems use a process id
+ * again, but no process outlives a restart: a folder from before the last one is never active.
+ */
+async function isActive(folder: string, pid: number) {
+  if (pid === process.pid || !isRunning(pid)) return false;
+  const changed = (await stat(folder).catch(() => null))?.ctimeMs ?? Infinity;
+  return changed >= Date.now() - os.uptime() * 1000;
+}
+
+/** The stage and previous folders that swaps left in `parent`. */
+async function readLeftovers(parent: string) {
+  const leftovers = [];
+  for (const entry of await readdir(parent, { withFileTypes: true })) {
+    const match = entry.isDirectory() ? LEFTOVER.exec(entry.name) : null;
+    if (!match) continue;
+    const folder = path.join(parent, entry.name);
+    leftovers.push({
+      folder,
+      name: match[1],
+      previous: match[3] !== undefined,
+      active: await isActive(folder, Number(match[2] ?? match[3])),
+    });
+  }
+  return leftovers;
+}
+
+/**
+ * The id in the manifest of a folder; undefined when it has no manifest or not a valid one. Any
+ * other failure is thrown: a file that is only locked for a moment says nothing about the folder.
+ */
+export async function readManifestId(folder: string): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(path.join(folder, EXTENSION_MANIFEST_FILE), 'utf8'))?.id;
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    if (error instanceof SyntaxError || ['ENOENT', 'ENOTDIR', 'EISDIR'].includes(code ?? ''))
+      return undefined;
+    throw error;
+  }
+}
+
+/** Whether `other` is this same folder, as on a system that ignores case, or no folder at all. */
+async function isSameOrMissing(folder: string, other: string) {
+  if (folder === other || !existsSync(other)) return true;
+  if (!existsSync(folder)) return false;
+  const [a, b] = await Promise.all([folder, other].map((one) => stat(one, { bigint: true })));
+  return a.dev === b.dev && a.ino === b.ino;
+}
+
+/**
+ * Finishes the swaps that a crash or a power cut stopped halfway in `parent`: a folder whose final
+ * name is missing gets its previous copy back. That needs exactly one previous copy, complete, and
+ * no other process at work on it. In every other case all the copies stay; this never deletes.
+ */
+export async function recoverInterruptedSwaps(
+  parent: string,
+  isComplete: (folder: string, name: string) => Promise<boolean>,
+  lockTarget?: string,
+) {
+  const names = new Set((await readLeftovers(parent)).map(({ name }) => name));
+  for (const name of names) {
+    const finalDir = path.join(parent, name);
+    if (existsSync(finalDir)) continue;
+    let unlock: (() => void) | null = null;
+    try {
+      unlock = await tryLock(lockTarget ?? finalDir);
+      if (!unlock || existsSync(finalDir)) continue;
+      const leftovers = (await readLeftovers(parent)).filter((leftover) => leftover.name === name);
+      const copies = leftovers.filter(({ previous }) => previous);
+      if (copies.length === 0 || leftovers.some(({ active }) => active)) continue;
+      if (copies.length > 1 || !(await isComplete(copies[0].folder, name))) {
+        console.warn(`[extensions:install] ${name}: no single complete previous copy; all stay`);
+        continue;
+      }
+      await rename(copies[0].folder, finalDir);
+      console.warn(`[extensions:install] ${name}: restored after an interrupted install`);
+    } catch (error) {
+      console.warn(`[extensions:install] ${name}: recovery failed; the copies stay`, error);
+    } finally {
+      unlock?.();
+    }
+  }
+}
+
+/**
+ * Removes an extension that the user uninstalls, with the copies that earlier swaps left behind:
+ * otherwise the next start would take one for an interrupted install and bring it back. While
+ * another process may be at work on such a copy, or Studio cannot read one, nothing is removed. A
+ * folder that is not provably a copy of this extension stays.
+ *
+ * The installer names the copies after the manifest id. The folder itself can have another name,
+ * for example in other case.
+ */
+export function removeInstalledExtension(root: string, id = path.basename(root)) {
+  return enqueueWrite(async () => {
+    const target = path.join(path.dirname(root), id);
+    const unlock = await waitForLock(target);
+    try {
+      const isOwn = async (folder: string) => {
+        try {
+          return (await readManifestId(folder)) === id;
+        } catch {
+          throw unreadable(id, folder);
+        }
+      };
+      // Somebody replaced the folder after the listing.
+      if (existsSync(root) && !(await isOwn(root))) throw busy(target);
+      const copies = [];
+      // Another folder with the name of the id is another installation, and the copies are its own.
+      if (await isSameOrMissing(root, target))
+        for (const leftover of await readLeftovers(path.dirname(root)))
+          if (leftover.name === id) copies.push({ ...leftover, own: await isOwn(leftover.folder) });
+      if (copies.some(({ own, previous, active }) => own && previous && active)) throw busy(target);
+      for (const { folder, own, active } of copies) {
+        if (active) continue;
+        if (own) await rm(folder, { recursive: true, force: true });
+        // A stage that got no file yet. `rmdir` keeps a folder that holds anything.
+        else await rmdir(folder).catch(() => undefined);
+      }
+      await rm(root, { recursive: true, force: true });
+    } finally {
+      unlock();
+    }
+  });
 }
 
 /**
@@ -151,11 +363,9 @@ export async function installExtensionArchive({
       serverText('extension.index', { id: entry.id }),
     );
 
-  await replaceFolder(
-    path.join(installDir, entry.id),
-    (stageDir) => extractZip(zip, stageDir),
+  await replaceFolder(path.join(installDir, entry.id), (stageDir) => extractZip(zip, stageDir), {
     validateInstalled,
-  );
+  });
   return parsed.manifest;
 }
 
@@ -329,8 +539,7 @@ export async function installCodeExtensionArchive({
         await writeFile(target, bytes);
       }
     },
-    undefined,
-    replaceExisting,
+    { replaceExisting },
   );
   return manifest;
 }
@@ -373,8 +582,10 @@ export async function installExtensionLayer({
 }) {
   verifyArchive(`${path.basename(extensionRoot)} ${layer.name}`, archive, layer);
   const zip = await JSZip.loadAsync(archive);
-  await replaceFolder(path.join(extensionRoot, layer.name), (stageDir) =>
-    extractZip(zip, stageDir),
+  await replaceFolder(
+    path.join(extensionRoot, layer.name),
+    (stageDir) => extractZip(zip, stageDir),
+    { lockTarget: extensionRoot },
   );
 }
 

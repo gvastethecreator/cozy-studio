@@ -6393,6 +6393,8 @@ export const es: Dictionary = {
   'server.settings.templateUnknownToken': 'Variable de nombre desconocida: {{token}}.',
   'server.settings.templateBraces': 'Cierra cada variable del nombre con sus llaves.',
   'server.extension.badPreview': 'La vista previa de {id} no es válida.',
+  'server.extension.busy':
+    'Puede que otro Studio esté cambiando {id}. Cierra cualquier otro Studio abierto y vuelve a intentarlo. Si sigue igual, reinicia el equipo.',
   'server.extension.bytes': 'Se esperaban {bytes} bytes para {id}.',
   'server.extension.checksum': 'La suma SHA-256 de {id} no coincide.',
   'server.extension.code': 'Aquí no se admiten extensiones con código.',
@@ -6412,6 +6414,8 @@ export const es: Dictionary = {
   'server.extension.source': 'Elige un origen registrado y una extensión.',
   'server.extension.sources': 'No hay orígenes remotos de extensiones configurados.',
   'server.extension.unpublished': 'Este origen no publica la extensión seleccionada.',
+  'server.extension.unreadable':
+    'Studio no pudo leer una copia de {id}, así que no quitó nada. Vuelve a intentarlo. Si sigue igual, revisa los permisos de {folder}',
   'server.extension.wrong': 'La contraseña de este centro es incorrecta.',
   'server.extension.zip': 'El archivo ZIP de {id} no es válido.',
   'server.job.account':

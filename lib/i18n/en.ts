@@ -6211,6 +6211,8 @@ export const en = {
   'server.settings.templateUnknownToken': 'Unknown filename token: {{token}}.',
   'server.settings.templateBraces': 'Close each filename token with matching braces.',
   'server.extension.badPreview': '{id} has an invalid preview',
+  'server.extension.busy':
+    'Another Studio may be changing {id}. Close any other open Studio and try again. If it continues, restart the computer.',
   'server.extension.bytes': '{id}: expected {bytes} bytes',
   'server.extension.checksum': '{id}: sha256 mismatch',
   'server.extension.code': 'Code extensions are not available here',
@@ -6230,6 +6232,8 @@ export const en = {
   'server.extension.source': 'Request needs a known sourceId and an extension id',
   'server.extension.sources': 'Remote extension sources are not configured',
   'server.extension.unpublished': 'This source does not publish the selected extension.',
+  'server.extension.unreadable':
+    'Studio could not read a copy of {id}, so it removed nothing. Try again. If it continues, check the permissions of {folder}',
   'server.extension.wrong': 'Wrong password for this hub',
   'server.extension.zip': '{id}: invalid ZIP archive',
   'server.job.account':

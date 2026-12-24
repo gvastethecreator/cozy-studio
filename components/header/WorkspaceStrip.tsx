@@ -82,8 +82,8 @@ const metadataCache = new Map<
   string,
   { id: string; tags: string[]; collections: string[]; ts: number }
 >();
-// Machine tags that say nothing to a person reading the menu.
-const MACHINE_TAG = /^(pack_\d+|sp\d+-\d+)$/i;
+// Pack and style ids, such as `store_example` and `abc-014`, say nothing to a person reading the menu.
+const MACHINE_TAG = /^(pack_\d+|store_\w+|s[pt]\d+-\d+|[a-z]{3}-\d{3})$/i;
 
 const displayName = (workspace: Workspace, t: Translate) =>
   workspace.name || t('workspaces.untitled');

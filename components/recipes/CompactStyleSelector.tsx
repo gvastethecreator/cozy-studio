@@ -48,7 +48,7 @@ export interface CompactStyleSelectorProps {
 }
 
 async function defaultLoadPreview(presetId: string, packId: string) {
-  if (/^pack_\d+$/.test(packId)) await loadStyleThumbnailPack(packId);
+  await loadStyleThumbnailPack(packId);
   return getStyleThumbnail(presetId) ?? null;
 }
 

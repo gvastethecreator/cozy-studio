@@ -35,7 +35,7 @@ describe('performStudioReset', () => {
       'resetStudioState',
       'clearUiState',
       'refreshRuntime',
-      'toast:success:Studio reset complete. The Studio data folder, workspace cache, and database were rebuilt.',
+      'toast:success:Studio is empty and ready.',
     ]);
   });
 

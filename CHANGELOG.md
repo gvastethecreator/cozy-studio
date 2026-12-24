@@ -20,6 +20,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Organizer** shows its plan as cards and tidies your loose images with one click. Undo takes it all back (Settings → Extensions).
 - **Cutout** cuts out the subject as soon as you open an image, and moves to the next one after you save (Library → Remove background).
 - **ComfyUI models** downloads a model and leaves it ready to use. If ComfyUI does not start, Studio says why (Create → provider menu).
+- An install that stopped halfway no longer loses the extension: its earlier version comes back at the next start. Uninstalling also removes the copies left behind (Settings → Extensions).
+- Pages of other programs on this computer can no longer reach Studio. Agents keep working as before.
 - Each extension shows its own icon and what it does before you install it, and **Open** takes you to it (Settings → Extensions).
 - **Prompt Wizard** is a separate extension. Install it from the official catalog and turn it on (Settings → Extensions).
 - Load recipe tells you which extension to get or enable and warns you when it leaves out old controls.

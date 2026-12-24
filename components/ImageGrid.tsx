@@ -285,6 +285,8 @@ export interface ImageGridProps {
   /** Resolves to the number of images restored, or null when the request failed. */
   onRestoreSelected?: (imageIds: string[]) => Promise<number | null>;
   onPurgeSelected?: (imageIds: string[]) => Promise<boolean>;
+  /** The images went to another workspace, so no other view keeps them selected. */
+  onImagesMoved?: (imageIds: string[]) => void;
   onEmptyTrash?: () => void;
   trashSummary?: CatalogTrashSummaryFacet | null;
   onClearWorkspace: () => void;
@@ -1230,6 +1232,7 @@ function useImageGrid(props: ImageGridProps) {
     onDeleteSelected,
     onRestoreSelected,
     onPurgeSelected,
+    onImagesMoved,
     onEmptyTrash,
     trashSummary = null,
     onClearWorkspace,
@@ -1377,6 +1380,7 @@ function useImageGrid(props: ImageGridProps) {
   const catalogScope = JSON.stringify([
     workspaceId,
     ranked,
+    trashWorkspace,
     originFilter,
     searchQuery,
     sortOrder,
@@ -2041,6 +2045,7 @@ function useImageGrid(props: ImageGridProps) {
       const movedIds = result.moved.map((entry) => entry.id);
       setMoveWorkspace(null);
       onDeselectAll();
+      onImagesMoved?.(movedIds);
       onRetryCatalog?.();
       if (movedIds.length === 0) return;
       setBatchNotice({
@@ -2068,7 +2073,7 @@ function useImageGrid(props: ImageGridProps) {
         },
       });
     },
-    [addToast, onDeselectAll, onRetryCatalog, onSelectIds, t],
+    [addToast, onDeselectAll, onImagesMoved, onRetryCatalog, onSelectIds, t],
   );
 
   const batchActions = useMemo<BatchAction[]>(() => {
@@ -2590,19 +2595,10 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
                 const ids = model.purgeConfirmIds;
                 if (!ids?.length || !model.onPurgeSelected) return;
                 model.setIsPurgingConfirm(true);
-                void model
-                  .onPurgeSelected(ids)
-                  .then((purged) => {
-                    if (!purged) return;
-                    const purgedSet = new Set(ids);
-                    const remaining = model.selectedImageIds.filter((id) => !purgedSet.has(id));
-                    if (remaining.length === 0) model.onDeselectAll();
-                    else model.onSelectIds(remaining, 'replace');
-                  })
-                  .finally(() => {
-                    model.setIsPurgingConfirm(false);
-                    model.setPurgeConfirmIds(null);
-                  });
+                void model.onPurgeSelected(ids).finally(() => {
+                  model.setIsPurgingConfirm(false);
+                  model.setPurgeConfirmIds(null);
+                });
               }}
             >
               {model.isPurgingConfirm

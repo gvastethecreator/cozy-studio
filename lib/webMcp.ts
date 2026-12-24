@@ -73,7 +73,8 @@ export interface StudioWebMcpPage {
     models?: boolean;
     color?: CatalogColorName | null;
   }) => string | null;
-  selectImages: (mode: 'replace' | 'add' | 'clear', imageIds: string[]) => void;
+  /** False, and no change, when an image is not loaded in the visible Library or Trash. */
+  selectImages: (mode: 'replace' | 'add' | 'clear', imageIds: string[]) => boolean;
   /** False when the image is not loaded in the visible Library. */
   openImage: (imageId: string) => boolean;
   confirm: (request: StudioPageConfirmation) => Promise<boolean>;
@@ -185,7 +186,7 @@ export const PAGE_TOOLS = [
   {
     name: 'page_select_images',
     description:
-      'Select images in the visible Library: replace the selection, add to it, or clear it (up to 100 ids). The user still chooses what to do with the selection.',
+      'Select images loaded in the visible Library or Trash: replace the selection, add to it, or clear it (up to 100 ids). One id that the view does not show changes nothing. The user still chooses what to do with the selection.',
     schema: z.strictObject({
       mode: z.enum(['replace', 'add', 'clear']),
       imageIds: z.array(imageId).max(100).default([]),
@@ -193,9 +194,13 @@ export const PAGE_TOOLS = [
     run: (
       page: StudioWebMcpPage,
       input: { mode: 'replace' | 'add' | 'clear'; imageIds: string[] },
-    ) => {
-      page.selectImages(input.mode, input.imageIds);
-    },
+    ) =>
+      page.selectImages(input.mode, input.imageIds)
+        ? undefined
+        : {
+            error:
+              'Some images are not loaded in the visible Library. Show their workspace or search for them first.',
+          },
   },
   {
     name: 'page_open_image',

@@ -48,6 +48,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Provider errors** say in one sentence what went wrong. The original response stays in the job's details (Activity).
 - **Smart collections by color** show their real number without opening them first. A “…” means Studio is still reading the colors (Library → Collections).
 - **Restore all** is the main button in the Trash, with Undo. Emptying it asks in one sentence (Trash).
+- **The Trash has its own selection.** Images you selected in the Library no longer appear there with **Delete forever**, and it forgets its selection when you leave (Trash).
 - **New workspace** asks for its name first and keeps you where you are (workspace menu → New).
 - Empty views offer the next step: an empty workspace starts with **Create an image**, and empty **Inputs** says that your references appear there (Library).
 - **Provider menu:** the providers that are ready come first, and the rest wait under **Connect**, which opens their setup (Create).

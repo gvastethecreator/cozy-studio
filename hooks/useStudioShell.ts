@@ -35,6 +35,7 @@ import { useStudioOpenRequest } from './useStudioOpenRequest';
 import { useStudioCatalogController } from './useCatalog';
 import { useCarouselSelection } from './useCarouselSelection';
 import { useStudioGallery } from './useStudioGallery';
+import { librarySelectionKey } from './useImageManager';
 import { useCatalogModalDetailHydration } from './useCatalogModalDetailHydration';
 import { useGenerationQueueController } from './useGenerationQueueController';
 import { useStudioGenerationActions } from './useStudioGenerationActions';
@@ -669,8 +670,10 @@ export function useStudioShell(): StudioShellController {
     onRequestDeleteWorkspace: requestDeleteWorkspace,
   });
 
-  const selectionScopeKey =
-    route.view === 'studio' && libraryFilters.scope === 'all' ? '@all' : activeWorkspaceId;
+  const selectionKey = librarySelectionKey(
+    activeWorkspaceId,
+    route.view === 'studio' ? libraryFilters : { ...libraryFilters, scope: null },
+  );
 
   const {
     allImages,
@@ -678,6 +681,7 @@ export function useStudioShell(): StudioShellController {
     selectedImageIds,
     selectedImages,
     clearWorkspaceSelection,
+    forgetImages,
     handleSelectionChange,
     handleSelectIds,
     handleDelete,
@@ -688,8 +692,14 @@ export function useStudioShell(): StudioShellController {
     handleClearWorkspace,
   } = useStudioGallery({
     catalogView: activeCatalog.view,
-    restrictSelectionToLoaded: Boolean(ranked),
-    activeWorkspaceId: selectionScopeKey,
+    // A complete Trash list is the whole truth: an image it no longer holds cannot stay selected.
+    restrictSelectionToLoaded:
+      Boolean(ranked) ||
+      (isTrashScopeActive &&
+        !activeCatalog.hasMore &&
+        !activeCatalog.isLoading &&
+        !activeCatalog.error),
+    selectionKey,
     deleteImage: deleteCatalogImage,
     deleteImages: deleteCatalogImages,
     toggleImageFavorite: toggleCatalogFavorite,
@@ -697,8 +707,33 @@ export function useStudioShell(): StudioShellController {
     log,
     modalImage: modal.modalImage,
     closeModal: handleCloseModal,
+    // Create browses its history, and an extension opens its own list of images.
+    viewerFollowsView: !isCreateRoute && !requestedImages,
     onRequestClearWorkspace: requestClearWorkspace,
   });
+  const handleDeleteFromViewer = useCallback(
+    (imageId: string) => {
+      deleteCatalogImage(imageId);
+      forgetImages([imageId]);
+    },
+    [deleteCatalogImage, forgetImages],
+  );
+  const handleRestoreImages = useCallback(
+    async (imageIds: string[]) => {
+      const restored = await restoreCatalogImages(imageIds);
+      if (restored) forgetImages(imageIds);
+      return restored;
+    },
+    [forgetImages, restoreCatalogImages],
+  );
+  const handlePurgeImages = useCallback(
+    async (imageIds: string[]) => {
+      const purged = await purgeCatalogImages(imageIds);
+      if (purged) forgetImages(imageIds);
+      return purged;
+    },
+    [forgetImages, purgeCatalogImages],
+  );
   const historyImages = useMemo(
     () => historyCatalog.entries.map(materializeCatalogEntryImageWithConfig),
     [historyCatalog.entries],
@@ -892,9 +927,9 @@ export function useStudioShell(): StudioShellController {
           viewerKey: modal.openCount,
           activeGenerationConfig: pipeline.activeGenerationConfig,
           closeModal: handleCloseModal,
-          handleDelete: deleteCatalogImage,
-          handleRestore: (imageId) => restoreCatalogImages([imageId]),
-          handlePurge: (imageId) => purgeCatalogImages([imageId]),
+          handleDelete: handleDeleteFromViewer,
+          handleRestore: (imageId) => handleRestoreImages([imageId]),
+          handlePurge: (imageId) => handlePurgeImages([imageId]),
           handleGenerate,
           handleAddToContext: handleUseAsReference,
           handleEditImage: handleEditCatalogImage,
@@ -958,9 +993,9 @@ export function useStudioShell(): StudioShellController {
       imagesWithConfig,
       pipeline.activeGenerationConfig,
       handleCloseModal,
-      deleteCatalogImage,
-      restoreCatalogImages,
-      purgeCatalogImages,
+      handleDeleteFromViewer,
+      handleRestoreImages,
+      handlePurgeImages,
       handleDelete,
       handleGenerate,
       handleUseAsReference,
@@ -1044,7 +1079,7 @@ export function useStudioShell(): StudioShellController {
         if (query) {
           const { tags, text } = parseCatalogSearch(libraryFilters.q);
           if (text) setLibraryFilters({ q: tags.map(formatCatalogSearchTag).join(' ') });
-          clearWorkspaceSelection(activeWorkspaceId);
+          handleSelectIds([], 'replace');
         }
         setSimilarity(query ? { workspaceId: activeWorkspaceId, query } : null);
       },
@@ -1076,8 +1111,9 @@ export function useStudioShell(): StudioShellController {
       handleSelectAll,
       handleDeselectAll,
       handleDeleteSelected,
-      handleRestoreSelected: restoreCatalogImages,
-      handlePurgeSelected: purgeCatalogImages,
+      handleRestoreSelected: handleRestoreImages,
+      handlePurgeSelected: handlePurgeImages,
+      handleImagesMoved: forgetImages,
       // A Trash filtered to one workspace empties only that workspace.
       handleEmptyTrash: () => {
         const trashWorkspace = libraryFilters.trashWorkspace;
@@ -1122,7 +1158,7 @@ export function useStudioShell(): StudioShellController {
   }, [
     workspacesWithThumbs,
     ranked,
-    clearWorkspaceSelection,
+    forgetImages,
     libraryFilters,
     setLibraryFilters,
     handleViewChange,
@@ -1146,8 +1182,8 @@ export function useStudioShell(): StudioShellController {
     handleSelectAll,
     handleDeselectAll,
     handleDeleteSelected,
-    restoreCatalogImages,
-    purgeCatalogImages,
+    handleRestoreImages,
+    handlePurgeImages,
     requestEmptyTrash,
     trashSummary,
     libraryFilters.trashWorkspace,
@@ -1456,7 +1492,7 @@ export function useStudioShell(): StudioShellController {
       },
       selectedImageIds: selectedImageIds.slice(0, 100),
       selectedCount: selectedImageIds.length,
-      openImageId: modal.isModalOpen ? (modal.modalImage?.id ?? null) : null,
+      openImageId: modal.isModalOpen ? modal.activeCarouselId : null,
       activeHelpers: (() => {
         const active = currentActiveHelpers();
         return { ids: active.ids.slice(0, 20), pinned: active.pinned };
@@ -1484,8 +1520,16 @@ export function useStudioShell(): StudioShellController {
       if (currentView !== 'studio') handleViewChange('studio');
       return null;
     },
-    selectImages: (mode, imageIds) =>
-      mode === 'clear' ? handleDeselectAll() : handleSelectIds(imageIds, mode),
+    selectImages: (mode, imageIds) => {
+      if (mode === 'clear') {
+        handleDeselectAll();
+        return true;
+      }
+      const loaded = new Set(imagesWithConfig.map(({ id }) => id));
+      if (currentView !== 'studio' || !imageIds.every((id) => loaded.has(id))) return false;
+      handleSelectIds(imageIds, mode);
+      return true;
+    },
     openImage: (imageId) => {
       const image = imagesWithConfig.find(({ id }) => id === imageId);
       if (image) handleOpenModal(image);

@@ -48,6 +48,7 @@ export interface StudioGridSurfaceProps {
   handleDeleteSelected: (imageIds?: string[]) => void | Promise<unknown>;
   handleRestoreSelected?: (imageIds: string[]) => Promise<number | null>;
   handlePurgeSelected?: (imageIds: string[]) => Promise<boolean>;
+  handleImagesMoved?: (imageIds: string[]) => void;
   handleEmptyTrash?: () => void;
   trashSummary?: CatalogTrashSummaryFacet | null;
   handleClearWorkspace: (workspaceId: string) => void;
@@ -102,6 +103,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   handleDeleteSelected,
   handleRestoreSelected,
   handlePurgeSelected,
+  handleImagesMoved,
   handleEmptyTrash,
   trashSummary = null,
   handleClearWorkspace,
@@ -303,6 +305,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
             onDeleteSelected={handleGridDeleteSelected}
             onRestoreSelected={handleRestoreSelected}
             onPurgeSelected={handlePurgeSelected}
+            onImagesMoved={handleImagesMoved}
             onEmptyTrash={handleEmptyTrash}
             trashSummary={trashSummary}
             onClearWorkspace={handleGridClearWorkspace}

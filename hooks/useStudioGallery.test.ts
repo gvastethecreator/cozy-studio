@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogImage } from '../packages/shared/src';
 import { createCatalogView } from '../lib/studioCatalogView';
+import { librarySelectionKey } from './useImageManager';
 import { useStudioGallery } from './useStudioGallery';
 
 function catalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage {
@@ -41,7 +42,7 @@ afterEach(cleanup);
 it('keeps selection unique across empty searches and workspaces, including actions on hidden images', () => {
   const view = createCatalogView([catalogImage({ id: 'one' }), catalogImage({ id: 'two' })]);
   const props = {
-    activeWorkspaceId: 'default',
+    selectionKey: 'default',
     deleteImage: vi.fn(),
     deleteImages: vi.fn(),
     toggleImageFavorite: vi.fn(),
@@ -51,9 +52,8 @@ it('keeps selection unique across empty searches and workspaces, including actio
     closeModal: vi.fn(),
   };
   const { result, rerender } = renderHook(
-    ({ catalogView, activeWorkspaceId }) =>
-      useStudioGallery({ ...props, catalogView, activeWorkspaceId }),
-    { initialProps: { catalogView: view, activeWorkspaceId: 'default' } },
+    ({ catalogView, selectionKey }) => useStudioGallery({ ...props, catalogView, selectionKey }),
+    { initialProps: { catalogView: view, selectionKey: 'default' } },
   );
   const images = result.current.imagesWithConfig;
   act(() => {
@@ -61,20 +61,20 @@ it('keeps selection unique across empty searches and workspaces, including actio
     result.current.handleSelectionChange('one', true);
   });
   expect(result.current.selectedImageIds).toEqual(['one']);
-  rerender({ catalogView: { ...view }, activeWorkspaceId: 'default' });
+  rerender({ catalogView: { ...view }, selectionKey: 'default' });
   expect(result.current.imagesWithConfig).toBe(images);
-  rerender({ catalogView: createCatalogView([]), activeWorkspaceId: 'default' });
+  rerender({ catalogView: createCatalogView([]), selectionKey: 'default' });
   expect(result.current.selectedImageIds).toEqual(['one']);
   expect(result.current.selectedImages[0].config.prompt).toBe('Catalog prompt');
   rerender({
     catalogView: createCatalogView([catalogImage({ id: 'two' })]),
-    activeWorkspaceId: 'default',
+    selectionKey: 'default',
   });
   act(() => result.current.handleSelectAll(result.current.imagesWithConfig));
   expect(result.current.selectedImageIds).toEqual(['one', 'two']);
-  rerender({ catalogView: createCatalogView([]), activeWorkspaceId: 'other' });
+  rerender({ catalogView: createCatalogView([]), selectionKey: 'other' });
   expect(result.current.selectedImageIds).toEqual([]);
-  rerender({ catalogView: createCatalogView([]), activeWorkspaceId: 'default' });
+  rerender({ catalogView: createCatalogView([]), selectionKey: 'default' });
   expect(result.current.selectedImageIds).toEqual(['one', 'two']);
   act(() => result.current.handleSelectIds(['one', 'two'], 'replace'));
   expect(result.current.selectedImageIds).toEqual(['one', 'two']);
@@ -85,5 +85,24 @@ it('keeps selection unique across empty searches and workspaces, including actio
     void result.current.handleDeleteSelected(['one', 'two', 'two', 'unknown']);
   });
   expect(props.deleteImages).toHaveBeenCalledWith(['one', 'two']);
+  expect(result.current.selectedImageIds).toEqual([]);
+
+  // The Trash never shows a Library selection and forgets its own, even when another view removes
+  // the image or the user comes back.
+  const filters = { q: '', favorites: false };
+  const trash = librarySelectionKey('default', { ...filters, scope: 'trash' });
+  act(() => result.current.handleSelectIds(['one', 'two'], 'replace'));
+  rerender({ catalogView: view, selectionKey: trash });
+  expect(result.current.selectedImageIds).toEqual([]);
+  const selectInTrash = result.current.handleSelectIds;
+  act(() => {
+    selectInTrash(['one'], 'replace');
+    result.current.forgetImages(['two']);
+  });
+  expect(result.current.selectedImageIds).toEqual(['one']);
+  rerender({ catalogView: view, selectionKey: 'default' });
+  expect(result.current.selectedImageIds).toEqual(['one']);
+  act(() => selectInTrash(['one'], 'replace'));
+  rerender({ catalogView: view, selectionKey: trash });
   expect(result.current.selectedImageIds).toEqual([]);
 });

@@ -57,7 +57,7 @@ function fakePage(confirmed: boolean): StudioWebMcpPage {
     readState: () => ({ view: 'library', activeRecipeId: null, activeRecipeAliasId: null }),
     navigate: vi.fn(),
     showLibrary: () => null,
-    selectImages: vi.fn(),
+    selectImages: vi.fn(() => true),
     openImage: () => true,
     confirm: vi.fn(async () => confirmed),
   };

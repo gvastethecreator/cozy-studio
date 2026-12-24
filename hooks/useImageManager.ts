@@ -1,9 +1,34 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { GeneratedImageWithConfig } from '../types';
+import type { LibraryFilters } from './useLibraryUrlState';
+
+/** Every selection key of the Trash starts with this. */
+export const TRASH_SELECTION_KEY = '@trash';
+
+/**
+ * The view a selection belongs to. In the Library, search and filters narrow a view and keep its
+ * selection. In the Trash they start a new one: it never deletes an image it does not list.
+ */
+export function librarySelectionKey(
+  workspaceId: string,
+  {
+    scope,
+    trashWorkspace,
+    collection,
+    q,
+    favorites,
+  }: Pick<LibraryFilters, 'scope' | 'trashWorkspace' | 'collection' | 'q' | 'favorites'>,
+) {
+  if (scope === 'trash')
+    return TRASH_SELECTION_KEY + JSON.stringify([trashWorkspace ?? null, q, favorites]);
+  if (scope === 'all') return '@all';
+  return collection ? `${workspaceId}/${collection}` : workspaceId;
+}
 
 interface UseImageManagerProps {
   restrictSelectionToLoaded?: boolean;
-  activeWorkspaceId: string;
+  /** The view on screen, from `librarySelectionKey`. */
+  selectionKey: string;
   log: (message: string) => void;
   handleCloseModal: () => void;
   modalImage?: GeneratedImageWithConfig | null;
@@ -19,12 +44,13 @@ const EMPTY_IDS: string[] = [];
 
 /**
  * A custom hook to manage the state and actions related to the image gallery.
- * Selection is a list of ids per workspace, in selection order. An id can stand for an image that
+ * Selection is a list of ids per view, in selection order. An id can stand for an image that
  * is not loaded (select all by query); `selectedImages` holds the entries this window has seen.
+ * Library views remember their selection. The Trash offers permanent deletion, so it forgets.
  */
 export const useImageManager = ({
   restrictSelectionToLoaded,
-  activeWorkspaceId,
+  selectionKey,
   log,
   handleCloseModal,
   modalImage,
@@ -35,7 +61,7 @@ export const useImageManager = ({
   clearWorkspace,
   onRequestClearWorkspace,
 }: UseImageManagerProps) => {
-  const [selectionByWorkspace, setSelectionByWorkspace] = useState<Record<string, string[]>>({});
+  const [selectionByView, setSelectionByView] = useState<Record<string, string[]>>({});
   // Last seen entry of each selected id, so a selected image that a search hides keeps its data.
   const [seenEntries, setSeenEntries] = useState<ReadonlyMap<string, GeneratedImageWithConfig>>(
     () => new Map(),
@@ -50,13 +76,24 @@ export const useImageManager = ({
     [allImages],
   );
   const availableIds = imagesById;
-  const selection = selectionByWorkspace[activeWorkspaceId] ?? EMPTY_IDS;
+  // Also drops a late "select all" that answers after the user left the Trash.
+  const leftTrash = Object.keys(selectionByView).filter(
+    (key) => key.startsWith(TRASH_SELECTION_KEY) && key !== selectionKey,
+  );
+  if (leftTrash.length) {
+    setSelectionByView(
+      Object.fromEntries(
+        Object.entries(selectionByView).filter(([key]) => !leftTrash.includes(key)),
+      ),
+    );
+  }
+  const selection = selectionByView[selectionKey] ?? EMPTY_IDS;
   const selectedImageIds = useMemo(
     () => (restrictSelectionToLoaded ? selection.filter((id) => availableIds.has(id)) : selection),
     [availableIds, restrictSelectionToLoaded, selection],
   );
-  if (selection.length !== selectedImageIds.length) {
-    setSelectionByWorkspace({ ...selectionByWorkspace, [activeWorkspaceId]: selectedImageIds });
+  if (!leftTrash.length && selection.length !== selectedImageIds.length) {
+    setSelectionByView({ ...selectionByView, [selectionKey]: selectedImageIds });
   }
   useEffect(() => {
     setSeenEntries((previous) => {
@@ -81,14 +118,25 @@ export const useImageManager = ({
   );
   const updateSelection = useCallback(
     (update: (previous: string[]) => string[]) => {
-      setSelectionByWorkspace((previous) => {
-        const current = previous[activeWorkspaceId] ?? EMPTY_IDS;
+      setSelectionByView((previous) => {
+        const current = previous[selectionKey] ?? EMPTY_IDS;
         const next = update(current);
-        return next === current ? previous : { ...previous, [activeWorkspaceId]: next };
+        return next === current ? previous : { ...previous, [selectionKey]: next };
       });
     },
-    [activeWorkspaceId],
+    [selectionKey],
   );
+  /** Images that were trashed, restored, deleted or moved leave the selection of every view. */
+  const forgetImages = useCallback((imageIds: readonly string[]) => {
+    const gone = new Set(imageIds);
+    setSelectionByView((previous) =>
+      Object.values(previous).some((ids) => ids.some((id) => gone.has(id)))
+        ? Object.fromEntries(
+            Object.entries(previous).map(([key, ids]) => [key, ids.filter((id) => !gone.has(id))]),
+          )
+        : previous,
+    );
+  }, []);
 
   const handleSelectionChange = useCallback(
     (id: string, selected: boolean) => {
@@ -124,13 +172,13 @@ export const useImageManager = ({
 
       deleteImage(imageId);
 
-      updateSelection((prev) => prev.filter((id) => id !== imageId));
+      forgetImages([imageId]);
       if (modalImage?.id === imageId) {
         handleCloseModal();
       }
       log(`Moved image ${imageId} to Trash`);
     },
-    [allImages, modalImage, deleteImage, handleCloseModal, log, updateSelection],
+    [allImages, modalImage, deleteImage, handleCloseModal, log, forgetImages],
   );
 
   const handleDeleteSelected = useCallback(
@@ -144,18 +192,10 @@ export const useImageManager = ({
       if (modalImage && imageIdSet.has(modalImage.id)) {
         handleCloseModal();
       }
-      updateSelection((prev) => prev.filter((id) => !imageIdSet.has(id)));
+      forgetImages(imageIds);
       return archived;
     },
-    [
-      selectedImageIds,
-      availableIds,
-      deleteImages,
-      log,
-      modalImage,
-      handleCloseModal,
-      updateSelection,
-    ],
+    [selectedImageIds, availableIds, deleteImages, log, modalImage, handleCloseModal, forgetImages],
   );
 
   const handleSelectAll = useCallback(
@@ -175,7 +215,13 @@ export const useImageManager = ({
   }, [log, updateSelection]);
 
   const clearWorkspaceSelection = useCallback((workspaceId: string) => {
-    setSelectionByWorkspace((previous) => ({ ...previous, [workspaceId]: [] }));
+    setSelectionByView((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).filter(
+          ([key]) => key !== '@all' && key !== workspaceId && !key.startsWith(`${workspaceId}/`),
+        ),
+      ),
+    );
   }, []);
 
   const handleToggleFavorite = useCallback(
@@ -204,6 +250,7 @@ export const useImageManager = ({
     selectedImageIds,
     selectedImages,
     clearWorkspaceSelection,
+    forgetImages,
     handleSelectionChange,
     handleSelectIds,
     handleDelete,

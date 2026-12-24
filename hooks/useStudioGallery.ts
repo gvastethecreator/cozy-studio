@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { StudioCatalogView } from '../lib/studioCatalogView';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import type { GeneratedImageWithConfig } from '../types';
@@ -7,7 +7,7 @@ import { useImageManager } from './useImageManager';
 interface UseStudioGalleryProps {
   restrictSelectionToLoaded?: boolean;
   catalogView?: StudioCatalogView;
-  activeWorkspaceId: string;
+  selectionKey: string;
   deleteImage: (imageId: string) => void;
   deleteImages: (imageIds: string[]) => void | Promise<unknown>;
   toggleImageFavorite: (imageId: string) => void;
@@ -15,6 +15,8 @@ interface UseStudioGalleryProps {
   log: (message: string) => void;
   modalImage: GeneratedImageWithConfig | null;
   closeModal: () => void;
+  /** The viewer browses the images of this view, so it closes when another view opens. */
+  viewerFollowsView?: boolean;
   onRequestClearWorkspace?: (workspaceId: string) => void | Promise<void>;
 }
 
@@ -24,7 +26,7 @@ interface UseStudioGalleryProps {
 export function useStudioGallery({
   restrictSelectionToLoaded,
   catalogView,
-  activeWorkspaceId,
+  selectionKey,
   deleteImage,
   deleteImages,
   toggleImageFavorite,
@@ -32,8 +34,15 @@ export function useStudioGallery({
   log,
   modalImage,
   closeModal,
+  viewerFollowsView = false,
   onRequestClearWorkspace,
 }: UseStudioGalleryProps) {
+  const viewerKey = useRef(selectionKey);
+  useEffect(() => {
+    if (viewerKey.current === selectionKey) return;
+    viewerKey.current = selectionKey;
+    if (modalImage && viewerFollowsView) closeModal();
+  }, [closeModal, modalImage, selectionKey, viewerFollowsView]);
   const catalogEntries = catalogView?.entries;
   const catalogImagesWithConfig = useMemo(
     () => catalogEntries?.map(materializeCatalogEntryImageWithConfig) ?? [],
@@ -45,6 +54,7 @@ export function useStudioGallery({
     selectedImageIds,
     selectedImages,
     clearWorkspaceSelection,
+    forgetImages,
     handleSelectionChange,
     handleSelectIds,
     handleDelete,
@@ -55,7 +65,7 @@ export function useStudioGallery({
     handleClearWorkspace,
   } = useImageManager({
     restrictSelectionToLoaded,
-    activeWorkspaceId,
+    selectionKey,
     images: catalogImagesWithConfig,
     deleteImage,
     deleteImages,
@@ -73,6 +83,7 @@ export function useStudioGallery({
     selectedImageIds,
     selectedImages,
     clearWorkspaceSelection,
+    forgetImages,
     handleSelectionChange,
     handleSelectIds,
     handleDelete,

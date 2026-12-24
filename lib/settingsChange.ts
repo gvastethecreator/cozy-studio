@@ -50,6 +50,7 @@ const DESCRIPTIONS: { [K in keyof Values]: Description<K> } = {
   autoDetectOutputSources: ['discoverImages', onOff],
   duplicateImports: ['importDuplicates', () => t('settings.change.updated')],
   notifyOnUpdates: ['notifyUpdates', onOff],
+  giftPacks: ['giftPacks', onOff],
   updateChannel: [
     'updateChannel',
     (value) => t(value === 'releases' ? 'updates.releases' : 'updates.commits'),

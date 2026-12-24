@@ -37,6 +37,7 @@ import { CozyStatusCup } from '../CozyMascot';
 import { ProviderBrandMark } from '../ProviderBrandMark';
 import Tooltip from '../StudioTooltip';
 import { RuntimeStatusPanel, type RuntimeStatusDetails } from './RuntimeStatusPanel';
+import { GiftChip } from '../gift/GiftChip';
 import { SetupReminderChip, type SetupReminderChipProps } from './SetupReminderChip';
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
@@ -71,6 +72,8 @@ export interface StudioStatusBarProps {
   onOpenSettings?: () => void;
   runtimeDetails?: RuntimeStatusDetails;
   notifyOnUpdates?: boolean;
+  /** The person lets gift packs show here. */
+  giftPacks?: boolean;
   mcpStatus?: StudioMcpHealthStatus | null;
   updateState?: {
     status: RepositoryUpdateStatus | null;
@@ -316,6 +319,7 @@ export function StudioStatusBar({
   onOpenSettings,
   runtimeDetails = NO_RUNTIME_DETAILS,
   notifyOnUpdates = false,
+  giftPacks = false,
   mcpStatus: mcpStatusProp,
   updateState: updateStateProp,
 }: StudioStatusBarProps) {
@@ -528,6 +532,7 @@ export function StudioStatusBar({
       ) : null}
 
       {setupReminder ? <SetupReminderChip {...setupReminder} compact={compact} /> : null}
+      <GiftChip enabled={giftPacks} compact={compact} />
 
       <UpdateStatusNotice
         updateStatus={updateStatus}

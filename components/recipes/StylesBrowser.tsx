@@ -93,6 +93,7 @@ import {
 import { useUserStyleLibrary } from './useUserStyleLibrary';
 import { useStyleComposition } from './useStyleComposition';
 import { appendWorkflowStyleToPrompt, serializeWorkflowStyle } from './stylePromptText';
+import { useRequestedStylePack } from '../../lib/requestedStylePack';
 import { useStyleBrowserNavigation } from './useStyleBrowserNavigation';
 import { projectActiveStylePack } from './styleActivePackProjection';
 import { groupStyleResultImagesByPreset } from './styleResultImagesByPreset';
@@ -690,6 +691,7 @@ function useStylesBrowserController({
     setCatalogOpen,
     toggleFavoritesOnly,
   } = navigation;
+  useRequestedStylePack(standaloneCatalog, navigateToTab);
   const [categoryFilter, setCategoryFilter] = useState<{ packId: string; name: string } | null>(
     null,
   );

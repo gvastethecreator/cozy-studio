@@ -17,6 +17,7 @@ import { createStoreRoutes } from '../storeRoutes';
 import { createStoreClient } from './client';
 import { resolveStoreConfig } from './config';
 import { downloadSigned, partPath } from './download';
+import { createGiftService } from './gift';
 import { StoreError } from './errors';
 import { installSignedPack, type InstallGuard, type PackSource } from './install';
 import { createStoreService } from './service';
@@ -461,6 +462,190 @@ describe('packs of the store', () => {
     expect((await service.progress()).packs).toMatchObject([
       { installedVersion: null, error: 'occupied' },
     ]);
+  });
+});
+
+describe('open gift', () => {
+  const day = 86_400_000;
+
+  it('waits once, opens into an installed pack, and keeps its distance to the next one', async () => {
+    const dir = await tempDir();
+    const archive = await pack();
+    const gift = (id: string, from: number) =>
+      signed({
+        schema: 1,
+        keyId: 'fixture',
+        id,
+        version: '1.0.0',
+        archive: 'gift.zip',
+        bytes: archive.byteLength,
+        sha256: sha256(archive),
+        from: from * day,
+        until: (from + 14) * day,
+        reason: { en: 'A new season', es: 'Una nueva temporada' },
+      });
+    let file: unknown = gift('example.pack-b', 1);
+    const asked: string[] = [];
+    const address = serve((request) => {
+      const { pathname } = new URL(request.url);
+      asked.push(pathname);
+      return pathname === '/gift.json'
+        ? Response.json(file)
+        : new Response(new Uint8Array(archive));
+    });
+    let time = 0.5 * day;
+    let giftPacks = true;
+    let notifyOnUpdates = false;
+    const installDir = path.join(dir, 'extensions');
+    const extensionStore = createExtensionStore([installDir]);
+    const start = () =>
+      createGiftService({
+        config: { store: null, gift: `${address}/gift.json`, publicKeys },
+        extensionStore,
+        installDir,
+        settings: () => ({ giftPacks, notifyOnUpdates }),
+        now: () => time,
+      })!;
+
+    // Nobody asked for notices, so Studio asks nobody. The list of packs only prepares the next start.
+    expect(await start().current()).toBeNull();
+    expect(asked).toEqual([]);
+    expect(await start().current(true)).toBeNull();
+    expect(asked).toEqual(['/gift.json']);
+    expect(await start().current()).toBeNull();
+    time = 2 * day;
+    expect(await start().current()).toMatchObject({ id: 'example.pack-b', phase: 'waiting' });
+    expect(asked).toEqual(['/gift.json']);
+    giftPacks = false;
+    expect(await start().current()).toBeNull();
+    giftPacks = true;
+    await start().dismiss();
+    expect(await start().current()).toBeNull();
+
+    notifyOnUpdates = true;
+    file = gift('example.pack-a', 30);
+    time = 40 * day;
+    expect(await start().current()).toBeNull();
+    file = gift('example.pack-a', 60);
+    time = 70 * day;
+    const service = start();
+    expect(await service.current()).toMatchObject({ id: 'example.pack-a', pack: null });
+    expect(await service.open()).toMatchObject({
+      phase: 'opened',
+      pack: { title: 'Fixture Pack', styles: 1, styleId: 'fixture_a' },
+    });
+    expect((await extensionStore.list()).extensions.map(({ manifest }) => manifest.id)).toEqual([
+      'example.pack-a',
+    ]);
+    expect(await service.current()).toBeNull();
+    expect(await start().current()).toBeNull();
+  });
+
+  it('opens the publication that is current, not one that was downloaded before', async () => {
+    const dir = await tempDir();
+    const archives = [await pack(), await pack('1.0.0', { 'cards/A-1.webp': 'second' })];
+    const gifts = archives.map((archive) =>
+      signed({
+        schema: 1,
+        keyId: 'fixture',
+        id: 'example.pack-a',
+        version: '1.0.0',
+        archive: 'gift.zip',
+        bytes: archive.byteLength,
+        sha256: sha256(archive),
+        from: day,
+        until: 15 * day,
+        reason: { en: 'A new season', es: 'Una nueva temporada' },
+      }),
+    );
+    let now = 0;
+    let time = 2 * day;
+    const installDir = path.join(dir, 'extensions');
+    const service = createGiftService({
+      config: { store: null, gift: 'https://store.example/gift.json', publicKeys },
+      extensionStore: createExtensionStore([installDir]),
+      installDir,
+      settings: () => ({ notifyOnUpdates: true }),
+      now: () => time,
+      fetchImpl: (async (url: URL) =>
+        url.pathname === '/gift.json'
+          ? Response.json(gifts[now])
+          : new Response(new Uint8Array(archives[now]))) as typeof fetch,
+    })!;
+    await service.current();
+    await service.prepare();
+    while ((await service.state())?.phase !== 'ready') await Bun.sleep(1);
+    now = 1;
+    time += 2 * 3_600_000;
+    expect((await service.open()).phase).toBe('opened');
+    const card = path.join(installDir, 'example.pack-a', 'cards', 'A-1.webp');
+    expect(await readFile(card, 'utf8')).toBe('second');
+  });
+
+  it('needs an answer for a gift nobody saw, and a gift that is still offered at the swap', async () => {
+    const dir = await tempDir();
+    const archive = await pack();
+    const file = signed({
+      schema: 1,
+      keyId: 'fixture',
+      id: 'example.pack-a',
+      version: '1.0.0',
+      archive: 'gift.zip',
+      bytes: archive.byteLength,
+      sha256: sha256(archive),
+      from: day,
+      until: 15 * day,
+      reason: { en: 'A new season', es: 'Una nueva temporada' },
+    });
+    let time = 2 * day;
+    let answer: () => Response = () => Response.json(file);
+    let asked = 0;
+    const installDir = path.join(dir, 'extensions');
+    const extensionStore = createExtensionStore([installDir]);
+    const start = () =>
+      createGiftService({
+        config: { store: null, gift: 'https://store.example/gift.json', publicKeys },
+        extensionStore,
+        installDir,
+        settings: () => ({ notifyOnUpdates: true }),
+        now: () => time,
+        fetchImpl: (async (url: URL) => {
+          if (url.pathname !== '/gift.json') return new Response(new Uint8Array(archive));
+          asked += 1;
+          return answer();
+        }) as typeof fetch,
+      })!;
+    let service = start();
+    await service.current(true);
+    time += 2 * 3_600_000;
+    answer = () => {
+      throw new Error('offline');
+    };
+    // The failure counts for the whole hour, also after a restart.
+    expect(await code(service.open())).toBe('offline');
+    expect(await code(service.open())).toBe('offline');
+    service = start();
+    expect(await code(service.open())).toBe('offline');
+    expect([await service.current(), asked]).toEqual([null, 2]);
+
+    time += 2 * 3_600_000;
+    answer = () => Response.json(file);
+    expect(await service.current()).toMatchObject({ id: 'example.pack-a' });
+    const [turn, free] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+    const other = replaceFolder(path.join(dir, 'other'), async () => {
+      turn.resolve();
+      await free.promise;
+    });
+    await turn.promise;
+    const opening = code(service.open());
+    while ((await service.state())?.phase !== 'opening') await Bun.sleep(1);
+    time += 2 * 3_600_000;
+    answer = () => new Response(null, { status: 404 });
+    expect(await service.current()).toBeNull();
+    free.resolve();
+    await other;
+    expect(await opening).toBe('missing');
+    expect((await extensionStore.list({ refresh: true })).extensions).toEqual([]);
   });
 });
 

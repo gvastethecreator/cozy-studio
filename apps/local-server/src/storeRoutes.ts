@@ -1,12 +1,18 @@
 import { Hono, type Context } from 'hono';
-import type { StoreSignOutResponse, StoreState } from '../../../packages/shared/src/store';
+import type {
+  StoreGift,
+  StoreGiftResponse,
+  StoreSignOutResponse,
+  StoreState,
+} from '../../../packages/shared/src/store';
 import { isRecord } from '../../../packages/shared/src/types';
 import { isStudioInterfaceOrigin } from './localApiSecurity';
 import { StoreError, STORE_ERROR_STATUS } from './store/errors';
+import type { GiftService } from './store/gift';
 import type { StoreService } from './store/service';
 
-/** The pack store of this Studio (ADR 0025). Without one, only the empty state answers. */
-export function createStoreRoutes(store: StoreService | null) {
+/** The pack store and the open gift of this Studio (ADR 0025). Without them, only the empty state answers. */
+export function createStoreRoutes(store: StoreService | null, gift: GiftService | null = null) {
   const app = new Hono();
 
   app.onError((error, c) => {
@@ -58,6 +64,32 @@ export function createStoreRoutes(store: StoreService | null) {
     return value;
   };
 
+  if (gift) {
+    const answer = (c: Context, value: StoreGift | null) =>
+      c.json<StoreGiftResponse>({ gift: value });
+    app.get('/gift', async (c) => {
+      const mode = c.req.query('mode');
+      return answer(c, await (mode === 'state' ? gift.state() : gift.current(mode === 'look')));
+    });
+    app.post('/gift/prepare', async (c) => {
+      personOnly(c);
+      return answer(c, await gift.prepare());
+    });
+    app.post('/gift/open', async (c) => {
+      personOnly(c);
+      return answer(c, await gift.open());
+    });
+    app.post('/gift/dismiss', async (c) => {
+      personOnly(c);
+      await gift.dismiss();
+      return c.body(null, 204);
+    });
+    app.get('/gift/pictures/:index', (c) => {
+      const { type, bytes } = gift.picture(Number(param(c, 'index')));
+      c.header('X-Content-Type-Options', 'nosniff');
+      return c.body(new Uint8Array(bytes), 200, { 'Content-Type': type });
+    });
+  }
   if (!store) return app;
 
   app.post('/connect', async (c) => {

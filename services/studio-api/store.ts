@@ -3,6 +3,7 @@ import type {
   StoreConnecting,
   StoreDevice,
   StoreGiftOffer,
+  StoreGiftResponse,
   StorePacksResponse,
   StoreSignOutResponse,
   StoreState,
@@ -42,6 +43,13 @@ export const answerStoreGift = (id: string, answer: 'accept' | 'refuse') =>
 
 export const listStoreDevices = () => request<StoreDevice[]>('/api/store/devices');
 export const removeStoreDevice = (id: string) => act<void>(`/devices/${id}`, 'DELETE');
+
+export const getGift = (mode?: 'state') =>
+  request<StoreGiftResponse>(`/api/store/gift${mode ? `?mode=${mode}` : ''}`);
+export const lookForGift = () => request<StoreGiftResponse>('/api/store/gift?mode=look');
+export const prepareGift = () => act<StoreGiftResponse>('/gift/prepare', 'POST');
+export const openGift = () => act<StoreGiftResponse>('/gift/open', 'POST');
+export const dismissGift = () => act<void>('/gift/dismiss', 'POST');
 
 /** Pictures come through the local server, so the browser never contacts the store. */
 export const storePictureUrl = (path: string) => `${getStudioApiBase()}${path}`;

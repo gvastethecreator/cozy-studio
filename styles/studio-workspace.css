@@ -91,6 +91,66 @@
   background: var(--accent-tint);
   color: var(--wb-ink);
 }
+/* A gift waits as a small sealed pack that stands on the bar. Every few seconds it hops once. */
+.gift-chip-pack {
+  align-self: flex-end;
+  flex: none;
+  width: 21px;
+  height: 34px;
+  margin-bottom: -2px;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
+  transition: transform var(--dur-base) var(--ease-ui);
+  animation: gift-chip-call 7s ease-in-out 1.5s infinite;
+}
+.gift-chip-foil {
+  fill: #c9c6be;
+}
+.gift-chip-print {
+  fill: var(--wb-accent-fill);
+}
+.gift-chip-band {
+  fill: rgb(0 0 0 / 0.32);
+}
+.gift-chip-mark {
+  fill: #fff;
+}
+.gift-chip-gloss {
+  fill: rgb(255 255 255 / 0.24);
+}
+.gift-chip button:is(:hover, :focus-visible) .gift-chip-pack {
+  animation: none;
+  transform: translateY(-3px) rotate(-6deg);
+}
+@keyframes gift-chip-call {
+  0%,
+  16%,
+  100% {
+    transform: none;
+  }
+  3% {
+    transform: translateY(1px) scaleY(0.94);
+  }
+  6% {
+    transform: translateY(-6px) rotate(-7deg);
+  }
+  9% {
+    transform: translateY(0) rotate(5deg);
+  }
+  12% {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-chip .gift-chip-pack {
+    animation: none;
+    transform: none;
+  }
+}
+:root[data-motion='reduced'] .gift-chip .gift-chip-pack {
+  animation: none;
+  transform: none;
+}
 .studio-status-workspace {
   max-width: 16rem;
   color: var(--wb-ink) !important;

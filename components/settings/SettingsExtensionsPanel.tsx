@@ -16,6 +16,7 @@ import type { ExtensionManifest } from '../../packages/shared/src/extensions';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { SettingsGroup, SettingsInfo, SettingsProblem, SettingsRow } from './SettingsLayout';
 import { reloadInstalledStylePacks } from '../../lib/installedStylePacks';
+import { lookForNextGift } from '../../hooks/useGift';
 import { usePackStore, useStoreConnecting, refreshPackStore } from '../../hooks/usePackStore';
 import { StoreConnectRow, StorePacksSection } from './StorePacks';
 import { PackCoverGrid, PackDetail, PackList, type BrowsablePack } from './StylePackBrowser';
@@ -555,6 +556,7 @@ export function SettingsExtensionsPanel() {
 
   useEffect(() => {
     void refresh();
+    void lookForNextGift();
   }, [refresh]);
 
   const run = async (id: string, action: () => Promise<unknown>) => {

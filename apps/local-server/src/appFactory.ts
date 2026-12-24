@@ -201,6 +201,7 @@ import { createExtensionHubStore, type ExtensionHubStore } from './extensionHubS
 import { createExtensionRoutes } from './extensionRoutes';
 import { acceptStoreSettings, resolveStoreConfig, showStoreSettings } from './store/config';
 import { StoreError } from './store/errors';
+import { createGiftService } from './store/gift';
 import { createStoreService } from './store/service';
 import { createStoreRoutes } from './storeRoutes';
 import { createExtensionCatalogBackend } from './extensions/host/catalogBackend';
@@ -840,7 +841,7 @@ export async function createStudioApp(
   app.route(
     '/api/settings',
     createSettingsRoutes({
-      // The page learns here whether there is a store, without another request.
+      // The page learns here whether there is a store or a gift address, without another request.
       readSettings: () =>
         showStoreSettings(storeConfig, readEditableStudioSettings(settingsStorage)),
       updateSettings: (patch) => {
@@ -994,7 +995,7 @@ export async function createStudioApp(
       },
     }),
   );
-  const store = createStoreService({
+  const storeDependencies = {
     config: storeConfig,
     extensionStore,
     installDir: resolveExtensionInstallDir(),
@@ -1010,8 +1011,13 @@ export async function createStudioApp(
         throw new StoreError('busy', 'Studio is busy with an update or maintenance.');
       return trackMutation(run);
     },
+  };
+  const store = createStoreService(storeDependencies);
+  const gift = createGiftService({
+    ...storeDependencies,
+    settings: () => readEditableStudioSettings(settingsStorage),
   });
-  app.route('/api/store', createStoreRoutes(store));
+  app.route('/api/store', createStoreRoutes(store, gift));
   app.route(
     '/api/extensions',
     createExtensionRoutes({

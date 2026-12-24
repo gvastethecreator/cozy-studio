@@ -12,11 +12,12 @@ export type PackStore = NonNullable<StoreState['store']>;
 
 interface StoreFeatures {
   store: boolean;
+  gifts: boolean;
 }
 
-// The settings, which every page reads anyway, say whether this Studio has a store. Most have none:
-// then nothing here asks for anything.
-let features: StoreFeatures = { store: false };
+// The settings, which every page reads anyway, say what this Studio has. Most have neither a store
+// nor a gift address: then nothing here asks for anything.
+let features: StoreFeatures = { store: false, gifts: false };
 const NOTHING: StoreState = { store: null };
 let current = NOTHING;
 let asked: Promise<StoreState> | null = null;
@@ -27,7 +28,7 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-/** Tells every surface what the settings of this Studio say about a store. */
+/** Tells every surface what the settings of this Studio say about a store and gifts. */
 export function setStoreFeatures(next: StoreFeatures) {
   if (JSON.stringify(next) === JSON.stringify(features)) return;
   const first = next.store && !features.store;
@@ -63,6 +64,10 @@ export const usePackStore = () =>
     () => current,
     () => NOTHING,
   ).store;
+
+/** Whether this Studio has a gift address. */
+export const giftsAvailable = () => features.gifts;
+export const useGiftsAvailable = () => useSyncExternalStore(subscribe, giftsAvailable, () => false);
 
 const CONNECT_POLL_MS = 1_500;
 const PROGRESS_POLL_MS = 500;

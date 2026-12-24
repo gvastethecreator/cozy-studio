@@ -91,6 +91,44 @@ function checkPack(files: ReadonlyMap<string, Buffer>, expected: { id: string; v
   return manifest;
 }
 
+const IMAGE_TYPES: Record<string, string> = {
+  webp: 'image/webp',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  avif: 'image/avif',
+};
+
+export interface PackContents {
+  title: string;
+  styles: number;
+  styleId: string;
+  pictures: { type: string; bytes: Buffer }[];
+}
+
+/** What a verified pack holds, with up to `limit` of its sample pictures, without installing it. */
+export function readSignedPack(
+  archive: Buffer,
+  expected: { id: string; version: string },
+  limit: number,
+): PackContents {
+  const files = readLayer(archive, 'pack', { left: MAX_EXPANDED_BYTES });
+  const { title, stylePack, files: names } = checkPack(files, expected);
+  const preview = names.preview ? readJson(files, names.preview) : null;
+  const samples = isRecord(preview) && Array.isArray(preview.samples) ? preview.samples : [];
+  const pictures = samples.slice(0, limit).flatMap((sample: unknown) => {
+    const image = isRecord(sample) && typeof sample.image === 'string' ? sample.image : '';
+    // The large card, when the pack carries it, instead of its thumbnail.
+    const name = files.has(`cards/${path.posix.basename(image)}`)
+      ? `cards/${path.posix.basename(image)}`
+      : image;
+    const bytes = files.get(name);
+    const type = IMAGE_TYPES[path.posix.extname(name).slice(1).toLowerCase()];
+    return bytes && type ? [{ type, bytes }] : [];
+  });
+  return { title, styles: stylePack.presetCount, styleId: stylePack.id, pictures };
+}
+
 /** Runs a write under the write control of Studio, or refuses it. */
 export type InstallGuard = <T>(run: () => Promise<T>) => Promise<T>;
 

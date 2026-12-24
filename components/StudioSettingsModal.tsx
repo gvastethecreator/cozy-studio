@@ -1,6 +1,7 @@
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useGiftsAvailable } from '../hooks/usePackStore';
 import { useSettingsChanges } from '../hooks/useSettingsChanges';
 import { useTheme, type AppearancePreferences } from '../hooks/useTheme';
 import { useMediaQuery } from '../lib/animation/runtime';
@@ -176,6 +177,7 @@ function SettingsDomainContent({
     onResetStudio,
   } = modal;
   const formDisabled = !settings;
+  const gifts = useGiftsAvailable();
   const activeDomain = destination.section;
   const domainLabel = t(settingsSection(activeDomain).labelKey);
   /** Controls that save as they change: off until the saved values are here. */
@@ -249,6 +251,20 @@ function SettingsDomainContent({
       return (
         <div className="settings-form-stack">
           <SettingsExtensionsPanel />
+          {gifts &&
+            saved(
+              <SettingsGroup id="styles.store">
+                <SettingsRow id="giftPacks">
+                  <Switch
+                    aria-label={t('settings.row.giftPacks')}
+                    checked={formState.giftPacks}
+                    onCheckedChange={(giftPacks) =>
+                      setFormState((current) => ({ ...current, giftPacks }))
+                    }
+                  />
+                </SettingsRow>
+              </SettingsGroup>,
+            )}
           <SettingsUserStylesPanel />
           {saved(<StyleDefaults value={formState} onChange={setFormState} />)}
         </div>
@@ -326,10 +342,12 @@ function SettingsSearch({
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsId = useId();
   const query = value.trim();
+  const gifts = useGiftsAvailable();
   const results = searchSettings(
     query,
     t,
     visibleStudioSettingsDomainTabs().map((section) => section.id),
+    gifts ? [] : ['giftPacks'],
   );
   return (
     <form

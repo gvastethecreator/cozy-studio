@@ -36,27 +36,30 @@ export function secureUrl(value: string | undefined) {
 }
 
 interface StoreSettings {
+  giftPacks?: boolean;
   storeLinks?: boolean;
 }
 
-/** Settings as the API shows them: this one exists only where the feature does. */
+/** Settings as the API shows them: each of these two exists only where the feature does. */
 export function showStoreSettings<T extends StoreSettings>(
-  { store }: Pick<StoreConfig, 'store'>,
-  { storeLinks, ...others }: T,
+  { store, gift }: Pick<StoreConfig, 'store' | 'gift'>,
+  { giftPacks, storeLinks, ...others }: T,
 ) {
   return {
     ...others,
+    ...(gift ? { giftPacks: giftPacks ?? true } : {}),
     ...(store ? { storeLinks: storeLinks ?? true } : {}),
   };
 }
 
 /** A change of a feature that this Studio does not have leaves no trace. */
 export function acceptStoreSettings<T extends StoreSettings>(
-  { store }: Pick<StoreConfig, 'store'>,
-  { storeLinks, ...others }: T,
+  { store, gift }: Pick<StoreConfig, 'store' | 'gift'>,
+  { giftPacks, storeLinks, ...others }: T,
 ) {
   return {
     ...others,
+    ...(gift && giftPacks !== undefined ? { giftPacks } : {}),
     ...(store && storeLinks !== undefined ? { storeLinks } : {}),
   };
 }

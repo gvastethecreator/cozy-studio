@@ -305,15 +305,16 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
     isCreate,
     hasActiveOverlay,
   } = model;
-  const storeLinks =
-    shell.overlays.systemOverlays.settingsModule.settingsDomain.settings?.storeLinks;
-  // The API adds this setting only to a Studio with a store.
+  const { giftPacks, storeLinks } =
+    shell.overlays.systemOverlays.settingsModule.settingsDomain.settings ?? {};
+  // The API adds these two settings only to a Studio with a gift address or a store.
   useEffect(
     () =>
       setStoreFeatures({
+        gifts: giftPacks !== undefined,
         store: storeLinks !== undefined,
       }),
-    [storeLinks],
+    [giftPacks, storeLinks],
   );
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [upgradeSettled, setUpgradeSettled] = useState(false);
@@ -497,6 +498,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
                     shell.overlays.systemOverlays.settingsModule.settingsDomain.settings
                       ?.notifyOnUpdates
                   }
+                  giftPacks={giftPacks}
                   providerUsage={shell.headerToolbar.providerUsage}
                   commandCenter={shell.headerToolbar.props.commandCenter}
                   currentView={shell.headerToolbar.props.currentView}

@@ -241,6 +241,28 @@ export interface StoreState {
   } | null;
 }
 
+/** `ready`: the verified pack is on this computer, still closed. */
+export type StoreGiftPhase = 'waiting' | 'downloading' | 'ready' | 'opening' | 'opened';
+
+/** The open gift: a free pack that waits for a click. No account and no answer to anybody. */
+export interface StoreGift {
+  /** Extension id. */
+  id: string;
+  version: string;
+  reason: { en: string; es: string };
+  until: number;
+  bytes: number;
+  phase: StoreGiftPhase;
+  received: number;
+  /** What the pack says about itself, once it is here and verified. */
+  pack: { title: string; styles: number; styleId: string; pictures: string[] } | null;
+  error: StoreErrorCode | null;
+}
+
+export interface StoreGiftResponse {
+  gift: StoreGift | null;
+}
+
 export type StoreInstallPhase = 'waiting' | 'downloading' | 'installing';
 
 export interface StoreInstall {

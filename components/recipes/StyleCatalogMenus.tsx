@@ -25,6 +25,7 @@ import {
   IconStack2,
 } from '@tabler/icons-react';
 import type { WorkspaceProjectStyles } from './workspaceStyleScope';
+import { lookForNextGift } from '../../hooks/useGift';
 import { useT } from '../../lib/i18n';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { getPackIcon } from './stylePackIcons';
@@ -77,7 +78,7 @@ function PackItems({ model }: { model: PacksModel }) {
 export function StylePacksMenu({ model }: { model: PacksModel }) {
   const { t } = useT();
   return (
-    <Menu modal={false}>
+    <Menu modal={false} onOpenChange={(open) => void (open && lookForNextGift())}>
       <MenuTrigger
         render={<Button variant="ghost" />}
         type="button"

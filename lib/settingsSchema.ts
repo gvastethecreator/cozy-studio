@@ -35,6 +35,7 @@ export type SettingsIconName =
   | 'sources'
   | 'tags'
   | 'packs'
+  | 'gift'
   | 'modules'
   | 'agents'
   | 'storage'
@@ -166,6 +167,12 @@ export const SETTINGS_GROUPS = [
     section: 'styles',
     labelKey: 'settings.group.packs',
     icon: 'packs',
+  },
+  {
+    id: 'styles.store',
+    section: 'styles',
+    labelKey: 'settings.group.giftsAndStore',
+    icon: 'gift',
   },
   {
     id: 'styles.user',
@@ -504,6 +511,13 @@ export const SETTINGS_ROWS = [
       'paquetes',
       'estilos',
     ],
+  },
+  {
+    id: 'giftPacks',
+    group: 'styles.store',
+    labelKey: 'settings.row.giftPacks',
+    tooltipKey: 'settings.tip.giftPacks',
+    keywords: ['gift', 'free pack', 'status bar', 'regalo', 'barra de estado'],
   },
   {
     id: 'userStyles',
@@ -1143,6 +1157,7 @@ export function searchSettings(
   query: string,
   translate: (key: MessageKey) => string,
   visibleSections: readonly SettingsSectionId[],
+  hiddenRows: readonly SettingsRowId[] = [],
 ): SettingsSearchResult[] {
   // A plural finds the singular too.
   const words = plainText(query)
@@ -1153,7 +1168,7 @@ export function searchSettings(
   const results: Array<SettingsSearchResult & { rank: number }> = [];
   for (const row of SETTINGS_ROWS as readonly SettingsRowDefinition[]) {
     const group = settingsGroup(row.group);
-    if (!visibleSections.includes(group.section)) continue;
+    if (!visibleSections.includes(group.section) || hiddenRows.includes(row.id)) continue;
     const label = translate(row.labelKey);
     const sectionLabel = translate(settingsSection(group.section).labelKey);
     const groupLabel = translate(group.labelKey);

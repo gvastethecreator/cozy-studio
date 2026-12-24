@@ -1,0 +1,333 @@
+/* The gift over Studio (`components/gift/`). The stage fills the window; the pack is drawn here. */
+.gift-stage[data-slot] {
+  --gift-height: min(54dvh, 520px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5, 20px);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--wb-bg) 86%, transparent);
+  box-shadow: none;
+  backdrop-filter: blur(28px);
+  color: var(--wb-ink);
+  overflow: hidden auto;
+}
+.gift-heading {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 40rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.gift-heading .gift-title {
+  font-family: var(--app-heading-font-family);
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.gift-heading p {
+  color: var(--wb-muted);
+  font-size: var(--type-ui);
+}
+.gift-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.gift-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 1.5rem;
+  max-width: 32rem;
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.gift-note[data-tone='problem'] {
+  color: var(--wb-danger);
+}
+.gift-note progress {
+  appearance: none;
+  width: 160px;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--wb-ink) 16%, transparent);
+}
+.gift-note progress::-webkit-progress-bar {
+  background: transparent;
+}
+.gift-note progress::-webkit-progress-value {
+  border-radius: 99px;
+  background: var(--wb-accent-fill);
+  transition: width 300ms var(--ease-ui);
+}
+.gift-note progress::-moz-progress-bar {
+  background: var(--wb-accent-fill);
+}
+
+/* The pack */
+.gift-place {
+  position: relative;
+  flex: none;
+  width: calc(var(--gift-height) * 0.55);
+  height: var(--gift-height);
+  perspective: 1100px;
+}
+.gift-pack {
+  --tear: 0;
+  position: absolute;
+  inset: 0;
+  transform: rotateY(calc(var(--lean-x, 0deg) - 5deg)) rotateX(var(--lean-y, 2deg)) rotate(-0.6deg);
+  transition: transform 260ms var(--ease-ui);
+  filter: drop-shadow(0 26px 30px rgb(0 0 0 / 0.38));
+}
+.gift-pack
+  :is(.gift-pack-body, .gift-pack-strip, .gift-pack-slice, .gift-pack-part, .gift-pack-print) {
+  position: absolute;
+  inset: 0;
+}
+.gift-pack[data-open] .gift-pack-strip {
+  opacity: 0;
+  translate: -8% -14%;
+  rotate: 8deg;
+  transition:
+    opacity 260ms ease-out,
+    translate 300ms ease-out,
+    rotate 300ms ease-out;
+}
+.gift-pack-torn {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc((1 - var(--tear)) * 100%) 0 0);
+}
+.gift-pack-paper {
+  position: absolute;
+  inset: 0;
+  background: #f4f1ea;
+}
+.gift-pack-print {
+  overflow: hidden;
+  border-radius: 3px;
+}
+.gift-pack-print[data-plain] {
+  background:
+    radial-gradient(
+      120% 60% at 30% 20%,
+      color-mix(in oklab, var(--wb-accent-fill) 82%, white),
+      transparent 70%
+    ),
+    color-mix(in oklab, var(--wb-accent-fill) 78%, black);
+}
+.gift-pack-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: gift-appear 400ms var(--ease-ui);
+}
+.gift-pack-mark {
+  position: absolute;
+  top: 34%;
+  left: 32%;
+  width: 36%;
+  fill: rgb(255 255 255 / 0.92);
+}
+/* The bands take their color from the picture of the pack. */
+.gift-pack-band {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.22);
+  color: #fff;
+  font-family: var(--app-heading-font-family);
+  font-weight: 600;
+}
+.gift-pack-band > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: 1.6;
+  filter: blur(22px) saturate(1.35) brightness(0.62);
+}
+.gift-pack-band > span {
+  position: relative;
+  padding-inline: 8%;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.gift-pack-band[data-place='top'] {
+  top: 5%;
+  height: 6.4%;
+  justify-content: flex-end;
+  font-size: calc(var(--gift-height) * 0.025);
+}
+.gift-pack-band[data-place='bottom'] {
+  bottom: 5%;
+  height: 18%;
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 0.28);
+  font-size: calc(var(--gift-height) * 0.052);
+  line-height: 1.1;
+}
+.gift-pack-crimp {
+  position: absolute;
+  inset-inline: 0;
+  height: 5%;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.25), transparent 30%, rgb(0 0 0 / 0.3)),
+    repeating-linear-gradient(90deg, #b9b7b1 0 2px, #8b8983 2px 3px, #d9d7d0 3px 5px);
+}
+.gift-pack-crimp[data-place='top'] {
+  top: 0;
+}
+.gift-pack-crimp[data-place='bottom'] {
+  bottom: 0;
+  scale: 1 -1;
+}
+/* Folds and light of the film: soft at the sides, one long shine that follows the lean. */
+.gift-pack-gloss {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.42),
+      rgb(255 255 255 / 0.22) 3.5%,
+      transparent 9%,
+      transparent 90%,
+      rgb(255 255 255 / 0.16) 95.5%,
+      rgb(0 0 0 / 0.45)
+    ),
+    linear-gradient(
+      112deg,
+      transparent 18%,
+      rgb(255 255 255 / 0.2) 27%,
+      rgb(255 255 255 / 0.05) 33%,
+      transparent 40%,
+      transparent 68%,
+      rgb(255 255 255 / 0.1) 74%,
+      transparent 80%
+    ),
+    linear-gradient(transparent 4.6%, rgb(0 0 0 / 0.35) 5%, transparent 8%),
+    linear-gradient(transparent 92%, rgb(0 0 0 / 0.35) 95%, transparent 95.4%);
+}
+/* A light runs along the line that tears. */
+.gift-pack-hint {
+  position: absolute;
+  top: 13.2%;
+  inset-inline: 0;
+  height: 1.6%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent) no-repeat 0
+    50% / 35% 2px;
+  opacity: 0;
+}
+.gift-stage[data-stage='sealed'] .gift-pack-hint {
+  animation: gift-hint 3.6s ease-in-out 900ms infinite;
+}
+.gift-tear {
+  position: absolute;
+  inset: -4% -8% auto;
+  height: 26%;
+  cursor: grab;
+  touch-action: none;
+}
+.gift-tear[data-tearing] {
+  cursor: grabbing;
+}
+.gift-place:has([data-tearing]) .gift-pack-hint {
+  animation: none;
+}
+
+/* The styles of the pack */
+.gift-cards {
+  --across: var(--columns);
+  --down: var(--rows);
+  --card-gap: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--card-gap);
+  width: calc((var(--card) + var(--card-gap)) * var(--across));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  --card: min(
+    240px,
+    calc((100vw - 2 * var(--space-5, 20px)) / var(--across) - var(--card-gap)),
+    calc(((100dvh - 210px) / var(--down) - var(--card-gap)) * 0.75)
+  );
+}
+.gift-cards > li {
+  width: var(--card);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--wb-radius);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.32);
+}
+.gift-cards img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 40rem) {
+  .gift-cards {
+    --across: 3;
+    --down: var(--small-rows);
+    --card-gap: var(--space-2);
+  }
+}
+
+@keyframes gift-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gift-hint {
+  0% {
+    opacity: 0;
+    background-position-x: -30%;
+  }
+  12% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+    background-position-x: 130%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-pack {
+    transform: none;
+  }
+  .gift-stage .gift-pack-hint {
+    display: none;
+  }
+}
+:root[data-motion='reduced'] .gift-pack {
+  transform: none;
+  transition: none;
+}
+:root[data-motion='reduced'] .gift-stage .gift-pack-hint {
+  display: none;
+}

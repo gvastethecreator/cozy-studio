@@ -248,7 +248,10 @@ export function createWorkflowOfferRoutes({
       });
     if (c.req.query('available') !== '1') return respond(state);
     try {
-      const available = (await releases()).map(({ offer }) => offer);
+      const installed = await installedIds();
+      const available = (await releases())
+        .filter(({ entry }) => !entry.unlisted || installed.has(entry.id))
+        .map(({ offer }) => offer);
       return respond(source ? 'ready' : 'offline', available);
     } catch {
       return respond('offline');

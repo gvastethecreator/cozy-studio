@@ -69,7 +69,7 @@ For open choices or paid credits preview the styled call with `studio_plan_gener
 These tools need Full control access.
 
 1. List published packs.
-   - Call `studio_available_extensions`. Each source has `id`, `label`, `extensions` and `error`. Check `bytes`, `id`, `version`, `installedVersion`, `installedLayers` and `updateAvailable`. Skip `kind: "code"` for pack installation. Only the user installs code.
+   - Call `studio_available_extensions`. Each source has `id`, `label`, `extensions` and `error`. Check `bytes`, `id`, `version`, `installedVersion`, `installedLayers` and `updateAvailable`. Skip `kind: "code"` for pack installation. Only the user installs code. A retired pack appears only when the user has it, so its updates still arrive.
    - A private source needs a GitHub token or a hub password. The user sets these secrets.
    - Done when you have the `sourceId` (the source `id`) and `extensionId` (the extension `id`) of each pack the user wants.
 

@@ -216,6 +216,8 @@ export interface ExtensionReleaseEntry {
   icon?: string;
   /** A starter pack or a first-party workflow offered on a fresh install. */
   default?: boolean;
+  /** Offered only to people who already have it, such as a retired pack that still gets updates. */
+  unlisted?: boolean;
   /** Preview for the user's review. The verified archive must match before installation. */
   workflowOffer?: { recipeIds: string[]; permissions: CodeExtensionPermission[] };
   layers?: ExtensionReleaseLayer[];
@@ -392,6 +394,8 @@ export function parseExtensionReleaseIndex(value: unknown): ExtensionReleaseInde
       issues.push(`extensions[${index}].icon must be a lowercase icon key`);
     else if (entry.default !== undefined && typeof entry.default !== 'boolean')
       issues.push(`extensions[${index}].default must be a boolean`);
+    else if (entry.unlisted !== undefined && typeof entry.unlisted !== 'boolean')
+      issues.push(`extensions[${index}].unlisted must be a boolean`);
     else if (entry.kind !== undefined && entry.kind !== 'style-pack' && entry.kind !== 'code')
       issues.push(`extensions[${index}].kind must be style-pack or code`);
     else if (

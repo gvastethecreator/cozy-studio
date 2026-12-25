@@ -181,18 +181,25 @@ export function createExtensionRoutes({
             id: source.id,
             repo: source.repo,
             label,
-            extensions: index.extensions.map((entry) => {
-              const local = installed.get(entry.id);
-              return {
-                ...entry,
-                installedVersion: local?.manifest.version ?? null,
-                installedLayers: local?.layers ?? [],
-                installedFrom: local ? (isInstalledCopy(local.root) ? 'download' : 'local') : null,
-                updateAvailable: local
-                  ? compareExtensionVersions(entry.version, local.manifest.version) > 0
-                  : false,
-              };
-            }),
+            extensions: index.extensions
+              // An unlisted release reaches only the people who already have it.
+              .filter((entry) => !entry.unlisted || installed.has(entry.id))
+              .map((entry) => {
+                const local = installed.get(entry.id);
+                return {
+                  ...entry,
+                  installedVersion: local?.manifest.version ?? null,
+                  installedLayers: local?.layers ?? [],
+                  installedFrom: local
+                    ? isInstalledCopy(local.root)
+                      ? 'download'
+                      : 'local'
+                    : null,
+                  updateAvailable: local
+                    ? compareExtensionVersions(entry.version, local.manifest.version) > 0
+                    : false,
+                };
+              }),
             error: null,
           };
         } catch (error) {

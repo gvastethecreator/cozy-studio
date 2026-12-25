@@ -169,9 +169,14 @@ describe('remote extension install', () => {
       id: `${OFFICIAL_CODE_EXTENSIONS.publisher}.optional`,
       default: false,
     };
+    const retired = {
+      ...manual,
+      id: `${OFFICIAL_CODE_EXTENSIONS.publisher}.retired`,
+      unlisted: true,
+    };
     const fetchIndex = vi.fn(async () => ({
       schemaVersion: 1 as const,
-      extensions: [entry, manual],
+      extensions: [entry, manual, retired],
     }));
     const routes = (officialGitHub = true) =>
       createExtensionRoutes({
@@ -285,6 +290,7 @@ describe('remote extension install', () => {
   async function createRemoteRoutes({
     localPack = true,
     defaultPackId = undefined as string | undefined,
+    unlisted = false,
   } = {}) {
     const builtin = await mkdtemp(path.join(tmpdir(), 'cozy-builtin-'));
     const installDir = await mkdtemp(path.join(tmpdir(), 'cozy-installed-'));
@@ -339,7 +345,15 @@ describe('remote extension install', () => {
     });
     const client: ExtensionSourceClient = {
       tokenConfigured: false,
-      fetchIndex: async () => ({ schemaVersion: 1, extensions: [entry] }),
+      fetchIndex: async () => ({
+        schemaVersion: 1,
+        extensions: unlisted
+          ? [
+              { ...entry, unlisted },
+              { ...entry, id: 'example.pack-retired', unlisted },
+            ]
+          : [entry],
+      }),
       downloadAsset: downloadAsset as ExtensionSourceClient['downloadAsset'],
     };
     const store = createExtensionStore([installDir, builtin]);
@@ -493,9 +507,13 @@ describe('remote extension install', () => {
   });
 
   it('offers an update over a local pack, installs it and removes it again', async () => {
-    const { routes, installDir } = await createRemoteRoutes();
+    const { routes, installDir } = await createRemoteRoutes({ unlisted: true });
     try {
       const before = await (await routes.request('/available')).json();
+      // An unlisted release is offered only to someone who has it.
+      expect(before.sources[0].extensions.map((item: { id: string }) => item.id)).toEqual([
+        'example.pack-n',
+      ]);
       expect(before.sources[0].extensions[0]).toMatchObject({
         installedVersion: '1.0.0',
         installedFrom: 'local',

@@ -15,7 +15,7 @@
 [Project site](https://cozystudio.dev/) · [Source and issues](https://github.com/gvastethecreator/cozy-studio)
 
 <p align="center">
-  <img src="docs/assets/screenshots/library.webp" alt="Cozy Studio Library with searchable image results in mosaic view" />
+  <img src="docs/assets/screenshots/library.webp" alt="Cozy Studio Library with search, tag, collection and color filters above a mosaic of images" />
 </p>
 
 ## What you get
@@ -29,13 +29,13 @@
 
 | Create                                                                                                                                      | Styles                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/assets/screenshots/create.webp" alt="Create with prompt, style mix, format controls and a stained-glass cat illustration" /> | <img src="docs/assets/screenshots/styles.webp" alt="Styles view with pack navigation, searchable style cards and selection" />                          |
+| <img src="docs/assets/screenshots/create.webp" alt="Create with prompt, style mix, format controls and a stained-glass cat illustration" /> | <img src="docs/assets/screenshots/styles.webp" alt="Styles view with search, favorite style cards and one style selected for Create" />                 |
 | **Style packs**                                                                                                                             | **Generation and output**                                                                                                                               |
-| <img src="docs/assets/screenshots/packs.webp" alt="Installed style packs in Settings, Styles" />                                            | <img src="docs/assets/screenshots/output.webp" alt="Generation and output settings with output folder and filename preview" />                          |
+| <img src="docs/assets/screenshots/packs.webp" alt="Style packs, personal styles and new style defaults in Settings, Styles" />              | <img src="docs/assets/screenshots/output.webp" alt="Settings, Folders &amp; names, with the output folder, file name options and an example path" />    |
 | **Workflow picker**                                                                                                                         | **Image viewer**                                                                                                                                        |
 | <img src="docs/assets/screenshots/workflows.webp" alt="Workflow picker with Default and Add workflows" />                                   | <img src="docs/assets/screenshots/viewer.webp" alt="Image viewer with a stained-glass cat illustration, inspector details, tags and reusable prompt" /> |
 
-Screenshots show the desktop interface on December 16, 2026. Installed packs and results depend on your local library.
+The Library, Styles and Settings screenshots show the desktop interface on December 25, 2026. Installed packs and results depend on your local library.
 
 ## Quick start
 

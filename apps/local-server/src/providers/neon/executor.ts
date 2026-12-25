@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readNeonCatalog } from './catalog';
+import { CODEX_HTTP_IMAGE_QUALITY } from '../../../../../packages/shared/src/codexExecutionContract';
 import {
   neonImageFacts,
   neonModels,
@@ -182,6 +183,8 @@ export function createNeonExecutor(
                   type: 'image_generation',
                   model,
                   size: neonPixelSize(model, size, payload.output.aspectRatio ?? '1:1'),
+                  // Without it the tool can choose low.
+                  quality: CODEX_HTTP_IMAGE_QUALITY,
                   ...(editing && { action: 'edit' }),
                 },
               ],

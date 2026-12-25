@@ -450,7 +450,7 @@ describe('providerRoutes', () => {
       );
       expect(list).toHaveBeenCalledTimes(1);
       expect(JSON.parse(list.mock.calls[0][1]?.body as string).tools).toEqual([
-        { type: 'image_generation', model: 'gpt-image-2', size: '1152x1536' },
+        { type: 'image_generation', model: 'gpt-image-2', size: '1152x1536', quality: 'medium' },
       ]);
     }
     const textOnly = [

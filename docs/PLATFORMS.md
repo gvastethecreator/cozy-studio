@@ -56,7 +56,7 @@ Portable releases start at `0.1.1`. The initial ZIPs are unsigned. Download only
 
 Open **Settings → Version & help** to check and apply an update. Portable installs use **Releases** and require a ZIP for their OS and CPU. Studio checks the asset's SHA-256 digest, stages only its `app/` files, verifies the version and target, then asks the root launcher to restart. The root launcher stays in place. Downloads made by Studio do not use a browser's quarantine metadata; these first-run steps apply to browser downloads.
 
-Git checkouts default to **Commits on main**. They can select **Releases (recommended)** to update to a published release tag. Save the channel before checking. Both channels require a clean `main` branch and a fast-forward; local changes and diverged commits block the update. Jobs and mutations also block an update.
+Git checkouts default to **Commits on main**. They can select **Releases (recommended)** to update to a published release tag. Both channels require a clean `main` branch and a fast-forward; local changes and diverged commits block the update. Jobs and mutations also block an update.
 
 On **Releases**, stable installs see only stable releases. A beta or other prerelease sees the highest newer version, including betas. Once you install a stable release, you get only stable updates.
 

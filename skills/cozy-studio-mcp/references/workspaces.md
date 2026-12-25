@@ -2,7 +2,7 @@
 
 A workspace holds the images of one project. Its images, tags (with their colors) and collections are its Library. Each image belongs to one workspace, and each collection belongs to one workspace. The same tag name in another workspace is a different tag. For tag and collection names, use the filing scheme in [organize-library.md](organize-library.md).
 
-The Default workspace has the id `default` and the name `Default`. It cannot be deleted. Individual reference imports go into it. A Library ZIP import creates a new workspace instead.
+The default workspace has the id `default` and starts with the name `Outputs`. It cannot be deleted. Individual reference imports go into it. A Library ZIP import creates a new workspace instead.
 
 ## Choose a workspace
 

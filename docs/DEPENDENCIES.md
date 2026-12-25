@@ -14,8 +14,8 @@ Read these files for current versions. A local run on another Bun release does n
 ## Compatibility constraints
 
 - Keep the Bun baseline, CI runtime, and `@types/bun` aligned when changing the runtime.
-- Review Vite, Vite+, the React plugin, Oxfmt, Oxlint, and matching overrides together. Vite+ pins its `vite` package (`@voidzero-dev/vite-plus-core`), Oxlint, Oxfmt and Vitest exactly; keep the root alias, overrides, `vitest` and `@vitest/coverage-v8` on the versions the installed Vite+ release declares. Vite+ 1.7 runs type-aware lint and the type check without `oxlint-tsgolint`; do not add it back as an override. Do not bump one pin solely to clear an outdated-package report.
-- Before updating Sharp, verify `writePngFromSvg` through the Sprite Atlas fixture path. That path protects SVG rasterization used by atlas fixtures; a package install alone does not prove it works.
+- Review Vite, Vite+, the React plugin, Oxfmt, Oxlint, and matching overrides together. Vite+ pins its `vite` package (`@voidzero-dev/vite-plus-core`), Oxlint, Oxfmt and Vitest exactly; keep the root alias, overrides, `vitest` and `@vitest/coverage-v8` on the versions the installed Vite+ release declares. Vite+ runs type-aware lint and the type check without `oxlint-tsgolint`; do not add it back as an override. Do not bump one pin solely to clear an outdated-package report.
+- Before updating Sharp, verify image conversion, reference import and the image processing of extensions. A package install alone does not prove that they work.
 - Use a top-level override only for a demonstrated compatibility or security problem. Bun does not support nested overrides.
 
 ## Pinned packages
@@ -42,7 +42,7 @@ An install from a checkout takes both groups, so `bun run studio` and the in-app
 
 See [Tooling](TOOLING.md) for the command and logging contracts.
 
-Dependabot version proposals remain disabled by `open-pull-requests-limit: 0`. Alerts remain enabled. GitHub currently supports Bun version updates but not Bun security updates, so an automatic security job may fail in the npm updater despite the correct Bun configuration. Apply those fixes with Bun, then verify that GitHub closes the alert after the corrected lockfile reaches `main`. See [GitHub's ecosystem support](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories).
+Dependabot version proposals stay disabled for Bun packages (`open-pull-requests-limit: 0`) and open for GitHub Actions, at most five at a time. Alerts remain enabled. GitHub currently supports Bun version updates but not Bun security updates, so an automatic security job may fail in the npm updater despite the correct Bun configuration. Apply those fixes with Bun, then verify that GitHub closes the alert after the corrected lockfile reaches `main`. See [GitHub's ecosystem support](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories).
 
 ## Provider currency
 

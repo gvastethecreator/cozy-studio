@@ -59,9 +59,11 @@ git log --format="" --name-only $range | Sort-Object -Unique | Select-String '^(
 # Blobs over 50 MB in any commit (GitHub rejects files over 100 MB)
 git rev-list --objects $range | git cat-file --batch-check="%(objecttype) %(objectsize) %(objectname) %(rest)" | Where-Object { $p = $_ -split ' ', 4; $p[0] -eq 'blob' -and [int64]$p[1] -gt 50MB }
 bun run repo:hygiene:verify
+# Secrets in every commit, including deleted files
+gitleaks git --redact --log-opts="--root -m $range" .
 ```
 
-Check the full history for secrets, including deleted files. When Actions is disabled, there is no CI scan.
+Check the full history for secrets. When Actions is disabled, there is no CI scan.
 
 ### Fixing a leak
 
@@ -84,7 +86,7 @@ For unrelated histories, stop before using the range commands below. They assume
 
 ## Workflow release checks
 
-1. Check the candidate workflow archives against the release build of Studio. Verify the minimum API version, manifest, permissions, hashes and starter flags in the official index. Publish only approved archives. Confirm the compatible downloads are available before publishing Studio.
+1. Check the candidate workflow archives against the release build of Studio. Verify the minimum API version, manifest, permissions, hashes and starter flags in the official index. Publish only approved archives. Confirm that the downloads of the public catalog work with the candidate before publishing Studio: a first start uses them until the catalog changes.
 2. Inspect the UI build and portable ZIP. Default and Styles must work without extensions. Check that named editors and their assets are absent. Use an isolated profile, Library and extension folder for each installation test.
 3. Test a first start online and offline. Confirm verified starters install disabled, deselection and **Skip** leave them off, and a failed download can be retried. Test **Add workflows**, re-enabling an installed copy offline and removal across a restart. A changed archive must require review again.
 4. Upgrade a copy of an earlier installation. Include a GIF exported by beta 1 and a composed atlas with its manifest in the normal images folder. Enable both extensions, open the runs and compare the SHA-256 of each download with its original. Repeat after a failed enable attempt. Check opt-outs, deferral, dismissal and partial completion. Load old recipes and drafts with the owner present and missing. Verify both [run copies and rollback](UPGRADING.md#recover-earlier-runs) against the backup. Stop the release on missing data, an unverified copy or an unexpected grant.
@@ -169,7 +171,7 @@ If the run fails for a network error, rerun the job. If the tagged commit is wro
 ### 7. After the release
 
 - Check that the [project site](https://cozystudio.dev/) describes the public release.
-- Publish the required releases before Studio. Update `index-api-1.38.json` in `cozy-extensions` and keep its legacy `index.json` unchanged ([catalog compatibility](adr/0016-code-extensions.md)). Update `index.json` in `cozy-styles` for style packs. Check that each extension and pack declares an API version that the release supports.
+- Publish extensions in this order: first the Studio release, then the extension releases that need it, and the catalog last. An extension that also runs on the previous Studio can go earlier. Update `index-api-1.38.json` in `cozy-extensions` and keep its legacy `index.json` unchanged ([catalog compatibility](adr/0016-code-extensions.md)). Update `index.json` in `cozy-styles` for style packs. Check that each extension and pack declares an API version that the release supports.
 - Close the issues the release fixed, with a link to the release.
 - Announce the release.
 

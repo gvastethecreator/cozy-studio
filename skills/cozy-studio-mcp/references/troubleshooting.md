@@ -11,9 +11,9 @@ Find the error text, then do the action. Text in `<>` changes per call. A Studio
 - No `cozy-studio-mcp` tools in the client, for example after `COZY_STUDIO_API_URL must be a loopback HTTP origin.`: the bridge did not start. Follow [setup-and-repair.md](setup-and-repair.md) step 3.
 - `Something other than this Studio answered at <origin> (HTTP <status>). ...`: with HTTP 500, an internal Studio error; otherwise a wrong port or an old Studio build. Follow [setup-and-repair.md](setup-and-repair.md) step 3.
 - 400 `Unknown Studio MCP tool. ...`, a tool from the `contract` topic missing in the client, or `Unknown guide topic. ...`: Studio or the bridge predates an update. Follow [setup-and-repair.md](setup-and-repair.md) step 3.
-- `<tool> did not answer within <N>s. Studio may have accepted it: retry with the same requestId and identical input; ...`: `studio_generate` or an import timed out. Send the same call again with the same `requestId` and identical input. Studio returns the accepted result. Do not make a new `requestId`.
+- `<tool> did not answer within <N>s. Studio may have accepted it: retry with the same requestId and identical input; ...`: `studio_generate` or a reference import timed out. Send the same call again with the same `requestId` and identical input. Studio returns the accepted result. Do not make a new `requestId`.
 - `studio_retry_batch did not answer within <N>s. ...`: call `studio_batch`. Queued or running jobs mean Studio accepted the retry. When the jobs are still `failed` and none are queued, ask the user, then retry with a new `retry-` id.
-- `Studio did not answer <tool> within <N>s. Call studio_status, then retry.`: another tool timed out after 30 s, or after 120 s for `studio_install_extension`, `studio_updates` and `studio_apply_update`. Call `studio_status`, then retry. After `studio_install_extension`, check `studio_extensions` first. After `studio_apply_update`, follow [setup-and-repair.md](setup-and-repair.md) step 5.
+- `Studio did not answer <tool> within <N>s. Call studio_status, then retry.`: another tool timed out after 30 s, or after 120 s for `studio_run`, `studio_install_extension`, `studio_updates`, `studio_apply_update`, `studio_library_health`, `studio_find_duplicates` and `studio_import_from_source`. Call `studio_status`, then retry. After `studio_run`, read `studio_plan_run` first. After `studio_install_extension`, check `studio_extensions` first. After `studio_apply_update`, follow [setup-and-repair.md](setup-and-repair.md) step 5.
 - `studio_status` with `unavailable` and `unavailableNotice`: those reads took more than 8 s, so their fields are null or empty. The other fields are current. Call `studio_status` again in a minute.
 - The client reports its own timeout: the client tool timeout is shorter than 120 s. Ask the user to set it above 120 s. The `contract` topic shows how.
 - `The request is larger than Studio accepts. Import local images with studio_import_reference_file instead of base64.`: HTTP 413. Import local files with `studio_import_reference_file`.
@@ -46,12 +46,12 @@ Input errors return 400 from both `studio_generate` and `studio_plan_generation`
 - For `extension_unavailable` or `deadline_exceeded`, check status before retrying anything. Retry only the free plan automatically. See [workflow errors](workflows-and-recipes.md#workflow-errors).
 - `Style <packId>/<presetId> is not installed. ...`, `styles uses the styles workflow. ...`, `Pass styles instead of compiled style fields.`, `The selected styles have no visual fields to apply.`, `Style pack <packId> cannot be read: ...`, or 400 with style `issues`: see [styles-and-packs.md](styles-and-packs.md).
 - `Unknown ChatGPT image model. Use one of: <ids>.`: use one of the listed ids.
-- `This provider uses its Settings default model.`: only `chatgpt` and `codex` take `model`. Leave `model` out.
+- `This provider uses its Settings default model.`: `chatgpt`, `codex`, `google`, `antigravity`, `neon` and custom providers take `model`. For the others, leave it out.
 - Code `chatgpt_transport_unavailable` (`ChatGPT Sign in is not ready. ...`): ask the user to sign in at Settings > Providers. Do not switch to `codex`.
 - Code `codex_transport_unavailable`: the Codex route is not ready. Use `chatgpt`. Set up Codex only when the user asks for it: `skills/cozy-studio-setup/SKILL.md` in the checkout.
 - Code `provider_runtime_blocked` (`Provider cannot execute jobs yet.`) with `detail` and `diagnostics`: the provider is not set up. Read `detail`. For a key-based provider, see [configure.md](configure.md). Tell the user what is missing.
 - Code `provider_not_registered` (`Provider is not registered.`): use a provider id from `studio_providers`.
-- Code `transparent_background_unavailable`: transparent output works only with `chatgpt`. Use `chatgpt`, or ask the user about an opaque background.
+- Code `transparent_background_unavailable`: transparent output works with `chatgpt`, with Nano Banana 3 on `google`, and with an extension provider that declares it. Use one of them, or ask the user about an opaque background.
 - Code `chatgpt_execution_unsupported` or `codex_execution_unsupported`: the provider rejects the execution options. Read `error`. Leave `model` out or choose another one.
 - `Invalid Generation Task Spec` with `code`, `field`, `reason` and `issues`: the workflow input is invalid. Fix `field`. Check the workflow with `studio_recipes {id}`.
 - `Unmanaged Generation Task asset`: a reference is not a Library image. Pass Library image ids in `referenceIds`. Import local files first.
@@ -74,7 +74,7 @@ Input errors return 400 from both `studio_generate` and `studio_plan_generation`
 The `error` of a failed ChatGPT job starts with one of these texts. Studio can add the provider's own message after it. A retry is `studio_retry_batch`, which spends usage.
 
 - `ChatGPT session expired or was rejected.`: ask the user to sign in again at Settings > Providers.
-- `ChatGPT reported an exhausted usage limit for this HTTP route.`: stop generating. Tell the user to wait for the limit to reset. Do not switch to `codex`.
+- `ChatGPT usage and credits are used up. …` or `ChatGPT reported a usage limit …`: stop generating. Tell the user the next step that the message gives. Do not switch to `codex`.
 - `ChatGPT temporarily limited requests.`: wait, for the seconds in `Try again in <N> seconds.` when present. Then offer a retry.
 - `This account cannot access HTTP image generation.`: tell the user to check the ChatGPT account.
 - `ChatGPT reported a service failure.`: offer a retry later.

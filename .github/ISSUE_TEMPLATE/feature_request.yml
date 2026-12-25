@@ -28,5 +28,5 @@ body:
       label: Scope
       options:
         - label: This keeps the main flow local-first.
-        - label: This does not require API keys for the default Codex flow.
+        - label: This does not require API keys for the default ChatGPT flow.
         - label: This improves onboarding, operability, traceability, or maintainability.

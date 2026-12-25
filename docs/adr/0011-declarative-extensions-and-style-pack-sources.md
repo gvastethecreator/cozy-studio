@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Amended by [ADR 0016](0016-code-extensions.md): a Cozy Extension can now also be of kind `code`. Amended by [ADR 0019](0019-workflow-extensions.md): named workflows move to workflow extensions, and the module rules below apply only to the remaining built-in modules. Amended by [ADR 0025](0025-pack-store-and-gifts.md): signed packs from an optional store.
+Accepted. Amended by [ADR 0016](0016-code-extensions.md): a Cozy Extension can now also be of kind `code`. Amended by [ADR 0019](0019-workflow-extensions.md): named workflows are now workflow extensions, and no optional built-in module remains. The **Workflow modules** section below is historical. Amended by [ADR 0025](0025-pack-store-and-gifts.md): signed packs from an optional store.
 
 ## Decision
 
@@ -29,7 +29,7 @@ Cozy Extensions are installed content packages, separate from the application bu
 - The card generator lives with the style content. It creates cards through Studio's job API, so the Generation Providers stay in Studio.
 - Third-party extensions are out of scope for now. Before they are allowed, extensions need signing and a trust decision in the UI.
 
-### Workflow modules
+### Workflow modules (historical)
 
 Every workflow except `default` is an optional built-in module. Default includes optional style tools; styled generations keep the core `styles` contract. Examples of optional modules are Character Lab, Sprite Atlas, Animation Sequence and Camera Angles.
 

@@ -8,7 +8,7 @@ Accepted. Style-pack distribution is defined by [ADR 0011](0011-declarative-exte
 
 Keep the Core Asset Set below the budget in `assets/asset-policy.json`. Runtime imports may depend only on that set. The policy is the current inventory; do not maintain a second list in prose.
 
-Character Lab ships its example images in the core asset set. Original authoring files stay outside the set. `assets/asset-pack-lock.json` records the SHA-256 hashes, file counts and byte counts of optional packs.
+`assets/asset-pack-lock.json` records the SHA-256 hashes, file counts and byte counts of optional packs.
 
 Style packs are installed extensions, not in-repo optional asset packs. Their manifests, cards and distribution follow ADR 0011.
 

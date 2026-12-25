@@ -332,8 +332,7 @@ _Avoid_: recipe (it already means a workflow and the image recipe)
 
 **Helper**:
 A guide for writing prompts: an Agent Skills `SKILL.md` folder with a short Brief and recipe lines (ADR 0021). Its id is `<source>:<name>`; it comes from the user's `Helpers` folder, a style pack, a code extension or Studio's one core helper. Applied styles, the open workflow and the prompt's lists suggest helpers; nothing adds a helper's text to a prompt by itself.
-_Avoid_: skill (in Studio a skill is an agent instruction package), guide pack
-_Avoid_: skill, guide
+_Avoid_: skill (in Studio a skill is an agent instruction package), guide, guide pack
 
 **Transferable Style**:
 Eight style fields (color, light, camera, materials, aesthetic, subject treatment, atmosphere, rendering) rewritten to work on other images. It opens Cozy's style editor as a draft; nothing is saved without the editor.
@@ -436,7 +435,7 @@ Bounded import workflow for larger External Output Source imports, with progress
 _Avoid_: browser-side directory copy, unscoped file scan, silent bulk import
 
 **Storage Repair Plan**:
-Read-only maintenance plan for storage repair work such as reference migration, orphan Catalog Entry cleanup, and thumbnail repair.
+Read-only maintenance plan for storage repair work such as inline payload compaction, thumbnail backfill, duplicate reference cleanup and tooling log pruning.
 _Avoid_: direct repair command, secret-printing audit, destructive storage scan
 
 ## Relationships

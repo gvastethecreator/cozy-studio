@@ -29,7 +29,7 @@ VS Code, Obsidian, ComfyUI, Raycast, Figma and Grafana informed the choices belo
 
 | Kind                | What it is                                                                                        | Where it lives                   | Runs code                  |
 | ------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------- |
-| **Built-in module** | A Workflow Module. Studio code that ships and is versioned with the app.                          | `cozy-studio`                    | Yes, in the Studio process |
+| **Built-in module** | Historical, removed by ADR 0019: a Workflow Module that shipped with the app.                     | `cozy-studio`                    | Yes, in the Studio process |
 | **Data extension**  | A Cozy Extension of kind `style-pack`. Data files and images.                                     | `cozy-styles-dev`, `cozy-styles` | Never                      |
 | **Code extension**  | A Cozy Extension of kind `code`. A server bundle and a UI bundle that use only the Extension API. | `cozy-extensions`                | Yes, in its own process    |
 
@@ -301,7 +301,7 @@ Changes:
 - "The first and only extension kind is `style-pack`" becomes: the kinds are `style-pack` and `code`.
 - "A module is Studio code … never downloaded" stays true for built-in modules, but a module may move to a code extension under this ADR.
 - "Workflows written by third parties would need extensions that run code. That needs its own ADR" is answered for first-party code; third-party code still needs a later ADR.
-- `CONTEXT.md` **Cozy Extension** loses "never code" and "_Avoid_: code extension"; a new **Code Extension** entry is added. **Workflow Module** keeps its meaning.
+- `CONTEXT.md` **Cozy Extension** loses "never code" and "_Avoid_: code extension"; a new **Code Extension** entry is added. **Workflow Module** is now historical.
 
 Stays:
 

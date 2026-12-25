@@ -73,7 +73,7 @@ Studio does not switch a failed job to another provider. If a submission was int
 
 ### ChatGPT sign-in expired and the queue is paused
 
-Symptoms: a notice says the ChatGPT sign-in expired or was rejected, and Jobs shows the queued ChatGPT jobs as "Paused until you sign in to chatgpt again".
+Symptoms: a notice says the ChatGPT sign-in expired or was rejected, and Jobs shows the queued ChatGPT jobs as "Sign in to ChatGPT again in Settings to resume".
 
 When ChatGPT rejects the session, Studio stops sending ChatGPT jobs. The job that got the rejection goes back to the queue with its siblings; none of them fails, and the rejected request used no usage. Sign in again in Settings → Providers. The paused jobs then start on their own. Other providers keep running. A Studio restart forgets the pause: the first ChatGPT job that gets a rejection pauses the queue again.
 
@@ -214,7 +214,7 @@ Before Studio changes the database for a new version, it keeps a copy of the old
 
 Symptoms: a Git checkout says that local commits differ from the update target, or `git pull` refuses to merge unrelated histories.
 
-Neither one changes your files. A portable install updates from Settings, except to the beta: 0.3.0 does not offer a prerelease, so install 1.0.0-beta.1 by hand. Follow the [upgrade guide](UPGRADING.md).
+Neither one changes your files. A portable install updates from Settings, except to the beta: 0.3.0 does not offer a prerelease, so install 1.0.0-beta.2 by hand. Follow the [upgrade guide](UPGRADING.md).
 
 ### Studio says a newer Studio updated the database
 

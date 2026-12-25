@@ -191,7 +191,7 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `
 
 - A style pack installed with 0.3.0 loads in beta 2. You do not need to remove or install it again.
 - A newer release of a pack can add its own collections, names and icons. Update it in **Settings → Styles**.
-- Beta 2 uses Extension API 1.40.0. The official code catalog stays at `index-api-1.38.json`. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
+- Beta 2 uses Extension API 1.42.0. The official code catalog stays at `index-api-1.38.json`. Install compatible releases only. On a fresh installation, Studio can download starter workflows for your review. They stay off until you approve them. Cozy Organizer is an optional separate install.
 - Pack authors: a pack declares its own collections and presentation in its manifest. See [architecture](ARCHITECTURE.md).
 
 ## For agents
@@ -231,11 +231,11 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `
 
 ### New tools
 
-| Access       | Tools                                                                                                                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Read only    | `studio_comfy`, `studio_wildcards`, `studio_helpers`, `studio_preview_collection_folders`, `studio_image`, `studio_library_health`, `studio_find_duplicates`, `studio_suggest_groups`, `studio_style_mixes`, `studio_preview_rename`, `studio_output_sources`, `studio_extension_runtime` |
-| Organize     | `studio_save_wildcards`, `studio_import_wildcards`, `studio_add_starter_wildcards`, `studio_save_prompt_template`, `studio_set_appearance`, `studio_create_workspace`, `studio_restore_images`, `studio_request_extension_runtime`, `studio_request_comfy_setup`                          |
-| Full control | `studio_set_collection_folders`, `studio_move_images`, `studio_rename_images`, `studio_undo_rename`, `studio_import_from_source`                                                                                                                                                          |
+| Access       | Tools                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Read only    | `studio_comfy`, `studio_wildcards`, `studio_helpers`, `studio_preview_collection_folders`, `studio_image`, `studio_library_health`, `studio_find_duplicates`, `studio_suggest_groups`, `studio_style_mixes`, `studio_preview_rename`, `studio_output_sources`, `studio_extension_runtime`, `studio_recent_styles`, `studio_plan_run` |
+| Organize     | `studio_save_wildcards`, `studio_import_wildcards`, `studio_add_starter_wildcards`, `studio_save_prompt_template`, `studio_set_appearance`, `studio_create_workspace`, `studio_restore_images`, `studio_request_extension_runtime`, `studio_request_comfy_setup`                                                                     |
+| Full control | `studio_set_collection_folders`, `studio_move_images`, `studio_rename_images`, `studio_undo_rename`, `studio_import_from_source`, `studio_run`, `studio_clear_recent_styles`                                                                                                                                                         |
 
 The `organizer_` tools come from the Cozy Organizer extension and exist only while it is on.
 

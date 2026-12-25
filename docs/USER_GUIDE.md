@@ -33,7 +33,7 @@ Settings → **Agents** connects an agent to Studio. Choose yours, copy the comm
 
 - **Off**
 - **Read only** (the default)
-- **Organize**: also changes tags and collection memberships, undoes organize changes and saves smart collections
+- **Organize**: also changes tags and collection memberships, undoes organize changes, saves smart collections, creates workspaces, restores images from the Trash and edits wildcard lists. It can ask you to approve a model download
 - **Full control**: also generation, imports, settings, style packs and updates
 
 To let an agent import local image references by path, set **Agent access (MCP)** to **Full control**. Studio asks before it gives Full control. Add its folder under **Allowed import folders**. The permission includes subfolders. An empty list turns off import by path. Studio copies and optimizes the image and does not change the source. See [Studio MCP](agents/mcp.md#import-an-image-reference) for the limits and tool inputs.
@@ -42,31 +42,31 @@ To let an agent import local image references by path, set **Agent access (MCP)*
 
 The header labels **Workspace** and **Workflow** separately. Workspace chooses the Library: its images, tags and collections. Workflow chooses the creation tools.
 
-While a filter is on, a **Filtered by** bar above the images lists each one. Remove one with its button, or choose **Clear filters**. When filters leave nothing to show, the Library says how many images they hide. The **Inputs** view stays on when you reload the page; opening another workspace goes back to **Outputs**.
+While a filter is on, its button in the toolbar shows your choice. Tags, **Unorganized** and **3D models** show as chips in the search field. The number of images that match and **Clear filters** are beside the filters. When filters leave nothing to show, the Library says how many images they hide. The **Inputs** view stays on when you reload the page; opening another workspace goes back to **Outputs**.
 
 Library search, Favorites and sorting apply to the whole workspace before the results are paged. Selections stay with each workspace while you search or load more images. The selection bar shows how many selected images are not shown now. Download, convert and **Move to Trash** act on that full selection. **Move workspace images to Trash** shows a fresh count and includes images hidden by filters.
 
-Click an image to select it. Ctrl-click (⌘ on macOS) adds or removes one image, Shift-click selects a range, and a drag on empty space draws a selection box. Double-click an image, or press Enter on it, to open the viewer. Ctrl+A selects every matching image, the arrow keys move between images, and Esc clears the selection. With **Details panel** on (in the Library toolbar or **Settings → Library**), the selection opens a panel on the right: one image shows its preview, prompt, tags and actions; several images show what they share and the selection actions. With it off, the floating selection bar holds those actions.
+Click an image to select it. Ctrl-click (⌘ on macOS) adds or removes one image, Shift-click selects a range, and a drag on empty space draws a selection box. Double-click an image, or press Enter on it, to open the viewer. Ctrl+A selects every matching image, the arrow keys move between images, and Esc clears the selection. With **Details panel** on (in **View** in the Library toolbar or **Settings → Library**), the selection opens a panel on the right: one image shows its preview, prompt, tags and actions; several images show what they share and the selection actions. With it off, the floating selection bar holds those actions.
 
-**Delete workspace**, in the workspace menu in the header, moves the images of that workspace to the Trash and deletes its tags and collections. You cannot delete Default. When you restore an image of a deleted workspace, it comes back in a workspace named `Imported (…)`, with its tags but without their old colors.
+**Delete workspace**, in the workspace menu in the header, moves the images of that workspace to the Trash and deletes its tags and collections. You cannot delete the default workspace, **Outputs**. When you restore an image of a deleted workspace, it goes to **Outputs**, with its tags but without their old colors.
 
-**Trash** in the navigation rail lists the images you moved there. **Restore** brings them back. **Delete permanently** and **Empty Trash** remove their files from disk and cannot be undone.
+**Trash** in the navigation rail lists the images you moved there. **Restore** brings them back, and **Restore all** brings back every image in the list. The Trash has its own selection: images you selected in the Library are not selected there. **Delete permanently** and **Empty Trash** remove their files from disk and cannot be undone.
 
-To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick an existing workspace. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Folders & names**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. There is no undo; move images back the same way.
+To move images to another workspace, select them and choose **Move to workspace…** in the selection bar, then pick a workspace or **New workspace…**. Each image keeps its tags (a tag missing in the target is created with the same color) and leaves the collections of its old workspace. While workspace folders are on (**Settings → Folders & names**), its file moves into the folder of the new workspace; otherwise the file stays where it is. Studio moves one image at a time: an image that fails stays whole in the old workspace, and the notice says how many moved, were skipped or failed. Select the ones that stayed and move them again. **Undo** in the notice moves the images back to their old workspace. It does not put them back in their old collections.
 
 Select 2 to 9 images and choose **Compare side by side**. All images share one zoom and position; **One at a time** switches between them without losing it. Scroll or use the zoom buttons; drag or use the arrow keys to pan. When the grid is taller than the window, the wheel scrolls it and Ctrl+wheel or pinch zooms. **Fit image** resets the view, and **Actual size** shows an original at 1:1. Each image shows what differs (prompt, style, model, provider, size). **Pick** marks your favorite. A missing original shows an error in its own cell.
 
 ZIP downloads show progress and the exported count. A partial download lists the missing count, and **Retry missing images** puts those images in a separate ZIP. If every image fails, no empty ZIP is downloaded.
 
-Open **More image actions** on a result or Library image. **Copy image** puts a full-size PNG on the clipboard, preserving transparency. Allow clipboard access for Studio in your browser if prompted. **Open image in new tab** shows the original file at its own URL. On the computer running Studio, **Open containing folder** opens the saved image’s folder in the system file manager.
+Open **More image actions** on a result or Library image. **Copy image**, under **Copy**, puts a full-size PNG on the clipboard, preserving transparency. Allow clipboard access for Studio in your browser if prompted. Under **File**, **Open image in new tab** shows the original file at its own URL. On the computer running Studio, **Open containing folder** opens the saved image’s folder in the system file manager.
 
 ### Tags and collections
 
-Right-click an image, or open **More image actions** in Library, the viewer or the workspace canvas. Choose **Tags** or **Collections**. **New tag** or **New collection** opens a creation popover. Recently used items come first; scroll to load more. For several images, select them and use **Tags and collections** in the Library toolbar. The viewer's details panel has the same controls.
+Right-click an image, or open **More image actions** in Library, the viewer or the workspace canvas, and choose **Organize…**. It shows tags and collections as chips. For several images, select them and use **Tags and collections** in the selection bar. The viewer's details panel has the same controls.
 
-In Create, the result thumbnails sit in a column to the right of the main image. To put them in a row below it, use **View options** in the image toolbar or **Settings > Appearance > Layout**. Right-click a carousel thumbnail to act on that image without changing the selected preview. Keyboard users can press Shift+F10 on a focused thumbnail.
+In Create, the result thumbnails sit in a column to the right of the main image. To put them in a row below it, use **View options** in the image toolbar or **Settings → Appearance → Panel layout**. Right-click a carousel thumbnail to act on that image without changing the selected preview. Keyboard users can press Shift+F10 on a focused thumbnail.
 
-**Tags.** Enter hashtags, such as `#character #boss`, and press Enter or **Add tags**. Remove a tag with ×. For a selection, the counts show how many selected images have each tag. + adds the tag to the rest, and × removes it from the selection.
+**Tags.** Click a tag to add it, and click it again to remove it. To make new ones, type hashtags, such as `#character #boss`, and press Enter. For a selection, a count shows how many images have the tag. Click the tag to add it to the rest, or use × to remove it from the selection.
 
 - Hashtags use lowercase letters, numbers, underscores or hyphens. Accents are supported.
 - Each image can have up to 32 tags of up to 64 characters each.
@@ -74,7 +74,7 @@ In Create, the result thumbnails sit in a column to the right of the main image.
 - Tags are saved in the Studio catalog. Original image files do not change.
 - Tags and tag colors belong to the current workspace. The same tag name in another workspace is a separate tag with its own color.
 
-**Collections.** Check a collection to add the image or selection, and uncheck it to remove them. A mixed checkbox means that only some selected images belong to that collection. Click it to add the rest, or use × to remove the selection. Enter a name and click **Create** to make a new collection that contains these images. Changes save immediately.
+**Collections.** Collections work the same way. A new collection contains the selected images. Changes save immediately.
 
 - An image can belong to more than one collection. Collections belong to the current workspace.
 - Removing images from a collection, or deleting the collection, never deletes the images.
@@ -101,7 +101,7 @@ To rename items, choose tag colors or collection emojis, open Settings → **Lib
 
 **Download image** saves the image file. In the viewer, the complete prompt and its copy button are in the right panel. In Create, double-click the image to fit it in the canvas. In the viewer, double-click a point to see it at 100%, and double-click again to see the whole image. **100%** shows one image pixel per screen pixel.
 
-**Use as source** puts the chosen result first in the references. **Use as reference** adds it to the references. In the image viewer, the reuse settings can keep the current references or restore the result's original references. If the originals cannot be read, the current references stay.
+**Use as reference** adds an image to the references. A result in Create goes first. In the image viewer, **Reuse prompt and settings** keeps the current references, and **Reuse with the original references** brings back those of the result. If the originals cannot be read, the current references stay.
 
 Closing the image editor keeps its instruction and mask for that image and workflow during the current tab session. **Discard draft** clears that edit. While you paint, Ctrl+Z (⌘Z on macOS) undoes the last step and Ctrl+Shift+Z repeats it; in the prompt box the keys undo your typing. This draft does not survive a reload of the tab.
 
@@ -117,7 +117,7 @@ Open Settings → **Workspaces**, open a workspace with its arrow and select **E
 
 ### Check the health of your Library
 
-Settings → **Maintenance** starts with one sentence that says if everything is fine, and with the fix beside it when something is not. Below it you see how much space Studio uses and how many images you made in each of the last 12 weeks. Then there is one row for thumbnails, exact copies, the database, the logs, the Trash and the images of each workspace. Point at a chart to read its numbers. **Rebuild**, **Compact** and **Clean up** say what they will do and ask before they change anything. **Empty** deletes for good the images in the Trash of every workspace, after it says how many. Nothing else touches your original images.
+Settings → **Maintenance** starts with one sentence that says if everything is fine, and with the fix beside it when something is not. Below it you see how much space Studio uses and how many images you made in each of the last 12 weeks. Then there is one row for thumbnails, exact copies, the database, the logs, the Trash and the images of each workspace. Point at a chart to read its numbers. **Rebuild**, **Compact** and **Clean up** say what they will do and ask before they change anything. **Empty** deletes for good the images in the Trash of every workspace, after it says how many. **Delete all…**, in the **Studio data** row, is for starting over: it deletes your Library, the Trash, your settings and styles, and the images inside the data folder, and it signs you out. Image files in other folders stay. You cannot undo it, so export your workspaces first. Nothing else on this page touches your original images.
 
 ### Review duplicate images
 
@@ -152,7 +152,7 @@ The file name tokens are `{date}`, `{time}`, `{timestamp}`, `{timestampUtc}`, `{
 - The default `{timestampUtc}` uses the job creation time in UTC, marked with `Z`, so clock and time zone changes do not reorder files. The custom `{date}`, `{time}` and `{timestamp}` tokens use local time.
 - `{prompt}` keeps the first meaningful words of your prompt. `{style}` keeps the style name, or the names of a style mix joined with `+`. An empty token drops its separator.
 
-Folder levels can use workspace, date, workflow, provider and model. The older `recipe` token also names the workflow; when none is selected, it uses `no-recipe`, while `workflow` uses `default`. Custom templates and running jobs keep their captured choices. Existing files stay in place and stay in the catalog. With **Use workspace as the top folder** on and saved, **Move images** moves the images already in the output directory into their workspace folders, and **Undo** next to it moves them back. An image you move to another workspace moves its file too. Renaming a workspace renames its folder; if a program holds one of its files open, the rename stops and nothing changes.
+Folder levels can use workspace, date, workflow, provider and model. The older `recipe` token also names the workflow; when none is selected, it uses `no-recipe`, while `workflow` uses `default`. Custom templates and running jobs keep their captured choices. Existing files stay in place and stay in the catalog. With **Use workspace as the top folder** on, **Move images** moves the images already in the output directory into their workspace folders, and **Undo** next to it moves them back. An image you move to another workspace moves its file too. Renaming a workspace renames its folder; if a program holds one of its files open, the rename stops and nothing changes.
 
 In Settings > Workspaces, open a workspace to find **One folder per collection**. It works while each workspace saves in its own folder. A new image generated with a collection is saved in a subfolder named after that collection, inside the workspace folder. Images without a collection stay in the workspace folder. Turning it on moves no existing file by itself: **Move images** under the workspace shows how many images would move and into which collection folders, and moves them only when you confirm. **Undo** moves them back. Images outside the workspace folder stay where they are; use **Move images** in Folders & names first. Turning it off moves nothing. While it is on, adding an image to its first collection moves its file into that collection's folder, and removing it from that collection moves the file to its next collection or back to the workspace folder. Undo moves it back. An image in several collections keeps its file in the first one; to pick another, use the pin button next to that collection in the image details (**Use as folder**). A filled pin marks the collection that holds the file. If a file cannot move, for example because another app has it open, Studio shows a short notice and the file stays where it is; close that app and organize the image again. Renaming a collection renames its folder; if a file cannot move, the collection keeps its old name and Studio says why. Deleting a collection moves its files to their next collection, or to the workspace folder. Neither has an undo: rename it back to move the folder back.
 
@@ -210,12 +210,11 @@ Studio loads styles only from installed style packs. Settings → Styles shows e
 - The default sources are the public `gvastethecreator/cozy-styles` repository, which holds style packs, and the public `gvastethecreator/cozy-extensions` repository, which holds the official code extensions such as Organizer. Neither needs a token. Browse the styles at <https://gvastethecreator.github.io/cozy-styles/>. Code extensions appear under **Settings → Extensions**, not in the pack browser.
 - To add sources, set `STUDIO_EXTENSION_REMOTE_SOURCES=owner/repo,owner/repo`. A private source also needs `COZY_STYLES_GITHUB_TOKEN` in `.env.local`.
 - To use packs built on this machine, point `STUDIO_EXTENSION_SOURCES` at their build folder.
-
 - To pick a specific starter pack on first run instead of the source's `default: true` entry, set `STUDIO_DEFAULT_STYLE_PACK` in `.env.local`.
 
-If someone shares a private pack hub with you, open **Private packs** in the same panel. Enter its link and password, and select **Unlock**. Studio checks the password with the hub and lists the hub's packs under **Get more packs**. **Forget** removes the hub. Studio keeps the password in a private file next to its sign-in tokens, not in Studio Settings.
+If someone shares a private pack hub with you, choose **Discover** in Settings → **Styles** and open **Private packs**. Enter its link and password, and select **Unlock**. Studio checks the password with the hub and lists the hub's packs there. **Forget** removes the hub. Studio keeps the password in a private file next to its sign-in tokens, not in Studio Settings.
 
-Each pack downloads with small thumbnails. Tick **Full-quality cards** to also download its large sample cards. An update keeps the cards you already have. After you install or remove a pack, reload Studio to see the change in Styles.
+Each pack downloads with small thumbnails. Turn on **Full-quality cards** to also download its large sample cards. An update keeps the cards you already have. After you install or remove a pack, reload Studio to see the change in Styles.
 
 When a starter or compilation pack copies styles from full packs (`copiedFrom`), installing the full pack hides the matching duplicate copies so a style never shows twice. Editorial collections, category display names, pack icons and themes come declaratively from your installed packs, and collections list only what your installed packs contribute.
 
@@ -228,7 +227,6 @@ A code extension can add workflows in Create, views in the rail or tools for age
 - **Organizer** (beta) tidies loose Library images into collections with tags. Studio does not install it for you: install it here when you want it. Open it to see the plan as cards, take out what you do not want and choose **Tidy**. Undo reverses the whole run. A workspace with many images takes several runs.
 - **Cutout** removes image backgrounds on this computer. Choose **Remove background** on Library images, or open Cutout and drop files. With its model downloaded, it cuts each image as you open it, and you save the ones you like.
 - **ComfyUI Starters** starts and stops ComfyUI from Studio and adds ready models to **Create → provider menu → ComfyUI models**.
-
 - An official extension, released by the Cozy Extensions project and verified at install, turns on with its switch. While it is off, the row says what it can do. If an update asks for a new permission, Studio asks you again before it runs.
 - Any other extension opens a dialog first. The dialog shows the extension id, the publisher, the source, the agent tools and each permission. Turn on only extensions you trust: extensions are not sandboxed.
 - The permissions to read your wildcard lists and to read helpers let an extension read them through Studio, the same way agents do. Lists and helpers you turned off stay hidden from it. Lists and helpers an extension ships need no permission; they show once you turn the extension on.
@@ -378,7 +376,7 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - While the prompt has wildcards, a dice control beside the batch count sets how they pick: **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. A prompt over 16 combinations says so.
 - The dice button beside it previews the prompt: three sample prompts with the picked words tinted, and a button to roll again. It is only a sample and costs nothing; the real run picks again. With **Whole batch** it shows the one shared pick, and with **Every combination** the first combinations.
 - A list marked as a template in its collection's `collection.json` (`"kind": "template"`) holds whole prompts. Type `@` and pick one to insert its text as chips you can edit. In **All wildcards…**, **Save prompt as template** adds the current prompt to `templates/saved` in your **My Wildcards** collection.
-- Each image keeps its template, its resolved prompt and its picks. **Load recipe** restores the template for new picks (when the image came from a workflow extension that is not installed or is off, the warning has a **Get** or **Enable** button that opens Settings → Extensions on it; nothing installs or turns on by itself); the toast's **Same picks** restores the exact values.
+- Each image keeps its template, its resolved prompt and its picks. **Reuse prompt and settings** restores the template for new picks (when the image came from a workflow extension that is not installed or is off, the warning has a **Get** or **Enable** button that opens Settings → Extensions on it; nothing installs or turns on by itself); the toast's **Same picks** restores the exact values.
 
 ### Helpers
 
@@ -397,31 +395,33 @@ Each card shows its image, its name and whose work it follows. Select a card to 
 
 ### Backgrounds and transparency
 
-Every workflow offers **Maintain background** or **Remove background**.
+The **Remove background** switch in Create shows when the provider and model can make transparent images.
 
-- **Maintain** keeps the source background for image-guided work. Explicit prompt or action changes take priority. With text only, it follows the requested scene and uses workflow defaults only when the scene is not specified.
-- **Remove** requests a native transparent PNG and turns off automatic backdrops. Native alpha uses the ChatGPT provider and GPT Image models. Flare and Sunburst support transparent output, and GPT Image 2 support is in preview. See the [OpenAI image prompting guide](https://developers.openai.com/api/docs/guides/image-prompting).
+- **Off** keeps the source background for image-guided work. Explicit prompt or action changes take priority. With text only, it follows the requested scene and uses workflow defaults only when the scene is not specified.
+- **On** requests a native transparent PNG and turns off automatic backdrops. Native alpha uses the ChatGPT provider and GPT Image models. Flare and Sunburst support transparent output, and GPT Image 2 support is in preview. See the [OpenAI image prompting guide](https://developers.openai.com/api/docs/guides/image-prompting).
 - If the provider rejects the request, Studio shows an error. Studio keeps opaque results and reports an alpha warning. It does not apply a hidden cutout.
 
 PNG keeps full alpha. Animation Sequence export can keep alpha or apply an explicit solid fill. GIF uses binary alpha at 128 and clears each frame to avoid trails. A checkerboard is only a preview aid, never part of the saved image.
 
 ## Jobs
 
-Jobs separates Active, Review, Failed and Done, with a workspace filter for each view. Active holds only queued and running jobs. Jobs that need review stay in Review and do not show as loading images in the gallery. Each job has its batch progress and retry. Worker details shows the active slots and provider limits. Queued jobs show why they wait. Providers take turns, and jobs of one provider keep their arrival order.
+**Activity** shows one card per request. Filter it by **Everything**, **In progress**, **To review**, **Failed** or **Finished**, and by workspace. **Concurrent jobs** shows the active slots and provider limits.
+
+**Jobs** separates **Active**, **To review**, **Failed** and **Done**, with a workspace filter for each view. Active holds only queued and running jobs. Jobs that need review stay in **To review** and do not show as loading images in the gallery. Each job has its batch progress and retry. Queued jobs show why they wait. Providers take turns, and jobs of one provider keep their arrival order.
 
 If a provider rejects your sign-in, for example when the ChatGPT session expires, Studio pauses that provider's queue instead of failing each job. A notice asks you to sign in again, and Active shows the pause. After you sign in in Settings → Providers, the paused jobs start again.
 
-In Review, select several jobs with their check boxes, **Select group** or **Select all**. **Resume** reads the remote result of each selected job that Studio can still resume. **Mark as failed** moves the others to Failed after the same warning as for one job: if the provider already made an image, a retry uses usage again.
+In **To review**, select several jobs with their check boxes, **Select group** or **Select all**. **Resume** reads the remote result of each selected job that Studio can still resume. **Mark as failed** moves the others to Failed after the same warning as for one job: if the provider already made an image, a retry uses usage again.
 
-In the Jobs header, **Clear** hides finished jobs and review requests. The choice persists in this browser and syncs across its Studio tabs. Jobs that are active when you clear stay visible after they finish. Images and job records are kept. **Show cleared jobs** restores the hidden items.
+In the Activity header, the clear button hides finished jobs and jobs to review. The choice persists in this browser and syncs across its Studio tabs. Jobs that are active when you clear stay visible after they finish. Images and job records are kept. **Earlier ones hidden** brings them back.
 
-The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CONCURRENT_JOBS` sets the global limit (default 4, range 1–16). Each `STUDIO_MAX_CONCURRENT_<PROVIDER>_JOBS` value limits one provider (default 1, no higher than the global limit). Invalid limits stop startup. `.env.example` in the checkout lists the provider-specific names.
+The host sets the worker capacity, which applies after a restart. `STUDIO_MAX_CONCURRENT_JOBS` sets the global limit (default 4, range 1–16). Each `STUDIO_MAX_CONCURRENT_<PROVIDER>_JOBS` value limits one provider (default 1, no higher than the global limit). Invalid limits stop startup. `.env.example` in the checkout lists the names for the main providers.
 
 ## Updates and restart
 
 Studio checks its selected update channel when it starts. **Settings → Version & help** says when it last looked, and **Check** looks again. Choose **Release notes** to read about the available update or, after updating, the installed release. Turn on **Notify me about updates** for a status bar notice and hourly checks while Studio is visible. Connected agents see the same source, channel and status through `studio_status`.
 
-Git checkouts default to **Commits**, which follows `origin/main`. They may select **Releases** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions. **Releases** offers only stable releases: a beta that you installed by hand is offered the next stable release, and a stable installation never sees a beta.
+Git checkouts default to **Commits on main**, which follows `origin/main`. They may select **Releases (recommended)** to update only to a published release tag. Portable installs use **Releases** and show the installed and available versions. On **Releases**, a stable installation sees only stable releases. A beta also sees newer betas. Once you install a stable release, you get only stable ones.
 
 **Update and restart** requires a managed launcher and no queued or running jobs. A Git checkout must be on clean `main`, without local commits ahead of the checked target. A portable install must keep its Library outside `app/` and start from the launcher in the main Cozy Studio folder.
 

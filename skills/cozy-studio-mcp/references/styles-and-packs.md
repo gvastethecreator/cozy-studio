@@ -79,6 +79,12 @@ These tools need Full control access.
    - The call can take up to 120 seconds. After a timeout, check `studio_extensions` before you retry.
    - Studio verifies every download and writes the pack in one step. A failed install keeps the previous version.
    - A code extension (`kind: "code"`) returns 403 `user_action_required` for install and remove. Tell the user to do it in Settings > Extensions, where they approve what it may do.
+   - Done when `studio_extensions` lists the pack at the new version and `studio_find_styles` with its `stylePack.id` as `packId` returns presets.
+
+3. Remove.
+   - `studio_remove_extension` with `{extensionId}` deletes a downloaded pack and its layers from disk. Built-in and local packs cannot be removed. Follow **Ask before destructive steps** in [SKILL.md](../SKILL.md).
+   - A new Studio with no packs installs the source's default starter pack once (the entry marked `default: true` in `index.json`, or `STUDIO_DEFAULT_STYLE_PACK`). After the user removes it, it stays removed.
+   - Done when `studio_extensions` no longer lists the pack.
 
 ### Packs from the store and gifts
 
@@ -89,12 +95,6 @@ Most Studios have no pack store. When this one does:
 - `code` `occupied` means that something else in this Studio has the same identifier. Nothing was replaced. Tell the person; do not remove the other one yourself.
 - An answer with `installing` means that the download goes on. Check `studio_extensions` later.
 - Never ask for a code, an email or a link from an email, and never buy. Give the person the way in Studio.
-  - Done when `studio_extensions` lists the pack at the new version and `studio_find_styles` with its `stylePack.id` as `packId` returns presets.
-
-3. Remove.
-   - `studio_remove_extension` with `{extensionId}` deletes a downloaded pack and its layers from disk. Built-in and local packs cannot be removed. Follow **Ask before destructive steps** in [SKILL.md](../SKILL.md).
-   - A new Studio with no packs installs the source's default starter pack once (the entry marked `default: true` in `index.json`, or `STUDIO_DEFAULT_STYLE_PACK`). After the user removes it, it stays removed.
-   - Done when `studio_extensions` no longer lists the pack.
 
 ## Author styles
 

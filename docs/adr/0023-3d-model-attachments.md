@@ -4,7 +4,7 @@
 
 Accepted (2026-12-19). The owner approved the five product choices below on the same day. Touches [ADR 0015](0015-cozy-recipe-image-metadata.md) (embedded recipe), [ADR 0016](0016-code-extensions.md) (Extension API), [ADR 0017](0017-modular-providers.md) (provider extensions), [ADR 0019](0019-workflow-extensions.md) (workflow extensions) and [ADR 0022](0022-content-addressed-input-store.md) (Content Identity).
 
-Implemented in Studio through Extension API 1.28.0. The diagnostic provider and synthetic extension fixtures exercise this path. Production 3D providers and the ComfyUI amendment remain separate work.
+Implemented in Studio through Extension API 1.28.0. The diagnostic provider and synthetic extension fixtures exercise this path. A ComfyUI workflow can also return a model. Production 3D providers remain separate work.
 
 ## Context
 
@@ -103,7 +103,7 @@ External Output Source imports, `ctx.outputs.capture` and `library.saveResult` s
 ### D5. Interface
 
 - **Tile badge.** A card with a model shows a small cube badge with a tooltip, "Has a 3D model". The Library filter gains **Has 3D model**.
-- **Viewer.** The image detail gets a **Picture | 3D** switch on its stage when the entry has a model. The 3D view is a lazy chunk built on `three` (already a Studio dependency at 0.187, MIT, released monthly): `GLTFLoader`, `OrbitControls` and a neutral studio light. Drag to turn, wheel to zoom, a reset button, and slow turning that is off under reduced motion. It reads the file from `GET /api/catalog/:id/model`. States: loading with bytes, ready, failed (reason, Retry, and Export still offered), and no WebGL (the preview stays with Export). The background follows the theme. `three` must not enter the main bundle (`ui:chunks:verify`, lint rules).
+- **Viewer.** The image detail gets a **Picture | 3D** switch on its stage when the entry has a model. The 3D view is a lazy chunk built on `three` (already a Studio dependency, MIT, released monthly): `GLTFLoader`, `OrbitControls` and a neutral studio light. Drag to turn, wheel to zoom, a reset button, and slow turning that is off under reduced motion. It reads the file from `GET /api/catalog/:id/model`. States: loading with bytes, ready, failed (reason, Retry, and Export still offered), and no WebGL (the preview stays with Export). The background follows the theme. `three` must not enter the main bundle (`ui:chunks:verify`, lint rules).
   - Not chosen: `@google/model-viewer`. It is maintained, but it brings a second copy of `three` and a web component that is harder to fit to customUI.
 - **Details panel.** A **3D model** group with aligned rows: Format, Size, Triangles, Textures, Made from (a link to the source image, like `DerivedFromLink`), and **Export model** as a secondary button.
 - **Export model.** `GET /api/catalog/:id/model?download=1` returns the bytes as `model/gltf-binary` with `nosniff` and a file name from the title, else the preview's file stem, plus `.glb`. The card menu has the same action. Exporting many models at once waits for a later change; the Library Archive carries them.
@@ -113,7 +113,7 @@ External Output Source imports, `ctx.outputs.capture` and `library.saveResult` s
 
 - `studio_catalog` rows add `hasModel: true` when the entry has a model, and the tool takes a `has_model` filter.
 - `studio_image {imageId}` returns `model: {format, sizeBytes, sha256, filePath, stats, sourceCatalogId, jobId, recipeId}` or null. `filePath` is the Model Store file, read-only, like an image's `filePath`. This is how an agent opens or exports a model: no MCP tool writes the model to another path.
-- `studio_job` with `detail: true` names the model of each output and `modelRejected` with its reason.
+- `studio_job` with `detail: true` marks each output that has a model with `hasModel: true`. `notices` says when a model was not saved, and why.
 - `studio_generate` and `studio_plan_generation` accept `task: "model_generate"` with exactly one `referenceIds` entry and an optional prompt. The provider must have `model_output`. Plan before you spend still applies.
 - `studio_providers` lists `model_output` in each provider's features. `studio_library_health` adds the Model Store counts.
 - WebMCP: the page's `studio_catalog` and `studio_image` tools return the same fields. Export model is a download in the page and gets no page tool; agents use `filePath`.

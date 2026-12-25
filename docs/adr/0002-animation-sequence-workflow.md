@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by [ADR 0019](0019-workflow-extensions.md): this workflow is now an extension. The modules, routes and paths below describe the earlier built-in version.
 
 ## Decision
 

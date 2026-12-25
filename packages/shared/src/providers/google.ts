@@ -1,5 +1,16 @@
-import { GOOGLE_MAX_REFERENCE_IMAGES, GOOGLE_NANO_BANANA_3_MODEL } from '../googleImageContract';
-import { defineProviderManifest } from './manifest';
+import {
+  GOOGLE_IMAGE_MODELS,
+  GOOGLE_MAX_REFERENCE_IMAGES,
+  GOOGLE_NANO_BANANA_3_MODEL,
+} from '../googleImageContract';
+import { defineProviderManifest, type ProviderFeature } from './manifest';
+
+const features: readonly ProviderFeature[] = [
+  'multi_reference',
+  'precise_edit',
+  'exact_layout',
+  'perception_maps',
+];
 
 export const googleProviderManifest = defineProviderManifest({
   id: 'google',
@@ -23,7 +34,13 @@ export const googleProviderManifest = defineProviderManifest({
       'outputFormat',
       'interaction',
     ],
-    features: ['multi_reference', 'precise_edit', 'exact_layout', 'perception_maps'],
+    features,
+    // Untested providers run workflows only through the models listed here.
+    workflowModels: GOOGLE_IMAGE_MODELS.map((id) => ({
+      id,
+      features,
+      maxInputImages: GOOGLE_MAX_REFERENCE_IMAGES,
+    })),
   },
   readiness: {
     activeDetail: 'Nano Banana is ready through the Gemini API.',
@@ -31,6 +48,7 @@ export const googleProviderManifest = defineProviderManifest({
     plannedDetail: 'Google Nano Banana adapter is available.',
     missingDetail: 'Add a Gemini API key or connect Google Cloud OAuth in Studio Settings.',
   },
+  tested: false,
   order: 4,
   ui: {
     settings: { kind: 'google_image' },

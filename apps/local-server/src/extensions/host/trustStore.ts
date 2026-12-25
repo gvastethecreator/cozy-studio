@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, statSync } from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { atomicWrite, resolveSubscriptionAuthFilePath } from '../../auth/store';
@@ -117,11 +117,27 @@ export function createExtensionTrustStore(
   filePath: string = resolveExtensionTrustFilePath(),
 ): ExtensionTrustStore {
   let unreadable = false;
+  let cached: { version: string; text: string } | null = null;
+  /**
+   * The text of the file, read again only after it changed. One tool listing asks dozens of times,
+   * and on a busy Windows disk each open can hold the event loop for several milliseconds.
+   */
+  const readText = () => {
+    const file = statSync(filePath, { bigint: true, throwIfNoEntry: false });
+    if (!file) return null;
+    const version = `${file.dev}:${file.ino}:${file.size}:${file.mtimeNs}:${file.ctimeNs}`;
+    if (cached?.version === version) return cached.text;
+    const text = readFileSync(filePath, 'utf8');
+    // Two writes in one clock tick look the same: keep only the text of a file at rest.
+    cached = Date.now() - Number(file.mtimeMs) > 1000 ? { version, text } : null;
+    return text;
+  };
   const read = (): ExtensionTrustFile => {
     unreadable = false;
-    if (!existsSync(filePath)) return structuredClone(EMPTY);
     try {
-      const value = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<ExtensionTrustFile>;
+      const text = readText();
+      if (text === null) return structuredClone(EMPTY);
+      const value = JSON.parse(text) as Partial<ExtensionTrustFile>;
       if (value.schemaVersion !== 1 || typeof value.extensions !== 'object' || !value.extensions)
         throw new Error('Unknown trust file.');
       return {

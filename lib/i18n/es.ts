@@ -1709,7 +1709,7 @@ export const es: Dictionary = {
     'Agrupa imágenes nuevas y exportaciones por espacio sin cambiar las subcarpetas ni los nombres.',
   'settings.output.applyWorkspaceFolders': 'Mover las imágenes existentes a carpetas por espacio',
   'settings.output.applyWorkspaceFoldersHint':
-    'Guarda primero para mover las imágenes existentes a su espacio. Los archivos se moverán con cada cambio de espacio.',
+    'Mueve las imágenes existentes a la carpeta de su espacio. Los archivos se moverán con cada cambio de espacio.',
   'settings.output.applyWorkspaceFoldersAction': 'Mover imágenes',
   'settings.output.applyWorkspaceFoldersBusy': 'Moviendo…',
   'settings.output.applyWorkspaceFoldersDone':
@@ -1853,8 +1853,7 @@ export const es: Dictionary = {
   'updates.commits': 'Commits de main',
   'updates.betas': 'Recibes versiones beta.',
   'updates.portable': 'Las instalaciones portables siempre usan versiones publicadas.',
-  'updates.git':
-    'Versiones publicadas sigue la última etiqueta publicada y Commits sigue main. Guarda antes de comprobar.',
+  'updates.git': 'Versiones publicadas sigue la última etiqueta publicada y Commits sigue main.',
   'updates.staging': 'Descargando y verificando la versión de Studio…',
   'updates.confirmRelease':
     '¿Descargar y verificar {version} y reiniciar? Studio se reconecta solo y conserva tus imágenes, ajustes y carpeta de datos.',
@@ -6724,7 +6723,7 @@ export const es: Dictionary = {
   'server.library.token': 'No se reconoce el campo {{token}}.',
   'server.library.root': 'La carpeta raíz de imágenes ya no está registrada.',
   'server.library.saveFolders':
-    'Activa las carpetas de espacios de trabajo en Ajustes y guarda antes de aplicarlas.',
+    'Activa las carpetas de espacios de trabajo en Ajustes antes de aplicarlas.',
   'server.library.smart': 'Las colecciones inteligentes se actualizan solas. Edita sus reglas.',
   'server.library.smartColor': 'El color de la colección inteligente no es válido.',
   'server.library.source': 'La imagen original ya no está disponible.',

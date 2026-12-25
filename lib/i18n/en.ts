@@ -1667,7 +1667,7 @@ export const en = {
     'Groups new images and exports by workspace without changing subfolders or filenames.',
   'settings.output.applyWorkspaceFolders': 'Move existing images into workspace folders',
   'settings.output.applyWorkspaceFoldersHint':
-    'Save first to move existing outputs into workspace folders. Files then follow workspace changes.',
+    'Moves existing outputs into their workspace folders. Files then follow workspace changes.',
   'settings.output.applyWorkspaceFoldersAction': 'Move images',
   'settings.output.applyWorkspaceFoldersBusy': 'Moving…',
   'settings.output.applyWorkspaceFoldersDone': 'Moved {moved} images. {failed} could not move.',
@@ -1806,8 +1806,7 @@ export const en = {
   'updates.commits': 'Commits on main',
   'updates.betas': 'You get beta updates.',
   'updates.portable': 'Portable installs always use published releases.',
-  'updates.git':
-    'Releases tracks the latest published tag. Commits tracks main. Save before checking.',
+  'updates.git': 'Releases tracks the latest published tag. Commits tracks main.',
   'updates.staging': 'Downloading and verifying the Studio release…',
   'updates.confirmRelease':
     'Download and verify {version}, then restart? Studio reconnects automatically and keeps your images, settings and data folder.',
@@ -6525,8 +6524,7 @@ export const en = {
   'server.library.pattern': 'Use a pattern of 1 to 300 characters.',
   'server.library.token': 'Unknown token {{token}}.',
   'server.library.root': 'The image root is no longer registered.',
-  'server.library.saveFolders':
-    'Turn on workspace folders in Settings and save before applying them.',
+  'server.library.saveFolders': 'Turn on workspace folders in Settings before applying them.',
   'server.library.smart': 'Smart collections update automatically. Edit the rules instead.',
   'server.library.smartColor': 'Invalid smart collection color.',
   'server.library.source': 'The source image is no longer available.',

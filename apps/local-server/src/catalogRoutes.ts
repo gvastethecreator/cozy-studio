@@ -828,7 +828,7 @@ export function createCatalogRoutes({
     if (!result)
       return c.json(
         {
-          error: 'Turn on workspace folders in Settings and save before applying them.',
+          error: 'Turn on workspace folders in Settings before applying them.',
           errorText: serverText('library.saveFolders'),
         },
         409,

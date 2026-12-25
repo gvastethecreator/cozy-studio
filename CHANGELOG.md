@@ -108,6 +108,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 - **Delete everything and start over** replaces "Rebuild". It lists what it deletes, the sessions included, and what it keeps. You type a word to confirm, and you can export a copy first (Settings → Maintenance).
 - After you import files, the folder says that they are all imported. It said that the folder had no images (Settings → Library).
+- **Google** now shows the Untested label, because no image with a real key is on record. It works as before (Settings → Providers; Create).
 - **ComfyUI** in Settings → Providers has a **Choose models** button. It only offered "Check again" before.
 - A server of yours whose test failed no longer says "Ready", the model name shows in full, and the test adapter is no longer in the list (Settings → Providers).
 - **Search** in Settings finds everyday words in English and Spanish, with or without accents: "api key", "sign in", "free up space", "font" or "duplicates". The setting with that name comes first.
@@ -116,7 +117,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Exact copies** says which workspace it searches (Settings → Maintenance).
 - Lists in Settings share one row shape, with a thin line between rows and buttons that look like buttons.
 - **Style packs** in Settings has one header. A pack with a new version has its update button in its row, and the search shows from seven packs up.
-- A retired style pack or workflow is no longer offered to people who do not have it. If you have it, it stays and still gets its updates (Settings → Styles, Settings → Extensions).
+- When a style pack or workflow is retired, Studio offers it only to people who already have it. Theirs stays and still gets its updates (Settings → Styles, Settings → Extensions).
 - Settings no longer repeats a group title in the row below it. Language and startup share one group.
 - Spanish texts say "espacio" and "Crear" where some said "workspace" and "Create".
 - **Delete everything and start over** also clears the providers you added from the list at once. Before, they stayed until Studio restarted (Settings → Maintenance).
@@ -125,6 +126,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Save to workspace** lets you choose where the images you import go (Settings → Library).
 - Choose the images to import by looking at them: an import folder shows its newest pictures, Shift+click takes a whole stretch, and the button says how many will come in.
 - Settings, Agents shows how to connect yours: choose Claude Code, Codex, Grok Build, Antigravity, Cursor, GitHub Copilot, OpenCode or Claude Desktop, and copy the command or the lines for its settings file. The last agent that called, and why Studio refused a call, show above.
+- The lines for Codex now wait 210 seconds for an answer, because ComfyUI can take 180 to start. If you copied them from beta 1, copy them again (Settings → Agents).
 - The four levels of agent access are in view with what each one adds, and the folders an agent may import from are added and removed one by one.
 - Settings has 12 sections in five groups instead of 14 in a row. Wildcards and Helpers are one page, and so are Updates, the setup guide and About. Links and agents that use the old names still open the right page.
 - What new styles start with is now in **Styles**, the workspace results in Create and the review list in **General**, repeated files in **Library**, and the styles, export and import of a workspace in **Workspaces**. **Generation & output** is now **Folders & names**.

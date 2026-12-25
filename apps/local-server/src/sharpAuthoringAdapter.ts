@@ -20,7 +20,3 @@ export async function readImageSize(source: string | Buffer) {
     return null;
   }
 }
-
-export async function writePngFromSvg(svg: string, destinationPath: string) {
-  await sharp(Buffer.from(svg)).png().toFile(destinationPath);
-}

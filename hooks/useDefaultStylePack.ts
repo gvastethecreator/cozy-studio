@@ -3,7 +3,7 @@ import { getDefaultStylePackState } from '../services/studio-api/extensions';
 import type { DefaultStylePackState } from '../packages/shared/src/extensions';
 
 /**
- * Follows the background install of the default style pack (Essentials) while Studio has no
+ * Follows the background install of the default style pack while Studio has no
  * style pack. Polls until the install finishes; a new `attempt` starts watching again after a retry.
  */
 export function useDefaultStylePack(enabled: boolean, attempt = 0) {

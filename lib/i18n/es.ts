@@ -2343,10 +2343,9 @@ export const es: Dictionary = {
   },
   'onboarding.settingsRow.done': 'Terminada',
   'stylePacks.notice.title': 'Aún no hay packs de estilos',
-  'stylePacks.notice.titleInstalling': 'Instalando Essentials',
-  'stylePacks.notice.titleInstalled': 'Essentials está instalado',
-  'stylePacks.notice.installing':
-    'Recarga tras la instalación para ver unos 100 estilos iniciales.',
+  'stylePacks.notice.titleInstalling': 'Instalando los estilos iniciales',
+  'stylePacks.notice.titleInstalled': 'Estilos iniciales instalados',
+  'stylePacks.notice.installing': 'Recarga tras la instalación para verlos.',
   'stylePacks.notice.installed': 'Recarga Studio para ver los nuevos estilos.',
   'stylePacks.notice.empty': 'Instala un pack para añadir estilos.',
   'status.providerReady': '{provider} está listo para generar.',

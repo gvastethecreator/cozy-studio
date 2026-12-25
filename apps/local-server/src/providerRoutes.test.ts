@@ -394,7 +394,7 @@ describe('providerRoutes', () => {
           expect.objectContaining({
             id: 'gemini-nano-banana-3',
             sizes: ['1K', '2K', '4K', '8K'],
-            usd: { '1K': 0, '2K': 0, '4K': 0, '8K': 0 },
+            usd: { '1K': 0.034, '2K': 0.05, '4K': 0.113, '8K': 0.34 },
           }),
           expect.objectContaining({
             id: 'gemini-new-image',

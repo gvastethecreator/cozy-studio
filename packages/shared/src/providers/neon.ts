@@ -36,7 +36,7 @@ export interface NeonModel extends NeonAccess {
 
 const editFeatures = ['multi_reference', 'precise_edit', 'exact_layout'] as const;
 // Image output only. Prompt and thinking tokens are metered separately.
-// https://neon.com/docs/ai-gateway/models#image-output-pricing
+// https://neon.com/models.json (cost.output_image)
 export const neonModels: readonly NeonModel[] = [
   {
     id: 'gemini-nano-banana-2-1',
@@ -54,7 +54,7 @@ export const neonModels: readonly NeonModel[] = [
   {
     id: 'gemini-nano-banana-3',
     makerId: 'google',
-    usdPerToken: 0,
+    usdPerToken: 30 / 1e6,
     outputTokens: { '1K': 1120, '2K': 1680, '4K': 3780, '8K': 11340 },
     label: 'Gemini Nano Banana 3',
     short: 'Banana 3',
@@ -62,7 +62,7 @@ export const neonModels: readonly NeonModel[] = [
     features: editFeatures,
     ratios: wide,
     maxInputImages: 14,
-    usd: { '1K': 0, '2K': 0, '4K': 0, '8K': 0 },
+    usd: { '1K': 0.034, '2K': 0.05, '4K': 0.113, '8K': 0.34 },
   },
   {
     id: 'gemini-3-1-flash-image',

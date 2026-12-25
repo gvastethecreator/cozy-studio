@@ -288,21 +288,21 @@ In **Settings → Providers** or the provider step of setup, expand a provider t
 1. In [Neon Connect](https://neon.com/docs/ai-gateway/get-started), choose your branch and create a token with `ai_gateway:invoke`. Neon uses [prepaid credits](https://neon.com/docs/ai-gateway/prepaid-credits). The minimum purchase is $5 and you need at least $2 remaining to make a request.
 2. In a supported project, open **Connect → AI Gateway → Copy snippet**. In **Settings → Providers → Neon AI Gateway**, paste both lines into the masked field. You can also paste one at a time, including a full endpoint. Studio checks the connection as soon as it has both values. Studio keeps only its origin. Each field shows its source and has its own Replace and Remove actions. The server variables `NEON_AI_GATEWAY_TOKEN` and `NEON_AI_GATEWAY_BASE_URL` override the corresponding saved values.
 3. **Check connection** refreshes the branch catalog immediately without generating anything. A locked model shows what to do. If Neon requests a billing country even with a positive balance, try adding a payment card with that country under **Billing → Payment info** and check again. [Neon supports Free accounts](https://neon.com/docs/ai-gateway/models#model-access). Other locks can involve credits, verification or a daily limit. If the list contains no compatible models, check the branch address. Studio caches the list for one minute and shows built-in choices when offline.
-4. In **Create**, select an enabled image model. Gemini accepts up to 14 references and no masks on this route. **Nano Banana 3** returns JPEG and is currently free, including 8K. Neon still requires prepaid credits. New image models start at 1K square with no references or price estimate. GPT Image 2 makes 1K, 2K and 4K images in 10 ratios, from `21:9` to `9:16`, and accepts up to 16 input images without masks. Create shows the exact pixels: `3:4` is 1152 × 1536 at 1K, 1536 × 2048 at 2K and 2448 × 3264 at 4K. The request, with its images, can hold up to 32 MiB. Neon documents only the minimum size, so it could refuse a size or an edit. If it refuses a size, the job says so and Studio does not send it again. For the host model, Studio prefers GPT-6 Luna and otherwise selects the cheapest enabled compatible host by combined input and output token rates. The host’s tokens also cost money.
+4. In **Create**, select an enabled image model. Gemini accepts up to 14 references and no masks on this route. **Nano Banana 3** returns JPEG at up to 8K. Every model requires prepaid credits. New image models start at 1K square with no references or price estimate. GPT Image 2 makes 1K, 2K and 4K images in 10 ratios, from `21:9` to `9:16`, and accepts up to 16 input images without masks. Create shows the exact pixels: `3:4` is 1152 × 1536 at 1K, 1536 × 2048 at 2K and 2448 × 3264 at 4K. The request, with its images, can hold up to 32 MiB. Neon documents only the minimum size, so it could refuse a size or an edit. If it refuses a size, the job says so and Studio does not send it again. For the host model, Studio prefers GPT-6 Luna and otherwise selects the cheapest enabled compatible host by combined input and output token rates. The host’s tokens also cost money.
 
 For Styles without references, any enabled image model works. Gemini and GPT Image 2 also run workflows for multiple references, precise edits and exact layouts. Neon cannot supply the registered PNG maps required by Visual Perception. If the selected model cannot run the workflow, choose **Change model** to see compatible options. Studio keeps your choice until you change it.
 
 Open a finished image’s details for the estimated image output cost. Studio uses reported image tokens and the branch rate when available, then the published size price. If neither is available, the price is unknown. Text and thinking tokens can cost extra.
 
-[Published image prices](https://neon.com/docs/ai-gateway/models#image-output-pricing) in USD exclude separately billed tokens. GPT Image 2 has no price per size. When Neon reports its image tokens, Studio uses the [OpenAI rate](https://developers.openai.com/api/docs/pricing) of USD 30 per million, because Neon [adds no markup](https://neon.com/docs/ai-gateway/models#pricing).
+[Published image prices](https://neon.com/docs/ai-gateway/overview#available-models) in USD exclude separately billed tokens. GPT Image 2 has no price per size. When Neon reports its image tokens, Studio uses the [OpenAI rate](https://developers.openai.com/api/docs/pricing) of USD 30 per million, because Neon [adds no markup](https://neon.com/docs/ai-gateway/models#pricing).
 
-| Model                  | 512 px | 1K       | 2K       | 4K       | 8K   |
-| ---------------------- | ------ | -------- | -------- | -------- | ---- |
-| Gemini Nano Banana 3   | —      | Free     | Free     | Free     | Free |
-| Gemini Nano Banana 2.1 | —      | 0.034    | 0.050    | 0.113    | —    |
-| Gemini 3.1 Flash Image | 0.045  | 0.067    | 0.101    | 0.151    | —    |
-| Gemini 3 Pro Image     | —      | 0.134    | 0.134    | 0.240    | —    |
-| GPT Image 2            | —      | Variable | Variable | Variable | —    |
+| Model                  | 512 px | 1K       | 2K       | 4K       | 8K    |
+| ---------------------- | ------ | -------- | -------- | -------- | ----- |
+| Gemini Nano Banana 3   | —      | 0.034    | 0.050    | 0.113    | 0.340 |
+| Gemini Nano Banana 2.1 | —      | 0.034    | 0.050    | 0.113    | —     |
+| Gemini 3.1 Flash Image | 0.045  | 0.067    | 0.101    | 0.151    | —     |
+| Gemini 3 Pro Image     | —      | 0.134    | 0.134    | 0.240    | —     |
+| GPT Image 2            | —      | Variable | Variable | Variable | —     |
 
 A compatible Prompt Wizard release can use Neon separately for analysis, chat and image generation. Choose Neon in the extension and check the model before sending. Text and images go to the gateway and the model provider. Review [data retention](https://neon.com/docs/ai-gateway/data-retention) before sending sensitive content.
 

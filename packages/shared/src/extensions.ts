@@ -472,10 +472,14 @@ export function compareExtensionVersions(a: string, b: string) {
   return aPre.localeCompare(bPre);
 }
 
-/** The Studio API path of a file inside an installed extension. */
-export function extensionFilePath(extensionId: string, relativePath: string) {
+/**
+ * The Studio API path of a file inside an installed extension. Browsers cache these files, so a page
+ * passes the installed version: an updated extension gets a new address and shows at once.
+ */
+export function extensionFilePath(extensionId: string, relativePath: string, version?: string) {
   const encoded = relativePath.split('/').map(encodeURIComponent).join('/');
-  return `/api/extensions/${encodeURIComponent(extensionId)}/files/${encoded}`;
+  const query = version ? `?v=${encodeURIComponent(version)}` : '';
+  return `/api/extensions/${encodeURIComponent(extensionId)}/files/${encoded}${query}`;
 }
 
 /**

@@ -114,9 +114,9 @@ export function fetchStylePackFile<T>(
   const extension = extensionForPack(packId);
   const relativePath = extension.files[file];
   if (!relativePath) return Promise.reject(new Error(`Style pack ${packId} has no ${file} file.`));
-  return fetchExtensionJson<T>(extension.id, relativePath);
+  return fetchExtensionJson<T>(extension, relativePath);
 }
 
 export function stylePackFileUrl(packId: string, relativePath: string) {
-  return extensionFileUrl(extensionForPack(packId).id, relativePath);
+  return extensionFileUrl(extensionForPack(packId), relativePath);
 }

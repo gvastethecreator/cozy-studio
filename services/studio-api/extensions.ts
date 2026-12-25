@@ -6,6 +6,7 @@ import {
   type ExtensionHubState,
   type ExtensionHubUnlockResponse,
   type ExtensionInstallResponse,
+  type ExtensionManifest,
   type InstalledExtensionsResponse,
   type StylePackPreviewResponse,
   type WorkflowOffer,
@@ -24,12 +25,18 @@ export async function listInstalledExtensions(
 }
 
 /** Absolute URL of a file inside an installed extension, for images. */
-export function extensionFileUrl(extensionId: string, relativePath: string) {
-  return `${getStudioApiBase()}${extensionFilePath(extensionId, relativePath)}`;
+export function extensionFileUrl(
+  { id, version }: Pick<ExtensionManifest, 'id' | 'version'>,
+  relativePath: string,
+) {
+  return `${getStudioApiBase()}${extensionFilePath(id, relativePath, version)}`;
 }
 
-export async function fetchExtensionJson<T>(extensionId: string, relativePath: string) {
-  return request<T>(extensionFilePath(extensionId, relativePath));
+export async function fetchExtensionJson<T>(
+  { id, version }: Pick<ExtensionManifest, 'id' | 'version'>,
+  relativePath: string,
+) {
+  return request<T>(extensionFilePath(id, relativePath, version));
 }
 
 /** Extensions published by each remote source, with their installed state. */

@@ -53,14 +53,20 @@ describe('styleThumbnailCatalog', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toContain(
-      '/api/extensions/example.pack-p/files/thumbnails.json',
+      '/api/extensions/example.pack-p/files/thumbnails.json?v=1.0.0',
     );
     expect(first).toBe(second);
     expect(getStyleThumbnail('FIX-001')).toMatch(
-      /\/api\/extensions\/example\.pack-p\/files\/thumbnails\/FIX-001\.webp$/,
+      /\/api\/extensions\/example\.pack-p\/files\/thumbnails\/FIX-001\.webp\?v=1\.0\.0$/,
     );
     expect(getStyleCategoryImage('fixture_p__retro_category')).toBeTruthy();
     expect(notified).toBe(1);
+
+    // An update changes every address, so the browser never shows the files it kept of the old one.
+    registerInstalledStylePacks([{ ...fixturePackA, version: '1.1.0' }]);
+    await loadStyleThumbnailPack('fixture_p');
+    expect(fetchMock.mock.lastCall?.[0]).toContain('/files/thumbnails.json?v=1.1.0');
+    expect(getStyleThumbnail('FIX-001')).toMatch(/FIX-001\.webp\?v=1\.1\.0$/);
   });
 
   it('maps card thumbnails to full cards only when the cards layer is installed', async () => {
@@ -80,7 +86,7 @@ describe('styleThumbnailCatalog', () => {
     await loadStyleThumbnailPack('fixture_q');
 
     expect(resolveStyleFullCardUrl(getStyleThumbnail('FIX-002')!)).toMatch(
-      /\/api\/extensions\/example\.pack-q\/files\/cards\/FIX-002\.webp$/,
+      /\/api\/extensions\/example\.pack-q\/files\/cards\/FIX-002\.webp\?v=1\.0\.0$/,
     );
     expect(resolveStyleFullCardUrl(getStyleCategoryImage('fixture_q__dark')!)).toBeNull();
     expect(resolveStyleFullCardUrl(getStyleThumbnail('FIX-001') ?? '')).toBeNull();

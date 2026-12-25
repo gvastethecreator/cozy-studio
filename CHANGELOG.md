@@ -4,7 +4,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ## [1.0.0-beta.2] - YYYY-MM-DD
 
-**Coming from beta 1?** Back up first. Download beta 2 by hand from [Releases](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Beta 1 checks only for stable releases. From beta 2 on, **Settings → Updates** also offers newer betas on the Releases channel.
+**Coming from beta 1?** Back up first. Download beta 2 by hand from [Releases](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Beta 1 checks only for stable releases. From beta 2 on, **Settings → Version & help** also offers newer betas on the Releases channel.
 
 ### Create and extensions
 
@@ -12,7 +12,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Agents can plan, resume and export supported workflows on the page or over MCP. Review each paid step before sending. The page also supports filing, undo and batch retries.
 - Studio now saves JPEG and WebP images from Grok Imagine and ChatGPT (Create).
 - Library searches wait for current results. Missing edit inputs now explain what to replace before retrying.
-
+- **Styles** now run on the OpenAI Images API, which refuses some prompts that name an artist. When a style pack describes its artists, Studio sends the description to this provider. Your own words stay as you wrote them. If OpenAI still refuses a text, the job says so and names the usual reason (Create).
+- **Edit images with OpenAI:** use up to 16 images and a mask with the GPT Image models. For every provider, Create offers only the number of images and the mask that its model accepts.
+- When a provider cannot run a workflow, Create offers one that can.
 - **Default and Styles** are the two built-in workflows. Choose the others you want (Create → Workflow → Add workflows).
 - Enable Animation Sequence or Sprite Atlas to bring your finished GIFs, atlases and manifests into the extension.
 - **Keep your workflows** offers extensions for the workflows you had on. Review their permissions before you enable them. You can decide later and keep your images, jobs and recipes.
@@ -23,8 +25,10 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - An install that stopped halfway no longer loses the extension: its earlier version comes back at the next start. Uninstalling also removes the copies left behind (Settings → Extensions).
 - Pages of other programs on this computer can no longer reach Studio. Agents keep working as before.
 - Each extension shows its own icon and what it does before you install it, and **Open** takes you to it (Settings → Extensions).
-- **Prompt Wizard** is a separate extension. Install it from the official catalog and turn it on (Settings → Extensions).
-- Load recipe tells you which extension to get or enable and warns you when it leaves out old controls.
+- **Prompt Wizard** is a separate extension. Install it from the official catalog and turn it on (Settings → Extensions). It can also improve the prompt you are writing in Create, and you can undo it.
+- The details of an extension show the steps to use it, in your language (Settings → Extensions).
+- A **ComfyUI workflow** of your own can turn a picture into a 3D model. The Library marks it with a cube, and the viewer shows it in 3D and exports the file (Library → 3D models).
+- **Reuse prompt and settings** tells you which extension to get or enable and warns you when it leaves out old controls.
 
 ### Around Studio
 
@@ -36,6 +40,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - A faint shadow no longer shows in the top left corner, and Styles has no line under the top bar.
 - **One set of tones:** the page, the bars, the panels, the dialogs and the controls each have one tone, the same in every view. All 8 themes follow it in light and dark (Settings → Appearance).
 - **Neon AI Gateway** makes images with the models enabled on your branch, including Nano Banana 3 at up to 8K. Locked models show how to get access. Create suggests compatible models for each workflow and Gemini edits use the first image as the base. Add the branch address and token (Settings → Providers). Prompt Wizard can also use it for chat and image analysis (Untested).
+- Images made through Neon show an estimated price in their details (image viewer).
 - **Provider badges** show who made each image in the Library, Create, the viewer, comparison and Jobs. Images made through Neon also show the model maker. Point at a badge to read the model.
 - **Image Search** is now an optional extension. Enable it in Settings → Extensions to search the Library by description or example. Studio keeps existing indexes and reuses verified downloads. Duplicate checks still work without it.
 - Each workspace remembers its own recent styles (Create).
@@ -48,7 +53,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Provider errors** say in one sentence what went wrong. The original response stays in the job's details (Activity).
 - **Smart collections by color** show their real number without opening them first. A “…” means Studio is still reading the colors (Library → Collections).
 - **Restore all** is the main button in the Trash, with Undo. Emptying it asks in one sentence (Trash).
-- **The Trash has its own selection.** Images you selected in the Library no longer appear there with **Delete forever**, and it forgets its selection when you leave (Trash).
+- **The Trash has its own selection.** Images you selected in the Library no longer appear there with **Delete permanently**, and it forgets its selection when you leave (Trash).
 - **New workspace** asks for its name first and keeps you where you are (workspace menu → New).
 - Empty views offer the next step: an empty workspace starts with **Create an image**, and empty **Inputs** says that your references appear there (Library).
 - **Provider menu:** the providers that are ready come first, and the rest wait under **Connect**, which opens their setup (Create).
@@ -70,7 +75,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The Create canvas starts with the background of your theme and remembers the one you pick (Create → Canvas background).
 - Closing the image editor returns to the image you came from, and **Discard draft** appears only when there is a draft (image viewer → Edit area).
 - The selected thumbnail in the image viewer has the same accent tint as in Create.
-- In Settings, **Save** and **Discard** appear only when you have changed something. **Update all** names what it does, and sources without packs stay out of the way (Settings → Styles → Updates).
+- **Update all** names what it does, and sources without packs stay out of the way (Settings → Styles).
 - **Getting started** and **Keyboard shortcuts** open at their beginning (Help).
 - **List view** shows almost twice as many images: its rows are half as tall (Library → List view).
 - Keyboard focus has one color everywhere, hints no longer cover what they explain, and the same thing has the same name in every view.
@@ -89,12 +94,12 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Delete** moves the selected images to the Trash (Library).
 - The image toolbar in Create is shorter: **Variation**, **Edit**, favorite, download and a menu, with the zoom beside them. Its **View options** hold the background, the thumbnails and the prompt.
 - **Styles** opens on every style, with search on top and one row of categories. The same chips work in the style panel of Create, so you add a style in two clicks. Each card shows the name and whose work it follows, and **+** adds it without opening it (Styles; Create → Add a style).
-- Long categories in Styles open one at a time as you scroll, so the view starts lighter (Styles).
-- A **style** opens on its images: three large examples, one sentence and **Use this style**. The whole recipe waits under **Full prompt** (Styles → a style).
+- Long categories in Styles open one at a time as you scroll, so the view starts lighter. The search in Styles and the scroll in the Library also do less work (Styles, Library).
+- The preview of a style you selected shows its picture for every installed pack (Create).
+- A **style** opens on its images: up to six examples, one sentence and **Use this style**. The whole recipe waits under **Full prompt** (Styles → a style).
 - Settings → Maintenance counts the space of the thumbnails; it always showed 0 B.
-- Agents have their own section in Settings: access, import folders and ready-made prompts for a check. Links to the old place still open them.
+- Agents have their own section in Settings: access, import folders and ready-made prompts for a check. Links to the old place still open them. Agents can also read the guide of each extension you turned on.
 - **Maintenance** opens with one sentence: everything is fine, or what to fix with its button beside it. Small charts show the space in use, the images of each week and the state of thumbnails, copies, database and logs. Every fix says what it will do and asks first (Settings → Maintenance).
-- A message such as “Studio Settings saved” no longer covers the Save button (Settings).
 - A file that is not a provider says so in one sentence, and the problems of a provider file show in your language (Settings → Providers → Your own…).
 - ComfyUI has its full name everywhere, and a short provider key shows as “••••” (Settings → Providers).
 
@@ -107,12 +112,12 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Search** in Settings finds everyday words in English and Spanish, with or without accents: "api key", "sign in", "free up space", "font" or "duplicates". The setting with that name comes first.
 - Arrow keys move through the sections of Settings, and **Tab** goes straight to the content.
 - Every part of Settings that cannot load says so in its place, with one **Retry** button. The Refresh button of the header is gone.
-- **Duplicate images** says which workspace it searches (Settings → Maintenance).
+- **Exact copies** says which workspace it searches (Settings → Maintenance).
 - Lists in Settings share one row shape, with a thin line between rows and buttons that look like buttons.
 - **Style packs** in Settings has one header. A pack with a new version has its update button in its row, and the search shows from seven packs up.
 - Settings no longer repeats a group title in the row below it. Language and startup share one group.
 - Spanish texts say "espacio" and "Crear" where some said "workspace" and "Create".
-- **Reset everything** also clears the providers you added from the list at once. Before, they stayed until Studio restarted (Settings → Maintenance).
+- **Delete everything and start over** also clears the providers you added from the list at once. Before, they stayed until Studio restarted (Settings → Maintenance).
 - **Bring in images** lists every import folder in one place, ComfyUI included. **Add folder…** opens your system's folder dialog, and each row says how many new images it holds (Settings → Library).
 - **Remove folder** takes an import folder off the list. Its files stay on your disk, the images you imported stay in your Library, and **Undo** brings the folder back (Settings → Library).
 - **Save to workspace** lets you choose where the images you import go (Settings → Library).
@@ -136,9 +141,11 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Breaking changes and upgrade
 
+- On Linux, the portable launcher starts Studio in the background, so you can close the terminal. Use `--stop` to stop it and `--foreground` to see its output. It now needs `setsid` and `flock` from util-linux.
 - A Git checkout of beta 1 cannot fast-forward across the second history replacement. Follow [Update a Git checkout](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-git-checkout). For a ZIP, follow [Update a portable ZIP](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-portable-zip).
 - Finish Animation Sequence and Sprite Atlas runs before updating. The first time you enable each official extension, Studio verifies a copy of your runs and keeps the originals. [Recover earlier runs](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#recover-earlier-runs) explains missing images and blocked copies.
 - Studio backs up the database and updates it from schema 47 to 49. To go back, restore the old app and your data backup together.
+- Studio answers only its own page. If you serve the interface from another address, name that address in `STUDIO_UI_ORIGIN`.
 - Agents can check installed workflows with `studio_recipes`. Only the user can enable extensions. See the [agent checklist](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#for-agents).
 
 ### Known limits

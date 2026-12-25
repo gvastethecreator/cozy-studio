@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import path from 'node:path';
 
+import { COMFY_START_TIMEOUT_SECONDS } from '../../../packages/shared/src/extensionApi/comfyLauncher';
 import type { AgentConnectResponse } from '../../../packages/shared/src/systemContracts';
 
 const SERVER_NAME = 'cozy-studio-mcp';
@@ -46,12 +47,12 @@ export function buildAgentConnect({
     bunPath: bun,
     snippets: {
       claude: `claude mcp add --scope user ${SERVER_NAME} -- ${command}`,
-      // Its command cannot set the timeout, and an update takes longer than the default 60 s.
+      // Its command cannot set the timeout. It must outlast the bridge's longest wait, a ComfyUI start.
       codex: [
         `[mcp_servers.${SERVER_NAME}]`,
         `command = ${json(bun)}`,
         `args = [${json(script)}]`,
-        'tool_timeout_sec = 150',
+        `tool_timeout_sec = ${COMFY_START_TIMEOUT_SECONDS + 30}`,
       ].join('\n'),
       grok: `grok mcp add ${SERVER_NAME} -- ${command}`,
       antigravity: `agy mcp add ${SERVER_NAME} ${command}`,

@@ -41,7 +41,7 @@ For Codex, add the server to `~/.codex/config.toml`:
 [mcp_servers.cozy-studio-mcp]
 command = "bun"
 args = ["/absolute/path/to/cozy-studio/scripts/studio-mcp.ts"]
-tool_timeout_sec = 150
+tool_timeout_sec = 210
 ```
 
 The bridge waits 30 seconds for a call, and 120 seconds for `studio_run`, `studio_install_extension`, `studio_updates`, `studio_apply_update`, `studio_library_health`, `studio_find_duplicates` and `studio_import_from_source`. The tool of an extension that starts ComfyUI gets 180 seconds. Keep the client tool timeout above 120 seconds, or above 180 when agents start ComfyUI.

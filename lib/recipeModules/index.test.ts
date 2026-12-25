@@ -202,7 +202,7 @@ describe('recipeModules', () => {
         { features: ['precise_edit'] },
         'gpt-image-2',
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       providerMeetsRequirements(
         neonProviderManifest,

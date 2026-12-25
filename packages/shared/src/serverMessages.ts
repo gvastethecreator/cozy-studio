@@ -40,6 +40,7 @@ export type ServerMessageCode =
   | 'neon.daily'
   | 'neon.rate'
   | 'neon.large'
+  | 'neon.size'
   | 'neon.options'
   | 'neon.failed'
   | 'neon.edit'

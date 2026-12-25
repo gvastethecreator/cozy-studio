@@ -1,3 +1,9 @@
+import {
+  CODEX_HTTP_IMAGE_SIZE_TIERS,
+  CODEX_HTTP_MAX_INPUT_IMAGES,
+  CODEX_HTTP_RATIO_SIZES,
+  resolveCodexHttpImageSize,
+} from '../codexExecutionContract';
 import { parseUrl } from '../parseUrl';
 import { defineProviderManifest, type ProviderFeature } from './manifest';
 import type { StudioImageSize } from '../providerCapabilities';
@@ -28,7 +34,7 @@ export interface NeonModel extends NeonAccess {
   usd: Partial<Record<StudioImageSize, number>>;
 }
 
-const geminiFeatures = ['multi_reference', 'precise_edit', 'exact_layout'] as const;
+const editFeatures = ['multi_reference', 'precise_edit', 'exact_layout'] as const;
 // Image output only. Prompt and thinking tokens are metered separately.
 // https://neon.com/docs/ai-gateway/models#image-output-pricing
 export const neonModels: readonly NeonModel[] = [
@@ -40,7 +46,7 @@ export const neonModels: readonly NeonModel[] = [
     label: 'Gemini Nano Banana 2.1',
     short: 'Banana 2.1',
     sizes: ['1K', '2K', '4K'],
-    features: geminiFeatures,
+    features: editFeatures,
     ratios: wide,
     maxInputImages: 14,
     usd: { '1K': 0.034, '2K': 0.05, '4K': 0.113 },
@@ -53,7 +59,7 @@ export const neonModels: readonly NeonModel[] = [
     label: 'Gemini Nano Banana 3',
     short: 'Banana 3',
     sizes: ['1K', '2K', '4K', '8K'],
-    features: geminiFeatures,
+    features: editFeatures,
     ratios: wide,
     maxInputImages: 14,
     usd: { '1K': 0, '2K': 0, '4K': 0, '8K': 0 },
@@ -66,7 +72,7 @@ export const neonModels: readonly NeonModel[] = [
     label: 'Gemini 3.1 Flash Image',
     short: 'Flash 3.1',
     sizes: ['512px', '1K', '2K', '4K'],
-    features: geminiFeatures,
+    features: editFeatures,
     ratios: wide,
     maxInputImages: 14,
     usd: { '512px': 0.045, '1K': 0.067, '2K': 0.101, '4K': 0.151 },
@@ -79,7 +85,7 @@ export const neonModels: readonly NeonModel[] = [
     label: 'Gemini 3 Pro Image',
     short: 'Pro 3',
     sizes: ['1K', '2K', '4K'],
-    features: geminiFeatures,
+    features: editFeatures,
     ratios: standard,
     maxInputImages: 14,
     usd: { '1K': 0.134, '2K': 0.134, '4K': 0.24 },
@@ -89,10 +95,15 @@ export const neonModels: readonly NeonModel[] = [
     makerId: 'openai',
     label: 'GPT Image 2',
     short: 'GPT Image 2',
-    features: ['exact_layout'],
-    sizes: ['1K'],
-    ratios: ['1:1'],
-    maxInputImages: 0,
+    features: editFeatures,
+    // GPT Image 2 takes exact pixels, the same sizes as over ChatGPT:
+    // https://developers.openai.com/api/docs/guides/image-generation#earlier-gpt-image-models
+    sizes: [...CODEX_HTTP_IMAGE_SIZE_TIERS],
+    ratios: Object.keys(CODEX_HTTP_RATIO_SIZES),
+    maxInputImages: CODEX_HTTP_MAX_INPUT_IMAGES,
+    // Neon charges the provider's token rate. Tokens per image vary, so no size has a price.
+    // https://developers.openai.com/api/docs/pricing#image-generation
+    usdPerToken: 30 / 1e6,
     usd: {},
   },
 ];
@@ -112,6 +123,17 @@ export function neonImageFacts(id: string): NeonModel {
       features: [],
     }
   );
+}
+/** The exact size sent for GPT Image 2. The other models take the size name and the ratio. */
+export function neonPixelSize(
+  id: string | null | undefined,
+  imageSize: string,
+  aspectRatio: string,
+) {
+  const model = id === 'gpt-image-2' ? findNeonModel(id) : undefined;
+  return model?.sizes.some((size) => size === imageSize) && model.ratios.includes(aspectRatio)
+    ? resolveCodexHttpImageSize({ imageSize, aspectRatio })
+    : undefined;
 }
 export function selectedNeonModel(models: readonly NeonModel[], id?: string | null) {
   return models.find((m) => m.id === id) ?? models.find((m) => !m.locked) ?? models[0];
@@ -153,10 +175,10 @@ export const neonProviderManifest = defineProviderManifest({
   auth: { apiKey: true },
   requiresSecret: true,
   facts: {
-    features: geminiFeatures,
+    features: editFeatures,
     workflowModels: neonModels,
     editInput: true,
-    maxInputImages: 14,
+    maxInputImages: CODEX_HTTP_MAX_INPUT_IMAGES,
     maxOutputCount: 1,
     imageSizes: ['512px', '1K', '2K', '4K', '8K'],
     controls: ['model', 'ratio', 'size', 'negative'],

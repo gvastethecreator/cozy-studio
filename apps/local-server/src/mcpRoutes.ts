@@ -2,7 +2,11 @@ import { usableRunImage } from '../../../packages/shared/src/workflowRunReferenc
 import { workflowOperation } from './mcpWorkflowRun';
 import { readImageOutputCost } from '../../../packages/shared/src/types';
 import { readNeonCatalog } from './providers/neon/catalog';
-import { neonCost, selectedNeonModel } from '../../../packages/shared/src/providers/neon';
+import {
+  neonCost,
+  neonPixelSize,
+  selectedNeonModel,
+} from '../../../packages/shared/src/providers/neon';
 import {
   providerImageInputs,
   withEditInput,
@@ -2289,13 +2293,15 @@ export function createMcpRoutes({
           model: plan.model,
           imageInputs: providerImageInputs(plan.providerId, plan.model),
           task: plan.kind,
-          ...(plan.providerId === 'neon' &&
-            neonCost(
+          ...(plan.providerId === 'neon' && {
+            ...neonCost(
               plan.model,
               input.imageSize,
               jobCount,
               (await readNeonCatalog()).catalog.images,
-            )),
+            ),
+            pixelSize: neonPixelSize(plan.model, input.imageSize, input.aspectRatio),
+          }),
           ...(customRecord && customProviderCostEstimate(customRecord.descriptor.cost, jobCount)),
           ...(isExtensionProviderId(plan.providerId) && {
             providerApprovalId: built.items[0].expectedProviderApprovalId,

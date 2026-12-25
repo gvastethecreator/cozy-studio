@@ -5703,11 +5703,13 @@ export const es: Dictionary = {
   'server.neon.rate':
     'Neon alcanzó el límite de solicitudes. Espera un minuto y vuelve a intentar.',
   'server.neon.large': 'Imagen demasiado grande. Reduce el tamaño de entrada o salida.',
+  'server.neon.size':
+    'Neon rechazó este tamaño de imagen. Elige otro tamaño o proporción, como 1K cuadrado.',
   'server.neon.options': 'Revisa modelo, tamaño, proporción y entrada. No se admiten máscaras.',
   'server.neon.failed':
     'Neon no devolvió una respuesta válida. Revisa la dirección de la rama y el estado del servicio.',
   'server.neon.edit':
-    'Para editar, agrega una imagen y elige Banana 3, Banana 2.1, Flash 3.1 o Pro 3.',
+    'Para editar, agrega una imagen y elige Banana 3, Banana 2.1, Flash 3.1, Pro 3 o GPT Image 2.',
   'server.neon.country':
     'Aunque tengas saldo, prueba a agregar una tarjeta con tu país de facturación en Neon Billing → Payment info sin cambiar de plan.',
   'server.neon.plan':

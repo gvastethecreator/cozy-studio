@@ -5570,10 +5570,13 @@ export const en = {
     'You reached the daily Neon spend limit, so wait for the reset or request an increase.',
   'server.neon.rate': 'Neon rate limit reached. Wait a minute and retry.',
   'server.neon.large': 'Image too large. Reduce the input or output size.',
+  'server.neon.size':
+    'Neon refused this image size. Choose another size or ratio, such as 1K square.',
   'server.neon.options': 'Check the model, size, ratio and input. Masks are not supported.',
   'server.neon.failed':
     'Neon did not return a usable response. Check the branch address and service status.',
-  'server.neon.edit': 'To edit, add an image and choose Banana 3, Banana 2.1, Flash 3.1 or Pro 3.',
+  'server.neon.edit':
+    'To edit, add an image and choose Banana 3, Banana 2.1, Flash 3.1, Pro 3 or GPT Image 2.',
   'server.neon.country':
     'Even with credits, try adding a card with your billing country in Neon Billing → Payment info without changing plans.',
   'server.neon.plan': 'Ask an admin to add a card and buy Neon credits or check plan eligibility.',

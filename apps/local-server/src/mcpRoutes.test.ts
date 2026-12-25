@@ -144,10 +144,19 @@ describe('Studio MCP boundary', () => {
       ],
     });
     request = null;
-    const blocked = await call({ ...edit, model: 'gpt-image-2' });
+    const blocked = await call({
+      ...edit,
+      referenceIds: Array.from({ length: 15 }, (_, index) => `ref-${index}`),
+    });
     expect(blocked.status).toBe(400);
-    expect(await blocked.text()).toContain('gemini-nano-banana-2-1');
+    expect(await blocked.text()).toContain('Choose gpt-image-2.');
     expect(request).toBeNull();
+    const portrait = { ...edit, model: 'gpt-image-2', aspectRatio: '3:4' };
+    expect((await call({ ...portrait, aspectRatio: '1:8' })).status).toBe(400);
+    expect((await call(portrait)).status).toBe(200);
+    expect(request).toMatchObject({
+      items: [{ sourceSpec: { output: { aspectRatio: '3:4', imageSize: '1K' } } }],
+    });
     expect((await call(input)).status).toBe(200);
     expect(request).toMatchObject({
       items: [

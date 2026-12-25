@@ -1,3 +1,4 @@
+import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,7 @@ import {
   createDefaultEditableStudioSettings,
   type GenerationProviderId,
 } from '../../../packages/shared/src';
+import { createGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
 import { createProviderRoutes } from './providerRoutes';
 import {
   createProviderRuntimeSnapshotReader,
@@ -18,6 +20,10 @@ import {
 } from './providerRuntimeSnapshot';
 import type { GrokRuntimeDoctorReport } from './providers/grok/grokRuntimeDoctor';
 import type { AntigravityRuntimeDoctorReport } from './providers/antigravity/antigravityRuntimeDoctor';
+import { neonProviderAdapter } from './providers/neon';
+import { createNeonExecutor } from './providers/neon/executor';
+import { getExternalProviderRuntimePreflight } from './providers/runtimeConfig';
+import type { GenerationProviderJob } from './providers/types';
 import { createProviderSecretStore, type ProviderSecretBackend } from './providers/secretStore';
 
 function createCodexRuntimeReport(
@@ -408,6 +414,45 @@ describe('providerRoutes', () => {
     expect(JSON.stringify(neon)).not.toMatch(/fixture-token|text-model|embedding/);
     await routes.request('/preflight');
     expect(list).toHaveBeenCalledTimes(1);
+    // GPT Image 2 gets the exact portrait size, and a refused size is never sent again.
+    const refusal = "Invalid size '1152x1536'. Requested resolution is below the current minimum.";
+    const env = {
+      NEON_AI_GATEWAY_TOKEN: 'fixture-token',
+      NEON_AI_GATEWAY_BASE_URL: 'http://127.0.0.1:19463',
+    };
+    const job = {
+      id: 'neon-portrait',
+      prompt: 'A lighthouse',
+      execution: { model: 'gpt-image-2', reasoningEffort: 'minimal', serviceTier: null },
+      sourceSpec: createGenerationTaskSpec({
+        id: 'neon-portrait',
+        task: 'image_generate',
+        providerId: 'neon',
+        prompt: 'A lighthouse',
+        output: { aspectRatio: '3:4', imageSize: '1K' },
+      }),
+    } as GenerationProviderJob;
+    for (const refused of [
+      Response.json({ error_code: 'BAD_REQUEST', message: refusal }, { status: 400 }),
+      new Response(
+        `data: ${JSON.stringify({ type: 'response.failed', response: { error: { message: refusal } } })}\n\n`,
+      ),
+    ]) {
+      list.mockClear().mockResolvedValueOnce(refused);
+      const run = createNeonExecutor(env)({
+        providerId: 'neon',
+        job,
+        compiledInput: neonProviderAdapter.compile(job),
+        preflight: getExternalProviderRuntimePreflight('neon', env)!,
+      });
+      await expect(Effect.runPromise(Effect.scoped(run))).rejects.toThrow(
+        'Neon refused this image size.',
+      );
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(list.mock.calls[0][1]?.body as string).tools).toEqual([
+        { type: 'image_generation', model: 'gpt-image-2', size: '1152x1536' },
+      ]);
+    }
     const textOnly = [
       {
         id: 'open-text',

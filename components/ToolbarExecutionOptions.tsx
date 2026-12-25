@@ -44,6 +44,7 @@ import type {
   ComfyWorkflowChoices,
 } from '../packages/shared/src/customProviders';
 import type { GoogleImageSize } from '../packages/shared/src/googleImageContract';
+import { neonPixelSize } from '../packages/shared/src/providers/neon';
 import { getProviderManifest } from '../packages/shared/src/providers/registry';
 import { getRecipeOutputFidelity } from '../lib/recipeModules';
 import { useCodeExtensions } from '../lib/codeExtensionState';
@@ -1292,13 +1293,22 @@ export function ToolbarTuningOptions({ model }: { model: ToolbarModel }) {
                       providerSizes[0] ??
                       null)
                 }
-                options={providerSizes.map((size) => ({
-                  value: size,
-                  label:
-                    model.gateway?.usd[size] !== undefined
-                      ? t('neon.price', { size, price: String(model.gateway.usd[size]) })
-                      : size,
-                }))}
+                options={providerSizes.map((size) => {
+                  const pixels = neonPixelSize(
+                    model.gateway?.id,
+                    size,
+                    generationConfig.aspectRatio,
+                  );
+                  return {
+                    value: size,
+                    label:
+                      model.gateway?.usd[size] !== undefined
+                        ? t('neon.price', { size, price: String(model.gateway.usd[size]) })
+                        : pixels
+                          ? `${size} · ${pixels.replace('x', ' × ')}`
+                          : size,
+                  };
+                })}
                 onValueChange={(value) => {
                   const selected = providerSizes.find((size) => size === value);
                   if (selected) updateConfig('imageSize', selected);

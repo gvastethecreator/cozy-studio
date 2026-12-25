@@ -20,9 +20,10 @@ export const issues = {
   daily: 'You reached the daily Neon spend limit, so wait for the reset or request an increase.',
   rate: 'Neon rate limit reached. Wait a minute and retry.',
   large: 'Image too large. Reduce the input or output size.',
+  size: 'Neon refused this image size. Choose another size or ratio, such as 1K square.',
   options: 'Check the model, size, ratio and input. Masks are not supported.',
   failed: 'Neon did not return a usable response. Check the branch address and service status.',
-  edit: 'To edit, add an image and choose Banana 3, Banana 2.1, Flash 3.1 or Pro 3.',
+  edit: 'To edit, add an image and choose Banana 3, Banana 2.1, Flash 3.1, Pro 3 or GPT Image 2.',
   country:
     'Even with credits, try adding a card with your billing country in Neon Billing → Payment info without changing plans.',
   plan: 'Ask an admin to add a card and buy Neon credits or check plan eligibility.',
@@ -58,9 +59,13 @@ export function neonConnection(env: Env, store?: ProviderSecretStore) {
   };
 }
 
+export const refusesSize = (text: string) =>
+  /invalid size|pixel budget|invalid value: '\d+x\d+'/i.test(text);
+
 // Never forward upstream text, headers or recovery URLs into job diagnostics.
 export function neonIssue(status: number, body: string): NeonIssue {
   if (status === 401) return 'expired';
+  if ((status === 400 || status === 422) && refusesSize(body)) return 'size';
   if (status === 413 || /too large|content length|exceeds?.*bytes/i.test(body)) return 'large';
   if (/billing_country_required/i.test(body)) return 'country';
   if (/paid_plan_required|payment card|current plan/i.test(body)) return 'plan';

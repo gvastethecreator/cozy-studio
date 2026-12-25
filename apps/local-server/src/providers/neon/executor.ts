@@ -1,7 +1,11 @@
 import { Effect } from 'effect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readNeonCatalog } from './catalog';
-import { neonImageFacts, neonModels } from '../../../../../packages/shared/src/providers/neon';
+import {
+  neonImageFacts,
+  neonModels,
+  neonPixelSize,
+} from '../../../../../packages/shared/src/providers/neon';
 import { resolveLibraryPath } from '../../library';
 import type { ExternalProviderExecutor } from '../externalProvider';
 import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
@@ -19,7 +23,10 @@ import {
   providerFailure,
 } from '../providerEffect';
 import { consumeSseJson } from '../subscriptionSse';
-import { neonConnection, neonError, neonIssue } from './connection';
+import { neonConnection, neonError, neonIssue, refusesSize } from './connection';
+
+// https://neon.com/docs/ai-gateway/chat-completions#error-handling
+const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 
 export function validNeonOptions(
   id: string | null | undefined,
@@ -53,8 +60,17 @@ function chatImage(json: unknown) {
   }
   return null;
 }
-function toolTokens(item: Record<string, unknown>) {
-  return isRecord(item.usage) ? item.usage.output_tokens : undefined;
+/** Image tokens of the image tool. The host model's own `usage` does not include them. */
+function toolImageTokens(response: Record<string, unknown>) {
+  const tool = isRecord(response.tool_usage) ? response.tool_usage.image_gen : undefined;
+  const details = isRecord(tool) ? tool.output_tokens_details : undefined;
+  return isRecord(details) ? details.image_tokens : undefined;
+}
+/** The gateway can also refuse a request inside a stream that opened with HTTP 200. */
+function streamRefusesSize(event: Record<string, unknown>) {
+  const source = isRecord(event.response) ? event.response : event;
+  const { message } = isRecord(source.error) ? source.error : source;
+  return typeof message === 'string' && refusesSize(message);
 }
 function responsesImage(body: ReadableStream<Uint8Array>) {
   return providerOperation(
@@ -62,35 +78,36 @@ function responsesImage(body: ReadableStream<Uint8Array>) {
       let tokens: unknown;
       let result = '',
         completed = false,
-        failed = false;
+        failed = false,
+        sizeRefused = false;
       yield* consumeSseJson(body, (event) => {
         if (!isRecord(event)) return;
-        if (['error', 'response.failed', 'response.incomplete'].includes(String(event.type)))
+        if (['error', 'response.failed', 'response.incomplete'].includes(String(event.type))) {
           failed = true;
+          sizeRefused ||= streamRefusesSize(event);
+        }
         if (
           event.type === 'response.output_item.done' &&
           isRecord(event.item) &&
           event.item.type === 'image_generation_call' &&
           typeof event.item.result === 'string'
-        ) {
+        )
           result = event.item.result;
-          tokens = toolTokens(event.item);
-        }
         if (event.type === 'response.completed' && isRecord(event.response)) {
           completed = true;
+          tokens = toolImageTokens(event.response);
           if (Array.isArray(event.response.output))
             for (const item of event.response.output) {
               if (
                 isRecord(item) &&
                 item.type === 'image_generation_call' &&
                 typeof item.result === 'string'
-              ) {
+              )
                 result = item.result;
-                tokens = toolTokens(item) ?? tokens;
-              }
             }
         }
       });
+      if (sizeRefused) throw neonError('size');
       if (!completed || failed || !result) throw neonError('failed');
       return { data: result, mimeType: null, tokens };
     }),
@@ -126,33 +143,61 @@ export function createNeonExecutor(
             ? '/v1/chat/completions'
             : `/gemini/v1beta/models/${model}:generateContent`;
         const size = payload.output.imageSize ?? '1K';
+        const editing = compiledInput.task === 'image_edit';
+        const contentBody = () =>
+          createGeminiContentBody(
+            payload,
+            compiledInput.task,
+            (path) => {
+              const bytes = readFileSync(path);
+              if (bytes.length > 20 * 1024 * 1024) throw neonError('large');
+              return bytes;
+            },
+            size === '512px' ? '512' : size,
+            ['TEXT', 'IMAGE'],
+            'Neon',
+          );
         const body = responses
           ? {
               model: chosen.host,
               stream: true,
-              input: createGooglePromptText(payload),
-              tools: [{ type: 'image_generation', model, size: '1024x1024' }],
+              input:
+                editing || payload.assets.length
+                  ? [
+                      {
+                        role: 'user',
+                        content: contentBody().contents[0].parts.map((part) =>
+                          'inlineData' in part
+                            ? {
+                                type: 'input_image',
+                                image_url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
+                              }
+                            : { type: 'input_text', text: part.text },
+                        ),
+                      },
+                    ]
+                  : createGooglePromptText(payload),
+              tools: [
+                {
+                  type: 'image_generation',
+                  model,
+                  size: neonPixelSize(model, size, payload.output.aspectRatio ?? '1:1'),
+                  ...(editing && { action: 'edit' }),
+                },
+              ],
             }
           : chat
             ? { model, messages: [{ role: 'user', content: createGooglePromptText(payload) }] }
-            : createGeminiContentBody(
-                payload,
-                compiledInput.task,
-                (path) => {
-                  const bytes = readFileSync(path);
-                  if (bytes.length > 20 * 1024 * 1024) throw neonError('large');
-                  return bytes;
-                },
-                size === '512px' ? '512' : size,
-                ['TEXT', 'IMAGE'],
-                'Neon',
-              );
+            : contentBody();
+        const requestBody = JSON.stringify(body);
+        if (responses && Buffer.byteLength(requestBody) > MAX_REQUEST_BYTES)
+          throw neonError('large');
         // A lost response may already have been billed. Never replay the POST automatically.
         const response = yield* providerFetch((input, init) => fetch(input, init), origin + path, {
           method: 'POST',
           redirect: 'error',
           headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: requestBody,
           signal: job.signal,
         }).pipe(Effect.mapError(() => providerFailure(neonError('failed'))));
         if (!response.ok) {

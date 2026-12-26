@@ -517,12 +517,25 @@ export function useLoadImageRecipe({
   addToast,
 }: UseLoadImageRecipeProps) {
   const applyInspection = useCallback(
-    async (inspection: ImageRecipeInspection) => {
-      const plan = await buildImageRecipeRestorePlan(inspection, generationConfigRef.current, {
-        workspaceId: activeWorkspaceId,
-        maxAttachments,
-        defaultStyleIntensity,
-      });
+    async (
+      inspection: ImageRecipeInspection,
+      workflowControlValues?: ImageGenerationConfig['workflowControlValues'],
+    ) => {
+      const current = generationConfigRef.current;
+      const plan = await buildImageRecipeRestorePlan(
+        inspection,
+        workflowControlValues
+          ? {
+              ...current,
+              workflowControlValues: { ...current.workflowControlValues, ...workflowControlValues },
+            }
+          : current,
+        {
+          workspaceId: activeWorkspaceId,
+          maxAttachments,
+          defaultStyleIntensity,
+        },
+      );
       if (!plan) return false;
 
       // One toast per restore: the steps stay quiet and the result speaks once below.
@@ -636,7 +649,10 @@ export function useLoadImageRecipe({
             workspaceId: activeWorkspaceId,
           });
           if (inspection.recipe?.wildcards)
-            return await applyInspection({ ...inspection, references: [] });
+            return await applyInspection(
+              { ...inspection, references: [] },
+              config.workflowControlValues,
+            );
         } catch (error) {
           addToast(error instanceof Error ? error.message : t('imageRecipe.loadFailed'), 'error');
           return false;

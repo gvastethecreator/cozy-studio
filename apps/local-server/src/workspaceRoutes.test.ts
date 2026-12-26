@@ -78,7 +78,9 @@ describe('Workspace API shared boundary', () => {
     const updated = updateWorkspaceInDb(db, 'ws-color', { accent: 'indigo', emoji: '🚀' });
     expect(updated).toMatchObject({ accent: 'indigo', emoji: '🚀' });
 
+    const onWorkspaceChanged = vi.fn();
     const routes = createWorkspaceRoutes({
+      onWorkspaceChanged,
       getCatalogWorkspace: (id) => getWorkspaceFromDb(db, id),
       updateCatalogWorkspace: (id, patch) => updateWorkspaceInDb(db, id, patch),
       trashWorkspaceImages: vi.fn(),
@@ -89,6 +91,7 @@ describe('Workspace API shared boundary', () => {
       body: JSON.stringify({ emoji: 'not-an-emoji' }),
     });
     expect(badEmoji.status).toBe(400);
+    expect(onWorkspaceChanged).not.toHaveBeenCalled();
 
     const cleared = await routes.request('/ws-color', {
       method: 'PATCH',
@@ -96,7 +99,9 @@ describe('Workspace API shared boundary', () => {
       body: JSON.stringify({ accent: null, emoji: null }),
     });
     expect(cleared.status).toBe(200);
-    await expect(cleared.json()).resolves.toMatchObject({ accent: null, emoji: null });
+    const clearedWorkspace = await cleared.json();
+    expect(clearedWorkspace).toMatchObject({ accent: null, emoji: null });
+    expect(onWorkspaceChanged).toHaveBeenCalledWith({ workspace: clearedWorkspace });
 
     // Appearance saves the workspace and its tag colors together, or nothing.
     db.query(

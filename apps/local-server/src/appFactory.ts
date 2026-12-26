@@ -1427,6 +1427,7 @@ export async function createStudioApp(
   app.route(
     '/api/workspaces',
     createWorkspaceRoutes({
+      onWorkspaceChanged: (change) => publishEvent('workspace.changed', change),
       trashWorkspaceImages: (workspaceId) =>
         catalogCommands.archiveByFilter({ workspaceId, isDeleted: false }),
       updateCatalogWorkspace: (id, patch) =>

@@ -85,8 +85,9 @@ function WorkspaceName({ workspace, name }: { workspace: Workspace; name: string
   const [draft, setDraft] = useState(name);
   const [saved, setSaved] = useState(name);
   if (saved !== name) {
+    // Another tab can rename the workspace while this field has an unsaved edit.
+    if (draft === saved) setDraft(name);
     setSaved(name);
-    setDraft(name);
   }
   const save = () => {
     const next = draft.trim();

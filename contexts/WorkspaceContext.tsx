@@ -10,11 +10,14 @@ import React, {
   type ReactNode,
 } from 'react';
 import { IconAlertTriangle } from '@tabler/icons-react';
+import type { WorkspaceChangedEventPayload } from '../packages/shared/src/types';
 import type { Workspace } from '../types';
 import { useLibraryUrlState, type LibraryFilters } from '../hooks/useLibraryUrlState';
 import { runtimeLogger } from '../utils/runtimeLogger';
 import { set } from '../utils/idb';
 import {
+  WORKSPACE_CHANGED,
+  mapStudioWorkspaceToUi,
   createWorkspace as createWorkspaceApi,
   deleteWorkspace as deleteWorkspaceApi,
   loadDurableWorkspacesFromApi,
@@ -48,6 +51,7 @@ type WorkspaceAction =
   | { type: 'HYDRATE'; workspaces?: Workspace[]; activeWorkspaceId?: string }
   | { type: 'RESET' }
   | { type: 'CREATE'; workspace: Workspace; activate?: boolean }
+  | { type: 'SAVED'; workspace: Workspace }
   | { type: 'DELETE'; id: string }
   | { type: 'REORDER'; ids: readonly string[] }
   | { type: 'RENAME'; id: string; name: string; folderName?: string }
@@ -97,6 +101,15 @@ function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): Works
         workspaces,
         activeWorkspaceId:
           (action.activate ?? true) ? action.workspace.id : state.activeWorkspaceId,
+      };
+    }
+    case 'SAVED': {
+      const { workspace } = action;
+      return {
+        ...state,
+        workspaces: state.workspaces.some((w) => w.id === workspace.id)
+          ? state.workspaces.map((w) => (w.id === workspace.id ? workspace : w))
+          : [...state.workspaces, workspace],
       };
     }
     case 'DELETE': {
@@ -330,6 +343,11 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
   }, [adoptWorkspace, state.workspaces]);
 
   useEffect(() => {
+    const onChange = (event: Event) => {
+      const change = (event as CustomEvent<WorkspaceChangedEventPayload>).detail;
+      if ('deletedId' in change) dispatch({ type: 'DELETE', id: change.deletedId });
+      else dispatch({ type: 'SAVED', workspace: mapStudioWorkspaceToUi(change.workspace) });
+    };
     const onAppearance = (event: Event) => {
       const detail = (
         event as CustomEvent<{ workspaceId: string; accent: string | null; emoji: string | null }>
@@ -341,8 +359,12 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
         emoji: normalizeWorkspaceEmoji(detail.emoji),
       });
     };
+    window.addEventListener(WORKSPACE_CHANGED, onChange);
     window.addEventListener(WORKSPACE_APPEARANCE_CHANGED, onAppearance);
-    return () => window.removeEventListener(WORKSPACE_APPEARANCE_CHANGED, onAppearance);
+    return () => {
+      window.removeEventListener(WORKSPACE_CHANGED, onChange);
+      window.removeEventListener(WORKSPACE_APPEARANCE_CHANGED, onAppearance);
+    };
   }, []);
 
   useEffect(() => {

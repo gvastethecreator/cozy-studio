@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { runWorkspaceDeleteLifecycle } from '../lib/workspaceLifecycle';
 import { queryCatalog } from '../services/studio-api/catalog';
 import { isStudioOfflineError } from '../services/studio-api/http';
@@ -14,6 +14,8 @@ export interface ConfirmationRequest {
   cancelLabel?: string;
   tone?: ConfirmationTone;
   details?: string[];
+  /** Discard a destructive question if its workspace disappears or changes name. */
+  workspaceTarget?: { id: string; name: string };
   /** What stays, shown under its own heading beside `details`. */
   kept?: string[];
   note?: string;
@@ -53,7 +55,7 @@ interface UseStudioActionConfirmationsProps {
 export function useStudioActionConfirmations({
   addToast,
   clearWorkspace,
-  workspaces = [],
+  workspaces,
   deleteWorkspace,
   resetStudio,
   emptyTrash,
@@ -72,6 +74,13 @@ export function useStudioActionConfirmations({
     setPendingConfirmation(null);
     current?.onCancel?.();
   }, []);
+
+  useEffect(() => {
+    const target = pendingConfirmation?.workspaceTarget;
+    if (!workspaces || !target || pending.current !== pendingConfirmation) return;
+    const current = workspaces.find((workspace) => workspace.id === target.id);
+    if (!current || (current.name || current.id) !== target.name) closeConfirmation();
+  }, [pendingConfirmation, workspaces, closeConfirmation]);
 
   const requestConfirmation = useCallback(
     (
@@ -123,17 +132,17 @@ export function useStudioActionConfirmations({
       }
       // A newer confirmation, close or confirm while counting wins: this count is stale.
       if (ticket !== sequence.current) return;
+      const workspaceLabel =
+        workspaces?.find((workspace) => workspace.id === workspaceId)?.name || workspaceId;
       requestConfirmation(
         {
+          workspaceTarget: { id: workspaceId, name: workspaceLabel },
           title: t('library.trash.confirm.clearTitle'),
           description: t('library.trash.confirm.clearBody'),
           confirmLabel: t('library.trash.confirm.moveToTrash'),
           tone: 'warning',
           details: [
-            t('library.trash.confirm.workspace', {
-              workspace:
-                workspaces.find((workspace) => workspace.id === workspaceId)?.name || workspaceId,
-            }),
+            t('library.trash.confirm.workspace', { workspace: workspaceLabel }),
             t('library.trash.confirm.moveCount', { count: String(imageCount) }),
             t('library.trash.confirm.restoreHint'),
           ],
@@ -152,6 +161,7 @@ export function useStudioActionConfirmations({
 
       requestConfirmation(
         {
+          workspaceTarget: { id: workspace.id, name: workspaceLabel },
           title: t('workspaces.delete'),
           description: t('workspaces.delete.description'),
           confirmLabel: t('workspaces.delete'),
@@ -184,6 +194,8 @@ export function useStudioActionConfirmations({
       const workspaceLabel = workspace ? workspace.name || workspace.id : null;
       requestConfirmation(
         {
+          ...(workspace &&
+            workspaceLabel && { workspaceTarget: { id: workspace.id, name: workspaceLabel } }),
           title: workspaceLabel
             ? t('library.trash.confirm.emptyWorkspaceTitle', { workspace: workspaceLabel })
             : t('library.trash.confirm.emptyTitle'),

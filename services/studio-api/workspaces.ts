@@ -18,6 +18,7 @@ import {
   request,
 } from './http';
 
+export const WORKSPACE_CHANGED = 'studio:workspace-changed';
 export const RECENT_STYLES_CHANGED = 'studio:recent-styles';
 
 export function readRecentStyles(workspaceId: string) {

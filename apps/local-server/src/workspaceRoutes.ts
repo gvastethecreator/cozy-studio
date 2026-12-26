@@ -6,7 +6,10 @@ import {
   UpdateStudioWorkspaceRequestSchema,
   ReorderStudioWorkspacesRequestSchema,
 } from '../../../packages/shared/src/studioApiSchemas';
-import type { CatalogBatchCommandResult } from '../../../packages/shared/src/types';
+import type {
+  CatalogBatchCommandResult,
+  WorkspaceChangedEventPayload,
+} from '../../../packages/shared/src/types';
 import { validateCatalogTags, validateTagColor } from '../../../packages/shared/src/catalogTags';
 import {
   normalizeWorkspaceStyleScope,
@@ -70,6 +73,7 @@ function updateCatalogWorkspace(
 }
 
 export interface WorkspaceRoutesDependencies {
+  onWorkspaceChanged: (change: WorkspaceChangedEventPayload) => void;
   listCatalogWorkspaces: typeof listCatalogWorkspaces;
   getCatalogWorkspace: typeof getCatalogWorkspace;
   createCatalogWorkspace: typeof createCatalogWorkspace;
@@ -178,17 +182,16 @@ export function createWorkspaceRoutes(
     if (existingWorkspace) {
       return c.json(existingWorkspace, 200);
     }
-    return c.json(
-      createWorkspace({
-        id: requestedId || undefined,
-        name: body.name?.trim() || 'Untitled Workspace',
-        filter: body.filter ?? {},
-        sortOrder: body.sortOrder ?? 'newest',
-        accent: body.accent,
-        emoji,
-      }),
-      201,
-    );
+    const workspace = createWorkspace({
+      id: requestedId || undefined,
+      name: body.name?.trim() || 'Untitled Workspace',
+      filter: body.filter ?? {},
+      sortOrder: body.sortOrder ?? 'newest',
+      accent: body.accent,
+      emoji,
+    });
+    dependencies.onWorkspaceChanged?.({ workspace });
+    return c.json(workspace, 201);
   });
   routes.get('/:id/recent-styles', (c) => {
     const styles = readRecentStyles(getDb(), c.req.param('id'));
@@ -247,6 +250,7 @@ export function createWorkspaceRoutes(
         : await serializeCatalogFileMoves(id, update);
     // A rename whose folder could not move changed nothing.
     if (workspace && 'error' in workspace) return c.json(workspace, 409);
+    if (workspace) dependencies.onWorkspaceChanged?.({ workspace });
     return workspace ? c.json(workspace) : c.json({ error: 'Workspace not found' }, 404);
   });
   // Accent, emoji and tag colors together, in one transaction (studio_set_appearance).
@@ -279,9 +283,11 @@ export function createWorkspaceRoutes(
   });
   routes.delete('/:id', (c) => {
     const result = deleteWorkspace(c.req.param('id'));
-    if (result === true) return c.json({ ok: true });
-    if (result && typeof result === 'object' && 'ok' in result) {
-      if (result.ok) return c.json({ ok: true });
+    if (result === true || (result && typeof result === 'object' && result.ok)) {
+      dependencies.onWorkspaceChanged?.({ deletedId: c.req.param('id') });
+      return c.json({ ok: true });
+    }
+    if (result && typeof result === 'object') {
       const { error, failed } = result;
       return c.json({ error, ...(failed && { failed }) }, result.status);
     }

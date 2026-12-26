@@ -5,6 +5,7 @@ import {
   notifyCatalogOrganizationChanged,
   notifyCatalogTagAppearanceChanged,
 } from '../services/studio-api/catalog';
+import { WORKSPACE_CHANGED } from '../services/studio-api/workspaces';
 import { listStudioJobs } from '../services/studio-api/jobs';
 import { listStudioLogs } from '../services/studio-api/logs';
 import {
@@ -164,9 +165,13 @@ export function useLocalStudioSync({
         );
       catalogRefreshPolicy.request(catalogRefreshScopeFromEvent(event));
     });
-    // An agent changed a workspace's look: patch it in place, without a catalog reload.
+    // Patch workspace edits in open windows without reloading the catalog.
     const unsubscribeAppearance =
       stream.onEvent?.((event) => {
+        if (event.type === 'workspace.changed') {
+          window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED, { detail: event.payload }));
+          return;
+        }
         if (event.type !== 'workspace.appearance_changed') return;
         const payload = event.payload as WorkspaceAppearanceChangedEventPayload;
         window.dispatchEvent(new CustomEvent(WORKSPACE_APPEARANCE_CHANGED, { detail: payload }));

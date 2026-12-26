@@ -3,6 +3,7 @@ import type {
   GenerationTaskKind,
   GenerationTaskSpec,
 } from './generationContracts';
+import type { StudioWorkspace } from './workspaceContracts';
 import type { OnboardingProbe, OnboardingStagePayload } from './onboardingContracts';
 import type { SubscriptionAuthUpdatedEventPayload } from './subscriptionAuth';
 import type {
@@ -10,6 +11,8 @@ import type {
   ProviderPausedEventPayload,
   ProviderResumedEventPayload,
 } from './workerContracts';
+
+export type WorkspaceChangedEventPayload = { workspace: StudioWorkspace } | { deletedId: string };
 
 /** A workspace's accent, icon and tag colors changed; open windows patch them without reloading. */
 export interface WorkspaceAppearanceChangedEventPayload {
@@ -881,6 +884,12 @@ export type StudioEvent =
   | {
       type: 'onboarding.probe';
       payload: OnboardingProbe;
+      createdAt: string;
+      revision?: number;
+    }
+  | {
+      type: 'workspace.changed';
+      payload: WorkspaceChangedEventPayload;
       createdAt: string;
       revision?: number;
     }

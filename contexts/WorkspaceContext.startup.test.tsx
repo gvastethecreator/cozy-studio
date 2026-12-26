@@ -16,7 +16,8 @@ vi.mock('../lib/workspaceIdbMigration', () => ({
   migrateIndexedDbWorkspacesToServer: vi.fn(),
 }));
 vi.mock('../utils/idb', () => ({ set: vi.fn(async () => undefined) }));
-vi.mock('../services/studio-api/workspaces', () => ({
+vi.mock('../services/studio-api/workspaces', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/studio-api/workspaces')>()),
   createWorkspace: vi.fn(async (workspace) => workspace),
   deleteWorkspace: vi.fn(async () => undefined),
   loadDurableWorkspacesFromApi: vi.fn(),

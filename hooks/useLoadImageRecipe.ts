@@ -50,6 +50,11 @@ import {
   loadStyleRuntimePacks,
   type StyleRuntimePack,
 } from '../components/recipes/stylesData';
+import {
+  createUserStyleRuntimePack,
+  USER_STYLE_PACK_ID,
+} from '../components/recipes/userStyleRuntimeAdapter';
+import { listUserStylePresets } from '../services/studio-api/userStyles';
 import { buildGeneratedImageContextAttachment } from './useGenerationConfig';
 import { mapInstructions } from '../packages/shared/src/wildcards/fields';
 import { pinPicks } from '../packages/shared/src/wildcards/resolve';
@@ -276,7 +281,11 @@ export async function buildImageRecipeRestorePlan(
       if (!packCache.has(style.packId)) {
         try {
           // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Packs are cached per id and usually number 1-2.
-          packCache.set(style.packId, await loadPack(style.packId));
+          const pack =
+            style.packId === USER_STYLE_PACK_ID
+              ? createUserStyleRuntimePack((await listUserStylePresets()).styles)
+              : await loadPack(style.packId);
+          packCache.set(style.packId, pack);
         } catch {
           packCache.set(style.packId, null);
         }
@@ -381,7 +390,7 @@ export async function buildImageRecipeRestorePlan(
     ...currentConfig,
     prompt: recipe.prompt,
     negativePrompt:
-      resolvedRecipeId === 'styles' && typeof baseControls?.baseNegativePrompt === 'string'
+      recipe.recipeId === 'styles' && typeof baseControls?.baseNegativePrompt === 'string'
         ? baseControls.baseNegativePrompt
         : (recipe.negativePrompt ?? ''),
     aspectRatio: resolveRestoredAspectRatio(
@@ -433,6 +442,13 @@ export async function buildImageRecipeRestorePlan(
       samePicks.negativePrompt ?? recipe.negativePrompt,
     );
     if (changed) samePicks.recipeParams = params;
+  }
+  // Restore reads the person's exclusions from the style draft before adding layer rules.
+  if (resolvedRecipeId === 'styles' && samePicks.negativePrompt !== undefined) {
+    samePicks.recipeParams = {
+      ...(samePicks.recipeParams ?? nextConfig.recipeParams),
+      baseNegativePrompt: samePicks.negativePrompt,
+    };
   }
   const templates = [
     recipe.prompt,

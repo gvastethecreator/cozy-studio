@@ -69,19 +69,25 @@ export function BatchActionsBar({
   const regular = actions.filter((action) => !action.destructive);
   const destructive = actions.filter((action) => action.destructive);
 
-  // Focus follows what replaces the pressed control: the Undo when a notice appears, the page
-  // (through onReturnFocus) when the bar sinks. Only a press inside the bar moves it.
-  const pressedRef = React.useRef(false);
-  const press = (run: () => void) => () => {
-    pressedRef.current = true;
-    run();
-  };
+  // The selection can clear before an async action publishes its Undo. Follow
+  // the replacement only if the user hasn't moved to another control meanwhile.
+  const returnedTo = React.useRef<Element | null>(null);
+  const hadNotice = React.useRef(false);
   React.useLayoutEffect(() => {
-    if (!pressedRef.current) return;
-    pressedRef.current = false;
-    if (notice?.onUndo) rootRef.current?.querySelector<HTMLElement>('[data-batch-undo]')?.focus();
-    else if (!open) onReturnFocus?.();
-  });
+    const previous = hadNotice.current;
+    hadNotice.current = Boolean(notice);
+    const root = rootRef.current;
+    const active = document.activeElement;
+    const returned = returnedTo.current;
+    returnedTo.current = null;
+    if (!root || (active !== document.body && active !== returned && !root.contains(active)))
+      return;
+    if (notice?.onUndo) root.querySelector<HTMLElement>('[data-batch-undo]')?.focus();
+    else if (previous || (!open && root.contains(active))) {
+      onReturnFocus?.();
+      returnedTo.current = document.activeElement;
+    }
+  }, [notice, open, onReturnFocus]);
 
   const renderAction = (action: BatchAction) => (
     <Tooltip key={action.id} content={action.label} position="top">
@@ -91,7 +97,7 @@ export function BatchActionsBar({
         size="icon"
         aria-label={action.label}
         disabled={action.disabled || Boolean(busyMessage)}
-        onClick={press(() => onAction(action.id))}
+        onClick={() => onAction(action.id)}
       >
         {action.icon}
       </Button>
@@ -105,6 +111,13 @@ export function BatchActionsBar({
         role="region"
         aria-label={ariaLabel}
         data-slot="batch-actions-bar"
+        onKeyDown={(event) => {
+          // An empty Library has no grid to handle the shortcut.
+          if (notice && event.key === 'Escape' && !event.defaultPrevented) {
+            event.preventDefault();
+            onClear();
+          }
+        }}
         data-state={open ? 'open' : 'closed'}
         inert={!open}
         className="batch-actions-bar"
@@ -115,12 +128,7 @@ export function BatchActionsBar({
               {notice.message}
             </p>
             {notice.onUndo ? (
-              <Button
-                type="button"
-                variant="secondary"
-                data-batch-undo=""
-                onClick={press(notice.onUndo)}
-              >
+              <Button type="button" variant="secondary" data-batch-undo="" onClick={notice.onUndo}>
                 <Undo width={16} height={16} />
                 {undoLabel}
               </Button>
@@ -131,7 +139,7 @@ export function BatchActionsBar({
                 variant="ghost"
                 size="icon"
                 aria-label={clearLabel}
-                onClick={press(onClear)}
+                onClick={onClear}
               >
                 <Xmark width={16} height={16} />
               </Button>
@@ -147,7 +155,7 @@ export function BatchActionsBar({
                   variant="ghost"
                   size="icon"
                   aria-label={clearLabel}
-                  onClick={press(onClear)}
+                  onClick={onClear}
                 >
                   <Xmark width={16} height={16} />
                 </Button>

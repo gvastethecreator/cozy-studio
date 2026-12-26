@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- After moving images to Trash or restoring them, keyboard focus goes to Undo.
 - Closing the startup workflow notice with the keyboard returns focus to the status bar.
 - Turning off detailed instructions unblocks the current style mix without having to select it again.
 - Workspace metadata JSON leaves out local paths and reference images.

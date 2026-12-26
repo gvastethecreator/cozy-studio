@@ -2222,7 +2222,10 @@ function useImageGrid(props: ImageGridProps) {
   }, [onDeselectAll]);
 
   const handleReturnFocus = useCallback(() => {
-    scrollContainerRef.current?.focus({ preventScroll: true });
+    const target =
+      scrollContainerRef.current ??
+      document.querySelector<HTMLElement>('.library-toolbar-container button:enabled');
+    target?.focus({ preventScroll: true });
   }, []);
 
   const filterChips = libraryFilterChips(props.libraryFilters, {

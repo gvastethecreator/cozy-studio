@@ -1,8 +1,9 @@
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import * as library from './library';
 import { createExtensionTrustStore } from './extensions/host/trustStore';
 import { createExtensionProviderSecrets } from './extensions/host/providerSecrets';
 import type { ExtensionHost } from './extensions/host/extensionHost';
@@ -432,27 +433,89 @@ describe('providerRoutes', () => {
         output: { aspectRatio: '3:4', imageSize: '1K' },
       }),
     } as GenerationProviderJob;
+    const execute = (response: Response, request = job) => {
+      list.mockClear().mockResolvedValueOnce(response);
+      return Effect.runPromise(
+        Effect.scoped(
+          createNeonExecutor(env)({
+            providerId: 'neon',
+            job: request,
+            compiledInput: neonProviderAdapter.compile(request),
+            preflight: getExternalProviderRuntimePreflight('neon', env)!,
+          }),
+        ),
+      );
+    };
+    const stream = (...events: unknown[]) =>
+      new Response(events.map((event) => 'data: ' + JSON.stringify(event) + '\n\n').join(''));
     for (const refused of [
       Response.json({ error_code: 'BAD_REQUEST', message: refusal }, { status: 400 }),
-      new Response(
-        `data: ${JSON.stringify({ type: 'response.failed', response: { error: { message: refusal } } })}\n\n`,
-      ),
+      stream({ type: 'response.failed', response: { error: { message: refusal } } }),
     ]) {
-      list.mockClear().mockResolvedValueOnce(refused);
-      const run = createNeonExecutor(env)({
-        providerId: 'neon',
-        job,
-        compiledInput: neonProviderAdapter.compile(job),
-        preflight: getExternalProviderRuntimePreflight('neon', env)!,
-      });
-      await expect(Effect.runPromise(Effect.scoped(run))).rejects.toThrow(
-        'Neon refused this image size.',
-      );
+      await expect(execute(refused)).rejects.toThrow('Neon refused this image size.');
       expect(list).toHaveBeenCalledTimes(1);
       expect(JSON.parse(list.mock.calls[0][1]?.body as string).tools).toEqual([
         { type: 'image_generation', model: 'gpt-image-2', size: '1152x1536', quality: 'medium' },
       ]);
     }
+    const dir = mkdtempSync(path.join(tmpdir(), 'neon-images-'));
+    const resolve = vi
+      .spyOn(library, 'resolveLibraryPath')
+      .mockImplementation((...parts) => path.join(dir, ...parts));
+    onTestFinished(() => {
+      resolve.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    });
+    const localPath = path.join(dir, 'input.jpg');
+    writeFileSync(localPath, Buffer.from('/9j/4A==', 'base64'));
+    const edit = {
+      ...job,
+      sourceSpec: createGenerationTaskSpec({
+        id: job.id,
+        providerId: 'neon',
+        task: 'image_edit',
+        prompt: job.prompt,
+        assets: [{ role: 'input', name: 'input.jpg', localPath }],
+        output: { aspectRatio: '3:4', imageSize: '1K' },
+      }),
+    };
+    const message = 'Image edits are not supported. Private detail.';
+    for (const refused of [
+      Response.json({ message }, { status: 400 }),
+      stream({ type: 'response.failed', response: { error: { message } } }),
+      stream({
+        type: 'response.completed',
+        response: {
+          output: [{ type: 'message', content: [{ type: 'refusal', refusal: message }] }],
+        },
+      }),
+    ]) {
+      await expect(execute(refused, edit)).rejects.toThrow(
+        /^Neon refused this edit\. Try a different image or a model that supports the edit\.$/,
+      );
+      expect(list).toHaveBeenCalledTimes(1);
+    }
+
+    // The final event repeats a streamed call and includes another paid image.
+    const first = { type: 'image_generation_call', id: 'first', result: '/9j/4A==' };
+    const second = { ...first, id: 'second', result: '/9j/4Q==' };
+    const responseGroup = {
+      output: [first, second],
+      tool_usage: { image_gen: { output_tokens_details: { image_tokens: 2000 } } },
+    };
+    const result = await execute(
+      stream(
+        { type: 'response.output_item.done', item: first },
+        { type: 'response.completed', response: responseGroup },
+      ),
+    );
+    expect(result.assets.map((asset) => readFileSync(asset.sourcePath, 'base64'))).toEqual([
+      first.result,
+      second.result,
+    ]);
+    expect(result.imageOutputCost).toEqual({});
+    expect(list).toHaveBeenCalledTimes(1);
+
     const textOnly = [
       {
         id: 'open-text',

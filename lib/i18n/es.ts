@@ -5703,6 +5703,8 @@ export const es: Dictionary = {
   'server.neon.rate':
     'Neon alcanzó el límite de solicitudes. Espera un minuto y vuelve a intentar.',
   'server.neon.large': 'Imagen demasiado grande. Reduce el tamaño de entrada o salida.',
+  'server.neon.editRefused':
+    'Neon rechazó esta edición. Prueba con otra imagen o con un modelo que admita la edición.',
   'server.neon.size':
     'Neon rechazó este tamaño de imagen. Elige otro tamaño o proporción, como 1K cuadrado.',
   'server.neon.options': 'Revisa modelo, tamaño, proporción y entrada. No se admiten máscaras.',
@@ -6589,6 +6591,8 @@ export const es: Dictionary = {
   'server.job.googleInputs': 'Nano Banana 3 admite hasta 14 imágenes de entrada.',
   'server.job.googleRecorded':
     'Ya se registró un envío a Google. Revisa el resultado antes de volver a generar.',
+  'server.job.googleInlineSize':
+    'La solicitud de imagen a Google supera los 100 MB. Usa menos imágenes o reduce su tamaño.',
   'server.job.googleSize': 'La solicitud a Nano Banana 3 supera el límite de 20 MB.',
   'server.job.http':
     'ChatGPT devolvió el estado HTTP {status} tras el envío. Revisa el trabajo antes de enviar otra solicitud. {detail}',

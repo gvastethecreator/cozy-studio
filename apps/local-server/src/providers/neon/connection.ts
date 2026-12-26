@@ -21,6 +21,7 @@ export const issues = {
   rate: 'Neon rate limit reached. Wait a minute and retry.',
   large: 'Image too large. Reduce the input or output size.',
   size: 'Neon refused this image size. Choose another size or ratio, such as 1K square.',
+  editRefused: 'Neon refused this edit. Try a different image or a model that supports the edit.',
   options: 'Check the model, size, ratio and input. Masks are not supported.',
   failed: 'Neon did not return a usable response. Check the branch address and service status.',
   edit: 'To edit, add an image and choose Banana 3, Banana 2.1, Flash 3.1, Pro 3 or GPT Image 2.',
@@ -59,13 +60,13 @@ export function neonConnection(env: Env, store?: ProviderSecretStore) {
   };
 }
 
-export const refusesSize = (text: string) =>
+const refusesSize = (text: string) =>
   /invalid size|pixel budget|invalid value: '\d+x\d+'/i.test(text);
 
 // Never forward upstream text, headers or recovery URLs into job diagnostics.
-export function neonIssue(status: number, body: string): NeonIssue {
+export function neonIssue(status: number | 'stream', body: string, editing = false): NeonIssue {
   if (status === 401) return 'expired';
-  if ((status === 400 || status === 422) && refusesSize(body)) return 'size';
+  if ((status === 400 || status === 422 || status === 'stream') && refusesSize(body)) return 'size';
   if (status === 413 || /too large|content length|exceeds?.*bytes/i.test(body)) return 'large';
   if (/billing_country_required/i.test(body)) return 'country';
   if (/paid_plan_required|payment card|current plan/i.test(body)) return 'plan';
@@ -78,6 +79,12 @@ export function neonIssue(status: number, body: string): NeonIssue {
   )
     return 'model';
   if (status === 403) return 'scope';
-  if (status === 400 || status === 422) return 'options';
+  if (
+    status === 'stream' &&
+    editing &&
+    /\b(edit(?:s|ing)?|input image|image input|action)\b/i.test(body)
+  )
+    return 'editRefused';
+  if (status === 400 || status === 422) return editing ? 'editRefused' : 'options';
   return 'failed';
 }

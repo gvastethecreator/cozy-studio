@@ -5570,6 +5570,8 @@ export const en = {
     'You reached the daily Neon spend limit, so wait for the reset or request an increase.',
   'server.neon.rate': 'Neon rate limit reached. Wait a minute and retry.',
   'server.neon.large': 'Image too large. Reduce the input or output size.',
+  'server.neon.editRefused':
+    'Neon refused this edit. Try a different image or a model that supports the edit.',
   'server.neon.size':
     'Neon refused this image size. Choose another size or ratio, such as 1K square.',
   'server.neon.options': 'Check the model, size, ratio and input. Masks are not supported.',
@@ -6400,6 +6402,8 @@ export const en = {
   'server.job.googleInputs': 'Nano Banana 3 accepts at most 14 image inputs.',
   'server.job.googleRecorded':
     'An earlier Google submission is recorded for this job. Review the result before starting a new generation.',
+  'server.job.googleInlineSize':
+    'Google image request exceeds 100 MB. Use fewer or smaller images.',
   'server.job.googleSize': 'Nano Banana 3 request exceeds the 20 MB inline request limit.',
   'server.job.http':
     'ChatGPT HTTP returned {status} after submission. Review this job before sending another request. {detail}',

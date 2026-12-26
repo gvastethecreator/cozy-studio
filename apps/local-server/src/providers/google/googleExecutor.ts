@@ -76,6 +76,8 @@ export interface GoogleImageExecutorDependencies {
 
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 750;
+// https://ai.google.dev/gemini-api/docs/file-input-methods#inline-data
+const MAX_GENERATE_CONTENT_BYTES = 100_000_000;
 const MAX_INPUT_IMAGE_BYTES = 25 * 1024 * 1024;
 const MAX_INTERACTION_IMAGE_BYTES = 128 * 1024 * 1024;
 const MAX_INTERACTION_INPUT_BYTES = 256 * 1024 * 1024;
@@ -270,6 +272,13 @@ function missingImageError(json: unknown): Error | null {
   return null;
 }
 
+function googleInlineSizeError() {
+  return withServerText(
+    new Error('Google image request exceeds 100 MB. Use fewer or smaller images.'),
+    serverText('job.googleInlineSize'),
+  );
+}
+
 export function createGoogleRequestBody(
   payload: HostedImageApiCompiledPayload,
   task: GenerationTaskKind,
@@ -292,11 +301,21 @@ export function createGeminiContentBody(
   imageSize: string | null,
   responseModalities: string[],
   provider = 'Google',
+  limit = { bytes: MAX_GENERATE_CONTENT_BYTES, error: googleInlineSizeError },
 ) {
   assertGoogleRequestBodySupportsTask(task, payload, provider);
 
+  let encodedBytes = 0;
+  const readInput = (path: string) => {
+    const bytes = readFile(path);
+    // Each input is padded separately. Even an exact fit leaves no room for the JSON.
+    encodedBytes += 4 * Math.ceil(bytes.byteLength / 3);
+    if (encodedBytes >= limit.bytes) throw limit.error();
+    return bytes;
+  };
+
   const assetParts = payload.assets.map((asset) => ({
-    part: createGoogleAssetPart(asset, readFile),
+    part: createGoogleAssetPart(asset, readInput),
     role: asset.role,
     strength: asset.strength,
   }));
@@ -828,6 +847,9 @@ export function createGoogleImageExecutor({
           ...(usesInteractions ? { 'Api-Revision': INTERACTIONS_API_REVISION } : {}),
           ...authHeaders,
         };
+        const body = JSON.stringify(requestBody);
+        if (!usesInteractions && Buffer.byteLength(body) > MAX_GENERATE_CONTENT_BYTES)
+          throw googleInlineSizeError();
         // Persist before the generation POST, so a crash or lost response cannot buy a second image on restart.
         if (usesInteractions)
           job.checkpointRemoteExecution!({ providerId: 'google', phase: 'submitting', startedAt });
@@ -838,7 +860,7 @@ export function createGoogleImageExecutor({
           init: {
             method: 'POST',
             headers,
-            body: JSON.stringify(requestBody),
+            body,
             signal: job.signal,
             ...(usesInteractions ? { redirect: 'error' } : {}),
           },

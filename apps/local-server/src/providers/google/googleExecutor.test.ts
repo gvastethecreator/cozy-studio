@@ -6,7 +6,11 @@ import {
   type GoogleImageExecutionOptions,
 } from '../../../../../packages/shared/src/index';
 import { compileGoogleImageApiInput } from '../externalProviderInputs';
-import { createGoogleImageExecutor, createGoogleInteractionsRequestBody } from './googleExecutor';
+import {
+  createGeminiContentBody,
+  createGoogleImageExecutor,
+  createGoogleInteractionsRequestBody,
+} from './googleExecutor';
 import { uploadGoogleInteractionFile } from './googleFilesApi';
 import { googleIntakeHooks } from './intake';
 import { authoringSharp } from '../../sharpAuthoringAdapter';
@@ -268,6 +272,33 @@ describe('google executor', () => {
         ),
       ),
     ).rejects.toThrow('must be imported as a localPath asset');
+
+    // Two one-byte inputs take eight bytes once each is padded for base64.
+    const { compiledInput } = createGoogleContext({
+      sourceSpec: {
+        assets: ['a.png', 'b.png', 'c.png'].map((name) => ({
+          role: 'reference' as const,
+          name,
+          localPath: name,
+        })),
+      },
+    });
+    const read = vi.fn(() => new Uint8Array([1]));
+    expect(() =>
+      createGeminiContentBody(
+        compiledInput.payload,
+        compiledInput.task,
+        read,
+        '1K',
+        ['IMAGE'],
+        'Google',
+        {
+          bytes: 8,
+          error: () => new Error('Request too large'),
+        },
+      ),
+    ).toThrow('Request too large');
+    expect(read).toHaveBeenCalledTimes(2);
     expect(calls).toHaveLength(0);
   });
 

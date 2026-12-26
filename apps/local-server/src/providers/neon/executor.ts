@@ -15,6 +15,8 @@ import {
   isRecord,
   readResponseTextLimited,
   storeInlineImageResult,
+  storeInlineImageResults,
+  type InlineImageData,
 } from '../externalProviderResults';
 import { createGeminiContentBody, createGooglePromptText } from '../google/googleExecutor';
 import {
@@ -24,7 +26,7 @@ import {
   providerFailure,
 } from '../providerEffect';
 import { consumeSseJson } from '../subscriptionSse';
-import { neonConnection, neonError, neonIssue, refusesSize } from './connection';
+import { neonConnection, neonError, neonIssue, type NeonIssue } from './connection';
 
 // https://neon.com/docs/ai-gateway/chat-completions#error-handling
 const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
@@ -67,50 +69,55 @@ function toolImageTokens(response: Record<string, unknown>) {
   const details = isRecord(tool) ? tool.output_tokens_details : undefined;
   return isRecord(details) ? details.image_tokens : undefined;
 }
-/** The gateway can also refuse a request inside a stream that opened with HTTP 200. */
-function streamRefusesSize(event: Record<string, unknown>) {
-  const source = isRecord(event.response) ? event.response : event;
-  const { message } = isRecord(source.error) ? source.error : source;
-  return typeof message === 'string' && refusesSize(message);
-}
-function responsesImage(body: ReadableStream<Uint8Array>) {
+function readResponseImages(body: ReadableStream<Uint8Array>, editing: boolean) {
   return providerOperation(
     Effect.gen(function* () {
       let tokens: unknown;
-      let result = '',
-        completed = false,
-        failed = false,
-        sizeRefused = false;
+      let completed = false;
+      let editRefused = false;
+      let failure: NeonIssue | undefined;
+      // The completed response normally repeats each streamed tool result.
+      const images = new Map<string | number, InlineImageData>();
+      const collect = (item: unknown, index: unknown) => {
+        if (!isRecord(item)) return;
+        if (
+          editing &&
+          item.type === 'message' &&
+          Array.isArray(item.content) &&
+          item.content.some((part) => isRecord(part) && part.type === 'refusal')
+        )
+          editRefused = true;
+        if (
+          item.type !== 'image_generation_call' ||
+          typeof item.result !== 'string' ||
+          !item.result
+        )
+          return;
+        const key =
+          typeof item.id === 'string' ? item.id : typeof index === 'number' ? index : images.size;
+        images.set(key, { data: item.result, mimeType: null });
+        // Bound streamed items at the same group limit as storeInlineImageResults.
+        if (images.size > 14) throw neonError('large');
+      };
       yield* consumeSseJson(body, (event) => {
         if (!isRecord(event)) return;
         if (['error', 'response.failed', 'response.incomplete'].includes(String(event.type))) {
-          failed = true;
-          sizeRefused ||= streamRefusesSize(event);
+          const source = isRecord(event.response) ? event.response : event;
+          const { message } = isRecord(source.error) ? source.error : source;
+          if (!failure || failure === 'failed')
+            failure =
+              typeof message === 'string' ? neonIssue('stream', message, editing) : 'failed';
         }
-        if (
-          event.type === 'response.output_item.done' &&
-          isRecord(event.item) &&
-          event.item.type === 'image_generation_call' &&
-          typeof event.item.result === 'string'
-        )
-          result = event.item.result;
+        if (event.type === 'response.output_item.done') collect(event.item, event.output_index);
         if (event.type === 'response.completed' && isRecord(event.response)) {
           completed = true;
           tokens = toolImageTokens(event.response);
-          if (Array.isArray(event.response.output))
-            for (const item of event.response.output) {
-              if (
-                isRecord(item) &&
-                item.type === 'image_generation_call' &&
-                typeof item.result === 'string'
-              )
-                result = item.result;
-            }
+          if (Array.isArray(event.response.output)) event.response.output.forEach(collect);
         }
       });
-      if (sizeRefused) throw neonError('size');
-      if (!completed || failed || !result) throw neonError('failed');
-      return { data: result, mimeType: null, tokens };
+      if (failure) throw neonError(failure);
+      if (!completed || !images.size) throw neonError(editRefused ? 'editRefused' : 'failed');
+      return { images: [...images.values()], tokens };
     }),
   );
 }
@@ -157,6 +164,7 @@ export function createNeonExecutor(
             size === '512px' ? '512' : size,
             ['TEXT', 'IMAGE'],
             'Neon',
+            { bytes: MAX_REQUEST_BYTES, error: () => neonError('large') },
           );
         const body = responses
           ? {
@@ -193,8 +201,7 @@ export function createNeonExecutor(
             ? { model, messages: [{ role: 'user', content: createGooglePromptText(payload) }] }
             : contentBody();
         const requestBody = JSON.stringify(body);
-        if (responses && Buffer.byteLength(requestBody) > MAX_REQUEST_BYTES)
-          throw neonError('large');
+        if (Buffer.byteLength(requestBody) > MAX_REQUEST_BYTES) throw neonError('large');
         // A lost response may already have been billed. Never replay the POST automatically.
         const response = yield* providerFetch((input, init) => fetch(input, init), origin + path, {
           method: 'POST',
@@ -205,14 +212,13 @@ export function createNeonExecutor(
         }).pipe(Effect.mapError(() => providerFailure(neonError('failed'))));
         if (!response.ok) {
           const detail = yield* readResponseTextLimited(response, 65536);
-          throw neonError(neonIssue(response.status, detail));
+          throw neonError(neonIssue(response.status, detail, editing));
         }
-        let image;
+        let images: InlineImageData[];
         let tokens: unknown;
         if (responses) {
           if (!response.body) throw neonError('failed');
-          image = yield* responsesImage(response.body);
-          tokens = image.tokens;
+          ({ images, tokens } = yield* readResponseImages(response.body, editing));
         } else {
           const text = yield* readResponseTextLimited(response, 64 * 1024 * 1024);
           try {
@@ -223,15 +229,17 @@ export function createNeonExecutor(
               : Array.isArray(details)
                 ? details.find((d) => d?.modality === 'IMAGE')?.tokenCount
                 : undefined;
-            image = chat ? chatImage(json) : findFirstInlineImageData(json);
+            const image = chat ? chatImage(json) : findFirstInlineImageData(json);
+            if (!image) throw neonError('failed');
+            images = [image];
           } catch {
             throw neonError('failed');
           }
         }
-        if (!image || echoesToken(image.data) || echoesToken(image.mimeType))
+        if (images.some((image) => echoesToken(image.data) || echoesToken(image.mimeType)))
           throw neonError('failed');
         job.signal?.throwIfAborted();
-        const asset = yield* storeInlineImageResult({
+        const storage = {
           providerId,
           providerSlug: providerId,
           model,
@@ -239,11 +247,16 @@ export function createNeonExecutor(
           job,
           compiledInput,
           responseJson: null,
-          image,
           requestAttempts: 1,
           startedAt,
           files: { resolveLibraryPath, mkdir: mkdirSync, writeFile: writeFileSync, now: Date.now },
-        });
+        };
+        if (images.length > 1) {
+          // Usage covers all calls. Preserve every output and leave individual prices unknown.
+          const group = yield* storeInlineImageResults({ ...storage, images });
+          return { ...group, imageOutputCost: {} };
+        }
+        const asset = yield* storeInlineImageResult({ ...storage, image: images[0]! });
         const usdPerToken = chosen.usdPerToken;
         const usd = chosen.usd[chosen.sizes.find((s) => s === size) ?? '1K'];
         const imageOutputCost =

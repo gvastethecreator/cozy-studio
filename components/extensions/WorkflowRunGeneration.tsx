@@ -731,7 +731,7 @@ export function useWorkflowRunGeneration({
         const aspectRatio = IMAGE_GEN_RATIO_OPTIONS.find(
           ({ ratio }) => ratio === params.aspectRatio,
         )?.ratio;
-        void onGenerate(
+        const execution = onGenerate(
           prompt,
           {
             recipeId: scope.workflow.recipeId,
@@ -750,6 +750,8 @@ export function useWorkflowRunGeneration({
           },
           { preventModal: scope.workflow.composer?.dock === 'workflow' },
         );
+        // Create returns no execution when provider or request validation blocks submission.
+        if (!execution) throw new Error();
         return true;
       } catch {
         throw new Error(t('extensions.run.failed'));

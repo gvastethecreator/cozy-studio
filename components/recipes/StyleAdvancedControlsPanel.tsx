@@ -12,6 +12,7 @@ import {
   type StyleLayerAvoidRulesMode,
   type StyleLayerFieldId,
 } from './styleLayerComposer';
+import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 import { t, type TranslationKey } from '../../lib/i18n';
 
 const STYLE_LAYER_FIELD_LABEL_KEYS: Record<string, TranslationKey> = {
@@ -84,7 +85,10 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
               <div className="mb-2 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate text-[length:var(--wbp-label)] font-semibold tracking-normal text-[color:var(--wb-muted)]">
-                    {t('styleBrowser.advanced.slot')} {index + 1} / {slot.packName}
+                    {t('styleBrowser.advanced.slot')} {index + 1} /{' '}
+                    {slot.packId === USER_STYLE_PACK_ID
+                      ? t('settings.group.userStyles')
+                      : slot.packName}
                   </div>
                   <div className="truncate text-[length:var(--wbp-label)] font-semibold tracking-tight text-[color:var(--wb-ink)]">
                     {presetName}

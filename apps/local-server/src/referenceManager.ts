@@ -1,3 +1,4 @@
+import { LOCAL_REFERENCE_HEADER } from '../../../packages/shared/src/promptTransport';
 import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -207,7 +208,7 @@ function buildPromptWithReferences(prompt: string, references: ProcessedReferenc
     .join('\n');
   return `${prompt}
 
-Use these local reference image files as visual context for the requested image. Respect the strength value as the visual influence for each reference:
+${LOCAL_REFERENCE_HEADER}
 ${referenceBlock}`;
 }
 

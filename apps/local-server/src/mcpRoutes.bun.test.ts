@@ -834,6 +834,8 @@ describe('Library archives', () => {
       const cubeCheck = checkGlb(cubeBytes);
       if (!cubeCheck.ok) throw new Error(cubeCheck.message);
       const cube = storeModel(root, cubeBytes);
+      const localPrompt =
+        'A boss\n\nUse these local reference image files as visual context for the requested image. Respect the strength value as the visual influence for each reference:\n1. Reference image: C:/private/source.png (source.png, strength 0.70)';
       const source = ['a', 'b', 'missing'].map((name, index) => {
         const filePath = path.join(root, `${name}.png`);
         if (name !== 'missing') writeFileSync(filePath, name === 'b' ? otherPng : png);
@@ -846,7 +848,7 @@ describe('Library archives', () => {
             width: 2,
             height: 2,
             batchId: 'source-batch',
-            prompt: 'A boss',
+            prompt: index === 0 ? localPrompt : 'A boss',
             isFavorite: index === 0,
             createdAt: '2024-01-02T03:04:05.000Z',
             tags: ['boss'],
@@ -861,7 +863,7 @@ describe('Library archives', () => {
               },
             }),
             generationConfig: {
-              prompt: 'A boss',
+              prompt: index === 1 ? localPrompt : 'A boss',
               executionReasoningEffort: 'high',
               providerId: 'chatgpt',
               apiKey: 'private-value',
@@ -943,6 +945,7 @@ describe('Library archives', () => {
         rule: smartRule,
       });
       expect(JSON.stringify(manifest)).not.toContain('private');
+      expect(manifest.images.map((image) => image.prompt)).toEqual(['A boss', 'A boss']);
       expect(manifest.images[0].generationConfig.recipeParams).toEqual({
         layout: 'grid',
         selectedStyles: [{ presetId: 'ink', presetName: 'Ink', strength: 0.5 }],

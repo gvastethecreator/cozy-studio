@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LOCAL_REFERENCE_HEADER } from './promptTransport';
 import { validateCatalogTags, validateTagColor } from './catalogTags';
 import {
   parseCatalogSmartRule,
@@ -53,11 +54,17 @@ export function portableParameter(value: unknown, depth = 0): unknown {
 }
 
 /** Recipe parameters are data, never a portable source-asset reference. */
+// Catalog prompts can include the instructions Studio appended for a local provider.
+// A workspace archive must not carry the absolute paths of its inputs.
+function portablePrompt(prompt: string) {
+  const start = prompt.lastIndexOf(`\n\n${LOCAL_REFERENCE_HEADER}\n1. Reference image: `);
+  return start === -1 ? prompt : prompt.slice(0, start);
+}
+
 export function portableGenerationConfig(config: unknown): Record<string, unknown> {
   if (!isRecord(config)) return {};
   const result: Record<string, unknown> = {};
   for (const key of [
-    'prompt',
     'negativePrompt',
     'recipeId',
     'aspectRatio',
@@ -74,6 +81,7 @@ export function portableGenerationConfig(config: unknown): Record<string, unknow
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
       result[key] = value;
   }
+  if (typeof config.prompt === 'string') result.prompt = portablePrompt(config.prompt);
   if (isRecord(config.recipeParams)) result.recipeParams = portableParameter(config.recipeParams);
   if (Array.isArray(config.attachments)) {
     result.attachments = config.attachments
@@ -247,7 +255,7 @@ export function portableImageMetadata(row: CatalogImage) {
     mimeType: row.mimeType,
     width: row.width,
     height: row.height,
-    prompt: row.prompt,
+    prompt: row.prompt === null ? null : portablePrompt(row.prompt),
     negativePrompt: row.negativePrompt,
     aspectRatio: row.aspectRatio,
     imageSize: row.imageSize,

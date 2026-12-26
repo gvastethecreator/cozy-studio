@@ -7,6 +7,9 @@ export interface PromptTransportSnapshot {
   imageSize: string | null;
 }
 
+export const LOCAL_REFERENCE_HEADER =
+  'Use these local reference image files as visual context for the requested image. Respect the strength value as the visual influence for each reference:';
+
 const RECIPE_CONTEXT_START = '--- CODEX RECIPE CONTEXT ---';
 const RECIPE_CONTEXT_END = '--- END CODEX RECIPE CONTEXT ---';
 

@@ -172,12 +172,12 @@ function isImageFile(filePath: string) {
   return IMAGE_EXTENSIONS.has(path.extname(filePath).toLowerCase());
 }
 
-function toSafeAssetFileName(sourceId: string, relativePath: string) {
+function toSafeAssetFileName(sourceId: string, relativePath: string, extension: string) {
   const normalizedRelativePath = relativePath.replaceAll('\\', '/');
   const parsed = path.parse(relativePath);
   const stem = parsed.name.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'asset';
   const pathHash = createHash('sha1').update(normalizedRelativePath).digest('hex').slice(0, 8);
-  return `${sourceId}-${stem}-${pathHash}${parsed.ext.toLowerCase()}`;
+  return `${sourceId}-${stem}-${pathHash}${extension}`;
 }
 
 function resolveSourceFile(sourceRoot: string, relativePath: string) {
@@ -739,8 +739,15 @@ export async function importExternalOutputSourceFiles({
       } catch {
         throw new Error('Could not read the image. Check the file and try again.');
       }
-      if (mimeForPath(sourceFile) !== 'image/' + metadata.format) {
-        throw new Error('The file extension does not match the image. Correct it and try again.');
+      // Keep the source name for indexing and duplicate checks. Only the copy
+      // takes its extension from the decoded format.
+      const extension =
+        metadata.format === 'jpeg' && path.extname(sourceFile).toLowerCase() === '.jpg'
+          ? '.jpg'
+          : '.' + metadata.format;
+      if (!IMAGE_EXTENSIONS.has(extension)) {
+        skipped.push({ sourceFile: relativePath, reason: 'unsupported_file_type' });
+        continue;
       }
       const size = metadata.autoOrient;
 
@@ -749,7 +756,7 @@ export async function importExternalOutputSourceFiles({
       let copied = false;
       const destination = reserveOutputPath(
         destinationDir,
-        path.join(destinationDir, toSafeAssetFileName(source.id, normalizedRel)),
+        path.join(destinationDir, toSafeAssetFileName(source.id, normalizedRel, extension)),
         resolveLibraryPathFromRoot(libraryDir, 'state', 'output-reservations'),
         'external-import:' + (contentSha256 || randomUUID()),
         (candidate) => {

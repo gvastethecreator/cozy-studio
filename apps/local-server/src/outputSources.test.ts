@@ -676,6 +676,38 @@ describe('outputSources', () => {
       variants.result.imported.map((entry) => entry.catalogId).sort(),
     );
 
+    // A browser saved WebP bytes with a JPEG name. Only the Library copy changes its name.
+    const original = path.join(sourceDir, 'download.jpg');
+    const encoded = path.join(root, 'encoded.webp');
+    writeFileSync(encoded, webp);
+    await embedMetadata(encoded, { prompt: 'a copper kite' });
+    const bytes = readFileSync(encoded);
+    writeFileSync(original, bytes);
+    writeFileSync(
+      path.join(sourceDir, 'animation.png'),
+      await authoringSharp(provider).gif().toBuffer(),
+    );
+    const renamed = await importFiles(['download.jpg', 'animation.png'], 'default');
+    if (!renamed.ok) throw new Error(renamed.reason);
+    expect(renamed.result.skipped).toEqual([
+      { sourceFile: 'animation.png', reason: 'unsupported_file_type' },
+    ]);
+    const copy = renamed.result.imported[0]!;
+    expect(copy.sourceFile).toBe('download.jpg');
+    expect(path.extname(copy.filePath)).toBe('.webp');
+    expect(getCatalogImage(copy.catalogId, database)).toMatchObject({
+      mimeType: 'image/webp',
+      prompt: 'a copper kite',
+    });
+    expect(readFileSync(original)).toEqual(bytes);
+    expect(readFileSync(copy.filePath)).toEqual(bytes);
+    expect(await importFiles(['download.jpg'], 'default')).toMatchObject({
+      result: {
+        imported: [],
+        skipped: [{ sourceFile: 'download.jpg', reason: 'already_imported' }],
+      },
+    });
+
     const destination = path.dirname(variants.result.imported[0]!.filePath);
     const initial = readdirSync(destination);
     writeFileSync(path.join(sourceDir, 'concurrent.png'), provider);

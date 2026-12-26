@@ -57,7 +57,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Studio tells you when the database runs out of disk space.
 - Studio stops accepting changes if its data drive disappears.
 - If the data drive is offline or the database can’t be read or written, Studio explains how to reopen it.
-- Folder imports skip damaged images and files with the wrong extension and tell you why.
+- Folder imports correct the copy’s file extension and tell you which images couldn’t be read.
 - Moving images between workspaces takes less time in Libraries with many collections.
 - Other tabs clear affected selections when you trash, restore or permanently delete several images.
 - Images moved or trashed in another tab drop out of your selection.

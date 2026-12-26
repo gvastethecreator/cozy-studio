@@ -115,6 +115,7 @@ describe('comfyExecutor', () => {
     const tmp = path.join(tmpdir(), `comfy-executor-${Date.now()}`);
     const job = createJob();
     const compiledInput = compileComfyWorkflowInput(job);
+    compiledInput.payload.prompt += ' $& {{negativePrompt}}';
     const promptBodies: string[] = [];
     let historyCalls = 0;
     const fetch: ExternalProviderFetch = async (input, init) => {
@@ -189,7 +190,7 @@ describe('comfyExecutor', () => {
     expect(JSON.parse(promptBodies[0] ?? '{}')).toMatchObject({
       client_id: 'job-comfy',
       prompt: {
-        '6': { inputs: { text: 'mossy stone floor' } },
+        '6': { inputs: { text: 'mossy stone floor $& {{negativePrompt}}' } },
         '7': { inputs: { text: 'text, watermark' } },
       },
     });
@@ -384,5 +385,13 @@ describe('comfyExecutor', () => {
         ),
       ),
     ).rejects.toThrow('Comfy executor missing COMFY_WORKFLOW_TEMPLATE_PATH.');
+    const withoutPrompt = createComfyWorkflowExecutor({
+      env: runtimeEnv,
+      readFile: () => template.replace('{{prompt}}', 'fixed'),
+      fetch: async () => {
+        throw new Error('network should not run');
+      },
+    });
+    await expect(execute(withoutPrompt, job)).rejects.toThrow('Add {{prompt}}');
   });
 });

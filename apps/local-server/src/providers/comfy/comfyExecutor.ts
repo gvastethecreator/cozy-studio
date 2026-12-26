@@ -88,10 +88,7 @@ function resolveWorkflowTemplatePath(env: Record<string, string | undefined>) {
 
 function replaceTemplateValue(value: unknown, replacements: Record<string, string>): unknown {
   if (typeof value === 'string') {
-    return Object.entries(replacements).reduce(
-      (result, [key, replacement]) => result.replaceAll(`{{${key}}}`, replacement),
-      value,
-    );
+    return value.replace(/{{(prompt|negativePrompt)}}/g, (_, key: string) => replacements[key]!);
   }
   if (Array.isArray(value)) {
     return value.map((item) => replaceTemplateValue(item, replacements));
@@ -115,9 +112,22 @@ function parseWorkflowTemplate({
   prompt: string;
   negativePrompt: string | null;
 }) {
-  const parsed = JSON.parse(readFile(filePath)) as unknown;
+  let hasPrompt = false;
+  let hasNegative = false;
+  const parsed: unknown = JSON.parse(readFile(filePath), (_, value: unknown) => {
+    if (typeof value === 'string') {
+      hasPrompt ||= value.includes('{{prompt}}');
+      hasNegative ||= value.includes('{{negativePrompt}}');
+    }
+    return value;
+  });
+  if (!hasPrompt && (prompt || (negativePrompt && !hasNegative)))
+    throw withServerText(
+      new Error('Add {{prompt}} to a text input in the ComfyUI workflow template.'),
+      serverText('job.comfyPrompt'),
+    );
   return replaceTemplateValue(parsed, {
-    prompt,
+    prompt: negativePrompt && !hasNegative ? `${prompt}\n\nAvoid: ${negativePrompt}` : prompt,
     negativePrompt: negativePrompt ?? '',
   });
 }

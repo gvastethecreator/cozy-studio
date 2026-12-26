@@ -6408,6 +6408,7 @@ export const en = {
   'server.job.comfyImage': 'Comfy completed without a usable image. Inspect the provider output.',
   'server.job.comfyImport':
     'Comfy completed, but its output could not be imported. Resume to import the existing result.',
+  'server.job.comfyPrompt': 'Add {{prompt}} to a text input in the ComfyUI workflow template.',
   'server.job.comfyReject': 'Comfy rejected the workflow (HTTP {status}).',
   'server.job.comfyRuntime':
     'This Comfy job belongs to a different runtime. Restore its original runtime configuration, then resume.',

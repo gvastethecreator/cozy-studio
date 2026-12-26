@@ -372,6 +372,7 @@ export type ServerMessageCode =
   | 'job.comfyId'
   | 'job.comfyImage'
   | 'job.comfyImport'
+  | 'job.comfyPrompt'
   | 'job.comfyReject'
   | 'job.comfyRuntime'
   | 'job.comfySave'

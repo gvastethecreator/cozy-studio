@@ -6602,6 +6602,7 @@ export const es: Dictionary = {
     'ComfyUI terminó sin una imagen válida. Revisa el resultado del proveedor.',
   'server.job.comfyImport':
     'ComfyUI terminó, pero no se pudo importar el resultado. Reanuda el trabajo para importarlo.',
+  'server.job.comfyPrompt': 'Añade {{prompt}} a una entrada de texto de la plantilla de ComfyUI.',
   'server.job.comfyReject': 'ComfyUI rechazó el flujo de trabajo (HTTP {status}).',
   'server.job.comfyRuntime':
     'Este trabajo de ComfyUI pertenece a otro entorno. Restaura la configuración original y reanúdalo.',

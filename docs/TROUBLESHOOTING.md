@@ -4,21 +4,21 @@ Start with the fast diagnostics. Then find your symptom below. Each section give
 
 Paths that start with `.studio/` are inside the Studio data folder, not in the checkout. [Platform support](PLATFORMS.md#default-paths) lists its location on each OS.
 
-The terminal commands below assume a source checkout. For a portable ZIP, use the [root launcher for your OS](PLATFORMS.md#start), the in-app onboarding checklist and **Settings → Maintenance** for diagnostics. No global Bun installation is needed. If the browser does not open, use the URL printed by the launcher.
+The terminal commands below assume a source checkout. For a portable ZIP, use the [root launcher for your OS](PLATFORMS.md#start), **Help → Set up Cozy Studio** and **Settings → Maintenance** for diagnostics. No global Bun installation is needed. If the browser does not open, use the URL printed by the launcher.
 
 ## Fast diagnostics
 
-1. Run `bun run studio:onboard --probe` or use the in-app onboarding checklist.
+1. Run `bun run studio:onboard --probe` or use **Help → Set up Cozy Studio**.
 2. Run `bun run studio:init` when the Bootstrap Configuration or the Studio data folder still needs repair.
 3. Use the running Studio instance if there is one. If none is running, start the UI and backend with `bun run dev`.
-4. Run `bun run providers:preflight` for the selected provider. Use `bun run runtime:doctor` only for the Codex route.
+4. Run `bun run providers:preflight` to check built-in providers. For your own server, expand its row in **Settings → Providers** and choose **Test connection**. Use `bun run runtime:doctor` only for the Codex route.
 5. Open `http://localhost:17223/api/health` (or your configured API port).
 
 ## Setup and data folder
 
 ### First run is not finished
 
-Sign in with ChatGPT from the welcome screen or Settings → Providers. Setup details expand when work is needed and collapse when Studio is ready. Codex CLI, its login and app-server matter only when you choose the Codex route.
+Open **Help → Set up Cozy Studio → Make images → Sign in with ChatGPT**, or choose **Sign in** on the ChatGPT row in **Settings → Providers**. Codex CLI, its login and app-server matter only when you choose the Codex route.
 
 To run setup from a terminal:
 

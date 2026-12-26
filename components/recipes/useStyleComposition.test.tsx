@@ -128,7 +128,9 @@ describe('optional Default styles', () => {
       style: entry.snapshot.dna,
       intentional: { policy: entry.snapshot.policy, presetVersion: entry.snapshot.version },
     };
-    const { result } = renderHook(() => useComposer(true));
+    const { result, rerender } = renderHook((enabled) => useComposer(enabled), {
+      initialProps: true,
+    });
 
     act(() => result.current.toggleStyle(intentionalPreset, entry.packId, entry.packName));
     expect(result.current.isCompilingIntentionalStyles).toBe(true);
@@ -154,5 +156,12 @@ describe('optional Default styles', () => {
     expect(getGenerationRequirement({ ...result.current.config, referenceCount: 0 })).toBeNull();
     act(() => result.current.handleGenerateSelectedStyles());
     expect(result.current.onGenerate).toHaveBeenCalledTimes(2);
+
+    act(() => result.current.toggleStyle(preset, 'fixture', 'Fixture'));
+    await waitFor(() => expect(result.current.isCompilingIntentionalStyles).toBe(false));
+    expect(result.current.config.recipeParams?.intentionalCompileError).toBeTruthy();
+    rerender(false);
+    expect(getGenerationRequirement({ ...result.current.config, referenceCount: 0 })).toBeNull();
+    expect(result.current.config.recipeParams?.selectedStyles).toHaveLength(2);
   });
 });

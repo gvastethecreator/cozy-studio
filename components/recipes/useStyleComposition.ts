@@ -119,6 +119,18 @@ export function useStyleComposition({
     },
     [commitComposition, configRef],
   );
+  // Switching off detailed instructions must also replace their saved plan or
+  // compile error, even if the user never changes the selected layers again.
+  useLayoutEffect(() => {
+    if (
+      !intentionalStylesV1 &&
+      config.recipeParams?.intentionalMode &&
+      Array.isArray(config.recipeParams.selectedStyleDraft)
+    ) {
+      setIntentionalMode(intentionalMode);
+    }
+  }, [config.recipeParams, intentionalMode, intentionalStylesV1, setIntentionalMode]);
+
   const [isAdvancedStyleControlsOpen, setIsAdvancedStyleControlsOpen] = useState(false);
   const selectedStyleIds = useMemo(
     () => new Set(selectedStyles.map((slot) => slot.preset.id)),

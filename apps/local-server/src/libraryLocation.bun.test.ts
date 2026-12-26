@@ -76,6 +76,12 @@ describe('a data folder that was moved or copied', () => {
   it('repairs a moved folder after a backup, so no stored path stays in the old one', () => {
     const [before, after] = [path.join(root, 'before'), path.join(root, 'after')];
     const unreadable = path.join(root, 'unreadable');
+    mkdirSync(path.dirname(databaseOf(unreadable)), { recursive: true });
+    writeFileSync(databaseOf(unreadable), '');
+    expect(settleLibraryLocation(unreadable)).toMatchObject({
+      waiting: true,
+      status: { state: 'failed', opened: { images: null } },
+    });
     touch(databaseOf(unreadable));
     expect(readyLibraryFolder(unreadable)).toBeNull();
     expect(answerLibraryLocation(unreadable, 'use-this')).toMatchObject({

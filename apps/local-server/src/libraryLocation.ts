@@ -184,7 +184,7 @@ function originalProblem(folder: string): 'missing' | LibraryProblem['code'] | n
 function readFacts(folder: string): LibraryFolderFacts {
   try {
     return readDatabase(folder, (database) => {
-      let images = 0;
+      let images: number | null = null;
       const changes: string[] = [];
       if (columnsOf(database, 'catalog_images').has('is_deleted')) {
         const row = database
@@ -711,6 +711,9 @@ function openingProblem(folder: string): LibraryProblem['code'] | null {
   try {
     accessSync(folder, fsConstants.W_OK);
     if (existsSync(file)) {
+      // SQLite accepts a zero-byte file as a fresh database. Only a missing
+      // database is a normal first start.
+      if (!statSync(file).size) return 'unreadable';
       accessSync(path.dirname(file), fsConstants.W_OK);
       // Windows access() ignores ACLs. Request write access without creating or changing the file.
       if (process.platform === 'win32') closeSync(openSync(file, 'r+'));

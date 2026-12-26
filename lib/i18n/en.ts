@@ -5348,7 +5348,8 @@ export const en = {
   'updates.err.apply': 'Unable to apply Studio update.',
   'updates.err.restart': 'Unable to restart Studio.',
   'jobRequest.key': '{provider} did not accept the API key. Check it in Settings.',
-  'jobRequest.credits': '{provider} has no credits left.',
+  'jobRequest.credits':
+    '{provider} reported a billing or credit limit. Check your account before retrying.',
   'jobRequest.busy': '{provider} is limiting requests. Wait a minute and retry.',
   'jobRequest.safety': '{provider} blocked this prompt for safety.',
   'jobRequest.missing': '{provider} did not find this model or address.',

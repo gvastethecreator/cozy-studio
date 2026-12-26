@@ -5479,7 +5479,8 @@ export const es: Dictionary = {
   'updates.err.apply': 'No se pudo aplicar la actualización de Studio.',
   'updates.err.restart': 'No se pudo reiniciar Studio.',
   'jobRequest.key': '{provider} no aceptó la clave de API. Revísala en Ajustes.',
-  'jobRequest.credits': 'No quedan créditos en {provider}.',
+  'jobRequest.credits':
+    '{provider} indicó un problema de saldo o facturación. Revisa tu cuenta antes de reintentar.',
   'jobRequest.busy': '{provider} limita las solicitudes. Espera un minuto y reintenta.',
   'jobRequest.safety': '{provider} bloqueó este prompt por seguridad.',
   'jobRequest.missing': '{provider} no encontró este modelo o esta dirección.',

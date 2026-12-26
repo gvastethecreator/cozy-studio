@@ -156,6 +156,10 @@ describe('custom providers', () => {
 
     expect(job.remoteExecution).toMatchObject({ phase: 'failed' });
 
+    reply = () => new Response('Insufficient credits', { status: 402 });
+    await expect(run()).rejects.toThrow(/402.*Insufficient credits/);
+    expect(job.remoteExecution).toMatchObject({ phase: 'failed' });
+
     // A remote image address must be https or the provider's own origin.
     reply = () => new Response(JSON.stringify({ data: [{ url: 'http://10.0.0.5/image.png' }] }));
     await expect(run()).rejects.toThrow(/does not download/);

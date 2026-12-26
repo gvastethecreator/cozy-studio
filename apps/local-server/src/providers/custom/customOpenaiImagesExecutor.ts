@@ -204,7 +204,7 @@ export function createCustomOpenaiImagesExecutor({
         );
         const secrets = apiKey ? [apiKey] : [];
         if (!response.ok) {
-          if ([400, 401, 403, 404, 413, 415, 422, 429].includes(response.status))
+          if ([400, 401, 402, 403, 404, 413, 415, 422, 429].includes(response.status))
             checkpoint({ ...submission, phase: 'failed' });
           const text = yield* providerBody(() => response.text().catch(() => ''));
           const prefix = `${descriptor.label} request failed after ${requestAttempts} attempt(s): `;

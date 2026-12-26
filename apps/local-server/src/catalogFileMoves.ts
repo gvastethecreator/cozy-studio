@@ -126,6 +126,14 @@ function isCopyPrefix(source: string, copy: string) {
   return copied.length <= original.length && original.subarray(0, copied.length).equals(copied);
 }
 
+export function fileMoveFailure(error: unknown) {
+  const code = (error as NodeJS.ErrnoException)?.code;
+  if (code === 'EBUSY') return 'Close the file in the other program and try again.';
+  if (code === 'EPERM' || code === 'EACCES')
+    return 'Close the file if it is open and check write access to both folders.';
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** Renames on one volume. Across volumes it copies, compares SHA-256 and only then deletes. */
 export function moveFileOnDisk(fromPath: string, toPath: string) {
   if (existsSync(toPath))

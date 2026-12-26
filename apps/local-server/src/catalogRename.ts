@@ -8,6 +8,7 @@ import { getCatalogImage, moveCatalogImageFile, type CatalogImage } from './cata
 import {
   createFileMoveOperation,
   discardEmptyFileMoveOperation,
+  fileMoveFailure,
   recordTitleChange,
   serializeImageFileMoves,
   undoFileMoveOperation,
@@ -222,13 +223,6 @@ export function previewCatalogRename(input: CatalogRenameInput, db?: Database) {
   return summarize(planRenames(input, getDb(db)));
 }
 
-function failureMessage(error: unknown) {
-  const code = (error as NodeJS.ErrnoException)?.code;
-  if (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES')
-    return 'Another program is using the file.';
-  return error instanceof Error ? error.message : 'The file could not be renamed.';
-}
-
 /**
  * Renames along the plan the preview showed. A Library change since the preview returns
  * `plan_stale` with the new preview, and nothing is renamed.
@@ -293,7 +287,7 @@ function applyCatalogRenameUnlocked(
       );
       result.renamedCount += 1;
     } catch (error) {
-      result.failed.push({ imageId: row.imageId, error: failureMessage(error) });
+      result.failed.push({ imageId: row.imageId, error: fileMoveFailure(error) });
     }
   }
   discardEmptyFileMoveOperation(operationId, database);

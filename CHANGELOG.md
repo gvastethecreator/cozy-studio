@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Move and rename errors now tell agents when to close a file and try again.
 - Studio tells you when the database runs out of disk space.
 - Studio stops accepting changes if its data drive disappears.
 - If the data drive is offline or the database can’t be read or written, Studio explains how to reopen it.

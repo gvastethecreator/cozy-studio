@@ -10,6 +10,8 @@ import {
   type CatalogMoveResult,
 } from '../../../packages/shared/src';
 
+import { fileMoveFailure } from './catalogFileMoves';
+
 type CatalogUpdatePatch = {
   isFavorite?: boolean;
   workspaceId?: string | null;
@@ -179,7 +181,7 @@ export function createCatalogCommands({
             result.moved.push({ id, operationId, filePath: image.filePath, fromWorkspaceId });
           else result.skipped.push({ id, reason: 'not_found' });
         } catch (error) {
-          result.failed.push({ id, error: error instanceof Error ? error.message : String(error) });
+          result.failed.push({ id, error: fileMoveFailure(error) });
         }
       }
       result.retryImageIds = result.failed.map(({ id }) => id);

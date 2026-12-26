@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CatalogImage } from '../packages/shared/src';
+import { resolveStudioApiBase } from '../services/studioRuntime';
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { buildGenerationTaskSpecFromRecipe } from '../lib/recipeModules';
 import { collectDirectGifJobIssues } from '../packages/shared/src/openaiImageContract';
@@ -191,6 +192,7 @@ describe('buildGenerationConfigFromCatalogImage', () => {
               localPath: 'D:/library/references/old-photo.webp',
               strength: 1,
             },
+            { role: 'reference', name: 'detail.webp', sourceUrl: '/library/inputs/detail.webp' },
             { role: 'mask', name: 'mask.png', localPath: 'D:/library/masks/mask.png' },
           ],
         },
@@ -204,6 +206,13 @@ describe('buildGenerationConfigFromCatalogImage', () => {
         dataUrl: '',
         localPath: 'D:/library/references/old-photo.webp',
         strength: 1,
+      },
+      {
+        id: 'source-asset-1-1',
+        name: 'detail.webp',
+        sourceUrl: '/library/inputs/detail.webp',
+        dataUrl: `${resolveStudioApiBase()}/library/inputs/detail.webp`,
+        strength: 0.5,
       },
     ]);
     expect(getCatalogRegenerateIssue(config)).toBeNull();

@@ -1,5 +1,6 @@
 import type { CatalogImage, Job } from '../packages/shared/src/types';
 import { isCustomProviderId } from '../packages/shared/src/customProviders';
+import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import { parsePromptTransport } from '../packages/shared/src/promptTransport';
 import { getGenerationRequirement } from '../packages/shared/src/generationRequirements';
 import { isCodexHttpImageModel } from '../packages/shared/src/codexExecutionContract';
@@ -84,13 +85,13 @@ function readSourceAttachments(record: RecordLike | null, catalogId: string): At
     if (!isRecord(asset) || (asset.role !== 'input' && asset.role !== 'reference')) return [];
     const localPath = readString(asset, 'localPath').trim();
     const sourceUrl = readString(asset, 'sourceUrl').trim();
-    const dataUrl = readString(asset, 'dataUrl').trim();
-    if (!localPath && !sourceUrl && !dataUrl) return [];
+    const dataUrl = readString(asset, 'dataUrl').trim() || sourceUrl;
+    if (!localPath && !dataUrl) return [];
     return [
       {
         id: `source-${catalogId}-${index}`,
         name: readString(asset, 'name') || `source-${index + 1}`,
-        dataUrl: dataUrl || sourceUrl,
+        dataUrl: dataUrl.startsWith('/library/') ? toStudioAssetUrl(dataUrl) : dataUrl,
         ...(localPath ? { localPath } : {}),
         ...(sourceUrl ? { sourceUrl } : {}),
         strength: readNumber(asset, 'strength') ?? 0.5,

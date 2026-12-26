@@ -66,6 +66,7 @@ function trimTrailingSlash(value: string) {
 
 function createFalRequestBody(
   payload: HostedImageApiCompiledPayload,
+  model: string,
   dependencies: { uploadLocalAsset?: FalAssetUploadLocalFile } = {},
 ) {
   return providerOperation(
@@ -74,7 +75,12 @@ function createFalRequestBody(
         prompt: payload.prompt,
       };
 
-      if (payload.negativePrompt) body.negative_prompt = payload.negativePrompt;
+      if (payload.negativePrompt) {
+        // FLUX Schnell accepts a single prompt, unlike models with a negative_prompt field.
+        if (model === DEFAULT_FAL_IMAGE_MODEL)
+          body.prompt = `${payload.prompt}\n\nAvoid: ${payload.negativePrompt}`;
+        else body.negative_prompt = payload.negativePrompt;
+      }
       if (payload.output.imageSize || payload.output.aspectRatio) {
         const raw = payload.output.imageSize;
         const [width, height] = (
@@ -158,15 +164,19 @@ export function createFalImageExecutor({
             new Error(missingProviderSecretMessage(FAL_KEY_ENV_NAMES)),
             serverText('provider.secretMissingEnv', { names: FAL_KEY_ENV_NAMES.join(', ') }),
           );
-        const model = payload.model?.trim() || env.FAL_MODEL?.trim() || DEFAULT_FAL_IMAGE_MODEL;
+        const model = (
+          payload.model?.trim() ||
+          env.FAL_MODEL?.trim() ||
+          DEFAULT_FAL_IMAGE_MODEL
+        ).replace(/^\/+/, '');
         if (model === DEFAULT_FAL_IMAGE_MODEL && payload.assets.length)
           throw withServerText(
             new Error('Choose an image editing model or remove the images.'),
             serverText('job.replicateText'),
           );
         const apiBase = trimTrailingSlash(env.FAL_API_BASE?.trim() || DEFAULT_FAL_API_BASE);
-        const endpoint = `${apiBase}/${model.replace(/^\/+/, '')}`;
-        const requestBody = yield* createFalRequestBody(payload, {
+        const endpoint = `${apiBase}/${model}`;
+        const requestBody = yield* createFalRequestBody(payload, model, {
           uploadLocalAsset:
             uploadLocalAsset ?? createFalLocalAssetUploader({ apiKey, apiBase, fetch: fetchFn }),
         });

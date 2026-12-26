@@ -125,8 +125,7 @@ describe('fal executor', () => {
     const requestBody = calls[0].init?.body;
     expect(typeof requestBody).toBe('string');
     expect(JSON.parse(requestBody as string)).toEqual({
-      prompt: 'small brass key',
-      negative_prompt: 'blur',
+      prompt: 'small brass key\n\nAvoid: blur',
       image_size: { width: 1024, height: 1536 },
       num_images: 2,
     });
@@ -381,9 +380,11 @@ describe('fal executor', () => {
         usesMask: false,
       },
     });
-    expect(transcript.diagnostics.requestFieldNames).toEqual(
-      expect.arrayContaining(['image_size', 'negative_prompt', 'num_images', 'prompt']),
-    );
+    expect(transcript.diagnostics.requestFieldNames).toEqual([
+      'image_size',
+      'num_images',
+      'prompt',
+    ]);
     expect(JSON.stringify(writes)).not.toContain('secret-fal-value');
   });
 

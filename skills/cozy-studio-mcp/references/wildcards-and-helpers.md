@@ -59,9 +59,11 @@ The user can export a ZIP from Settings → Wildcards & helpers → Manage lists
 
 ## Every combination
 
-`wildcards.mode: everyCombination` makes one job per combination of the prompt's choices, so a prompt with 3 colors and 2 times of day makes 6 jobs. It never spends without a confirmed count.
+Check `studio_recipes {id}` for `instructionFields`. Write tokens in those `recipeParams` values. For `subjects[selected]` only the selected subject counts. Leave options, file names, ids and other JSON alone. Read `wildcards.jobs[].fields` in the plan to see which values the model will get. Reuse the image’s controls for new picks or the recorded field values for the same result.
 
-1. Preview with `studio_wildcards` and `resolve` plus `mode: "everyCombination"`: it returns every result (up to 16) and `combinations: {count, tooMany, limit}`.
+`wildcards.mode: everyCombination` includes exclusions and active fields for opted-in workflows and Styles. A copy adds no choice. Two independent fields with the same token each contribute a choice. It makes one job per combination, so a prompt with 3 colors and 2 times of day makes 6 jobs. It never spends without a confirmed count.
+
+1. Preview one string with `studio_wildcards` and `resolve` plus `mode: "everyCombination"`: it returns every result (up to 16) and `combinations: {count, tooMany, limit}`.
 2. Plan with `studio_plan_generation` and `wildcards: {mode: "everyCombination"}`. The plan's `jobCount` is the combination count (ignore `count`), with the credit or cost estimate for that many jobs, and `wildcards.confirmJobs` is the number to pass back. More than 16 combinations blocks with `wildcard_combinations`: pin a value or drop a choice.
 3. Tell the user the job count and estimated cost, or say when the rate is unknown. After they agree, send the same styles and `wildcards: {mode: "everyCombination", seed: <plan seed>, confirmJobs: <count>}` to `studio_generate`. If Studio returns `wildcard_unconfirmed`, nothing ran. Plan again and ask the user to confirm the new count.
 

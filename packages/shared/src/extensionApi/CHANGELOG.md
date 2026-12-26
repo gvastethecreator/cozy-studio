@@ -2,6 +2,11 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.43.0
+
+- A workflow can declare `instructionFields` in its manifest. Studio resolves the active text inputs before the final server `buildSpec`. Use `conditionalInstructions: true` when the proposal must return an active subset of those paths. Keep the original prompt separate from generated copies. See [ADR 0021, slice 7](../../../../docs/adr/0021-wildcards-and-helpers.md#slice-7-workflow-instructions-extension-api-1430).
+- `host.ui.InstructionEditor` provides Create’s wildcard menu and chips in a two- or three-line field. Extensions using either addition require `code.studioApi` of `^1.43.0`.
+
 ## 1.42.0
 
 - Declare `code.contributes.promptAction: true` and supply `promptAction` in the UI parts to render inside Create. The component receives the current prompt, style and reference presence, the workflow name when available, and `openSettings()`. Call `replace(text)` from the original render. If it returns false, show the proposal and require a new action to apply it. The editor records a single edit and supplies `undo` until the next edit.

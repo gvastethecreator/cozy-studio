@@ -257,7 +257,7 @@ const generationInput = z.strictObject({
     })
     .optional()
     .describe(
-      "Wildcard tokens in prompt (@{list}, from studio_wildcards) pick one entry per image (perImage) or one for the whole batch (perBatch); mode defaults to the Settings batch mode. everyCombination makes one job per combination of the prompt's choices (each @{list}, @{folder/*} and {a|b}): count is ignored, studio_plan_generation returns the job count and cost, and studio_generate refuses until confirmJobs equals that count (at most 16 jobs). A short token prefers the lists of the packs whose styles you pass. seed makes the picks repeatable: studio_plan_generation returns the seed it used, so pass it to studio_generate to get the same picks. Without seed, studio_generate derives one from requestId.",
+      'Wildcard tokens in prompt and active instructionFields from studio_recipes (@{list}, from studio_wildcards) pick one entry per image (perImage) or one for the whole batch (perBatch); mode defaults to the Settings batch mode. everyCombination makes one job per combination of independent inputs, including exclusions for opted-in workflows and Styles (each @{list}, @{folder/*} and {a|b}): count is ignored, studio_plan_generation returns the job count and cost, and studio_generate refuses until confirmJobs equals that count (at most 16 jobs). A short token prefers the lists of the packs whose styles you pass. seed makes the picks repeatable: studio_plan_generation returns the seed it used, so pass it to studio_generate to get the same picks. Without seed, studio_generate derives one from requestId.',
     ),
   styles: z
     .array(

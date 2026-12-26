@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+import { openTestDatabase } from './db/testDatabase';
 import type { Database } from 'bun:sqlite';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -18,30 +18,15 @@ vi.mock('./db/connection', () => ({ getDb: (db?: Database) => db ?? testDb.curre
 
 describe('buildCatalogWorkspaceClause', () => {
   it('filters and sorts the complete catalog before paging, with stable ties', () => {
-    const sqlite = new DatabaseSync(':memory:');
-    const database = { query: (sql: string) => sqlite.prepare(sql) } as unknown as Database;
+    const database = openTestDatabase();
     testDb.current = database;
     try {
-      sqlite.exec(`
-        CREATE TABLE jobs (id TEXT, provider_id TEXT);
-        CREATE TABLE catalog_tags (workspace_id TEXT, name TEXT, color TEXT, last_used_at TEXT, PRIMARY KEY (workspace_id, name));
-        CREATE TABLE catalog_collections (id TEXT PRIMARY KEY, workspace_id TEXT, name TEXT, created_at TEXT, updated_at TEXT, emoji TEXT, last_used_at TEXT, rule_json TEXT);
-        CREATE TABLE catalog_collection_images (collection_id TEXT, image_id TEXT, added_at TEXT, PRIMARY KEY (collection_id, image_id));
-        CREATE TABLE catalog_attachments (catalog_id TEXT, kind TEXT, format TEXT, sha256 TEXT, size_bytes INTEGER, stats_json TEXT, source_catalog_id TEXT, job_id TEXT, recipe_id TEXT, created_at TEXT, PRIMARY KEY (catalog_id, kind));
-        CREATE TABLE catalog_images (
-          id TEXT PRIMARY KEY, library_id TEXT, file_path TEXT DEFAULT '/missing-test-image.png', thumbnail_path TEXT,
-          public_url TEXT, thumbnail_url TEXT, prompt TEXT, negative_prompt TEXT,
-          aspect_ratio TEXT, image_size TEXT, width INTEGER, height INTEGER, mime_type TEXT,
-          file_size_bytes INTEGER, job_id TEXT, workspace_id TEXT, batch_id TEXT, recipe_id TEXT,
-          is_favorite INTEGER, is_deleted INTEGER, deleted_at TEXT, deleted_from_path TEXT,
-          deleted_workspace_name TEXT,
-          tags TEXT, created_at TEXT, generation_config TEXT, origin TEXT DEFAULT 'generated',
-          palette TEXT, color_mask INTEGER, color_sort INTEGER, title TEXT
-        );
-      `);
-      const insert = sqlite.prepare(`INSERT INTO catalog_images
-        (id, workspace_id, prompt, aspect_ratio, is_favorite, is_deleted, tags, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, '[]', ?)`);
+      database.run(
+        "INSERT INTO libraries (id, name, path, created_at, kind) VALUES ('lib', 'Library', '/library', 'x', 'library')",
+      );
+      const insert = database.query(`INSERT INTO catalog_images
+        (id, workspace_id, prompt, aspect_ratio, is_favorite, is_deleted, tags, created_at,library_id,file_path,public_url,mime_type)
+        VALUES (?, ?, ?, ?, ?, ?, '[]', ?, 'lib', '/missing-' || hex(randomblob(16)) || '.png', '', 'image/png')`);
       insert.run('old', null, 'Zulu', '2:3', 1, 0, '2026-01-01');
       insert.run('middle', 'default', 'Alpha', '16:9', 1, 0, '2026-02-01');
       insert.run('tie', 'default', 'Alpha', '16:9', 1, 0, '2026-02-01');
@@ -73,8 +58,8 @@ describe('buildCatalogWorkspaceClause', () => {
       ).toBe(2);
       // Palettes as Studio stores them: 'tie' is not read yet, so it matches no color and sorts last.
       const setColors = (id: string, mask: number, sortKey: number) =>
-        sqlite
-          .prepare(
+        database
+          .query(
             'UPDATE catalog_images SET palette = ?, color_mask = ?, color_sort = ? WHERE id = ?',
           )
           .run('[]', mask, sortKey, id);
@@ -101,8 +86,8 @@ describe('buildCatalogWorkspaceClause', () => {
         ).toEqual(expected[sort]);
       }
       const setTags = (id: string, tags: string[]) =>
-        sqlite
-          .prepare('UPDATE catalog_images SET tags = ? WHERE id = ?')
+        database
+          .query('UPDATE catalog_images SET tags = ? WHERE id = ?')
           .run(JSON.stringify(tags), id);
       setTags(
         'old',
@@ -115,7 +100,7 @@ describe('buildCatalogWorkspaceClause', () => {
       setTags('new', ['jefecito', 'pixelXart']);
       setTags('other', ['jefe', 'bosque']);
       setTags('deleted', ['jefe', 'bosque']);
-      expect(sqlite.prepare('SELECT tags FROM catalog_images WHERE id = ?').get('old')).toEqual({
+      expect(database.query('SELECT tags FROM catalog_images WHERE id = ?').get('old')).toEqual({
         tags: '["imported reference","ACCIÓN","jefe","bosque","pixel_art","acción"]',
       });
       const tagged = queryCatalog(
@@ -155,11 +140,10 @@ describe('buildCatalogWorkspaceClause', () => {
       expect(purgeCatalogImage('new')).toBeNull();
       expect(purgeCatalogImage('deleted')?.id).toBe('deleted');
       expect(
-        sqlite.prepare("SELECT id FROM catalog_images WHERE id IN ('new', 'deleted')").all(),
+        database.query("SELECT id FROM catalog_images WHERE id IN ('new', 'deleted')").all(),
       ).toEqual([{ id: 'new' }]);
     } finally {
       testDb.current = undefined;
-      sqlite.close();
     }
   });
 

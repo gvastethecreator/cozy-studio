@@ -255,6 +255,8 @@ export function buildGenerationConfigFromJob(job: Job): ImageGenerationConfig {
       googleImageModel: provider === 'google' ? model : undefined,
       googleImageOptions: options?.google,
       antigravityModel: provider === 'antigravity' ? model : undefined,
+      antigravityReasoningEffort:
+        provider === 'antigravity' ? job.execution?.reasoningEffort : undefined,
       executionReasoningEffort: job.execution?.reasoningEffort,
       executionSpeed: job.execution?.serviceTier ?? 'standard',
     },

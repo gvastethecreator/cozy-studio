@@ -101,7 +101,7 @@ To rename items, choose tag colors or collection emojis, open Settings → **Lib
 
 In the viewer, choose **Download** under **Export** to save the image file. The right panel also holds the complete prompt and its copy button. In Create, double-click the image to fit it in the canvas. In the viewer, double-click a point in the fitted image to zoom in there. Double-click again to see the whole image. Click the zoom percentage to return to **100%**, one image pixel per screen pixel.
 
-**Use as reference** adds an image to the references. A result in Create goes first. In the image viewer, **Reuse prompt and settings** keeps the current references, and **Reuse with the original references** brings back those of the result. If the originals cannot be read, the current references stay.
+**Use as reference** adds an image to the references. A result in Create goes first. In the image viewer, **Reuse prompt and settings** keeps the current references, and **Reuse with the original references** brings back those of the result. If the originals cannot be read, the current references stay. Check the provider and model in Create before generating. Reuse keeps the current provider and your current model for Neon and custom providers.
 
 Closing the image editor keeps its instruction and mask for that image and workflow during the current tab session. **Discard draft** clears that edit. While you paint, Ctrl+Z (⌘Z on macOS) undoes the last step and Ctrl+Shift+Z repeats it; in the prompt box the keys undo your typing. This draft does not survive a reload of the tab.
 
@@ -312,10 +312,10 @@ Settings marks these adapters **Untested**. They follow each API's documented re
 
 To add a key, open **Settings → Providers**, choose **Add key** on the provider and save its API key. Studio keeps the key in the OS credential store (Windows Credential Manager, macOS Keychain or the Linux Secret Service), or in a private file when the OS store is not available. Settings shows where the key comes from and only its first and last four characters. An environment variable such as `FAL_KEY` wins over a saved key.
 
-- fal.ai: a saved key, or `FAL_KEY` or `FAL_API_KEY`. `FAL_MODEL` overrides the model.
-- OpenAI Images API: a saved key, or `OPENAI_API_KEY`. When a pack supplies descriptions for artist names, Studio uses them in the pack’s style text for this provider and leaves your prompt alone. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Providers**, choose **Use** on OpenAI, then pick Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
-- Replicate: a saved token, or `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. Text-to-image only.
-- ComfyUI local: the server URL saved on the ComfyUI card in Settings, or `COMFY_API_URL` or `COMFYUI_API_URL`, which win over it. Runs also need `COMFY_WORKFLOW_TEMPLATE_PATH`.
+- fal.ai: a saved key, or `FAL_KEY` or `FAL_API_KEY`. `FAL_MODEL` overrides the model. With the default FLUX Schnell model, Studio adds exclusions to the prompt.
+- OpenAI Images API: a saved key, or `OPENAI_API_KEY`. When a pack supplies descriptions for artist names, Studio uses them in the pack’s style text for this provider and leaves your prompt alone. `OPENAI_IMAGE_MODEL` overrides `gpt-image-2.6-flare`. In **Settings → Providers**, choose **Use** on OpenAI, then pick Flare or `gpt-image-2.6-sunburst`. For a direct animation, choose OpenAI in **Create**, describe the motion without references, and select **Animated GIF**. Studio saves the returned GIF in the Library. For GIFs and for ratios outside the three canvas shapes of GPT Image 1 models, Studio asks for the ratio in the prompt. The returned dimensions can differ. GIF generation requires the API provider; Studio's ChatGPT subscription route currently rejects it.
+- Replicate: a saved token, or `REPLICATE_API_TOKEN`. `REPLICATE_MODEL` overrides `black-forest-labs/flux-schnell`. The default model takes text only. For other models, Studio checks the model’s inputs before sending images. It uses `negative_prompt` for exclusions when the model declares that field and otherwise adds them to the prompt.
+- ComfyUI local: the server URL saved on the ComfyUI card in Settings, or `COMFY_API_URL` or `COMFYUI_API_URL`, which win over it. Runs also need `COMFY_WORKFLOW_TEMPLATE_PATH`. Put `{{prompt}}` in the workflow where your text goes. Without a separate `{{negativePrompt}}`, exclusions go into the prompt.
 
 ### Custom providers
 

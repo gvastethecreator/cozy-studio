@@ -4440,7 +4440,7 @@ html[data-theme='paper'] .cozy-mark {
   background: var(--state-hover);
 }
 .workspace-item .workspace-item-main[aria-current='page'] {
-  background: var(--accent-tint);
+  background: color-mix(in oklab, var(--accent-tint) 50%, transparent);
 }
 .workspace-item-body {
   display: flex;
@@ -4452,13 +4452,16 @@ html[data-theme='paper'] .cozy-mark {
   padding: 6px 8px;
 }
 .workspace-item-name {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-size: 14px;
   font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 [aria-current='page'] .workspace-item-name {
   font-weight: 600;
@@ -4512,7 +4515,11 @@ html[data-theme='paper'] .cozy-mark {
   height: 26px;
   border-radius: var(--radius-sm);
   background: var(--wb-well);
+}
+.workspace-item-thumbs img,
+.workspace-cover img {
   object-fit: cover;
+  object-position: 50% 10%;
 }
 @media (max-width: 440px) {
   .workspace-item-thumbs img:nth-child(n + 2) {
@@ -4581,15 +4588,20 @@ html[data-theme='paper'] .cozy-mark {
     inset 0 0 0 var(--border-size) var(--border);
 }
 .workspace-items[data-view='grid'] .workspace-item .workspace-item-main {
+  height: 100%;
   background: transparent;
 }
 .workspace-items[data-view='grid'] .workspace-item:has([aria-current='page']) {
-  background: var(--accent-tint);
+  background: color-mix(in oklab, var(--accent-tint) 50%, var(--card));
 }
 .workspace-items[data-view='grid'] .workspace-item-body {
   gap: 8px;
   min-height: 40px;
-  padding: 7px 8px;
+  padding: 4px 8px;
+}
+.workspace-items[data-view='grid'] .workspace-item-name {
+  font-size: 13px;
+  line-height: 16px;
 }
 .workspace-items[data-view='grid'] .workspace-mark {
   width: 24px;
@@ -4628,7 +4640,6 @@ html[data-theme='paper'] .cozy-mark {
   width: 100%;
   height: 100%;
   min-height: 0;
-  object-fit: cover;
 }
 .workspace-cover[data-count='3'] img:first-child {
   grid-row: 1 / -1;

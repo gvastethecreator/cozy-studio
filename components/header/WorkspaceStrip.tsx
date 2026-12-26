@@ -519,7 +519,12 @@ function WorkspaceItem({
       >
         {view === 'grid' ? <WorkspaceCover workspace={workspace} /> : null}
         <span className="workspace-item-body">
-          <WorkspaceMark accent={workspace.accent} emoji={workspace.emoji} size="lg" keepEmpty />
+          <WorkspaceMark
+            accent={workspace.accent}
+            emoji={workspace.emoji}
+            size="lg"
+            keepEmpty={view === 'list'}
+          />
           <span className="workspace-item-name">{name}</span>
           {view === 'list' && thumbs.length ? (
             <span className="workspace-item-thumbs" aria-hidden="true">

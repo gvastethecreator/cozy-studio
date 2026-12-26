@@ -6550,8 +6550,7 @@ export const es: Dictionary = {
   'server.job.call':
     'ChatGPT terminó sin devolver una imagen. La generación terminó con el estado «{detail}». Puede haber rechazado el prompt o las referencias. Cambia la solicitud antes de volver a intentarlo.',
   'server.job.cancel': 'Ahora no puedes cancelar el trabajo.',
-  'server.job.cancelRemote':
-    'El proveedor no confirmó la cancelación. Reanuda el trabajo para comprobar el resultado.',
+  'server.job.cancelRemote': 'El proveedor no confirmó la cancelación.',
   'server.job.cancelledBatch':
     'Para generar los elementos cancelados del lote, crea otra solicitud.',
   'server.job.changed': 'El trabajo cambió. Actualízalo y vuelve a intentarlo.',

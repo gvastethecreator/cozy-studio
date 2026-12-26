@@ -6364,8 +6364,7 @@ export const en = {
   'server.job.call':
     'ChatGPT finished the request without an image. Its image call ended as {detail}. It may have declined the prompt or the reference images. Change the request before you retry it.',
   'server.job.cancel': 'Job cannot be cancelled right now',
-  'server.job.cancelRemote':
-    'Remote cancellation is not confirmed. Resume this job to reconcile its provider result.',
+  'server.job.cancelRemote': 'Remote cancellation is not confirmed.',
   'server.job.cancelledBatch': 'Cancelled batch items require a new generation request.',
   'server.job.changed': 'This job changed. Refresh it and try again.',
   'server.job.comfyAccepted':

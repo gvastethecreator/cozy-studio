@@ -729,8 +729,7 @@ export function createWorkerController({
     } else if (isAbortError(error)) {
       const abortReason = stopReason ?? 'user';
       if (abortReason !== 'shutdown' && hasUncertainRemoteExecution(job.remoteExecution)) {
-        const message =
-          'Remote cancellation is not confirmed. Resume this job to reconcile its provider result.';
+        const message = 'Remote cancellation is not confirmed.';
         recordJobEvent(job.id, 'job.needs_review', message, {
           errorText: serverText('job.cancelRemote'),
         });

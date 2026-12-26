@@ -138,6 +138,13 @@ export function WorkflowPixelEditor({
   ) => Promise<boolean>;
 }) {
   const { workspaceId } = viewProps;
+  // The localized extension object changes with the language. Only the owner, grants
+  // and selected inputs determine the lifetime of the editor's pixel handles.
+  const { id, version } = extension;
+  const allowed =
+    extension.permissions.includes('workflows.contribute') &&
+    extension.permissions.includes('workflows.pixels');
+  const guide = source && restoredWorkflowGuide(source, { extension, workflow });
   const scope = React.useMemo(() => {
     if (
       !workspaceId ||
@@ -145,28 +152,23 @@ export function WorkflowPixelEditor({
       source.isProcessing ||
       source.id.startsWith('mask-') ||
       !workflow.sourcePixels ||
-      !extension.permissions.includes('workflows.pixels')
+      !allowed
     )
       return undefined;
-    const key = `${extension.id}@${extension.version}`;
+    const key = `${id}@${version}`;
     const bundle = loaded.get(key);
-    return workflowPixelScope(
-      source,
-      restoredWorkflowGuide(source, { extension, workflow }),
-      workspaceId,
-      () => {
-        const owner = enabledView(extension.id);
-        return (
-          !!bundle &&
-          loaded.get(key) === bundle &&
-          owner?.version === extension.version &&
-          owner.workflows.includes(workflow) &&
-          owner.permissions.includes('workflows.contribute') &&
-          owner.permissions.includes('workflows.pixels')
-        );
-      },
-    );
-  }, [extension, workflow, source, workspaceId]);
+    return workflowPixelScope(source, guide, workspaceId, () => {
+      const owner = enabledView(id);
+      return (
+        !!bundle &&
+        loaded.get(key) === bundle &&
+        owner?.version === version &&
+        owner.workflows.includes(workflow) &&
+        owner.permissions.includes('workflows.contribute') &&
+        owner.permissions.includes('workflows.pixels')
+      );
+    });
+  }, [id, version, allowed, workflow, source, guide, workspaceId]);
   React.useLayoutEffect(() => scope?.activate(), [scope]);
   return (
     <View

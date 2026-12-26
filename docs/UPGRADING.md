@@ -157,7 +157,7 @@ Keep the updated folders separate. Restore the full backed-up folders to their o
 
 - **Beta 1** checks only for stable releases on **Releases**. To get beta 2, use the [manual ZIP steps](#update-a-portable-zip) or [new checkout](#update-a-git-checkout). Beta 1 can detect stable 1.0.0 when available.
 - **Beta 2** offers newer betas and stable releases in **Settings → Version & help** on **Releases**. Back up before installing. Once you install a stable version, Studio offers only stable releases.
-- Git checkouts default to **Commits on main**. Select **Releases** to follow published versions. Both channels require a clean `main` and a fast-forward.
+- Git checkouts default to **Commits on main**. Select **Releases (recommended)** to follow published versions. Both channels require a clean `main` and a fast-forward.
 
 ## Database changes
 

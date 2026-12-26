@@ -59,7 +59,7 @@ bun run dev
 
 On Windows, keep `-c core.longpaths=true`. This allows Git to check out long paths in deeply nested folders.
 
-Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → Version & help**. **Commits on main** is the default; select **Releases** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
+Then open the UI at <http://localhost:17222>. For daily use without the Vite dev server, run `bun run studio` instead of `bun run dev` and open <http://localhost:17223>; it builds the UI when needed ([platform support](docs/PLATFORMS.md#start)). To update a checkout later, use **Settings → Version & help**. **Commits on main** is the default; select **Releases (recommended)** to follow published release tags. Both fast-forward a clean `main`, install dependencies and restart Studio.
 
 **Portable ZIP.** Download the ZIP for your OS and CPU from [Releases](https://github.com/gvastethecreator/cozy-studio/releases), extract it and follow [PORTABLE.txt](PORTABLE.txt). [Platform support](docs/PLATFORMS.md) lists the OS requirements. To build your own, run `bun run validate:release` and then `bun run portable:build`; [Tooling](docs/TOOLING.md) lists the targets.
 

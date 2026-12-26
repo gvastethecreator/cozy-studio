@@ -8,7 +8,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
-- Every combination checks the whole batch for broken wildcard lists before you send it.
+- **Every combination** checks the whole batch for broken wildcard lists and names the provider before you confirm.
 - Agent imports explain the 40 million pixel limit when a reference is too large.
 - Create rejects unreadable drops and pastes and keeps the reference you tried to replace.
 - Closing a review returns keyboard focus to the button that opened it.
@@ -21,6 +21,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Styles** now run on the OpenAI Images API, which refuses some prompts that name an artist. When a style pack describes its artists, Studio sends the description to this provider. Your own words stay as you wrote them. If OpenAI still refuses a text, the job says so and names the usual reason (Create).
 - **Edit images with OpenAI:** use up to 16 images and a mask with the GPT Image models. For every provider, Create offers only the number of images and the mask that its model accepts.
 - **Replicate** can edit images when the model accepts them. **fal** keeps all the images you picked and gets the size in pixels (Create).
+- Exclusions now reach Replicate, fal’s default model, the OpenAI Images API, compatible image servers and ComfyUI workflows with a single prompt.
+- OpenAI gets your requested aspect ratio in the prompt when it chooses the GIF size or only offers fixed canvas shapes.
+- Create hides size and aspect ratio when your image server has size turned off.
 - When you pick, drop or paste files, Create keeps as many references as the model accepts and tells you which files it skipped.
 - When a provider cannot run a workflow, Create offers one that can.
 - **Default and Styles** are the two built-in workflows. Choose the others you want (Create → Workflow → Add workflows).
@@ -38,7 +41,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The details of an extension show the steps to use it, in your language (Settings → Extensions).
 - A **ComfyUI workflow** of your own can turn a picture into a 3D model. The Library marks it with a cube, and the viewer shows it in 3D and exports the file (Library → 3D models).
 - **Reuse prompt and settings** tells you which extension to get or enable and warns you when it leaves out old controls.
-- **Reuse prompt and settings** also brings back the wildcards of the prompt, not only the words that image got.
+- **Reuse prompt and settings** brings back the wildcard template, keeps style exclusions editable and restores the controls of your own ComfyUI workflow. Retrying the same job keeps its seed.
 - **Edit** on a failed job opens Create with the provider, model and reference pictures of that job (Activity).
 - **Your own OpenAI-compatible provider:** if Studio loses the answer to a request, the job waits for your review instead of asking for the image again. The rest of the queue goes on (Activity).
 - When none of your providers can run a workflow, Create asks you to set one up (Create).
@@ -56,6 +59,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Restore all** includes images beyond the first 2,000. **Undo** puts back only the images you just restored.
 - Closing the startup workflow notice with the keyboard returns focus to the status bar.
 - Turning off detailed instructions unblocks the current style mix without having to select it again.
+- **Advanced** reopens on the first click, counts only active style layers and explains why **Preserve** locks the camera (Styles).
 - Workspace metadata JSON leaves out local paths and reference images.
 - Failed jobs point to the prompt or model settings to check before retrying.
 - Jobs in Review explain when a custom image server returned no image or an unreadable one. After you mark the job as failed, **Retry** can request a new image.
@@ -145,7 +149,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Connecting a provider shows which step you are on, with its link beside it, one clear place to paste and any problem next to its fix. The first setup uses the same guide (Settings → Providers).
 - Activity shows one card for each request, with its images, one reason when it fails and one button to retry only the images that failed. **Edit** brings a failed request back to Create, with its settings and references.
 - In Activity, one filter menu replaces the tabs, and Cancel stops all the images of a request.
-- While images are made, the canvas keeps a place for each one and fills it as they arrive. The line below **Generate** says how many are done and, when some fail, retries only those (Create).
+- While images are made, the canvas keeps a place for each one and fills it as they arrive. The line below **Generate** says how many are done and, when some fail, retries only those. Completion notices leave the button clear (Create).
 - Every image has the same short menu in Create, the Library and the viewer. It opens **Organize**, moves one image to another workspace with Undo, and groups **Copy**, **Send to** and **File**.
 - **Delete** moves the selected images to the Trash (Library).
 - The image toolbar in Create is shorter: **Variation**, **Edit**, favorite, download and a menu, with the zoom beside them. Its **View options** hold the background, the thumbnails and the prompt.
@@ -166,7 +170,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 - **Delete everything and start over** replaces "Rebuild". It lists what it deletes, the sessions included, and what it keeps. You type a word to confirm, and you can export a copy first (Settings → Maintenance).
 - After you import files, the folder says that they are all imported. It said that the folder had no images (Settings → Library).
-- **Google** now shows the Untested label, because no image with a real key is on record. It works as before (Settings → Providers; Create).
+- **Google** now shows the Untested label, because no image with a real key is on record. **Upscale** explains that it ignores the prompt, exclusions and styles (Settings → Providers, Create).
 - **ComfyUI** in Settings → Providers has a **Choose models** button. It only offered "Check again" before.
 - A server of yours whose test failed no longer says "Ready", the model name shows in full, and the test adapter is no longer in the list (Settings → Providers).
 - **Search** in Settings finds everyday words in English and Spanish, with or without accents: "api key", "sign in", "free up space", "font" or "duplicates". The setting with that name comes first.

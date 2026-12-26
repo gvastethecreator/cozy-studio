@@ -4121,7 +4121,7 @@ export const es: Dictionary = {
   'settings.group.wildcardSources': 'Listas de comodines',
   'settings.row.wildcardMenu': 'Menú @',
   'settings.tip.wildcardMenu':
-    'Muestra listas y palabras clave al escribir @. Los códigos funcionan aunque desactives las sugerencias.',
+    'Escribe @ y empieza una palabra para ver listas y palabras clave. Los códigos funcionan aunque desactives las sugerencias.',
   'settings.row.wildcardBatchMode': 'Elección en lotes',
   'settings.tip.wildcardBatchMode':
     'Elige por imagen o por lote. Cada trabajo puede cambiar esta opción.',

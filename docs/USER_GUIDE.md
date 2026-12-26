@@ -361,7 +361,7 @@ After an update, **Keep your workflows** offers previously enabled workflows for
 
 ### Wildcards
 
-A wildcard list is a text file with one entry per line. Type `@` in the Create prompt to pick a list: it becomes a chip, and each image of the batch picks a new entry from it. Pick a word from the menu to pin that one value; **Alt+Enter** writes it as plain text. Click a chip to choose **Random** (a new pick for each image) or pin one entry; **Advanced** turns it into plain text or edits its token.
+A wildcard list is a text file with one entry per line. In the Create prompt, type `@` and start a word (for example, `@sky`). Choose a list to insert a chip. Pick a word from the menu to pin that one value; **Alt+Enter** writes it as plain text. Click a chip to choose **Random** (a new pick for each image) or pin one entry; **Advanced** turns it into plain text or edits its token.
 
 - **Settings > Wildcards & helpers > Add starter lists** copies a **Starter** collection into `Wildcards/starter/`: common prompt terms in English for subjects, people, places, sky, light, camera and look. They are yours to edit or delete. Adding them again restores only the missing lists and never overwrites one you changed.
 - Lists live in `Wildcards/<collection>/<category>/<list>.txt` inside the Studio data folder. When there is none yet, the `@` menu offers to open that folder. Lines starting with `#` are comments; `3::red` makes an entry three times as likely.
@@ -375,7 +375,7 @@ A wildcard list is a text file with one entry per line. Type `@` in the Create p
 - More ways to write a prompt: `@{head/haircuts*2}` takes two different entries (`*1-3` takes one to three); `@{head/*}` picks from every list in a folder; `@{$hero=heroes/archetypes}` picks once and each `@{$hero}` repeats it; `{red|blue}` and `{3::red|blue}` pick an inline option.
 - While the prompt has wildcards, a dice control beside the batch count sets how they pick: **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. A prompt over 16 combinations says so.
 - The dice button beside it previews the prompt: three sample prompts with the picked words tinted, and a button to roll again. It is only a sample and costs nothing; the real run picks again. With **Whole batch** it shows the one shared pick, and with **Every combination** the first combinations.
-- A list marked as a template in its collection's `collection.json` (`"kind": "template"`) holds whole prompts. Type `@` and pick one to insert its text as chips you can edit. In **All wildcards…**, **Save prompt as template** adds the current prompt to `templates/saved` in your **My Wildcards** collection.
+- A list marked as a template in its collection's `collection.json` (`"kind": "template"`) holds whole prompts. Type `@` and the start of its name, then choose a template to insert its text as chips you can edit. In **All wildcards…**, **Save prompt as template** adds the current prompt to `templates/saved` in your **My Wildcards** collection.
 - Each image keeps its template, its resolved prompt and its picks. **Reuse prompt and settings** restores the template for new picks (when the image came from a workflow extension that is not installed or is off, the warning has a **Get** or **Enable** button that opens Settings → Extensions on it; nothing installs or turns on by itself); the toast's **Same picks** restores the exact values.
 
 ### Helpers

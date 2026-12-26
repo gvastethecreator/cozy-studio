@@ -4027,7 +4027,7 @@ export const en = {
   'settings.group.wildcardSources': 'Wildcard lists',
   'settings.row.wildcardMenu': '@ menu',
   'settings.tip.wildcardMenu':
-    'Show lists and keywords after @. Tokens still work when suggestions are off.',
+    'Type @ and start a word to see lists and keywords. Tokens still work when suggestions are off.',
   'settings.row.wildcardBatchMode': 'Batch picks',
   'settings.tip.wildcardBatchMode':
     'Pick per image or once per batch. Individual jobs can override this.',

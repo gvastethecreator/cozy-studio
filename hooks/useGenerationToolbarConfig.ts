@@ -10,7 +10,7 @@ interface GenerationToolbarConfigContext {
   generationConfig: ToolbarProps['generationConfig'];
   updateConfig: ToolbarProps['updateConfig'];
   updateAttachment: ToolbarProps['updateAttachment'];
-  onFileSelect: ToolbarProps['onFileSelect'];
+  onFileSelect: (event: React.ChangeEvent<HTMLInputElement>, limit: number) => void;
   onFilesDrop: ToolbarProps['onFilesDrop'];
   onRemoveAttachment: ToolbarProps['onRemoveAttachment'];
   maxAttachments: ToolbarProps['maxAttachments'];
@@ -67,6 +67,23 @@ export interface BuildGenerationToolbarPropsArgs {
   startTransition?: StartTransition;
 }
 
+export function providerReferenceLimit(
+  generationConfig: ToolbarProps['generationConfig'],
+  provider: GenerationToolbarProviderContext,
+) {
+  return resolveProviderMaxInputImages(
+    provider.activeProviderId,
+    provider.activeProviderId === 'google'
+      ? (generationConfig.googleImageModel ?? provider.providerDefaultImageModel)
+      : provider.activeProviderId === 'neon'
+        ? selectedNeonModel(
+            provider.neonCatalog?.images ?? neonModels,
+            generationConfig.neonModel ?? provider.providerDefaultImageModel,
+          )?.id
+        : provider.providerDefaultImageModel,
+  );
+}
+
 /**
  * Concentrate Toolbar wiring so AppContent does not own key-selector,
  * editor-routing, and prompt-generation choreography inline.
@@ -80,32 +97,16 @@ export function buildGenerationToolbarProps({
   provider,
   startTransition = (callback) => callback(),
 }: BuildGenerationToolbarPropsArgs): ToolbarProps {
-  const providerMaxAttachments = resolveProviderMaxInputImages(
-    provider.activeProviderId,
-    provider.activeProviderId === 'google'
-      ? (config.generationConfig.googleImageModel ?? provider.providerDefaultImageModel)
-      : provider.activeProviderId === 'neon'
-        ? selectedNeonModel(
-            provider.neonCatalog?.images ?? neonModels,
-            config.generationConfig.neonModel ?? provider.providerDefaultImageModel,
-          )?.id
-        : provider.providerDefaultImageModel,
+  const maxAttachments = Math.min(
+    config.maxAttachments,
+    providerReferenceLimit(config.generationConfig, provider),
   );
-  const maxAttachments = Math.min(config.maxAttachments, providerMaxAttachments);
   return {
     ...config,
     ...actions,
     ...provider,
     maxAttachments,
-    onFilesDrop: (files, replaceId) => {
-      if (replaceId) {
-        config.onFilesDrop(files.slice(0, 1), replaceId);
-        return;
-      }
-      const remaining = Math.max(0, maxAttachments - config.generationConfig.attachments.length);
-      if (remaining === 0) return;
-      config.onFilesDrop(files.slice(0, remaining));
-    },
+    onFileSelect: (event) => config.onFileSelect(event, maxAttachments),
     setPreviewRatio: ui.setPreviewRatio,
     setIsInteracting: ui.setIsInteracting,
     onOpenEditor: (attachment) => editor.openEditor(attachment, editor.openEditorRoute),

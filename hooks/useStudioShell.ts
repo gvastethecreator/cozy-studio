@@ -24,6 +24,7 @@ import {
   useGenerationShell,
 } from '../contexts/GenerationContext';
 import { useHashRouter, type AppPageView } from './useHashRouter';
+import { providerReferenceLimit } from './useGenerationToolbarConfig';
 import { useImageInputSurface } from './useImageInputSurface';
 import { useLoadImageRecipe } from './useLoadImageRecipe';
 import { useStudioActionConfirmations } from './useStudioActionConfirmations';
@@ -786,6 +787,9 @@ export function useStudioShell(): StudioShellController {
     addToast,
   });
 
+  const neonCatalog = providerRuntimePreflight?.providers.find(
+    (p) => p.providerId === 'neon',
+  )?.neonCatalog;
   const handleDroppedImageFiles = useCallback(
     (files: File[], replaceId?: string) => {
       if (replaceId) {
@@ -793,10 +797,23 @@ export function useStudioShell(): StudioShellController {
         return;
       }
       void tryLoadRecipeFromDroppedFiles(files).then((loaded) => {
-        if (!loaded) config.handlePastedFiles(files);
+        if (loaded) return;
+        const limit = providerReferenceLimit(config.generationConfigRef.current, {
+          activeProviderId,
+          providerDefaultImageModel,
+          neonCatalog,
+        });
+        config.handlePastedFiles(files, undefined, { limit });
       });
     },
-    [config.handlePastedFiles, tryLoadRecipeFromDroppedFiles],
+    [
+      config.handlePastedFiles,
+      config.generationConfigRef,
+      tryLoadRecipeFromDroppedFiles,
+      activeProviderId,
+      providerDefaultImageModel,
+      neonCatalog,
+    ],
   );
 
   const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useImageInputSurface({
@@ -1255,8 +1272,7 @@ export function useStudioShell(): StudioShellController {
       },
       provider: {
         activeProviderId,
-        neonCatalog: providerRuntimePreflight?.providers.find((p) => p.providerId === 'neon')
-          ?.neonCatalog,
+        neonCatalog,
         antigravityModels: antigravityModelOptions,
         antigravityDefaultModel,
         providerDefaultImageModel,
@@ -1302,6 +1318,8 @@ export function useStudioShell(): StudioShellController {
       studioSettings.data.providerDomain.capabilities,
       studioSettings.data.providerDomain.runtimePreflight,
       activeProviderId,
+      providerDefaultImageModel,
+      neonCatalog,
       antigravityModelOptions,
       antigravityDefaultModel,
       activeProviderReadiness,

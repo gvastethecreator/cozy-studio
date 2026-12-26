@@ -128,16 +128,22 @@ describe('reference upload lifecycle', () => {
       .mockReset()
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(replacement.promise);
-    const { result, unmount } = renderHook(() => useGenerationConfig({ log: vi.fn() }));
+    const notify = vi.fn();
+    const { result, unmount } = renderHook(() => useGenerationConfig({ log: vi.fn(), notify }));
     await act(async () => {});
 
     act(() =>
       result.current.handlePastedFiles(
-        [new File(['first'], 'first.png', { type: 'image/png' })],
+        [
+          new File(['first'], 'first.png', { type: 'image/png' }),
+          new File(['extra'], 'extra.png', { type: 'image/png' }),
+        ],
         undefined,
-        { strength: 1 },
+        { strength: 1, limit: 1 },
       ),
     );
+    expect(notify).toHaveBeenCalledWith('One image was skipped. The limit is 1. Try fewer images.');
+    expect(result.current.generationConfig.attachments).toHaveLength(1);
     expect(result.current.generationConfig.attachments[0]).toMatchObject({
       name: 'first.png',
       isProcessing: true,

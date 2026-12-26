@@ -40,11 +40,11 @@ interface GenerationContextType {
       value: ImageGenerationConfig[K],
     ) => void;
     updateAttachment: (id: string, updates: Partial<Attachment>) => void;
-    handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>, limit: number) => void;
     handlePastedFiles: (
       files: File[],
       replaceId?: string,
-      options?: Pick<Attachment, 'strength'>,
+      options?: { strength?: number; limit?: number },
     ) => void;
     handleRemoveAttachment: (id: string) => void;
     handleAddToContext: (img: GeneratedImageWithConfig) => void;

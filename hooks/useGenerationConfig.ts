@@ -472,16 +472,17 @@ export const useGenerationConfig = ({
   );
 
   const processFiles = useCallback(
-    async (files: File[], replaceId?: string, options?: Pick<Attachment, 'strength'>) => {
+    async (files: File[], replaceId?: string, options?: { strength?: number; limit?: number }) => {
+      const limit = Math.min(options?.limit ?? maxAttachments, maxAttachments);
       const available = replaceId
         ? 1
-        : Math.max(0, maxAttachments - generationConfigRef.current.attachments.length);
+        : Math.max(0, limit - generationConfigRef.current.attachments.length);
       const filesToProcess = files.slice(0, available);
       if (files.length > available) {
         notifyRef.current?.(
           t('create.dropZone.skipped', {
             count: files.length - available,
-            limit: replaceId ? 1 : maxAttachments,
+            limit: replaceId ? 1 : limit,
           }),
         );
       }
@@ -613,10 +614,10 @@ export const useGenerationConfig = ({
   );
 
   const handleFileSelect = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
+    (event: React.ChangeEvent<HTMLInputElement>, limit: number) => {
       const files = event.target.files;
       if (files) {
-        void processFiles(Array.from(files));
+        void processFiles(Array.from(files), undefined, { limit });
         event.target.value = '';
       }
     },
@@ -624,7 +625,7 @@ export const useGenerationConfig = ({
   );
 
   const handlePastedFiles = useCallback(
-    (files: File[], replaceId?: string, options?: Pick<Attachment, 'strength'>) => {
+    (files: File[], replaceId?: string, options?: { strength?: number; limit?: number }) => {
       void processFiles(files, replaceId, options);
     },
     [processFiles],

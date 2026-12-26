@@ -90,6 +90,7 @@ export function createCatalogCommands({
     const ids = listCatalogImageIds(filters);
     const failed: CatalogBatchCommandResult['failed'] = [];
     let changedCount = 0;
+    let lastChangedId: string | undefined;
 
     for (const id of ids) {
       try {
@@ -98,7 +99,10 @@ export function createCatalogCommands({
           failed.push({ id, reason: 'not_found' });
           continue;
         }
-        if (!isSkipped(id)) changedCount += 1;
+        if (!isSkipped(id)) {
+          changedCount += 1;
+          lastChangedId = id;
+        }
       } catch (error) {
         failed.push({
           id,
@@ -114,6 +118,7 @@ export function createCatalogCommands({
         action,
         changedCount,
         scope: resolveBatchEventScope(filters),
+        ...(changedCount === 1 && lastChangedId && { relocatedIds: [lastChangedId] }),
       } satisfies CatalogBatchChangedEventPayload);
     }
 
@@ -181,6 +186,7 @@ export function createCatalogCommands({
         publishEvent('catalog.batch_changed', {
           action: 'move',
           changedCount: result.moved.length,
+          relocatedIds: result.moved.map(({ id }) => id),
           scope: { kind: 'selection' },
         } satisfies CatalogBatchChangedEventPayload);
       return result;

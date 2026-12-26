@@ -913,6 +913,7 @@ export function createCatalogRoutes({
       publishEvent?.('catalog.batch_changed', {
         action: 'move',
         changedCount: result.restored.length,
+        relocatedIds: result.restored,
         scope: { kind: 'selection' },
       });
     return c.json(result);

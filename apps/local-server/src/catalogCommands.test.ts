@@ -173,6 +173,7 @@ describe('catalogCommands', () => {
       failed: [{ id: 'missing', reason: 'not_found' }],
     });
     expect(events).toHaveLength(1);
+    expect(events[0].payload).toMatchObject({ relocatedIds: ['ok'] });
 
     events.length = 0;
     expect(commands.archiveByFilter({ ids: ['missing'] })).toMatchObject({ changedCount: 0 });

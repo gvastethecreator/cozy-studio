@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { GeneratedImageWithConfig } from '../types';
+import { createStudioEventStream } from '../services/studioEventSource';
 import type { LibraryFilters } from './useLibraryUrlState';
 
 /** Every selection key of the Trash starts with this. */
@@ -150,6 +151,38 @@ export const useImageManager = ({
         : previous,
     );
   }, []);
+
+  // Selection survives filtering and pagination. Only drop an id when Studio
+  // reports that it left this view, including changes made in another window.
+  useEffect(() => {
+    const stream = createStudioEventStream();
+    const unsubscribe = stream.onCatalogChanged((event) => {
+      if (event.type === 'catalog.batch_changed') {
+        if (event.batch.relocatedIds) forgetImages(event.batch.relocatedIds);
+        return;
+      }
+      if (event.type !== 'catalog.updated') return;
+      const { id, workspaceId, isDeleted } = event.image;
+      const workspace = workspaceId ?? 'default';
+      setSelectionByView((previous) => {
+        let next = previous;
+        for (const [key, ids] of Object.entries(previous)) {
+          if (!ids.includes(id)) continue;
+          const belongs = isDeleted
+            ? key.startsWith(TRASH_SELECTION_KEY)
+            : key === '@all' || key === workspace || key.startsWith(workspace + '/');
+          if (belongs) continue;
+          if (next === previous) next = { ...previous };
+          next[key] = ids.filter((selected) => selected !== id);
+        }
+        return next;
+      });
+    });
+    return () => {
+      unsubscribe();
+      stream.close();
+    };
+  }, [forgetImages]);
 
   const handleSelectionChange = useCallback(
     (id: string, selected: boolean) => {

@@ -115,6 +115,7 @@ import { ExtensionHostError } from './extensions/host/supervisor';
 import { subscriptionProviderIdForGeneration } from '../../../packages/shared/src/subscriptionAuth';
 import type {
   JobBatchDetail,
+  JobBatchSummary,
   RetryJobBatchResponse,
 } from '../../../packages/shared/src/jobBatches';
 import {
@@ -177,9 +178,19 @@ async function getCatalogImage(get: HttpCall, imageId: string) {
   return image?.id === imageId ? image : null;
 }
 
-/** A name maps to one id, so a timeout retry keeps its batch hash even after a rename. */
-function workspaceIdForName(name: string) {
-  return `ws-${createHash('sha256').update(name.toLowerCase()).digest('hex').slice(0, 12)}`;
+function namedWorkspace(workspaces: StudioWorkspace[], name: string, replayId?: string) {
+  const key = name.toLowerCase();
+  const existing = workspaces.find((entry) => entry.name.trim().toLowerCase() === key);
+  const byId = new Map(workspaces.map((entry) => [entry.id, entry]));
+  // Renaming a workspace keeps its id. Only a replay of its accepted batch can use
+  // that id for the old name. A fresh request needs a different, deterministic id.
+  for (let index = 0; ; index++) {
+    const source = index ? `${key}\0${index}` : key;
+    const id = `ws-${createHash('sha256').update(source).digest('hex').slice(0, 12)}`;
+    const owner = byId.get(id);
+    if (!owner) return { existing, id: existing?.id ?? id };
+    if (owner.id === replayId || owner === existing) return { existing: owner, id };
+  }
 }
 
 type WorkflowDoor = Pick<
@@ -832,20 +843,28 @@ async function buildGenerationRequest(
     // Without the list, a create could duplicate a workspace that already has this name.
     if (!Array.isArray(listed))
       return { error: 'Could not read the workspaces. Call studio_status, then retry.' };
-    workspace = (listed as StudioWorkspace[]).find(
-      (entry) =>
-        String(entry?.name ?? '')
-          .trim()
-          .toLowerCase() === name.toLowerCase(),
-    );
+    let replayId: string | undefined;
+    if (create) {
+      const batch = await get(`/api/jobs/batches/${requestId}/summary`);
+      if (batch.ok) replayId = ((await batch.json()) as JobBatchSummary).workspaceId;
+      else if (batch.status !== 404) return { error: 'Could not check the original batch.' };
+    }
+    const { existing, id } = namedWorkspace(listed, name, replayId);
+    workspace = existing;
     if (!workspace) {
       if (sourceWorkspaces.size)
         return { error: 'An extension provider can only use references in the target workspace.' };
-      workspace = { id: workspaceIdForName(name), name };
+      workspace = { id, name };
       willCreate = !create;
-      // Idempotent by id: an existing workspace with this id is returned unchanged.
-      if (create && !(await post('/api/workspaces', { id: workspace.id, name })).ok)
-        return { error: 'Could not create the workspace.' };
+      if (create) {
+        const response = await post('/api/workspaces', workspace);
+        if (
+          !response.ok ||
+          ((await response.json()) as StudioWorkspace).name.trim().toLowerCase() !==
+            name.toLowerCase()
+        )
+          return { error: 'Could not create the workspace.' };
+      }
     }
   }
   const workspaceId = input.workspaceId ?? workspace!.id;
@@ -1709,18 +1728,22 @@ export function createMcpRoutes({
           accent,
           emoji,
         } = studioMcpTools.studio_create_workspace.schema.parse(args);
-        const existing = (await list<StudioWorkspace>('/api/workspaces')).find(
-          (workspace) => workspace.name.trim().toLowerCase() === workspaceName.toLowerCase(),
+        const { existing, id } = namedWorkspace(
+          await list<StudioWorkspace>('/api/workspaces'),
+          workspaceName,
         );
         if (existing) return c.json({ workspace: existing, created: false });
         const response = await post('/api/workspaces', {
-          id: workspaceIdForName(workspaceName),
+          id,
           name: workspaceName,
           ...(accent !== undefined && { accent }),
           ...(emoji !== undefined && { emoji }),
         });
         if (!response.ok) return response;
-        return c.json({ workspace: await response.json(), created: response.status === 201 });
+        const workspace = (await response.json()) as StudioWorkspace;
+        if (workspace.name.trim().toLowerCase() !== workspaceName.toLowerCase())
+          return c.json({ error: 'Could not create the workspace.' }, 409);
+        return c.json({ workspace, created: response.status === 201 });
       }
       case 'studio_image': {
         const { imageId, path: imagePath } = studioMcpTools.studio_image.schema.parse(args);

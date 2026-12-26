@@ -540,6 +540,8 @@ describe('Studio MCP boundary', () => {
               : Response.json(workspacesDown ? { error: 'Unavailable' } : workspaces, {
                   status: workspacesDown ? 500 : 200,
                 });
+          if (path === '/api/jobs/batches/batch-mcp-named/summary' && workspaces.length > 1)
+            return Response.json({ workspaceId: workspaces[1]!.id });
           if (path === '/api/workspaces/default/recent-styles')
             return Response.json({
               styles:
@@ -722,6 +724,19 @@ describe('Studio MCP boundary', () => {
     );
     workspacesDown = false;
     expect(requests.filter(({ path, body }) => path === '/api/workspaces' && body)).toHaveLength(1);
+
+    // A rename frees the name for a new project, even though the first one keeps its id.
+    workspaces.at(-1)!.name = 'Archive';
+    const created = await (await call('studio_create_workspace', { name: 'Comic Book' })).json();
+    expect(created).toMatchObject({ created: true, workspace: { name: 'Comic Book' } });
+    expect(created.workspace.id).not.toBe(namedId);
+    await call('studio_generate', { ...named, requestId: 'batch-mcp-new' });
+    expect(requests.at(-1)?.body).toMatchObject({
+      items: [{ workspaceId: created.workspace.id }, {}],
+    });
+
+    await call('studio_generate', named);
+    expect(requests.at(-1)).toEqual(namedBatch);
 
     // styles compile on the server as in the Studio UI; model applies to this call only.
     const styles = [{ packId: headshot.packId, presetId: headshot.id }];

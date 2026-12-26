@@ -1427,6 +1427,9 @@
   background: var(--accent-tint);
   font-weight: 600;
 }
+.move-targets .task-option:has(input:checked) {
+  background: color-mix(in oklab, var(--accent-tint) 40%, transparent);
+}
 .task-option:has(> [type='radio']:focus-visible) {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: calc(var(--focus-ring-width) * -1);

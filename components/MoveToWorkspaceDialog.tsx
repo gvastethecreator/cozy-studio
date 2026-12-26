@@ -172,7 +172,11 @@ export function MoveToWorkspaceDialog({
     <TaskDialog
       dialog={dialog}
       title={t('library.move.heading', { count: imageIds.length })}
-      hint={t('library.move.description')}
+      hint={
+        <span className="text-[12px]">
+          {t('library.move.description', { count: imageIds.length })}
+        </span>
+      }
       aside={
         previous.length > 0 && (
           <Button
@@ -224,7 +228,7 @@ export function MoveToWorkspaceDialog({
           {t('library.move.loading')}
         </p>
       ) : (
-        <fieldset className="grid min-w-0 gap-0.5">
+        <fieldset className="move-targets grid min-w-0 gap-0.5">
           <legend className="sr-only">{t('library.move.target')}</legend>
           {targetChanged && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">

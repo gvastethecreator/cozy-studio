@@ -74,12 +74,14 @@ function WorkspaceDuplicatesPanel({
 
   const busy = phase === 'scanning' || phase === 'archiving';
   // Same-file groups first, then look-alike groups; one selection and one keeper rule for both.
-  const groups: Array<CatalogDuplicateGroup & { exact: boolean }> = result
-    ? [
-        ...result.exactGroups.map((group) => ({ ...group, exact: true })),
-        ...result.groups.map((group) => ({ ...group, exact: false })),
-      ]
-    : [];
+  // Partial batches repeat thousands of disabled rows. Only the final selection is actionable.
+  const groups: Array<CatalogDuplicateGroup & { exact: boolean }> =
+    phase !== 'scanning' && result
+      ? [
+          ...result.exactGroups.map((group) => ({ ...group, exact: true })),
+          ...result.groups.map((group) => ({ ...group, exact: false })),
+        ]
+      : [];
   const keepOne = groups.some((group) => group.images.every((image) => selected.has(image.id)));
   const canArchive = phase === 'ready' && selected.size > 0 && !keepOne;
 

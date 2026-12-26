@@ -7,13 +7,8 @@ import { requestStudioOpen } from '../../hooks/useStudioOpenRequest';
 import { WorkflowRunAction } from '../recipes/dock/WorkflowRunAction';
 import { useWorkflowRun } from '../recipes/dock/useWorkflowRun';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { ReviewDialogContent } from './ReviewPanel';
 import { useT } from '../../lib/i18n';
 import { providerBrandChipLabel } from '../../lib/providerBrand';
 import { getProviderManifest } from '../../packages/shared/src/providers/registry';
@@ -814,7 +809,7 @@ function RunDialog({
         if (!open) answer(false);
       }}
     >
-      <DialogContent
+      <ReviewDialogContent
         showCloseButton={false}
         initialFocus=".run-review-cancel"
         className="gap-4 sm:max-w-lg"
@@ -934,7 +929,7 @@ function RunDialog({
               : t('create.live.generateOutput', { outputSummary: count })}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ReviewDialogContent>
     </Dialog>
   );
 }

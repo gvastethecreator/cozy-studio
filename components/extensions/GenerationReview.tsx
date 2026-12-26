@@ -1,13 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { IconPhoto, IconSparkles } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogTitle,
-  DialogDescription,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { ReviewDialogContent } from './ReviewPanel';
 import { useT } from '../../lib/i18n';
 import type { GenerationReview } from '../../services/studio-api/extensionGeneration';
 
@@ -77,7 +72,7 @@ export function GenerationReviewHost({ extensionId }: { extensionId: string }) {
         if (!visible) review.answer(false);
       }}
     >
-      <DialogContent
+      <ReviewDialogContent
         showCloseButton={false}
         initialFocus=".generation-cancel"
         className="gap-4 sm:max-w-lg max-h-[90dvh] overflow-y-auto"
@@ -144,7 +139,7 @@ export function GenerationReviewHost({ extensionId }: { extensionId: string }) {
             {t('extensions.generate.submit')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ReviewDialogContent>
     </Dialog>
   );
 }

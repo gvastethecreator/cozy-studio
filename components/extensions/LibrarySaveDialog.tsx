@@ -1,12 +1,7 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogTitle,
-  DialogDescription,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { ReviewDialogContent } from './ReviewPanel';
 import { useT } from '../../lib/i18n';
 import {
   answerLibrarySave,
@@ -103,7 +98,7 @@ function SaveDialog({ review, answer }: Request) {
         if (!open) answer(false);
       }}
     >
-      <DialogContent
+      <ReviewDialogContent
         showCloseButton={false}
         initialFocus=".library-save-cancel"
         className="sm:max-w-md gap-4"
@@ -165,7 +160,7 @@ function SaveDialog({ review, answer }: Request) {
             {t('extensions.librarySave.save')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ReviewDialogContent>
     </Dialog>
   );
 }

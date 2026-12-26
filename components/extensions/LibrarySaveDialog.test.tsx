@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { ReviewPanel } from './ReviewPanel';
 import { LibrarySaveHost, requestLibrarySave } from './LibrarySaveDialog';
 import { answerLibrarySave, reviewLibrarySave } from '../../services/studio-api/codeExtensions';
 
@@ -38,8 +39,20 @@ it('takes the one slot before the review call, so a second close call cannot rep
   const slow = later<ReturnType<typeof review>>();
   vi.mocked(reviewLibrarySave).mockReturnValue(slow.promise as never);
   vi.mocked(answerLibrarySave).mockResolvedValue(null);
-  render(<LibrarySaveHost extensionId="ext.a" />);
+  render(
+    <div role="dialog">
+      <ReviewPanel>
+        <button>Export</button>
+        <LibrarySaveHost extensionId="ext.a" />
+      </ReviewPanel>
+    </div>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement;
+  trigger.focus();
+  trigger.click();
   const first = requestLibrarySave('ext.a', input);
+  trigger.disabled = true;
+  trigger.blur();
   // The review of the first is still in flight.
   expect(await requestLibrarySave('ext.a', input)).toBeNull();
   expect(reviewLibrarySave).toHaveBeenCalledTimes(1);
@@ -49,6 +62,9 @@ it('takes the one slot before the review call, so a second close call cannot rep
   expect(screen.getByText('still-life cutout')).toBeTruthy();
   await act(async () => screen.getByRole('button', { name: 'Cancel' }).click());
   expect(await first).toBeNull();
+  expect(document.activeElement).toBe(trigger.parentElement);
+  trigger.disabled = false;
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
   expect(answerLibrarySave).toHaveBeenCalledWith('ext.a', 'r1', false);
   // The slot is free again after the answer.
   vi.mocked(reviewLibrarySave).mockResolvedValue(review('r2') as never);

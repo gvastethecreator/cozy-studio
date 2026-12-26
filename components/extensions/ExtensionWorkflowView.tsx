@@ -4,6 +4,7 @@ import { RATIO_MAP } from '../../constants';
 import React, { useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
+import { ReviewPanel } from './ReviewPanel';
 import { useT } from '../../lib/i18n';
 import { workflowOutputBackground } from '../../packages/shared/src/extensionApi/workflows';
 import { refreshCodeExtensions } from '../../lib/codeExtensionState';
@@ -338,7 +339,7 @@ export function ExtensionWorkflowView({
       </ExtensionCard>
     );
   return (
-    <div
+    <ReviewPanel
       className="relative h-full min-h-0"
       data-extension-workflow={workflow.recipeId}
       data-extension-id={extension.id}
@@ -417,7 +418,7 @@ export function ExtensionWorkflowView({
       </ExtensionErrorBoundary>
       {dialog}
       {generateDialog}
-    </div>
+    </ReviewPanel>
   );
 }
 

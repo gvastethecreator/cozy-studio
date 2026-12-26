@@ -2,6 +2,7 @@ import React, { Component, useEffect, useState, type ReactNode } from 'react';
 import { IconAlertTriangleFilled, IconPuzzleFilled } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { CozyLoader } from '../CozyMascot';
+import { ReviewPanel } from './ReviewPanel';
 import { useT } from '../../lib/i18n';
 import {
   closeExtensionDock,
@@ -258,7 +259,7 @@ export function ExtensionView({
       </ExtensionCard>
     );
   return (
-    <div
+    <ReviewPanel
       className={
         isDock ? 'relative min-h-0 flex-1 overflow-auto' : 'relative h-full min-h-0 overflow-auto'
       }
@@ -286,7 +287,7 @@ export function ExtensionView({
         <GenerationReviewHost key={`review:${loadKey}`} extensionId={extension.id} />
       )}
       {ownsDialogs && <LibrarySaveHost extensionId={extension.id} />}
-    </div>
+    </ReviewPanel>
   );
 }
 

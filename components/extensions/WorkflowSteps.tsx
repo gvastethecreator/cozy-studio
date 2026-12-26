@@ -1,13 +1,8 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { IconListCheck, IconLoader2, IconCheck } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { ReviewDialogContent } from './ReviewPanel';
 import type {
   WorkflowImageStep,
   WorkflowStepOutcome,
@@ -204,7 +199,7 @@ function StepsDialog({
         if (!open) cancel();
       }}
     >
-      <DialogContent
+      <ReviewDialogContent
         className="gap-4 sm:max-w-xl"
         initialFocus=".steps-cancel"
         showCloseButton={false}
@@ -326,7 +321,7 @@ function StepsDialog({
             </Button>
           )}
         </DialogFooter>
-      </DialogContent>
+      </ReviewDialogContent>
     </Dialog>
   );
 }

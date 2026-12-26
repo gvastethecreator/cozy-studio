@@ -1,12 +1,7 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogTitle,
-  DialogDescription,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { ReviewDialogContent } from './ReviewPanel';
 import { useT } from '../../lib/i18n';
 import type { ExtensionWorkflowViewProps } from '../../packages/shared/src/extensionApi/api';
 import {
@@ -101,7 +96,7 @@ function OutputDialog({ review, answer }: Pending) {
         if (!open) answer(false);
       }}
     >
-      <DialogContent
+      <ReviewDialogContent
         showCloseButton={false}
         initialFocus=".workflow-output-cancel"
         className="sm:max-w-md gap-4"
@@ -153,7 +148,7 @@ function OutputDialog({ review, answer }: Pending) {
             {t('extensions.output.save')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ReviewDialogContent>
     </Dialog>
   );
 }

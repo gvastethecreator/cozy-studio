@@ -98,7 +98,7 @@
     "GET /api/bootstrap-config": "ui: The page boot payload.",
     "GET /api/catalog": "tool:studio_catalog",
     "GET /api/catalog/:id": "tool:studio_image,studio_generate",
-    "GET /api/catalog/:id/original": "ui: Browser download, with `stripMetadata=true` for Download without metadata. Agents have `filePath`.",
+    "GET /api/catalog/:id/original": "ui: Browser download, with `stripMetadata=true` for Download without generation metadata. Agents have `filePath`.",
     "GET /api/catalog/:id/model": "ui: The 3D viewer and Export model in the browser. Agents read `model.filePath` from `studio_image`.",
     "GET /api/catalog/:id/recipe": "tool:studio_image",
     "GET /api/catalog/collection-folders/preview": "tool:studio_preview_collection_folders",

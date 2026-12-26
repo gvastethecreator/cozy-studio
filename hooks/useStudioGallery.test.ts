@@ -101,6 +101,8 @@ it('keeps selection unique across empty searches and workspaces, including actio
   const filters = { q: '', favorites: false };
   const trash = librarySelectionKey('default', { ...filters, scope: 'trash' });
   act(() => result.current.handleSelectIds(['one', 'two'], 'replace'));
+  // Selecting ids again before their page loads must not revive old image details.
+  expect(result.current.selectedImages).toEqual([]);
   rerender({ catalogView: view, selectionKey: trash });
   expect(result.current.selectedImageIds).toEqual([]);
   const selectInTrash = result.current.handleSelectIds;

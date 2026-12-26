@@ -47,6 +47,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Clearing a Library selection releases the image details it held in memory.
 - Filtered Library counts now update when an image outside the filter moves or goes to Trash.
 - Reusing settings and `studio_image` now explain how to recover an image in Trash or a missing file.
 - Opening a second tab no longer hides new review and failure notices in the first tab.

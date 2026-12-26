@@ -98,9 +98,19 @@ export const useImageManager = ({
   if (!leftTrash.length && selection.length !== selectedImageIds.length) {
     setSelectionByView({ ...selectionByView, [selectionKey]: selectedImageIds });
   }
+  const retainedIds = useMemo(
+    () => new Set(Object.values(selectionByView).flat()),
+    [selectionByView],
+  );
   useEffect(() => {
     setSeenEntries((previous) => {
       let next: Map<string, GeneratedImageWithConfig> | null = null;
+      for (const id of previous.keys()) {
+        if (!retainedIds.has(id)) {
+          next ??= new Map(previous);
+          next.delete(id);
+        }
+      }
       for (const id of selectedImageIds) {
         const entry = imagesById.get(id);
         if (entry && previous.get(id) !== entry) {
@@ -110,7 +120,7 @@ export const useImageManager = ({
       }
       return next ?? previous;
     });
-  }, [imagesById, selectedImageIds]);
+  }, [imagesById, selectedImageIds, retainedIds]);
   const selectedImages = useMemo(
     () =>
       selectedImageIds.flatMap((id) => {

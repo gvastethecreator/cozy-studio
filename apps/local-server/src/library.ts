@@ -64,6 +64,13 @@ export function resolveLibraryPath(...segments: string[]) {
   return resolveLibraryPathFromRoot(getSettings().libraryDir, ...segments);
 }
 
+export const LIBRARY_README = [
+  'Cozy Studio workspace.',
+  '.studio stores local state, settings, SQLite, logs, input images, and transcripts.',
+  'outputs stores generated images and user-facing exports.',
+  '',
+].join('\n');
+
 export function ensureLibrary() {
   const { libraryDir } = getSettings();
   mkdirSync(libraryDir, { recursive: true });
@@ -73,16 +80,7 @@ export function ensureLibrary() {
 
   const readmePath = path.join(libraryDir, 'README.txt');
   if (!existsSync(readmePath)) {
-    writeFileSync(
-      readmePath,
-      [
-        'Cozy Studio workspace.',
-        '.studio stores local state, settings, SQLite, logs, input images, and transcripts.',
-        'outputs stores generated images and user-facing exports.',
-        '',
-      ].join('\n'),
-      'utf8',
-    );
+    writeFileSync(readmePath, LIBRARY_README, 'utf8');
   }
 }
 

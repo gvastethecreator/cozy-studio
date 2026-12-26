@@ -15,6 +15,7 @@ import path from 'node:path';
 import { dropStaleLibraryLine } from '../../../scripts/portable-start';
 import { serializeEnvPath } from './config';
 import { migrateDatabase } from './db/migrations';
+import { LIBRARY_FOLDERS, LIBRARY_README } from './library';
 import {
   answerLibraryLocation,
   inspectLibraryLocation,
@@ -78,10 +79,27 @@ describe('a data folder that was moved or copied', () => {
     const unreadable = path.join(root, 'unreadable');
     mkdirSync(path.dirname(databaseOf(unreadable)), { recursive: true });
     writeFileSync(databaseOf(unreadable), '');
-    expect(settleLibraryLocation(unreadable)).toMatchObject({
-      waiting: true,
-      status: { state: 'failed', opened: { images: null } },
-    });
+    expect(readyLibraryFolder(unreadable)).toBe(unreadable);
+    for (const dir of LIBRARY_FOLDERS) mkdirSync(path.join(unreadable, dir), { recursive: true });
+    writeFileSync(path.join(unreadable, 'README.txt'), LIBRARY_README);
+    expect(readyLibraryFolder(unreadable)).toBe(unreadable);
+    expect(settleLibraryLocation(unreadable)).toMatchObject({ waiting: false, folder: unreadable });
+    for (const file of [
+      'outputs/still-here.png',
+      '.studio/studio.sqlite-journal',
+      '.studio/state/backup.sqlite',
+      'README.txt',
+    ]) {
+      const evidence = path.join(unreadable, file);
+      touch(evidence);
+      expect(readyLibraryFolder(unreadable)).toBeNull();
+      expect(settleLibraryLocation(unreadable)).toMatchObject({
+        waiting: true,
+        status: { state: 'failed', opened: { images: null }, error: { code: 'unreadable' } },
+      });
+      expect(readFileSync(databaseOf(unreadable))).toHaveLength(0);
+      rmSync(evidence);
+    }
     touch(databaseOf(unreadable));
     expect(readyLibraryFolder(unreadable)).toBeNull();
     expect(answerLibraryLocation(unreadable, 'use-this')).toMatchObject({

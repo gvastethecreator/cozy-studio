@@ -41,6 +41,7 @@ import {
 import { PORTABLE_STUDIO_LIBRARY_FOLDER_NAME } from '../../../packages/shared/src/onboardingContracts';
 import { readBootstrapEnv } from './config';
 import { readSchemaState } from './db/migrations';
+import { LIBRARY_FOLDERS, LIBRARY_README } from './library';
 
 /** More than this in the journal takes too long to fold in before the server listens. */
 const LARGE_JOURNAL_BYTES = 64 * 1024 * 1024;
@@ -700,6 +701,29 @@ function isDriveThere(
   return true;
 }
 
+/** Call after the location check has ruled out an existing Library with a damaged database. */
+export function isUninitializedDatabase(folder: string) {
+  return !statSync(databaseFile(folder), { throwIfNoEntry: false })?.size;
+}
+
+// ensureLibrary creates the directory tree and README before SQLite's first write.
+// Any other file (including a journal), link or unknown directory requires recovery.
+function onlyStartupFiles(folder: string, relative = ''): boolean {
+  return readdirSync(path.join(folder, relative), { withFileTypes: true }).every((entry) => {
+    const name = relative ? relative + '/' + entry.name : entry.name;
+    if (entry.isDirectory())
+      return LIBRARY_FOLDERS.some((dir) => dir === name) && onlyStartupFiles(folder, name);
+    if (!entry.isFile()) return false;
+    if (name === '.studio/studio.sqlite') return true;
+    if (name !== 'README.txt') return false;
+    const readme = path.join(folder, name);
+    return (
+      statSync(readme).size === Buffer.byteLength(LIBRARY_README) &&
+      readFileSync(readme, 'utf8') === LIBRARY_README
+    );
+  });
+}
+
 /** An unavailable volume is not a new data folder. Check before startup creates anything. */
 function openingProblem(folder: string): LibraryProblem['code'] | null {
   if (!existsSync(folder)) {
@@ -711,9 +735,7 @@ function openingProblem(folder: string): LibraryProblem['code'] | null {
   try {
     accessSync(folder, fsConstants.W_OK);
     if (existsSync(file)) {
-      // SQLite accepts a zero-byte file as a fresh database. Only a missing
-      // database is a normal first start.
-      if (!statSync(file).size) return 'unreadable';
+      if (!statSync(file).size && !onlyStartupFiles(folder)) return 'unreadable';
       accessSync(path.dirname(file), fsConstants.W_OK);
       // Windows access() ignores ACLs. Request write access without creating or changing the file.
       if (process.platform === 'win32') closeSync(openSync(file, 'r+'));
@@ -733,7 +755,7 @@ export function inspectLibraryLocation(opened: string, depth = 0): Inspection {
     ({ kind: 'ask', folder: opened, stored: opened, state: 'failed', problem }) as const;
   const problem = openingProblem(opened);
   if (problem) return failed(problem);
-  if (!holdsStudioDatabase(opened)) return ready;
+  if (isUninitializedDatabase(opened)) return ready;
   const found = probe(opened);
   if (!found) return failed('unreadable');
   if (!found.stored || found.schema === 'newer' || found.schema === 'too-old') return ready;
@@ -770,7 +792,7 @@ export function inspectLibraryLocation(opened: string, depth = 0): Inspection {
  */
 export function readyLibraryFolder(opened: string, depth = 0): string | null {
   if (openingProblem(opened)) return null;
-  if (!holdsStudioDatabase(opened)) return opened;
+  if (isUninitializedDatabase(opened)) return opened;
   // Every read goes through the journal, so a large one is left to the child process.
   if (hasLargeJournal(opened)) return null;
   const found = probe(opened);
@@ -789,7 +811,7 @@ export function readyLibraryFolder(opened: string, depth = 0): string | null {
 
 /** Whether opening this folder's database would update its schema. */
 export function hasPendingSchema(folder: string) {
-  return holdsStudioDatabase(folder) && probe(folder)?.schema === 'pending';
+  return !isUninitializedDatabase(folder) && probe(folder)?.schema === 'pending';
 }
 
 export type LibraryLocation =

@@ -52,7 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
-- Studio won’t open an empty database file as a new Library.
+- Studio resumes an interrupted first start and protects existing Libraries with an empty database file.
 - Move and rename errors now tell agents when to close a file and try again.
 - Studio tells you when the database runs out of disk space.
 - Studio stops accepting changes if its data drive disappears.

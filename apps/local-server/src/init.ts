@@ -4,7 +4,11 @@ import { getSettings, loadDotEnvLocal, resolveDefaultImagesDir, serializeEnvPath
 import { getSettingValue, setSettingValue } from './db/settings';
 import { EDITABLE_STUDIO_SETTINGS_KEY, updateEditableStudioSettings } from './studioSettingsStore';
 import { migrateDb } from './db/migrations';
-import { isPortableDefaultLibrary, settleLibraryLocation } from './libraryLocation';
+import {
+  isPortableDefaultLibrary,
+  isUninitializedDatabase,
+  settleLibraryLocation,
+} from './libraryLocation';
 import { LIBRARY_LOCATION_WAITING_MESSAGE } from '../../../packages/shared/src/libraryLocation';
 import { getDb } from './db/connection';
 import { loadCustomProviders } from './providers/custom/customProviderStore';
@@ -33,7 +37,7 @@ export function initStudio() {
   loadDotEnvLocal();
   openSettledLibrary();
   ensureLibrary();
-  const fresh = !existsSync(resolveLibraryPath('library.sqlite'));
+  const fresh = isUninitializedDatabase(getSettings().libraryDir);
   if (fresh) markNewWorkflowInstallation(resolveExtensionInstallDir());
   migrateDb();
   // A standalone init can create or rewrite settings before the server starts.

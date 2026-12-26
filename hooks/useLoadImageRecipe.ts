@@ -411,23 +411,36 @@ export async function buildImageRecipeRestorePlan(
     const negative = pinPicks(nextConfig.negativePrompt, roll.negativePicks);
     if (negative && negative !== nextConfig.negativePrompt) samePicks.negativePrompt = negative;
   }
-  const paths = owner?.workflow.instructionFields;
+  const paths =
+    owner?.workflow.instructionFields ?? (resolvedRecipeId === 'styles' ? 'styles' : undefined);
   if (paths && nextConfig.recipeParams && roll?.fields?.length) {
     // Imported images supply values only. The installed owner decides which paths can change.
     const fields = new Map(roll.fields.map((field) => [field.path, field]));
     let changed = false;
-    const params = mapInstructions(nextConfig.recipeParams, paths, (path, text) => {
-      const field = fields.get(path);
-      if (!field?.picks.length) return text;
-      const value = pinPicks(field.template, field.picks) ?? field.resolved;
-      if (value !== text) changed = true;
-      return value;
-    });
+    const params = mapInstructions(
+      nextConfig.recipeParams,
+      paths,
+      (path, text) => {
+        const field = fields.get(path);
+        if (!field?.picks.length) return text;
+        const value = pinPicks(field.template, field.picks) ?? field.resolved;
+        if (value !== text) changed = true;
+        return value;
+      },
+      recipe.prompt,
+      samePicks.prompt ?? recipe.prompt,
+      samePicks.negativePrompt ?? recipe.negativePrompt,
+    );
     if (changed) samePicks.recipeParams = params;
   }
-  const missingWildcardLists = recipe.prompt.includes('@{')
+  const templates = [
+    recipe.prompt,
+    recipe.negativePrompt,
+    ...(roll?.fields ?? []).map((field) => field.template),
+  ].join('\n');
+  const missingWildcardLists = templates.includes('@{')
     ? unknownWildcardLists(
-        recipe.prompt,
+        templates,
         await (deps.loadWildcardLists ?? loadCurrentWildcardLists)().catch(() => null),
       )
     : [];

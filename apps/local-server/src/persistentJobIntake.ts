@@ -130,7 +130,10 @@ export interface PersistentJobIntakeDependencies {
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
   /** The user's wildcard lists; without it, tokens reach the provider as written. */
   wildcards?: WildcardIndexReader;
-  instructionsFor?: (recipeId: string) => ReturnType<typeof instructionWorkflow>;
+  instructionsFor?: (
+    recipeId: string,
+    spec: GenerationTaskSpec,
+  ) => ReturnType<typeof instructionWorkflow>;
 }
 
 export type PersistentJobIntakeError = ProviderIntakeError;
@@ -343,21 +346,23 @@ export function createPersistentJobIntake({
   ) {
     if (!wildcards) return { ok: true as const, request };
     const spec = isRecord(request.sourceSpec) ? request.sourceSpec : null;
-    const owner =
-      typeof spec?.recipeId === 'string' ? await instructionsFor?.(spec.recipeId) : null;
-    const result = applyWildcards(request, {
-      reader: wildcards,
-      paths: owner?.paths,
-      seed,
-      index,
-      batchSize: batch.size,
-      preview: batch.preview,
-    });
-    if (!result.ok || !owner) return result;
-    const source = structuredClone(result.request.sourceSpec) as GenerationTaskSpec;
-    if (!result.wildcards && isRecord(source.metadata)) delete source.metadata.wildcards;
     try {
-      await owner.rebuild(source, request.sourceSpec as GenerationTaskSpec);
+      const owner =
+        typeof spec?.recipeId === 'string'
+          ? await instructionsFor?.(spec.recipeId, request.sourceSpec as GenerationTaskSpec)
+          : null;
+      const result = applyWildcards(request, {
+        reader: wildcards,
+        paths: owner?.paths,
+        seed,
+        index,
+        batchSize: batch.size,
+        preview: batch.preview,
+      });
+      if (!result.ok || !owner) return result;
+      const source = structuredClone(result.request.sourceSpec) as GenerationTaskSpec;
+      if (!result.wildcards && isRecord(source.metadata)) delete source.metadata.wildcards;
+      await owner.rebuild(source);
       return {
         ...result,
         request: { ...result.request, prompt: source.prompt, sourceSpec: source },

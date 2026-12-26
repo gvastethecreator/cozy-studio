@@ -260,6 +260,19 @@ export async function compileStyleRequest(
     'USER PROMPT',
     input.prompt.trim(),
   ];
+  // Mark user slots while composing. Pack text is opaque even if it contains identical words.
+  type Range = CompiledRequest['inputRanges'][number];
+  const slots = new Map<number, Range>();
+  slots.set(lines.length - 1, { start: 0, end: input.prompt.trim().length, input: 'prompt' });
+  function target(key: 'materialTarget' | 'accent', prefix: string, suffix: string) {
+    const value = input.permissions[key].trim();
+    slots.set(lines.length, {
+      start: prefix.length,
+      end: prefix.length + value.length,
+      input: key,
+    });
+    lines.push(prefix + value + suffix);
+  }
   if (input.references.length)
     lines.push(
       'REFERENCE ROLES',
@@ -276,8 +289,10 @@ export async function compileStyleRequest(
         permissionIsRelevant(l, appliedFields),
     )
   )
-    lines.push(
-      `Material target: ${input.permissions.materialTarget.trim()}. Keep all other surfaces unchanged by the material modifier.`,
+    target(
+      'materialTarget',
+      'Material target: ',
+      '. Keep all other surfaces unchanged by the material modifier.',
     );
   if (
     input.permissions.accent.trim() &&
@@ -288,7 +303,7 @@ export async function compileStyleRequest(
         permissionIsRelevant(l, appliedFields),
     )
   )
-    lines.push(`Selected accent: ${input.permissions.accent.trim()}.`);
+    target('accent', 'Selected accent: ', '.');
   const allowedChanges = [
     ...new Set(
       input.layers.flatMap((layer) => {
@@ -345,12 +360,31 @@ export async function compileStyleRequest(
   if (avoidRules.length) lines.push('AVOID INSTRUCTIONS');
   for (const rule of avoidRules) {
     const owner = avoidOwners.get(rule.text);
+    const index = input.baseAvoidRules.indexOf(rule.text);
+    const prefix = rule.strict ? 'Strictly avoid: ' : 'Avoid: ';
+    if (!owner && index >= 0)
+      slots.set(lines.length, {
+        start: prefix.length,
+        end: prefix.length + rule.text.length,
+        input: index,
+      });
     packLine(
-      rule.strict ? 'Strictly avoid: ' : 'Avoid: ',
+      prefix,
       rule.text,
       input.layers.findIndex((layer) => layer.layerId === owner),
     );
   }
+  function inputRanges(parts: string[]) {
+    let offset = 0;
+    const ranges: Range[] = [];
+    parts.forEach((part, i) => {
+      const slot = slots.get(i);
+      if (slot) ranges.push({ ...slot, start: offset + slot.start, end: offset + slot.end });
+      offset += part.length + 1;
+    });
+    return ranges;
+  }
+  const alternate = described.size ? lines.map((line, i) => described.get(i) ?? line) : null;
   const effectivePrompt = lines.join('\n');
   const referencePlan = jsonClone(input.references);
   // This hashes only the effective style request. Provider model/output/seed belong to the backend's final request hash.
@@ -362,8 +396,10 @@ export async function compileStyleRequest(
   return {
     compilerVersion: CORE_VERSION,
     effectivePrompt,
-    ...(described.size && {
-      describedPrompt: lines.map((line, i) => described.get(i) ?? line).join('\n'),
+    inputRanges: inputRanges(lines),
+    ...(alternate && {
+      describedPrompt: alternate.join('\n'),
+      describedInputRanges: inputRanges(alternate),
     }),
     appliedFields,
     avoidRules,

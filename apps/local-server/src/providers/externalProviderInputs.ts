@@ -371,7 +371,8 @@ function buildProviderPrompt(
     isRecord(params.describedStyle)
   ) {
     const fields = params.describedStyle;
-    recipeProviderDirectives = buildStylesDirectives(params, fields);
+    recipeProviderDirectives =
+      sourceSpec.metadata.describedStyleDirectives ?? buildStylesDirectives(params, fields);
     // Legacy styles also carry the palette in the quality section.
     if (
       sourceSpec.quality &&

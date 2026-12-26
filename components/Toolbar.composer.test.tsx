@@ -258,6 +258,46 @@ describe('Toolbar composer chrome', () => {
     expect(generate()).toHaveProperty('disabled', false);
   });
 
+  it('counts only the active instruction when the prompt has no tokens', async ({
+    onTestFinished,
+  }) => {
+    const workflow = {
+      ...manifest.code.contributes.workflows[0],
+      instructionFields: ['items[selected]'],
+      schema: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: { type: 'string' } },
+          selected: { type: 'integer', default: 1 },
+        },
+      },
+    } as CodeExtensionListWorkflow;
+    setExtensionRecipes([{ state: 'enabled', workflows: [workflow] }]);
+    onTestFinished(() => setExtensionRecipes([]));
+    vi.mocked(resolveWildcardPrompt).mockResolvedValueOnce({
+      combinations: { count: 4, tooMany: false, limit: 16 },
+      issues: [],
+    } as never);
+    renderToolbar({
+      activeRecipe: workflow.recipeId,
+      generationConfig: config({
+        recipeId: workflow.recipeId,
+        prompt: 'A lamp',
+        recipeParams: { items: ['@{missing}', '__color__ {sun|moon}'] },
+      }),
+    });
+    fireEvent.click(await screen.findByRole('combobox', { name: /Wildcard picks/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Every combination' }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-studio-generate-button]')?.textContent).toContain(
+        '4 images',
+      ),
+    );
+    expect(resolveWildcardPrompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({ instructions: ['__color__ {sun|moon}'] }),
+    );
+  });
+
   it('keeps prompt edits debounced and discards a pending edit when a saved prompt is loaded', () => {
     vi.useFakeTimers();
     try {

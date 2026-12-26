@@ -1249,7 +1249,7 @@ export async function createStudioApp(
     publishEvent,
     logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
     enqueueJob: (job) => workerController.enqueueJob(job),
-    instructionsFor: (id) => instructionWorkflow(extensionHost, id),
+    instructionsFor: (id, spec) => instructionWorkflow(extensionHost, id, spec),
     checkExtensionWorkflow: (spec, workspaceId, model) =>
       checkExtensionWorkflowIntake(extensionHost, spec, workspaceId, model),
     runRetryGuard: extensionHost.runs.retryGuard,

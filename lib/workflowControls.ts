@@ -1,3 +1,4 @@
+import { instructionTexts } from '../packages/shared/src/wildcards/fields';
 import type { z } from 'zod';
 import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
 import {
@@ -38,4 +39,23 @@ export function readExtensionWorkflowParams(
   }
   const defaults = checkWorkflowParams(schema, {});
   return defaults.ok ? defaults.value : {};
+}
+
+/** Count the same controls the editor sees, including a selector supplied by a schema default. */
+export function draftInstructions(
+  workflow: CodeExtensionListWorkflow | null | undefined,
+  config: {
+    recipeId?: string | null;
+    recipeParams?: Record<string, unknown> | null;
+    negativePrompt?: string | null;
+    prompt?: string | null;
+  },
+) {
+  const params = config.recipeParams;
+  return instructionTexts(
+    workflow?.instructionFields ?? (config.recipeId === 'styles' ? 'styles' : undefined),
+    workflow?.instructionFields ? readExtensionWorkflowParams(workflow, params) : params,
+    config.negativePrompt,
+    config.prompt ?? '',
+  );
 }

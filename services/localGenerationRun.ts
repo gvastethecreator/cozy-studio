@@ -13,7 +13,7 @@ import {
   resolveCodexHttpImageModel,
   resolveGenerationExecutionOverride,
 } from '../packages/shared/src/codexExecutionContract';
-import { instructionTexts } from '../packages/shared/src/wildcards/fields';
+import { draftInstructions } from '../lib/workflowControls';
 import { requestRankContext } from '../packages/shared/src/wildcards/rank';
 import { isCustomProviderId } from '../packages/shared/src/customProviders';
 import {
@@ -624,15 +624,14 @@ export async function runLocalGeneration({
       : null;
     const batchId = typeof dispatchId === 'string' ? dispatchId : createLocalRunBatchId();
     const everyCombination = !inputImage && config.wildcardMode === 'everyCombination';
+    const instructions = everyCombination
+      ? draftInstructions(enabledExtensionWorkflow(config.recipeId), config)
+      : [];
     const plan = everyCombination
       ? await resolveWildcardPrompt({
           prompt: buildLocalGenerationTaskPrompt({ config }),
           mode: 'everyCombination',
-          instructions: instructionTexts(
-            enabledExtensionWorkflow(config.recipeId)?.instructionFields,
-            config.recipeParams,
-            config.negativePrompt,
-          ),
+          ...(instructions.length && { instructions }),
           context: requestRankContext(config),
         })
       : null;

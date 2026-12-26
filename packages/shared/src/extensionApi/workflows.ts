@@ -123,6 +123,7 @@ export function checkWorkflowDirectives(
 }
 
 const CONTRIBUTION_KEYS = [
+  'instructionFields',
   'dimensions',
   'task',
   'prompt',
@@ -145,7 +146,15 @@ export function checkWorkflowContribution(
   if (!isRecord(value)) return fail('buildSpec must answer an object');
   if (!hasOnlyKeys(value, CONTRIBUTION_KEYS))
     return fail(`buildSpec may answer only ${CONTRIBUTION_KEYS.join(', ')}`);
-  const { task, prompt, negativePrompt, quality, references, dimensions } = value;
+  const { task, prompt, negativePrompt, quality, references, dimensions, instructionFields } =
+    value;
+  if (
+    workflow.conditionalInstructions
+      ? !Array.isArray(instructionFields) ||
+        !instructionFields.every((path) => workflow.instructionFields?.includes(path))
+      : instructionFields !== undefined
+  )
+    return fail('instructionFields must select declared paths');
   if (dimensions !== undefined && !isOutputDimensions(dimensions))
     return fail('Invalid output dimensions');
   if (typeof task !== 'string' || !(workflow.tasks.supported as string[]).includes(task))
@@ -205,6 +214,11 @@ export function checkWorkflowContribution(
     ok: true,
     value: {
       ...(dimensions && { dimensions: { width: dimensions.width, height: dimensions.height } }),
+      ...(workflow.conditionalInstructions && {
+        instructionFields: workflow.instructionFields?.filter((path) =>
+          (instructionFields as string[]).includes(path),
+        ),
+      }),
       task: task as WorkflowSpecContribution['task'],
       prompt: prompt.trim(),
       negativePrompt: typeof negativePrompt === 'string' ? negativePrompt.trim() || null : null,

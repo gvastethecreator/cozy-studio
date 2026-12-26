@@ -81,39 +81,47 @@ export async function checkExtensionWorkflowIntake(
 export async function instructionWorkflow(
   host: Pick<ExtensionHost, 'findWorkflow' | 'workflowSchema' | 'buildWorkflowSpec'>,
   recipeId: string,
+  original: GenerationTaskSpec,
 ) {
   const owner = await host.findWorkflow(recipeId);
   if (!owner?.enabled || !owner.workflow.instructionFields) return null;
   const { workflow } = owner;
-  return {
-    paths: owner.workflow.instructionFields,
-    async rebuild(spec: GenerationTaskSpec, original: GenerationTaskSpec) {
-      const schema = await host.workflowSchema(owner);
-      if (!schema) throw new Error('Workflow schema unavailable.');
-      const params = checkWorkflowParams(schema.schema, spec.recipeParams ?? {});
-      if (!params.ok) throw new Error(params.message);
-      const input = {
-        recipeId,
-        task: spec.task,
-        prompt: spec.prompt,
-        negativePrompt: spec.negativePrompt,
-        params: params.value,
-        outputBackground: spec.output.background,
-        references: workflowReferences(
-          workflow,
-          spec.assets
-            .filter((asset) => asset.role !== 'mask')
-            .map((asset, i) => ({ id: asset.catalogId ?? String(i), name: asset.name ?? '' })),
-        ),
-      };
-      const checked = checkWorkflowContribution(
+  const schema = await host.workflowSchema(owner);
+  if (!schema) throw new Error('Workflow schema unavailable.');
+  async function propose(spec: GenerationTaskSpec) {
+    const params = checkWorkflowParams(schema!.schema, spec.recipeParams ?? {});
+    if (!params.ok) throw new Error(params.message);
+    const input = {
+      recipeId,
+      task: spec.task,
+      prompt: spec.prompt,
+      negativePrompt: spec.negativePrompt,
+      params: params.value,
+      outputBackground: spec.output.background,
+      references: workflowReferences(
         workflow,
-        input,
-        await host.buildWorkflowSpec(recipeId, input),
-      );
-      if (!checked.ok) throw new Error(checked.message);
-      if (checked.value.task !== spec.task)
-        throw new Error('The workflow changed the reviewed task.');
+        spec.assets
+          .filter((asset) => asset.role !== 'mask')
+          .map((asset, i) => ({ id: asset.catalogId ?? String(i), name: asset.name ?? '' })),
+      ),
+    };
+    const checked = checkWorkflowContribution(
+      workflow,
+      input,
+      await host.buildWorkflowSpec(recipeId, input),
+    );
+    if (!checked.ok) throw new Error(checked.message);
+    if (checked.value.task !== spec.task)
+      throw new Error('The workflow changed the reviewed task.');
+    return checked.value;
+  }
+  const paths = workflow.conditionalInstructions
+    ? (await propose(original)).instructionFields
+    : workflow.instructionFields;
+  return {
+    paths,
+    async rebuild(spec: GenerationTaskSpec) {
+      const contribution = await propose(spec);
       // Start from Studio's base intent. Never append to caller-provided instructions.
       spec.quality = {
         subject: null,
@@ -142,7 +150,7 @@ export async function instructionWorkflow(
         spec,
         workflow,
         original.recipeParams ?? {},
-        checked.value,
+        contribution,
         spec.output.background,
       );
     },

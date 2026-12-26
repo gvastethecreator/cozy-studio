@@ -110,7 +110,14 @@ export interface EffectiveAvoidRule {
   strict: boolean;
   layerIds: string[];
 }
+export interface StyleInputRange {
+  start: number;
+  end: number;
+  input: 'prompt' | 'accent' | 'materialTarget' | number;
+}
 export interface CompiledRequest {
+  inputRanges: StyleInputRange[];
+  describedInputRanges?: StyleInputRange[];
   compilerVersion: string;
   effectivePrompt: string;
   describedPrompt?: string;

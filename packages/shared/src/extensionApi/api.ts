@@ -337,6 +337,8 @@ export interface WorkflowBuildInput {
  * itself: provider, model, size, output and filing stay with Studio.
  */
 export interface WorkflowSpecContribution {
+  /** API 1.43.0. For an action with conditional inputs, the active subset of instructionFields. */
+  instructionFields?: string[];
   /** API 1.27.0. Required output geometry in whole pixels. */
   dimensions?: { width: number; height: number };
   /** One of the manifest's `tasks.supported`. */
@@ -454,6 +456,16 @@ export interface ExtensionControlDropdownProps {
 
 /** The small, explicit set of Studio primitives an extension may draw with (customUI tokens). */
 export interface ExtensionUiPrimitives {
+  /** API 1.43.0. Multiline instruction with Create's wildcard menu and chips. */
+  InstructionEditor: ExtensionComponent<{
+    label: string;
+    value: string;
+    placeholder: string;
+    onChange: (text: string) => void;
+    rows: 2 | 3;
+    disabled?: boolean;
+    maxLength?: number;
+  }>;
   Button: ExtensionComponent<Record<string, unknown>>;
   Input: ExtensionComponent<Record<string, unknown>>;
   Loader: ExtensionComponent<{ label?: string }>;

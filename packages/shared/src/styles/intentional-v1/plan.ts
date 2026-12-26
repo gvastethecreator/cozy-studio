@@ -212,11 +212,16 @@ export async function compileIntentionalStylePlan<S extends LegacySlot>(
         enabled: slot.enabled ?? true,
         slot: index + 1,
       })),
+      ...(negativePrompt && { baseNegativePrompt: negativePrompt }),
       compilerVersion: CORE_VERSION,
       styleRequestHash: compiled.styleRequestHash,
       effectivePrompt: compiled.effectivePrompt,
+      inputRanges: compiled.inputRanges,
       ...(compiled.describedPrompt && {
-        describedStyle: { effectivePrompt: compiled.describedPrompt },
+        describedStyle: {
+          effectivePrompt: compiled.describedPrompt,
+          inputRanges: compiled.describedInputRanges,
+        },
       }),
       intentionalMode: mode,
       ...(mode === 'generate' ? {} : { styleReferenceMode: mode }),

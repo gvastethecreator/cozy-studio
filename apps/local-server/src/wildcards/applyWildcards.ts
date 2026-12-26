@@ -1,3 +1,4 @@
+import { buildStylesDirectives } from '../../../../lib/recipeModules/styles';
 // Wildcard resolution at job intake (ADR 0021): once per job, for every caller (Create, MCP,
 // workflow extensions). Providers, styles and automatic tags read the resolved text;
 // `sourceSpec.metadata.wildcards` keeps the template and the picks for the recipe.
@@ -153,10 +154,11 @@ export function applyWildcards(
   },
 ): ApplyWildcardsResult {
   const spec = isRecord(request.sourceSpec) ? (request.sourceSpec as GenerationTaskSpec) : null;
-  if (!paths && readJobWildcards(spec)) return { ok: true, request, wildcards: null };
+  const instructions = paths ?? (spec?.recipeId === 'styles' ? 'styles' : undefined);
+  if (!instructions && readJobWildcards(spec)) return { ok: true, request, wildcards: null };
   const prompt = request.prompt || spec?.prompt || '';
   const negative = typeof spec?.negativePrompt === 'string' ? spec.negativePrompt : null;
-  if (!paths && !needsResolution(prompt) && !(negative && needsResolution(negative)))
+  if (!instructions && !needsResolution(prompt) && !(negative && needsResolution(negative)))
     return { ok: true, request, wildcards: null };
 
   const mode: WildcardMode = request.wildcards?.mode ?? reader.defaultMode?.() ?? 'perImage';
@@ -169,14 +171,19 @@ export function applyWildcards(
   const negativeTemplate = negative === null ? null : convert(negative);
   const fields: { path: string; template: string }[] = [];
   const params = spec?.recipeParams ?? null;
-  if (paths && params)
-    mapInstructions(params, paths, (path, text) => {
-      fields.push({ path, template: convert(text) });
-      return text;
-    });
+  if (instructions && params)
+    mapInstructions(
+      params,
+      instructions,
+      (path, text) => {
+        fields.push({ path, template: convert(text) });
+        return text;
+      },
+      prompt,
+    );
   const inputs = [
     template,
-    ...(paths && negativeTemplate ? [negativeTemplate] : []),
+    ...(instructions && negativeTemplate ? [negativeTemplate] : []),
     ...fields.map((field) => field.template),
   ];
   if (!inputs.some(hasWildcardSyntax) && !(negativeTemplate && hasWildcardSyntax(negativeTemplate)))
@@ -224,7 +231,7 @@ export function applyWildcards(
   const resolved = results[0]!;
   const resolvedNegative = !negativeTemplate
     ? null
-    : paths
+    : instructions
       ? results[1]!
       : resolvePrompt(negativeTemplate, {
           lookup,
@@ -252,27 +259,19 @@ export function applyWildcards(
   };
   if (!spec) return { ok: true, request: { ...request, prompt: resolved.text }, wildcards };
 
-  // An Intentional style plan already holds the user's prompt inside its compiled text.
   let cursor = 0;
-  const effective = typeof params?.effectivePrompt === 'string' ? params.effectivePrompt : null;
-  // The compiled text holds the prompt as the user typed it, foreign `__list__` calls included.
-  const embedded = [template, prompt].find((text) => effective?.includes(text));
-  const described = params?.describedStyle;
   const recipeParams =
-    params && paths
-      ? mapInstructions(params, paths, () => choices[cursor++]!.resolved)
-      : params && embedded
-        ? {
-            ...params,
-            effectivePrompt: effective!.replace(embedded, () => resolved.text),
-            ...(isRecord(described) &&
-              typeof described.effectivePrompt === 'string' && {
-                describedStyle: {
-                  effectivePrompt: described.effectivePrompt.replace(embedded, () => resolved.text),
-                },
-              }),
-          }
-        : params;
+    params && instructions
+      ? mapInstructions(
+          params,
+          instructions,
+          () => choices[cursor++]!.resolved,
+          prompt,
+          resolved.text,
+          resolvedNegative?.text,
+        )
+      : params;
+  const style = instructions === 'styles' && recipeParams;
   return {
     ok: true,
     request: {
@@ -282,8 +281,22 @@ export function applyWildcards(
         ...spec,
         prompt: paths || spec.prompt === prompt || !spec.prompt ? resolved.text : spec.prompt,
         negativePrompt: resolvedNegative ? resolvedNegative.text : spec.negativePrompt,
-        recipeParams,
-        metadata: { ...spec.metadata, wildcards },
+        recipeParams: style ? params : recipeParams,
+        ...(style &&
+          spec.quality &&
+          typeof style.colorTone === 'string' && {
+            quality: { ...spec.quality, color: style.colorTone },
+          }),
+        metadata: {
+          ...spec.metadata,
+          wildcards,
+          ...(style && {
+            recipeProviderDirectives: buildStylesDirectives(style),
+            ...(isRecord(style.describedStyle) && {
+              describedStyleDirectives: buildStylesDirectives(style, style.describedStyle),
+            }),
+          }),
+        },
       },
     },
     wildcards,

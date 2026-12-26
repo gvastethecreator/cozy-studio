@@ -141,7 +141,7 @@ import type { HelperMatchSummary } from '../../../packages/shared/src/helpers/ty
 import type { Attachment } from '../../../types';
 import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyles';
 import { jobImageMetadata } from './providers/jobImageMetadata';
-import { instructionTexts } from '../../../packages/shared/src/wildcards/fields';
+import { instructionTexts, STYLE_TEXT } from '../../../packages/shared/src/wildcards/fields';
 import { needsResolution } from './wildcards/applyWildcards';
 import { ReferenceImportConflictError, readAllowedReference } from './referenceImport';
 import type { StoreAgentDoor } from './store/agent';
@@ -811,9 +811,12 @@ async function buildGenerationRequest(
   }
 
   const instructions = instructionTexts(
-    workflow?.workflow.instructionFields,
+    contribution?.value.instructionFields ??
+      workflow?.workflow.instructionFields ??
+      (sourceSpec.recipeId === 'styles' ? 'styles' : undefined),
     sourceSpec.recipeParams,
     sourceSpec.negativePrompt,
+    sourceSpec.prompt,
   );
   // Count the inputs, before the workflow makes copies in quality and directives.
   const usesWildcards =
@@ -1541,6 +1544,10 @@ export function createMcpRoutes({
               ...(helpers && { helpers }),
               defaultTask: listing.workflow.tasks.default,
               parameters: schema.json,
+              ...(listing.workflow.instructionFields && {
+                instructionFields: listing.workflow.instructionFields,
+                ...(listing.workflow.conditionalInstructions && { conditionalInstructions: true }),
+              }),
               defaultParams: defaults.ok ? defaults.value : {},
             });
           }
@@ -1556,6 +1563,7 @@ export function createMcpRoutes({
           const helpers = await helperHints(helperQuery({ recipeId: entry.targetRecipeId }));
           return c.json({
             ...entry,
+            ...(entry.targetRecipeId === 'styles' && { instructionFields: STYLE_TEXT }),
             neonModels: modelsFor(entry.requires),
             ...flags(entry.targetRecipeId),
             ...(helpers && { helpers }),

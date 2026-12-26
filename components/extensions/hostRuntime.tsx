@@ -1,3 +1,4 @@
+import { WorkflowInstructionEditor } from '../prompt/PromptEditor';
 import type { PixelScope } from '../../lib/workflowEdit';
 import type { Attachment } from '../../types';
 import { enabledView } from '../../lib/codeExtensionState';
@@ -486,6 +487,7 @@ async function createUiHost(extension: CodeExtensionListItem): Promise<Extension
       Input: Input as never,
       Loader: Loader as never,
       ControlDropdown: ControlDropdown as never,
+      InstructionEditor: WorkflowInstructionEditor as never,
     },
     create: {
       dock,

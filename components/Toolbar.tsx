@@ -1,3 +1,4 @@
+import { draftInstructions } from '../lib/workflowControls';
 import { providerMeetsRequirements } from '../packages/shared/src/providers/manifest';
 import { neonProviderManifest } from '../packages/shared/src/providers/neon';
 import { localizedServerText } from '../lib/serverText';
@@ -112,7 +113,7 @@ import {
   wildcardRankContext,
 } from '../hooks/useWildcardLists';
 import { useWildcardCombinations } from '../hooks/useWildcardCombinations';
-import { instructionTexts, mayHaveWildcards } from '../packages/shared/src/wildcards/fields';
+import { mayHaveWildcards } from '../packages/shared/src/wildcards/fields';
 import type { CatalogImage } from '../packages/shared/src';
 import { takeReferenceMenuRequest } from '../lib/referenceMenuRequest';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
@@ -306,10 +307,14 @@ function useToolbarController(props: ToolbarProps) {
   // How wildcard tokens pick for this run; null follows the Settings batch mode.
   const [wildcardMode, setWildcardMode] = useState<WildcardMode | null>(null);
   const wildcardDefaultMode = useWildcardSettings().batchMode;
-  const instructions = instructionTexts(
-    enabledExtensionWorkflow(activeRecipe ?? generationConfig.recipeId)?.instructionFields,
-    generationConfig.recipeParams,
-    generationConfig.negativePrompt,
+  const instructions = draftInstructions(
+    enabledExtensionWorkflow(activeRecipe ?? generationConfig.recipeId),
+    {
+      recipeId: activeRecipe ?? generationConfig.recipeId,
+      recipeParams: generationConfig.recipeParams,
+      negativePrompt: generationConfig.negativePrompt,
+      prompt: localPrompt,
+    },
   );
   const hasWildcardTokens = [localPrompt, ...instructions].some(mayHaveWildcards);
   const unknownWildcards = unknownWildcardLists(localPrompt, wildcardLists);

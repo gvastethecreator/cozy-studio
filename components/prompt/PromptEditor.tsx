@@ -1,3 +1,4 @@
+import type { ExtensionUiPrimitives } from '../../packages/shared/src/extensionApi/api';
 // The Create prompt editor (ADR 0021): a contenteditable box that shows wildcard tokens as chips.
 // The prompt string is the truth. The DOM is rebuilt only when the value changes from outside or
 // the editor itself inserts a chip, so the caret never jumps while typing.
@@ -112,6 +113,7 @@ interface ChipTarget {
 }
 
 export interface PromptEditorProps {
+  maxLength?: number;
   editorRef: React.RefObject<HTMLDivElement | null>;
   value: string;
   /** Shown instead of the value, read-only (the scramble animation). */
@@ -140,6 +142,7 @@ export interface PromptEditorProps {
 }
 
 export function PromptEditor({
+  maxLength,
   editorRef,
   value,
   displayOverride = null,
@@ -282,6 +285,12 @@ export function PromptEditor({
     (next: string, caret: number, kind: 'typing' | 'edit' | 'history', render: boolean) => {
       const root = editorRef.current;
       if (!root) return;
+      if (maxLength !== undefined && next.length > maxLength) {
+        renderPrompt(root, valueRef.current ?? '', describe);
+        placeCaret(root, caretRef.current);
+        closeMenu();
+        return;
+      }
       setRenderedRevision(++revision.current);
       valueRef.current = next;
       caretRef.current = caret;
@@ -301,7 +310,7 @@ export function PromptEditor({
         setBrowse(null);
       }
     },
-    [closeMenu, describe, editorRef, history, onChangeRef, updateMenu],
+    [closeMenu, describe, editorRef, history, onChangeRef, updateMenu, maxLength],
   );
 
   const replaceRange = useCallback(
@@ -795,5 +804,25 @@ export function PromptEditor({
         </React.Suspense>
       ) : null}
     </>
+  );
+}
+
+/** Preserve the height and scrolling of the workflow's original textarea. */
+export function WorkflowInstructionEditor({
+  rows,
+  disabled,
+  ...props
+}: Parameters<ExtensionUiPrimitives['InstructionEditor']>[0]) {
+  const editorRef = useRef<HTMLDivElement>(null);
+  return (
+    <PromptEditor
+      {...props}
+      editorRef={editorRef}
+      displayOverride={disabled ? props.value : null}
+      style={{
+        height: 'calc(' + rows + 'lh + var(--instruction-padding, 22px))',
+        overflowY: 'auto',
+      }}
+    />
   );
 }

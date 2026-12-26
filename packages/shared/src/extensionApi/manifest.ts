@@ -236,6 +236,8 @@ export interface WorkflowActionLabels {
 export interface CodeExtensionWorkflow {
   /** API 1.43.0. Active instruction paths in params. Intake resolves them before buildSpec. */
   instructionFields?: string[];
+  /** When true the workflow proposal narrows the list for the selected action. */
+  conditionalInstructions?: boolean;
   /**
    * The stored recipe id. A bare id (`character`) is reserved for first-party extensions; any
    * other extension uses `<extensionId>/<name>`. One enabled extension owns each id.
@@ -820,6 +822,11 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       !validInstructionFields(workflow.instructionFields)
     )
       issues.push(at + '.instructionFields must list 1 to 32 unique instruction paths');
+    if (
+      workflow.conditionalInstructions !== undefined &&
+      (workflow.conditionalInstructions !== true || !workflow.instructionFields)
+    )
+      issues.push(at + '.conditionalInstructions needs instructionFields');
     const { variation, referencePromptFallback } = workflow;
     if (
       variation !== undefined &&

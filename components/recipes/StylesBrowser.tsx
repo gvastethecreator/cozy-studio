@@ -2184,7 +2184,7 @@ function StyleCompositionControls({
             <div className="create-side-panel-head">
               <strong>{t('styleBrowser.advanced.title')}</strong>
               <span className="create-side-panel-count">
-                {selectedStyles.length} {t('styleBrowser.advanced.active')}
+                {t('styleBrowser.advanced.active', { count: activeSelectedStyleCount })}
               </span>
               <Button
                 variant="ghost"

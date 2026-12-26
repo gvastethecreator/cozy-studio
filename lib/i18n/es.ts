@@ -5135,7 +5135,7 @@ export const es: Dictionary = {
   'styleBrowser.uploadReferences': 'Subir imágenes de referencia',
   'styleBrowser.loading.editor': 'Cargando el editor de estilos',
   'styleBrowser.advanced.title': 'Capas avanzadas',
-  'styleBrowser.advanced.active': 'activas',
+  'styleBrowser.advanced.active': { one: '{count} activa', other: '{count} activas' },
   'styleBrowser.advanced.close': 'Cerrar las capas avanzadas',
   'styleBrowser.loading.advanced': 'Cargando los controles avanzados',
   'styleBrowser.queue': 'Poner en cola',

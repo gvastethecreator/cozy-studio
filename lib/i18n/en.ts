@@ -5015,7 +5015,7 @@ export const en = {
   'styleBrowser.uploadReferences': 'Upload reference images',
   'styleBrowser.loading.editor': 'Loading style editor',
   'styleBrowser.advanced.title': 'Advanced layers',
-  'styleBrowser.advanced.active': 'active',
+  'styleBrowser.advanced.active': { one: '{count} active', other: '{count} active' },
   'styleBrowser.advanced.close': 'Close advanced layers',
   'styleBrowser.loading.advanced': 'Loading advanced controls',
   'styleBrowser.queue': 'Queue',

@@ -336,6 +336,7 @@ export const es: Dictionary = {
   'workspaces.appearance.emoji': 'Emoji',
   'workspaces.error.create': 'No se pudo crear el espacio. Comprueba el servidor de Studio.',
   'workspaces.error.protected': 'El espacio predeterminado no se puede eliminar.',
+  'workspaces.error.jobs': 'Termina o resuelve los trabajos de este espacio antes de eliminarlo.',
   'workspaces.error.delete': 'No se pudo eliminar el espacio. Inténtalo de nuevo.',
   'workspaces.error.reorder': 'No se pudieron reordenar los espacios.',
   'workspaces.error.rename':

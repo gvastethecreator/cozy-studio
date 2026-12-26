@@ -262,6 +262,16 @@ describe('deleteWorkspaceFromDb', () => {
 
     expect(deleteWorkspaceFromDb(database, 'default', trash)).toMatchObject({ status: 400 });
     expect(deleteWorkspaceFromDb(database, 'missing', trash)).toMatchObject({ status: 404 });
+    database
+      .query(
+        "INSERT INTO jobs (id, workspace_id, kind, status, original_prompt, final_prompt_used, created_at, updated_at) VALUES ('job', 'ws-a', 'image_generate', 'running', 'test', 'test', ?, ?)",
+      )
+      .run(at, at);
+    expect(deleteWorkspaceFromDb(database, 'ws-a', trash)).toMatchObject({
+      status: 409,
+      code: 'workspace_has_jobs',
+    });
+    database.run("UPDATE jobs SET status = 'completed' WHERE id = 'job'");
     expect(trash).not.toHaveBeenCalled();
 
     const failed = [{ id: 'image-a', reason: 'operation_failed' as const }];

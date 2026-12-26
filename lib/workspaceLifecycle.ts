@@ -34,19 +34,16 @@ export function runWorkspaceSwitchLifecycle({
 
 export interface RunWorkspaceDeleteLifecycleArgs {
   workspaceId: string;
-  clearWorkspace: (workspaceId: string) => void | Promise<void>;
+  onDeleted?: (workspaceId: string) => void | Promise<void>;
   deleteWorkspace: (workspaceId: string) => void | Promise<void>;
 }
 
-/**
- * Workspace lifecycle invariant: catalog cleanup happens before workspace
- * removal so imported/derived workspaces cannot be reintroduced by stale data.
- */
+// The server checks jobs and trashes images. Only clear local state once it succeeds.
 export async function runWorkspaceDeleteLifecycle({
   workspaceId,
-  clearWorkspace,
+  onDeleted,
   deleteWorkspace,
 }: RunWorkspaceDeleteLifecycleArgs) {
-  await clearWorkspace(workspaceId);
   await deleteWorkspace(workspaceId);
+  await onDeleted?.(workspaceId);
 }

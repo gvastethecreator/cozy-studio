@@ -23,13 +23,13 @@ interface UseWorkspaceStripProps {
   catalogView?: StudioCatalogView;
   workspaceSummaries?: CatalogWorkspaceSummary[];
   createWorkspace: (workspace: Workspace, options?: { activate?: boolean }) => void;
-  deleteWorkspace: (id: string) => void;
+  deleteWorkspace: RunWorkspaceDeleteLifecycleArgs['deleteWorkspace'];
   renameWorkspace: (id: string, name: string) => void;
   updateWorkspaceAppearance?: (
     id: string,
     patch: { accent?: WorkspaceAccent | null; emoji?: string | null },
   ) => void;
-  clearWorkspace?: RunWorkspaceDeleteLifecycleArgs['clearWorkspace'];
+  onDeleted?: RunWorkspaceDeleteLifecycleArgs['onDeleted'];
   addToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
   onRequestDeleteWorkspace?: (workspace: WorkspaceWithThumbs) => void;
 }
@@ -46,7 +46,7 @@ export function useWorkspaceStrip({
   deleteWorkspace,
   renameWorkspace,
   updateWorkspaceAppearance,
-  clearWorkspace,
+  onDeleted,
   addToast,
   onRequestDeleteWorkspace,
 }: UseWorkspaceStripProps) {
@@ -102,28 +102,17 @@ export function useWorkspaceStrip({
         return;
       }
 
-      if (clearWorkspace) {
-        void runWorkspaceDeleteLifecycle({
-          workspaceId: id,
-          clearWorkspace,
-          deleteWorkspace,
-        })
-          .then(() => {
-            addToast(t('workspaces.toast.removed'), 'info');
-          })
-          .catch((error) => {
-            addToast(
-              error instanceof Error ? error.message : t('workspaces.toast.removeFailed'),
-              'error',
-            );
-          });
-        return;
-      }
-
-      deleteWorkspace(id);
-      addToast(t('workspaces.toast.removed'), 'info');
+      void runWorkspaceDeleteLifecycle({
+        workspaceId: id,
+        onDeleted,
+        deleteWorkspace,
+      })
+        .then(() => addToast(t('workspaces.toast.removed'), 'info'))
+        .catch(() => {
+          // WorkspaceContext reports the server's reason.
+        });
     },
-    [addToast, clearWorkspace, deleteWorkspace, onRequestDeleteWorkspace, workspacesWithThumbs],
+    [addToast, onDeleted, deleteWorkspace, onRequestDeleteWorkspace, workspacesWithThumbs],
   );
 
   const handleRenameWorkspace = useCallback(

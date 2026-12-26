@@ -185,7 +185,7 @@ export interface WorkspaceContextValue {
   workspaces: Workspace[];
   createWorkspace: (workspace: Workspace, options?: { activate?: boolean }) => void;
   adoptWorkspace: (workspace: Workspace, options?: { activate?: boolean }) => void;
-  deleteWorkspace: (id: string) => void;
+  deleteWorkspace: (id: string) => Promise<void>;
   renameWorkspace: (id: string, name: string) => void;
   updateWorkspaceAppearance: (
     id: string,
@@ -424,20 +424,25 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
   );
 
   const deleteWorkspace = useCallback(
-    (id: string) => {
+    async (id: string) => {
       if (id === DEFAULT_WORKSPACE_ID) {
         addToast(t('workspaces.error.protected'), 'warning');
         return;
       }
-      const previous = state.workspaces;
-      dispatch({ type: 'DELETE', id });
-      void deleteWorkspaceApi(id).catch((error) => {
+      try {
+        await deleteWorkspaceApi(id);
+        dispatch({ type: 'DELETE', id });
+      } catch (error) {
         runtimeLogger.error('Failed to delete workspace', error);
-        dispatch({ type: 'HYDRATE', workspaces: previous });
-        addToast(t('workspaces.error.delete'), 'error');
-      });
+        const message =
+          error instanceof StudioApiError && error.code === 'workspace_has_jobs'
+            ? t('workspaces.error.jobs')
+            : t('workspaces.error.delete');
+        addToast(message, 'error');
+        throw new Error(message, { cause: error });
+      }
     },
-    [addToast, state.workspaces],
+    [addToast],
   );
 
   const reorderWorkspaces = useCallback(

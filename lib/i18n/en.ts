@@ -332,6 +332,7 @@ export const en = {
   'workspaces.appearance.emoji': 'Emoji',
   'workspaces.error.create': 'Couldn’t create workspace. Check the Studio server.',
   'workspaces.error.protected': 'The default workspace cannot be deleted.',
+  'workspaces.error.jobs': 'Finish or resolve the jobs in this workspace before deleting it.',
   'workspaces.error.delete': 'Unable to delete workspace. Try again.',
   'workspaces.error.reorder': 'Unable to reorder workspaces.',
   'workspaces.error.rename': 'Couldn’t rename workspace. Check the Studio server and retry.',

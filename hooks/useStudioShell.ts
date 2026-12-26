@@ -614,6 +614,10 @@ export function useStudioShell(): StudioShellController {
     },
   });
 
+  const onWorkspaceDeleted = async (workspaceId: string) => {
+    clearWorkspaceSelection(workspaceId);
+    await refreshCatalogs();
+  };
   const {
     pendingConfirmation,
     closeConfirmation,
@@ -630,6 +634,7 @@ export function useStudioShell(): StudioShellController {
       await clearCatalogWorkspace(workspaceId);
       clearWorkspaceSelection(workspaceId);
     },
+    onDeleted: onWorkspaceDeleted,
     deleteWorkspace,
     resetStudio,
     emptyTrash: emptyCatalogTrash,
@@ -668,7 +673,7 @@ export function useStudioShell(): StudioShellController {
     deleteWorkspace,
     renameWorkspace,
     updateWorkspaceAppearance,
-    clearWorkspace: clearCatalogWorkspace,
+    onDeleted: onWorkspaceDeleted,
     addToast,
     onRequestDeleteWorkspace: requestDeleteWorkspace,
   });

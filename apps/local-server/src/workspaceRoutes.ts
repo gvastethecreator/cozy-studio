@@ -288,8 +288,8 @@ export function createWorkspaceRoutes(
       return c.json({ ok: true });
     }
     if (result && typeof result === 'object') {
-      const { error, failed } = result;
-      return c.json({ error, ...(failed && { failed }) }, result.status);
+      const { error, code, failed } = result;
+      return c.json({ error, code, ...(failed && { failed }) }, result.status);
     }
     return c.json({ error: 'Workspace not found' }, 404);
   });

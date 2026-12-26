@@ -11,6 +11,7 @@ function setup(strict = false) {
   const props = {
     addToast: vi.fn(),
     clearWorkspace: vi.fn(),
+    onDeleted: vi.fn(),
     deleteWorkspace: vi.fn(),
     resetStudio: vi.fn(),
     emptyTrash: vi.fn(),

@@ -44,6 +44,7 @@ interface PendingConfirmation extends ConfirmationRequest {
 interface UseStudioActionConfirmationsProps {
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   clearWorkspace: (workspaceId: string) => void | Promise<void>;
+  onDeleted: (workspaceId: string) => void | Promise<void>;
   /** Names the workspace in the archive confirmation, as delete does. */
   workspaces?: readonly { id: string; name?: string }[];
   deleteWorkspace: (workspaceId: string) => void | Promise<void>;
@@ -55,6 +56,7 @@ interface UseStudioActionConfirmationsProps {
 export function useStudioActionConfirmations({
   addToast,
   clearWorkspace,
+  onDeleted,
   workspaces,
   deleteWorkspace,
   resetStudio,
@@ -176,13 +178,13 @@ export function useStudioActionConfirmations({
         async () => {
           await runWorkspaceDeleteLifecycle({
             workspaceId: workspace.id,
-            clearWorkspace,
+            onDeleted,
             deleteWorkspace,
           });
         },
       );
     },
-    [clearWorkspace, deleteWorkspace, requestConfirmation],
+    [onDeleted, deleteWorkspace, requestConfirmation],
   );
 
   const requestEmptyTrash = useCallback(

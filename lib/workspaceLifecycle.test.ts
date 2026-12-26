@@ -43,9 +43,9 @@ describe('workspaceLifecycle', () => {
     expect(onViewChange).not.toHaveBeenCalled();
   });
 
-  it('keeps clear-before-delete ordering in workspace removal', async () => {
+  it('clears local state only after the server deletes the workspace', async () => {
     const calls: string[] = [];
-    const clearWorkspace = vi.fn(async () => {
+    const onDeleted = vi.fn(async () => {
       calls.push('clear');
     });
     const deleteWorkspace = vi.fn(async () => {
@@ -54,12 +54,17 @@ describe('workspaceLifecycle', () => {
 
     await runWorkspaceDeleteLifecycle({
       workspaceId: 'ws-4',
-      clearWorkspace,
+      onDeleted,
       deleteWorkspace,
     });
 
-    expect(clearWorkspace).toHaveBeenCalledWith('ws-4');
+    expect(onDeleted).toHaveBeenCalledWith('ws-4');
     expect(deleteWorkspace).toHaveBeenCalledWith('ws-4');
-    expect(calls).toEqual(['clear', 'delete']);
+    expect(calls).toEqual(['delete', 'clear']);
+    deleteWorkspace.mockRejectedValueOnce(new Error('busy'));
+    await expect(
+      runWorkspaceDeleteLifecycle({ workspaceId: 'ws-4', onDeleted, deleteWorkspace }),
+    ).rejects.toThrow('busy');
+    expect(onDeleted).toHaveBeenCalledTimes(1);
   });
 });

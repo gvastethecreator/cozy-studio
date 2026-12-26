@@ -363,6 +363,8 @@ function useStyleCatalogLayout(
   // openings preserve its scroll state without an extra effect-driven frame.
   if (explorerOpen && !catalogMounted) setCatalogMounted(true);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // The advanced panel lives inside the catalog, which can also close from the workspace.
+  if (advancedOpen && !explorerOpen) setAdvancedOpen(false);
   const advancedPanelRef = useRef<HTMLDivElement>(null);
   const catalogRootRef = useRef<HTMLElement>(null);
   const closeStyleCatalog = useCallback(() => {

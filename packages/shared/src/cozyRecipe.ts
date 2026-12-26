@@ -61,6 +61,8 @@ export interface CozyRecipeWildcardPick extends RecipeSelection {
 
 /** v2: how the prompt template's wildcards resolved for this image. */
 export interface CozyRecipeWildcards {
+  fields?: { path: string; template: string; resolved: string; picks: CozyRecipeWildcardPick[] }[];
+  negativePicks?: CozyRecipeWildcardPick[];
   seed: number;
   mode: 'perImage' | 'perBatch' | 'everyCombination';
   /** The image's position in its batch or combination order. */
@@ -318,13 +320,33 @@ function parseWildcards(value: unknown): CozyRecipeWildcards | null {
   const index = finiteNumber(value.index);
   const mode = value.mode as CozyRecipeWildcards['mode'];
   if (seed === null || index === null || index < 0 || !WILDCARD_MODES.has(mode)) return null;
-  const picks = Array.isArray(value.picks)
-    ? value.picks
-        .slice(0, 64)
-        .map(parseWildcardPick)
-        .filter((pick): pick is CozyRecipeWildcardPick => pick !== null)
+  const parsePicks = (picks: unknown) =>
+    Array.isArray(picks)
+      ? picks
+          .slice(0, 64)
+          .map(parseWildcardPick)
+          .filter((pick): pick is CozyRecipeWildcardPick => pick !== null)
+      : [];
+  const fields = Array.isArray(value.fields)
+    ? value.fields.slice(0, 512).flatMap((field) => {
+        if (!isRecord(field)) return [];
+        const path = nonEmpty(field.path, 256),
+          template = text(field.template),
+          resolved = text(field.resolved);
+        return path && template !== null && resolved !== null
+          ? [{ path, template, resolved, picks: parsePicks(field.picks) }]
+          : [];
+      })
     : [];
-  return { seed, mode, index, picks };
+  const negativePicks = parsePicks(value.negativePicks);
+  return {
+    seed,
+    mode,
+    index,
+    picks: parsePicks(value.picks),
+    ...(fields.length && { fields }),
+    ...(negativePicks.length && { negativePicks }),
+  };
 }
 
 /** Build a clean v2 record. Every field passes the same filter the reader applies. */

@@ -50,6 +50,7 @@ import {
   type StyleRuntimePack,
 } from '../components/recipes/stylesData';
 import { buildGeneratedImageContextAttachment } from './useGenerationConfig';
+import { mapInstructions } from '../packages/shared/src/wildcards/fields';
 import { pinPicks } from '../packages/shared/src/wildcards/resolve';
 import {
   currentWildcardLists,
@@ -97,6 +98,7 @@ export interface ImageRecipeRestoreWarnings {
 }
 
 export interface ImageRecipeRestorePlan {
+  samePicks?: Partial<ImageGenerationConfig>;
   config: ImageGenerationConfig;
   restoreOriginalReferences: boolean;
   warnings: ImageRecipeRestoreWarnings;
@@ -401,6 +403,28 @@ export async function buildImageRecipeRestorePlan(
   if (restoredSlots.length > 0 && (!recipe.recipeId || resolvedRecipeId === 'styles')) {
     nextConfig = projectStyleCompositionDraft(nextConfig);
   }
+  const samePicks: Partial<ImageGenerationConfig> = {};
+  const roll = recipe.wildcards;
+  const pinned = roll?.picks.length ? pinPicks(recipe.prompt, roll.picks) : null;
+  if (pinned && pinned !== recipe.prompt) samePicks.prompt = pinned;
+  if (roll?.negativePicks?.length && nextConfig.negativePrompt) {
+    const negative = pinPicks(nextConfig.negativePrompt, roll.negativePicks);
+    if (negative && negative !== nextConfig.negativePrompt) samePicks.negativePrompt = negative;
+  }
+  const paths = owner?.workflow.instructionFields;
+  if (paths && nextConfig.recipeParams && roll?.fields?.length) {
+    // Imported images supply values only. The installed owner decides which paths can change.
+    const fields = new Map(roll.fields.map((field) => [field.path, field]));
+    let changed = false;
+    const params = mapInstructions(nextConfig.recipeParams, paths, (path, text) => {
+      const field = fields.get(path);
+      if (!field?.picks.length) return text;
+      const value = pinPicks(field.template, field.picks) ?? field.resolved;
+      if (value !== text) changed = true;
+      return value;
+    });
+    if (changed) samePicks.recipeParams = params;
+  }
   const missingWildcardLists = recipe.prompt.includes('@{')
     ? unknownWildcardLists(
         recipe.prompt,
@@ -410,6 +434,7 @@ export async function buildImageRecipeRestorePlan(
 
   return {
     config: nextConfig,
+    ...(Object.keys(samePicks).length && { samePicks }),
     restoreOriginalReferences: matchedAttachments.length > 0,
     warnings: {
       missingWorkflow,
@@ -573,31 +598,24 @@ export function useLoadImageRecipe({
             }
           : undefined;
       // The template comes back (New picks); the toast offers the same picks as pinned chips.
-      const picks = inspection.recipe?.wildcards?.picks ?? [];
-      const samePrompt = picks.length ? pinPicks(plan.config.prompt ?? '', picks) : null;
-      if (samePrompt && samePrompt !== plan.config.prompt && workflowAction) {
-        addToast(warning ?? t('imageRecipe.restored'), 'warning', 12_000, workflowAction);
-        addToast(t('imageRecipe.newPicks'), 'info', 10_000, {
-          label: t('imageRecipe.samePicks'),
-          run: async () => {
-            await handleLoadRecipe(
-              { ...generationConfigRef.current, prompt: samePrompt },
-              { quiet: true },
-            );
+      const samePicks = plan.samePicks;
+      if (samePicks) {
+        if (workflowAction)
+          addToast(warning ?? t('imageRecipe.restored'), 'warning', 12_000, workflowAction);
+        addToast(
+          workflowAction ? t('imageRecipe.newPicks') : (warning ?? t('imageRecipe.newPicks')),
+          workflowAction ? 'info' : warning ? 'warning' : 'success',
+          10_000,
+          {
+            label: t('imageRecipe.samePicks'),
+            run: async () => {
+              await handleLoadRecipe(
+                { ...generationConfigRef.current, ...samePicks },
+                { quiet: true },
+              );
+            },
           },
-        });
-        return true;
-      }
-      if (samePrompt && samePrompt !== plan.config.prompt) {
-        addToast(warning ?? t('imageRecipe.newPicks'), warning ? 'warning' : 'success', 10_000, {
-          label: t('imageRecipe.samePicks'),
-          run: async () => {
-            await handleLoadRecipe(
-              { ...generationConfigRef.current, prompt: samePrompt },
-              { quiet: true },
-            );
-          },
-        });
+        );
         return true;
       }
       addToast(

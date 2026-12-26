@@ -224,6 +224,8 @@ export function buildJobRecipe(
         mode: wildcards.mode,
         index: wildcards.index,
         picks: wildcards.picks,
+        ...(wildcards.fields && { fields: wildcards.fields }),
+        ...(wildcards.negativePicks && { negativePicks: wildcards.negativePicks }),
       },
     }),
   };

@@ -2279,6 +2279,7 @@ export function createMcpRoutes({
               mode: 'perImage' | 'perBatch' | 'everyCombination';
               template: string;
               resolvedPrompt: string;
+              fields?: { path: string; resolved: string }[];
               picks: { list: string; value: string; depth: number }[];
             };
           }[];
@@ -2404,6 +2405,9 @@ export function createMcpRoutes({
               jobs: (body?.items ?? []).map(({ wildcards }) => ({
                 index: wildcards?.index ?? 0,
                 resolvedPrompt: wildcards?.resolvedPrompt.slice(0, 4000) ?? '',
+                ...(wildcards?.fields && {
+                  fields: wildcards.fields.map(({ path, resolved }) => ({ path, resolved })),
+                }),
                 picks: (wildcards?.picks ?? []).map(({ list, value, depth }) => ({
                   list,
                   value,

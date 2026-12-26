@@ -225,6 +225,8 @@ export function createJobBatchRoutes({
             template: wildcards.template,
             resolvedPrompt: input.prompt,
             picks: wildcards.picks,
+            ...(wildcards.fields && { fields: wildcards.fields }),
+            ...(wildcards.negativePicks && { negativePicks: wildcards.negativePicks }),
           },
         }),
       });

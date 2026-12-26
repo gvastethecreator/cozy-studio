@@ -53,6 +53,40 @@ describe('load recipe of a workflow extension', () => {
     expect(plan?.warnings.workflow).toMatchObject({ upgradeFailure: 'boom', dropped: ['power'] });
   });
 
+  it('offers the recorded field choice even when the prompt had no picks', async () => {
+    const template = '{gold|silver}';
+    const owner = {
+      ...workflow,
+      instructionFields: ['detail'],
+      schema: { ...schema, properties: { ...schema.properties, detail: { type: 'string' } } },
+    };
+    const plan = await buildImageRecipeRestorePlan(
+      inspection({
+        workflow: { ...saved, paramsVersion: 2 },
+        controls: { detail: template },
+        wildcards: {
+          picks: [],
+          fields: [
+            {
+              path: 'detail',
+              template,
+              resolved: 'gold',
+              picks: [{ token: template, value: 'gold', depth: 0 }],
+            },
+          ],
+        },
+      }),
+      config,
+      {
+        extensions: [
+          { id: manifest.id, title: manifest.title, state: 'enabled', workflows: [owner] },
+        ] as never,
+      },
+    );
+    expect(plan?.config.recipeParams?.detail).toBe(template);
+    expect(plan?.samePicks?.recipeParams?.detail).toBe('gold');
+  });
+
   it('keeps matching settings and filters newer ones without trying to upgrade', async () => {
     const upgradeParams = vi.fn();
     const deps = { extensions: extension('enabled'), upgradeParams };

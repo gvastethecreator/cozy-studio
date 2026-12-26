@@ -90,7 +90,7 @@ import {
   type ExtensionSupervisor,
   type SupervisorOptions,
 } from './supervisor';
-import type { ExtensionTrustStore } from './trustStore';
+import type { ExtensionInstallRecord, ExtensionTrustStore } from './trustStore';
 import type { CodeExtensionWildcardFile } from '../../wildcards/extensionLists';
 import type { CodeExtensionHelperFiles } from '../../helpers/sources';
 import type {
@@ -575,11 +575,15 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
    * that source's release index, under the official publisher, with the files unchanged since.
    * Until release signing lands, the source and the pinned files are the whole proof.
    */
-  async function isOfficial(installed: InstalledCodeExtension, origin: 'installed' | 'dev') {
+  async function isOfficial(
+    installed: InstalledCodeExtension,
+    origin: 'installed' | 'dev',
+    receipt?: ExtensionInstallRecord,
+  ) {
+    if (origin !== 'installed') return false;
     const { manifest } = installed;
-    const record = options.trust.install(manifest.id);
+    const record = receipt ?? options.trust.install(manifest.id);
     return (
-      origin === 'installed' &&
       record !== null &&
       options.official.sources.includes(record.source) &&
       extensionPublisher(manifest.id) === options.official.publisher &&
@@ -1821,7 +1825,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         if (
           !record?.verifiedWorkflowOffer ||
           record.archiveSha256 !== approval.workflowSha256 ||
-          !(await isOfficial(installed, origin)) ||
+          !(await isOfficial(installed, origin, record)) ||
           (await evaluate(installed)).state !== 'disabled'
         )
           throw new ExtensionHostError(
@@ -1837,7 +1841,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
         const { recipeId, label } = transfer;
         const migration = options.runMigration;
         const record = options.trust.install(id);
-        if (!migration || !record?.runOwnerKey || !(await isOfficial(installed, origin)))
+        if (!migration || !record?.runOwnerKey || !(await isOfficial(installed, origin, record)))
           throw new ExtensionHostError(
             'extension_blocked',
             label + ' requires a verified installation.',

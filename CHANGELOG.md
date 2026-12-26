@@ -41,6 +41,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Trash:** an image whose file is gone can no longer be restored as an empty entry. A deletion that was cut off finishes at the next start.
 - Changes to your own styles in Settings show at once in the style browser and in the open mix.
 - An extension you uninstall can be installed again without a reload (Settings → Extensions).
+- **Undo a move between workspaces** and each image gets back its file and its collections, also after a restart (Library → Move to workspace). Agents can undo it too.
+- A folder path you typed for agents stays while you change section. Studio says when the folder is already allowed and when it is saved (Settings → Agents).
+- Two Studios open at once no longer undo each other’s extension permissions.
 
 ### Around Studio
 

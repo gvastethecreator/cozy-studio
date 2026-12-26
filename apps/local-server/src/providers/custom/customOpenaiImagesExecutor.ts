@@ -234,7 +234,10 @@ export function createCustomOpenaiImagesExecutor({
           );
         }
 
-        const json: unknown = yield* providerBody(() => response.json());
+        const json: unknown = yield* providerBody(async () => {
+          const text = await response.text();
+          return text.trim() ? JSON.parse(text) : null;
+        });
         const first = isRecord(json) && Array.isArray(json.data) ? json.data[0] : null;
         const files = { resolveLibraryPath: resolveLibrary, mkdir, writeFile, now };
         const common = {

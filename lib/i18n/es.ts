@@ -604,6 +604,9 @@ export const es: Dictionary = {
   },
   'library.move.target': 'Espacio',
   'library.move.new': 'Nuevo espacio…',
+  'library.move.targetGone':
+    'El espacio que elegiste ya no está disponible. Confirma el nuevo destino o elige otro.',
+  'library.move.confirmTarget': 'Confirmar destino',
   'library.move.loadFailed': 'No se pudieron cargar los espacios.',
   'library.move.loading': 'Cargando espacios…',
   'library.move.submit': 'Mover',

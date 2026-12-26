@@ -586,6 +586,9 @@ export const en = {
   },
   'library.move.target': 'Workspace',
   'library.move.new': 'New workspace…',
+  'library.move.targetGone':
+    'The workspace you chose is no longer available. Confirm the new destination or choose another.',
+  'library.move.confirmTarget': 'Confirm destination',
   'library.move.loadFailed': 'Could not load workspaces.',
   'library.move.loading': 'Loading workspaces…',
   'library.move.submit': 'Move',

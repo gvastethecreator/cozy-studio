@@ -44,36 +44,48 @@ export function MoveToWorkspaceDialog({
   const { addToast } = useToastUi();
   const { adoptWorkspace } = useWorkspaceState();
   const { summaries, isLoaded: counted } = useCatalogWorkspaceSummaries();
-  const [workspaces, setWorkspaces] = useState<StudioWorkspace[] | null>(null);
-  const [target, setTarget] = useState('');
+  const [loaded, setLoaded] = useState<{
+    workspaces: StudioWorkspace[];
+    imageIds: string[];
+  } | null>(null);
+  const workspaces = loaded?.workspaces;
+  const [{ target, targetChanged }, setChoice] = useState({ target: '', targetChanged: false });
   const [newName, setNewName] = useState('');
-  const [previous, setPrevious] = useState<Awaited<ReturnType<typeof previewMoveUndo>>>([]);
+  const [undoRefs, setUndoRefs] = useState<Awaited<ReturnType<typeof previewMoveUndo>>>([]);
   const [moving, setMoving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const newNameRef = useRef<HTMLInputElement>(null);
+  const warningRef = useRef<HTMLParagraphElement>(null);
   const others = (list: StudioWorkspace[]) =>
     workspaceId === '@all' ? list : list.filter(({ id }) => id !== workspaceId);
   useEffect(() => {
     let active = true;
     setLoadError(null);
-    setPrevious([]);
+    setUndoRefs([]);
     void previewMoveUndo(imageIds).then(
       (refs) => {
-        if (active) setPrevious(refs);
+        if (active) setUndoRefs(refs);
       },
       () => {
-        if (active) setPrevious([]);
+        if (active) setUndoRefs([]);
       },
     );
     listWorkspaces().then(
       (list) => {
         if (!active) return;
-        setWorkspaces(list);
-        setTarget(others(list)[0]?.id ?? NEW);
+        const destinations = others(list);
+        setLoaded({ workspaces: list, imageIds });
+        setChoice((choice) =>
+          choice.target === NEW || destinations.some(({ id }) => id === choice.target)
+            ? choice
+            : { target: destinations[0]?.id ?? NEW, targetChanged: Boolean(choice.target) },
+        );
       },
       (error: unknown) => {
-        if (active) setLoadError(error instanceof Error ? error.message : '');
+        if (!active) return;
+        setLoaded(null);
+        setLoadError(error instanceof Error ? error.message : '');
       },
     );
     return () => {
@@ -82,12 +94,19 @@ export function MoveToWorkspaceDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `others` depends on workspaceId only.
   }, [workspaceId, attempt, imageIds]);
   const creating = target === NEW;
+  const hasWorkspaces = Boolean(workspaces);
   useEffect(() => {
-    if (creating) newNameRef.current?.focus();
-  }, [creating]);
+    if (targetChanged) warningRef.current?.scrollIntoView({ block: 'nearest' });
+    else if (creating) newNameRef.current?.focus();
+  }, [targetChanged, creating, hasWorkspaces]);
+
+  // The title, the submitted selection and any Undo offer must describe the same images.
+  const ready = loaded?.imageIds === imageIds && imageIds.length > 0;
+  const previous = ready ? undoRefs : [];
+  const canMove = ready && !targetChanged && target && (!creating || newName.trim());
 
   const move = async () => {
-    if (moving || !workspaces || !target || (creating && !newName.trim())) return;
+    if (moving || !workspaces || !canMove) return;
     setMoving(true);
     try {
       let destination = workspaces.find(({ id }) => id === target);
@@ -98,8 +117,8 @@ export function MoveToWorkspaceDialog({
         });
         adoptWorkspace(mapStudioWorkspaceToUi(destination), { activate: false });
         // If the move fails now, the next try uses the workspace that this one made.
-        setWorkspaces([...workspaces, destination]);
-        setTarget(destination.id);
+        setLoaded({ workspaces: [...workspaces, destination], imageIds });
+        setChoice({ target: destination.id, targetChanged: false });
       }
       const { id, name } = destination;
       const result = await moveCatalogImages(id, imageIds);
@@ -122,7 +141,7 @@ export function MoveToWorkspaceDialog({
     }
   };
   const undo = async () => {
-    if (moving) return;
+    if (moving || !ready) return;
     setMoving(true);
     try {
       const restored = await undoCatalogMove(previous);
@@ -144,7 +163,7 @@ export function MoveToWorkspaceDialog({
     value: id,
     checked: target === id,
     disabled: moving,
-    onChange: () => setTarget(id),
+    onChange: () => setChoice({ target: id, targetChanged: false }),
   });
   return createPortal(
     <TaskDialog
@@ -153,11 +172,12 @@ export function MoveToWorkspaceDialog({
       hint={t('library.move.description', { count: imageIds.length })}
       busy={moving}
       initialFocus="input:checked"
+      className="overflow-clip"
       bodyClassName="px-3"
       onSubmit={() => void move()}
       action={{
         label: t('library.move.submit'),
-        disabled: !workspaces || !target || (creating && !newName.trim()),
+        disabled: !canMove,
         status: moving ? 'pending' : undefined,
         pendingLabel: t('library.move.moving'),
       }}
@@ -186,6 +206,21 @@ export function MoveToWorkspaceDialog({
       ) : (
         <fieldset className="grid min-w-0 gap-0.5">
           <legend className="sr-only">{t('library.move.target')}</legend>
+          {targetChanged && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
+              <p ref={warningRef} role="alert" className="text-[color:var(--wb-warning)]">
+                {t('library.move.targetGone')}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setChoice({ target, targetChanged: false })}
+              >
+                {t('library.move.confirmTarget')}
+              </Button>
+            </div>
+          )}
           {others(workspaces).map(({ id, name, accent, emoji }) => (
             <label key={id} className="task-option">
               <input {...row(id)} className="sr-only" />

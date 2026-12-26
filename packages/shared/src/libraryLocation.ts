@@ -32,6 +32,8 @@ export interface LibraryProblem {
     | 'no-permission'
     | 'in-use'
     | 'original-newer'
+    | 'drive-offline'
+    | 'unreadable'
     | 'original-unreadable'
     | 'other';
   /** The text of the system, shown as a secondary detail. */

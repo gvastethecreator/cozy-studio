@@ -15,7 +15,10 @@ export const en = {
   'libraryLocation.unconfirmedTitle': 'Data drive disconnected',
   'libraryLocation.unconfirmedSummary':
     'Reconnect and check again, or use this folder if you moved it here.',
-  'libraryLocation.failedTitle': 'Studio could not update the data folder',
+  'libraryLocation.failedTitle': 'Studio could not open the data folder',
+  'libraryLocation.driveOffline': 'Reconnect the drive that holds the data folder, then try again.',
+  'libraryLocation.databaseUnreadable':
+    'Studio can’t read the database. Check the data folder or restore a backup, then try again.',
   'libraryLocation.failedSummary': 'Images unchanged. Fix the issue below and retry.',
   'libraryLocation.workingTitle': 'Studio is updating your data folder',
   'libraryLocation.workingSummary':
@@ -42,7 +45,7 @@ export const en = {
   'libraryLocation.checkAgain': 'Check again',
   'libraryLocation.checkAgainHelp': 'Look at the folders again.',
   'libraryLocation.tryAgain': 'Try again',
-  'libraryLocation.tryAgainHelp': 'Retry the update in this data folder.',
+  'libraryLocation.tryAgainHelp': 'Try opening this data folder again.',
   'libraryLocation.filesHere': 'Files here',
   'libraryLocation.onlyOld': 'Only in the old folder',
   'libraryLocation.copyFirst': 'Copy the missing files into this folder first.',

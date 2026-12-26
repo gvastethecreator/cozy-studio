@@ -54,6 +54,8 @@ const PROBLEMS: Record<LibraryProblem['code'], TranslationKey> = {
   'no-permission': 'libraryLocation.errorNoPermission',
   'in-use': 'libraryLocation.errorInUse',
   'original-newer': 'libraryLocation.errorOriginalNewer',
+  'drive-offline': 'libraryLocation.driveOffline',
+  unreadable: 'libraryLocation.databaseUnreadable',
   'original-unreadable': 'libraryLocation.errorOriginalUnreadable',
   other: 'libraryLocation.errorOther',
 };

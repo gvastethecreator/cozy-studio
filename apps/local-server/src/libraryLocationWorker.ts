@@ -72,6 +72,8 @@ function migrate(folder: string): LibraryLocation | null {
 function work(opened: string, choice: LibraryChoice | 'start'): LibraryLocation {
   onStep('checking');
   const inspection = inspectLibraryLocation(opened);
+  if (inspection.kind === 'ask' && inspection.state === 'failed')
+    return settleLibraryLocation(opened, { inspection });
   const answered = choice === 'use-this' || choice === 'use-original';
   const fold = inspection.kind === 'ready' && hasLargeJournal(inspection.folder);
   // A question writes nothing, so it also takes no lock inside the folder.

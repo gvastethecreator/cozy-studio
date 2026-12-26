@@ -18,6 +18,7 @@ import { migrateDatabase } from './db/migrations';
 import {
   answerLibraryLocation,
   inspectLibraryLocation,
+  readyLibraryFolder,
   removeLibraryLine,
   settleLibraryLocation,
   STALE_LINE_ENV,
@@ -74,6 +75,13 @@ function storedPaths(folder: string) {
 describe('a data folder that was moved or copied', () => {
   it('repairs a moved folder after a backup, so no stored path stays in the old one', () => {
     const [before, after] = [path.join(root, 'before'), path.join(root, 'after')];
+    const unreadable = path.join(root, 'unreadable');
+    touch(databaseOf(unreadable));
+    expect(readyLibraryFolder(unreadable)).toBeNull();
+    expect(answerLibraryLocation(unreadable, 'use-this')).toMatchObject({
+      waiting: true,
+      status: { state: 'failed', error: { code: 'unreadable' } },
+    });
     const outside = path.join(root, 'outside.png');
     seed(before, ['outputs/here.png', 'outputs/gone.png', outside]);
     touch(path.join(before, 'outputs/here.png'));

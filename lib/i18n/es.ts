@@ -12,7 +12,11 @@ export const es: Dictionary = {
   'libraryLocation.unconfirmedTitle': 'Unidad de datos desconectada',
   'libraryLocation.unconfirmedSummary':
     'Conecta la unidad y vuelve a comprobar, o usa esta carpeta si la moviste aquí.',
-  'libraryLocation.failedTitle': 'Studio no pudo actualizar la carpeta de datos',
+  'libraryLocation.failedTitle': 'Studio no pudo abrir la carpeta de datos',
+  'libraryLocation.driveOffline':
+    'Vuelve a conectar la unidad de la carpeta de datos e inténtalo de nuevo.',
+  'libraryLocation.databaseUnreadable':
+    'Studio no puede leer la base de datos. Revisa la carpeta de datos o restaura una copia de seguridad y vuelve a intentarlo.',
   'libraryLocation.failedSummary':
     'Tus imágenes siguen intactas. Corrige el problema e inténtalo de nuevo.',
   'libraryLocation.workingTitle': 'Studio está actualizando tu carpeta de datos',
@@ -39,7 +43,7 @@ export const es: Dictionary = {
   'libraryLocation.checkAgain': 'Comprobar otra vez',
   'libraryLocation.checkAgainHelp': 'Volver a mirar las carpetas.',
   'libraryLocation.tryAgain': 'Reintentar',
-  'libraryLocation.tryAgainHelp': 'Volver a intentar la actualización en esta carpeta de datos.',
+  'libraryLocation.tryAgainHelp': 'Volver a abrir esta carpeta de datos.',
   'libraryLocation.filesHere': 'Archivos aquí',
   'libraryLocation.onlyOld': 'Solo en la carpeta anterior',
   'libraryLocation.copyFirst': 'Copia primero en esta carpeta los archivos que faltan.',

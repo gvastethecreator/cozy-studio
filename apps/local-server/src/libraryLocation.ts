@@ -647,7 +647,7 @@ type Inspection =
       kind: 'ask';
       folder: string;
       stored: string;
-      state: Exclude<LibraryQuestion['state'], 'failed'>;
+      state: LibraryQuestion['state'];
       problem?: LibraryProblem['code'];
       files?: FileCounts;
     };
@@ -698,13 +698,37 @@ function isDriveThere(
   return true;
 }
 
+/** An unavailable volume is not a new data folder. Check before startup creates anything. */
+function openingProblem(folder: string): LibraryProblem['code'] | null {
+  if (!existsSync(folder)) {
+    const connected =
+      process.platform === 'win32' ? existsSync(path.parse(folder).root) : isDriveThere(folder);
+    return connected ? null : 'drive-offline';
+  }
+  const file = databaseFile(folder);
+  try {
+    accessSync(folder, fsConstants.W_OK);
+    if (existsSync(file)) {
+      accessSync(path.dirname(file), fsConstants.W_OK);
+      accessSync(file, fsConstants.R_OK | fsConstants.W_OK);
+    }
+  } catch {
+    return 'no-permission';
+  }
+  return null;
+}
+
 /** Looks only; nothing is written. */
 export function inspectLibraryLocation(opened: string, depth = 0): Inspection {
   const ready = { kind: 'ready', folder: opened } as const;
+  const failed = (problem: LibraryProblem['code']) =>
+    ({ kind: 'ask', folder: opened, stored: opened, state: 'failed', problem }) as const;
+  const problem = openingProblem(opened);
+  if (problem) return failed(problem);
   if (!holdsStudioDatabase(opened)) return ready;
-  // A folder that cannot be read, or a schema this Studio refuses, is left to the normal open.
   const found = probe(opened);
-  if (!found?.stored || found.schema === 'newer' || found.schema === 'too-old') return ready;
+  if (!found) return failed('unreadable');
+  if (!found.stored || found.schema === 'newer' || found.schema === 'too-old') return ready;
   const { stored } = found;
   if (samePath(stored, opened)) return ready;
   // Another name of this folder: keep the name that the records use.
@@ -737,11 +761,13 @@ export function inspectLibraryLocation(opened: string, depth = 0): Inspection {
  * asked, or null when that takes the child process.
  */
 export function readyLibraryFolder(opened: string, depth = 0): string | null {
+  if (openingProblem(opened)) return null;
   if (!holdsStudioDatabase(opened)) return opened;
   // Every read goes through the journal, so a large one is left to the child process.
   if (hasLargeJournal(opened)) return null;
   const found = probe(opened);
-  if (!found || found.schema === 'newer' || found.schema === 'too-old') return opened;
+  if (!found) return null;
+  if (found.schema === 'newer' || found.schema === 'too-old') return opened;
   const { stored, schema } = found;
   const settled = (folder: string) => (schema === 'pending' ? null : folder);
   if (!stored || samePath(stored, opened)) return settled(opened);
@@ -864,7 +890,11 @@ export function answerLibraryLocation(
   options: SettleOptions = {},
 ): LibraryLocation {
   const inspection = options.inspection ?? inspectLibraryLocation(opened);
-  if (choice === 'check-again' || inspection.kind === 'ready')
+  if (
+    choice === 'check-again' ||
+    inspection.kind === 'ready' ||
+    (inspection.kind === 'ask' && inspection.state === 'failed')
+  )
     return settleLibraryLocation(opened, { ...options, inspection });
   const { folder, stored } = inspection;
   if (choice === 'use-this') {

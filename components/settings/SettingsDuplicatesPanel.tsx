@@ -134,7 +134,11 @@ function WorkspaceDuplicatesPanel({
 
   return (
     <section className="grid gap-(--space-2)" aria-label={t('settings.duplicates.heading')}>
-      <div role="status" aria-live="polite" className="studio-muted text-sm">
+      <div
+        role="status"
+        aria-live="polite"
+        className="studio-muted text-[length:var(--type-xs)] leading-(--type-xs-leading)"
+      >
         {phase === 'scanning' &&
           !result &&
           t('settings.duplicates.starting', { workspace: workspaceName })}
@@ -158,12 +162,18 @@ function WorkspaceDuplicatesPanel({
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-(--space-2) text-sm text-[color:var(--wb-warning)]">
+        <p
+          role="alert"
+          className="mt-(--space-2) text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-warning)]"
+        >
           {error}
         </p>
       )}
       {archiveResult && archiveResult.failed.length > 0 && (
-        <div role="alert" className="mt-(--space-2) text-sm text-[color:var(--wb-warning)]">
+        <div
+          role="alert"
+          className="mt-(--space-2) text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-warning)]"
+        >
           <p>{t('settings.duplicates.failed', { count: archiveResult.failed.length })}</p>
           <ul>
             {archiveResult.failed.map((failure) => (
@@ -265,7 +275,10 @@ function WorkspaceDuplicatesPanel({
             </fieldset>
           ))}
           {keepOne && (
-            <p role="alert" className="text-sm text-[color:var(--wb-warning)]">
+            <p
+              role="alert"
+              className="text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-warning)]"
+            >
               {t('settings.duplicates.keepOne')}
             </p>
           )}

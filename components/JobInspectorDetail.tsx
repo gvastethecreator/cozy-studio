@@ -120,11 +120,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
   const diagnostic = readLatestSubscriptionHttpDiagnostic(detail.events);
   const isFailure = status === 'failed';
   const title = isFailure ? t('inspector.failure.title') : t('inspector.failure.cancelledTitle');
-  const body = error
-    ? error
-    : isFailure
-      ? t('inspector.failure.noDetails')
-      : t('inspector.failure.cancelledBody');
+  const body = error || (isFailure ? t('inspector.failure.noDetails') : null);
 
   return (
     <section className="rounded-[var(--wb-radius)] border border-border bg-[color-mix(in_srgb,var(--wb-danger)_10%,transparent)] p-(--panel-inset)">
@@ -137,9 +133,11 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
           />
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-[color:var(--wb-danger)]">{title}</h3>
-            <p className="mt-2 text-[length:var(--type-ui)] leading-6 text-[color:var(--wb-danger)] [overflow-wrap:anywhere]">
-              {body}
-            </p>
+            {body && (
+              <p className="mt-2 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-danger)] [overflow-wrap:anywhere]">
+                {body}
+              </p>
+            )}
             {error && detail.job.error && !error.includes(detail.job.error.trim()) ? (
               <details className="studio-disclosure mt-2 text-[color:var(--wb-ink)]">
                 <summary>{t('inspector.failure.original')}</summary>
@@ -149,7 +147,7 @@ function JobFailureBanner({ detail }: { detail: JobDetailResponse }) {
               </details>
             ) : null}
             {isFailure && canRetryStudioJob(detail.job) ? (
-              <p className="mt-2 text-sm leading-snug text-[color:var(--wb-ink)]">
+              <p className="mt-2 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-muted)]">
                 {t('inspector.failure.retryHint')}
               </p>
             ) : null}
@@ -203,8 +201,8 @@ function JobStatusBanner({
                 <h3 className="text-sm font-semibold text-[color:var(--wb-warning)]">
                   {t('inspector.review.title')}
                 </h3>
-                <p className="mt-2 text-[length:var(--type-ui)] leading-6 text-[color:var(--wb-warning)]">
-                  {readableJobError(detail.job)} {t('inspector.review.hint')}{' '}
+                <p className="mt-2 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-warning)]">
+                  {readableJobError(detail.job)}{' '}
                   {canResumeStudioJob(detail.job)
                     ? t('inspector.review.canResume')
                     : t('inspector.review.cannotResume')}
@@ -213,7 +211,7 @@ function JobStatusBanner({
               </div>
 
               {hasReadableAssistantReply ? (
-                <div className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-2.5 text-xs leading-5 text-[color:var(--wb-warning)]">
+                <div className="rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] px-3 py-2.5 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-warning)]">
                   {t('inspector.review.replyCaptured')}
                 </div>
               ) : null}
@@ -402,7 +400,7 @@ function OutputPreviewStrip({
           <MediaImage width={14} height={14} className="text-accent-ink" />
           <span>{title}</span>
         </div>
-        <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
+        <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-muted)]">
           {emptyMessage}
         </div>
       </div>
@@ -421,7 +419,7 @@ function OutputPreviewStrip({
         ))}
       </div>
       {artifacts.length === 0 ? (
-        <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
+        <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-muted)]">
           {emptyMessage}
         </div>
       ) : null}
@@ -438,7 +436,7 @@ function ArtifactGallery({
 }) {
   if (artifacts.length === 0) {
     return (
-      <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-sm text-[color:var(--wb-muted)]">
+      <div className="rounded-[var(--wb-radius)] border border-dashed border-border bg-[color:var(--wb-well)] px-4 py-5 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-muted)]">
         {emptyMessage}
       </div>
     );
@@ -661,7 +659,7 @@ function JobOutputPreview({
             decoding="async"
           />
         ) : (
-          <div className="flex min-h-20 items-center justify-center p-4 text-sm text-[color:var(--wb-muted)]">
+          <div className="flex min-h-20 items-center justify-center p-4 text-[length:var(--type-xs)] leading-(--type-xs-leading) text-[color:var(--wb-muted)]">
             {t(
               pending
                 ? 'inspector.output.pendingBody'

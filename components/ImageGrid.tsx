@@ -3467,9 +3467,7 @@ function ImageGridNoMatches({ model }: { model: ImageGridModel }) {
               : 'library.filters.hidingWorkspace',
           { count: String(hidden) },
         )}
-        detail={t('library.filters.hidingHint', {
-          filters: filterChips.map((chip) => chip.label).join(' · '),
-        })}
+        detail={filterChips.map((chip) => chip.label).join(' · ')}
         actions={[
           {
             label: t('library.clearFilters'),

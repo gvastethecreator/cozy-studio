@@ -62,7 +62,7 @@ export function JobRetryButton({
       size="sm"
       type="button"
       aria-label={t(resume ? 'jobs.row.resumeJob' : 'jobs.row.retryJob', { prompt })}
-      data-tooltip={t(resume ? 'queue.resumeTooltip' : 'queue.retryTooltip')}
+      data-tooltip={t(resume ? 'queue.resumeTooltip' : 'activity.retryHint')}
       {...props}
     >
       <Retry aria-hidden="true" />

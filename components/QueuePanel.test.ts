@@ -205,7 +205,7 @@ describe('QueuePanel views', () => {
     unmount();
     render(React.createElement(QueuePanel, { onInspectJob: vi.fn(), onCancelServerJobs: vi.fn() }));
     expect(screen.queryByText('Review image only')).toBeNull();
-    expect(screen.getByText('Nothing here yet')).toBeTruthy();
+    expect(screen.getByText('No activity yet')).toBeTruthy();
   });
 
   it('hides prior finished jobs, preserves later results, and restores history', async () => {

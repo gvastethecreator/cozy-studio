@@ -260,7 +260,7 @@ describe('StudioSettingsModal provider defaults', () => {
     renderSettingsModal();
     fireEvent.click(screen.getByRole('button', { name: 'Maintenance' }));
     fireEvent.click(screen.getByRole('button', { name: 'Find duplicates in Test workspace' }));
-    await screen.findByText('4 of 4 images checked in Test workspace');
+    await screen.findByText('Test workspace · 4 of 4 checked');
     expect(
       screen
         .getByRole('checkbox', { name: 'Move image keeper to Trash' })
@@ -287,7 +287,7 @@ describe('StudioSettingsModal provider defaults', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move 2 to Trash' }));
     expect(archiveCatalogByFilter).not.toHaveBeenCalled();
     const confirmation = screen.getByRole('dialog', { name: 'Move 2 to Trash' });
-    expect(confirmation.textContent).toContain('restored from Trash');
+    expect(confirmation.textContent).toContain('You can restore images from Trash.');
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Move 2 to Trash' }));
     await waitFor(() =>
       expect(archiveCatalogByFilter).toHaveBeenCalledWith({
@@ -295,7 +295,7 @@ describe('StudioSettingsModal provider defaults', () => {
         workspaceId: 'default',
       }),
     );
-    await screen.findByText('3 of 3 images checked in Test workspace');
+    await screen.findByText('Test workspace · 3 of 3 checked');
     expect(screen.getByText('Moved 1 to Trash.')).toBeTruthy();
     expect(screen.getByText('locked: File is locked')).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'Move image copy to Trash' })).toBeNull();

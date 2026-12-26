@@ -54,7 +54,7 @@ describe('readableJobError', () => {
       'My server did not answer correctly. Try again.',
     );
     expect(read('400 Bad Request {"error":{"code":"moderation_blocked"}}').text).toBe(
-      'My server blocked this prompt for safety.',
+      'My server blocked this prompt for safety. Edit the prompt before retrying.',
     );
     expect(read('429 Too Many Requests', 18).text).toContain('18 s');
     const refused = read('401 Unauthorized');

@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Failed jobs point to the prompt or model settings to check before retrying.
 - Jobs in Review explain when the provider returned no image or an unreadable one.
 - An unreadable provider image no longer appears as a finished job with a broken tile.
 - Jobs show the wait time a custom image provider asks for before a retry.

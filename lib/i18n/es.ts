@@ -5483,8 +5483,10 @@ export const es: Dictionary = {
     '{provider} indicó un problema de saldo o facturación. Revisa tu cuenta antes de reintentar.',
   'jobRequest.busy': '{provider} limita las solicitudes. Espera un poco antes de reintentar.',
   'jobRequest.busyDelay': '{provider} pidió una pausa de {retryAfter} s antes de reintentar.',
-  'jobRequest.safety': '{provider} bloqueó este prompt por seguridad.',
-  'jobRequest.missing': '{provider} no encontró este modelo o esta dirección.',
+  'jobRequest.safety':
+    '{provider} bloqueó este prompt por seguridad. Edita el prompt antes de reintentar.',
+  'jobRequest.missing':
+    '{provider} no encontró este modelo o esta dirección. Revisa ambos en Ajustes.',
   'jobRequest.rejected':
     '{provider} no aceptó la solicitud. Revisa el modelo, el tamaño y las referencias.',
   'jobRequest.failed': '{provider} no respondió bien. Inténtalo de nuevo.',

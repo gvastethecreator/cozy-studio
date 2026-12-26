@@ -5352,8 +5352,9 @@ export const en = {
     '{provider} reported a billing or credit limit. Check your account before retrying.',
   'jobRequest.busy': '{provider} is limiting requests. Wait a little before retrying.',
   'jobRequest.busyDelay': '{provider} asked for a pause of {retryAfter} s before retrying.',
-  'jobRequest.safety': '{provider} blocked this prompt for safety.',
-  'jobRequest.missing': '{provider} did not find this model or address.',
+  'jobRequest.safety':
+    '{provider} blocked this prompt for safety. Edit the prompt before retrying.',
+  'jobRequest.missing': '{provider} did not find this model or address. Check both in Settings.',
   'jobRequest.rejected':
     '{provider} did not accept this request. Check the model, size and references.',
   'jobRequest.failed': '{provider} did not answer correctly. Try again.',

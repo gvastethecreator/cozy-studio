@@ -5030,21 +5030,21 @@ export const es: Dictionary = {
   },
   'generation.noOutcome': 'La generación terminó sin un resultado final.',
   'generation.partialCounts': {
-    one: 'Resultado parcial: {count} imagen lista. {failed} fallaron, {cancelled} se cancelaron y {review} necesitan revisión. Abre la Cola para recuperar el lote.',
+    one: 'Resultado parcial: {count} imagen lista. Fallidas: {failed}. Canceladas: {cancelled}. Por revisar: {review}. Abre Trabajos para recuperar el lote.',
     other:
-      'Resultado parcial: {count} imágenes listas. {failed} fallaron, {cancelled} se cancelaron y {review} necesitan revisión. Abre la Cola para recuperar el lote.',
+      'Resultado parcial: {count} imágenes listas. Fallidas: {failed}. Canceladas: {cancelled}. Por revisar: {review}. Abre Trabajos para recuperar el lote.',
   },
   'generation.partialNoCounts': {
-    one: 'Resultado parcial: {count} imagen lista. No hay recuentos del lote. Abre la Cola para recuperar el lote.',
+    one: 'Resultado parcial: {count} imagen lista. No hay recuentos del lote. Abre Trabajos para recuperar el lote.',
     other:
-      'Resultado parcial: {count} imágenes listas. No hay recuentos del lote. Abre la Cola para recuperar el lote.',
+      'Resultado parcial: {count} imágenes listas. No hay recuentos del lote. Abre Trabajos para recuperar el lote.',
   },
   'generation.complete': {
     one: 'Generación completa: {count} imagen lista en {duration} s',
     other: 'Generación completa: {count} imágenes listas en {duration} s',
   },
   'generation.editPartial':
-    'La imagen editada está lista, pero hay que revisar el estado del lote. Abre la Cola.',
+    'La imagen editada está lista, pero hay que revisar el estado del lote. Abre Trabajos.',
   'generation.editComplete': 'Edición de imagen completa',
   'jobs.detailLoadFailed': 'No se pudo cargar el detalle del trabajo elegido',
   'jobs.detailErrorTitle': 'Detalles del trabajo',
@@ -5628,7 +5628,7 @@ export const es: Dictionary = {
   'api.offline': 'El servidor local de Studio no responde.',
   'api.requestFailed': 'Falló la petición al servidor local: {status}',
   'api.jobNeedsReview':
-    'El trabajo {id} necesita revisión. Mira el resultado del proveedor en la Cola.',
+    'El trabajo {id} necesita revisión. Mira el resultado del proveedor en Trabajos.',
   'api.jobStatus': 'Trabajo local de Studio: {status}',
   'generation.refsLoading': 'Espera a que terminen de cargar las referencias antes de generar.',
   'generation.noImages': 'No se generó ninguna imagen. Revisa el prompt o el contexto.',

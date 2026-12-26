@@ -65,7 +65,7 @@ export async function retryStudioJobById(
 export class BatchSubmissionUncertainError extends Error {
   constructor(readonly batchId: string) {
     super(
-      `Batch ${batchId} may have been accepted, but its acknowledgement was lost. Open Queue to reconcile it before generating again.`,
+      `Batch ${batchId} may have been accepted, but its acknowledgement was lost. Open Jobs to reconcile it before generating again.`,
     );
     this.name = 'BatchSubmissionUncertainError';
   }

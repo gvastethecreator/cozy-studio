@@ -4913,21 +4913,21 @@ export const en = {
   },
   'generation.noOutcome': 'Generation ended without a terminal outcome.',
   'generation.partialCounts': {
-    one: 'Partial result: {count} asset ready. {failed} failed, {cancelled} cancelled, {review} need review. Open Queue to recover the batch.',
+    one: 'Partial result: {count} asset ready. Failed: {failed}. Cancelled: {cancelled}. To review: {review}. Open Jobs to recover the batch.',
     other:
-      'Partial result: {count} assets ready. {failed} failed, {cancelled} cancelled, {review} need review. Open Queue to recover the batch.',
+      'Partial result: {count} assets ready. Failed: {failed}. Cancelled: {cancelled}. To review: {review}. Open Jobs to recover the batch.',
   },
   'generation.partialNoCounts': {
-    one: 'Partial result: {count} asset ready. Batch counts are unavailable. Open Queue to recover the batch.',
+    one: 'Partial result: {count} asset ready. Batch counts are unavailable. Open Jobs to recover the batch.',
     other:
-      'Partial result: {count} assets ready. Batch counts are unavailable. Open Queue to recover the batch.',
+      'Partial result: {count} assets ready. Batch counts are unavailable. Open Jobs to recover the batch.',
   },
   'generation.complete': {
     one: 'Generation complete: {count} asset ready in {duration}s',
     other: 'Generation complete: {count} assets ready in {duration}s',
   },
   'generation.editPartial':
-    'Edited image is ready, but batch status needs reconciliation. Open Queue.',
+    'Edited image is ready, but batch status needs reconciliation. Open Jobs.',
   'generation.editComplete': 'Image edit complete',
   'jobs.detailLoadFailed': 'Unable to load the selected job detail',
   'jobs.detailErrorTitle': 'Job details',
@@ -5495,7 +5495,7 @@ export const en = {
   'extensions.run.notSettings': 'it answered something that is not a set of settings',
   'api.offline': "Studio's local server is not responding.",
   'api.requestFailed': 'Local studio request failed: {status}',
-  'api.jobNeedsReview': 'Job {id} needs review. Inspect its provider result in Queue.',
+  'api.jobNeedsReview': 'Job {id} needs review. Inspect its provider result in Jobs.',
   'api.jobStatus': 'Local studio job {status}',
   'generation.refsLoading': 'Wait for reference images to finish loading before generating.',
   'generation.noImages': 'No assets were synthesized. Please check your prompt or context.',

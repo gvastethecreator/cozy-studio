@@ -762,7 +762,7 @@ export async function runLocalGeneration({
 
     const batch = await getStudioJobBatchSummary(accepted.id).catch((error) => {
       onProgress?.(
-        `Batch counts are unavailable. Open Queue to reconcile: ${error instanceof Error ? error.message : String(error)}`,
+        `Batch counts are unavailable. Open Jobs to reconcile: ${error instanceof Error ? error.message : String(error)}`,
       );
       return null;
     });

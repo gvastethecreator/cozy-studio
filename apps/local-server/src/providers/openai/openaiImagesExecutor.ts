@@ -122,9 +122,15 @@ export function createOpenaiImagesExecutor({
               ? legacySize(payload.output.aspectRatio)
               : resolveCodexHttpImageSize(payload.output)
             : null;
+        // GIFs require auto, and older models only accept three canvas shapes.
+        const ratio = payload.output.aspectRatio;
+        const describeRatio =
+          ratio &&
+          (gifOutput ||
+            (model.startsWith('gpt-image-1') && !['1:1', '3:2', '2:3'].includes(ratio)));
         const requestBody = {
           model,
-          prompt: payload.prompt,
+          prompt: describeRatio ? `${payload.prompt}\n\nAspect ratio: ${ratio}` : payload.prompt,
           ...(size ? { size } : {}),
           ...(gifOutput ? { output_format: 'gif', n: 1 } : {}),
         };

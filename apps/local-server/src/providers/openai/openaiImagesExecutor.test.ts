@@ -251,7 +251,7 @@ describe('OpenAI Images executor', () => {
     const result = await execute();
     expect(requests[0]).toEqual({
       model: 'gpt-image-2.6-sunburst',
-      prompt: expect.stringContaining('seamless loop'),
+      prompt: expect.stringMatching(/seamless loop[\s\S]*Aspect ratio: 16:9/),
       size: 'auto',
       output_format: 'gif',
       n: 1,

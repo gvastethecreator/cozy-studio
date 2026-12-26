@@ -706,11 +706,7 @@ function useInstallableCodeExtensions(
       setItems(
         sources.flatMap((source) =>
           source.extensions
-            .filter(
-              (extension) =>
-                extension.kind === 'code' &&
-                (extension.installedVersion === null || extension.updateAvailable),
-            )
+            .filter((extension) => extension.kind === 'code')
             .map((extension) => ({ sourceId: source.id, source: source.label, extension })),
         ),
       );
@@ -745,15 +741,16 @@ function useInstallableCodeExtensions(
 }
 
 function InstallButton({
+  update = false,
   item,
   offers,
 }: {
   item: InstallableCode;
+  update?: boolean;
   offers: ReturnType<typeof useInstallableCodeExtensions>;
 }) {
   const { t } = useT();
   const installing = offers.busy === `${item.sourceId}:${item.extension.id}`;
-  const update = item.extension.updateAvailable;
   const label = t('extensions.available.update', { version: item.extension.version });
   return (
     <Button
@@ -960,7 +957,7 @@ export function CodeExtensionsPanel({
         <ExtensionRow
           extension={extension}
           index={index}
-          update={update ? <InstallButton item={update} offers={offers} /> : null}
+          update={update ? <InstallButton update item={update} offers={offers} /> : null}
           keys={keys}
           requested={requestedId === extension.id}
           onTrust={() => setTrusting(extension)}

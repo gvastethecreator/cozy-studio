@@ -456,6 +456,23 @@ function readImageBytesLimited(
   );
 }
 
+function writeImageTranscript(
+  files: ExternalProviderFileDependencies,
+  safeJobId: string,
+  providerSlug: string,
+  details: Record<string, unknown>,
+) {
+  const dir = files.resolveLibraryPath('transcripts', safeJobId);
+  const transcriptPath = path.join(dir, `${providerSlug}.json`);
+  try {
+    files.mkdir(dir, { recursive: true });
+    files.writeFile(transcriptPath, JSON.stringify(details, null, 2), 'utf8');
+  } catch {
+    // Job details can skip a missing diagnostic. Keep the images already saved.
+  }
+  return transcriptPath;
+}
+
 export function storeHostedImageResult({
   providerId,
   providerSlug,
@@ -532,29 +549,18 @@ export function storeHostedImageResult({
       files.mkdir(path.dirname(outputPath), { recursive: true });
       files.writeFile(outputPath, validated.buffer);
 
-      const transcriptDir = files.resolveLibraryPath('transcripts', safeJobId);
-      files.mkdir(transcriptDir, { recursive: true });
-      const transcriptPath = path.join(transcriptDir, `${providerSlug}.json`);
-      files.writeFile(
-        transcriptPath,
-        JSON.stringify(
-          {
-            providerId,
-            model,
-            endpointBase,
-            sourceSpecId: compiledInput.sourceSpecId,
-            task: compiledInput.task,
-            outputPath,
-            requestAttempts,
-            imageAttempts,
-            ...(diagnostics ? { diagnostics } : {}),
-            responseShape: isRecord(responseJson) ? Object.keys(responseJson).sort() : [],
-          },
-          null,
-          2,
-        ),
-        'utf8',
-      );
+      const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
+        providerId,
+        model,
+        endpointBase,
+        sourceSpecId: compiledInput.sourceSpecId,
+        task: compiledInput.task,
+        outputPath,
+        requestAttempts,
+        imageAttempts,
+        ...(diagnostics ? { diagnostics } : {}),
+        responseShape: isRecord(responseJson) ? Object.keys(responseJson).sort() : [],
+      });
 
       return {
         assets: [{ type: 'file', sourcePath: outputPath, mimeType }],
@@ -612,34 +618,18 @@ export function storeInlineImageResult({
       files.mkdir(path.dirname(outputPath), { recursive: true });
       files.writeFile(outputPath, validated.buffer);
 
-      const transcriptDir = files.resolveLibraryPath('transcripts', safeJobId);
-      const transcriptPath = path.join(transcriptDir, `${providerSlug}.json`);
-      // The transcript is a diagnostic. Failing to write it must not lose the image saved above.
-      try {
-        files.mkdir(transcriptDir, { recursive: true });
-        files.writeFile(
-          transcriptPath,
-          JSON.stringify(
-            {
-              providerId,
-              model,
-              endpointBase,
-              sourceSpecId: compiledInput.sourceSpecId,
-              task: compiledInput.task,
-              outputPath,
-              requestAttempts,
-              imageAttempts: 0,
-              ...(diagnostics ? { diagnostics } : {}),
-              responseShape: isRecord(responseJson) ? Object.keys(responseJson).sort() : [],
-            },
-            null,
-            2,
-          ),
-          'utf8',
-        );
-      } catch {
-        /* Job details skip a missing transcript. */
-      }
+      const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
+        providerId,
+        model,
+        endpointBase,
+        sourceSpecId: compiledInput.sourceSpecId,
+        task: compiledInput.task,
+        outputPath,
+        requestAttempts,
+        imageAttempts: 0,
+        ...(diagnostics ? { diagnostics } : {}),
+        responseShape: isRecord(responseJson) ? Object.keys(responseJson).sort() : [],
+      });
 
       return {
         assets: [{ type: 'file', sourcePath: outputPath, mimeType }],
@@ -729,33 +719,19 @@ export function storeInlineImageResults({
         files.writeFile(sourcePath, image.buffer);
         return { type: 'file' as const, sourcePath, mimeType: image.mimeType };
       });
-      const transcriptDir = files.resolveLibraryPath('transcripts', safeJobId);
-      const transcriptPath = path.join(transcriptDir, `${providerSlug}.json`);
-      try {
-        files.mkdir(transcriptDir, { recursive: true });
-        files.writeFile(
-          transcriptPath,
-          JSON.stringify(
-            {
-              providerId,
-              model,
-              endpointBase,
-              sourceSpecId: compiledInput.sourceSpecId,
-              task: compiledInput.task,
-              outputPaths: assets.map((asset) => asset.sourcePath),
-              requestAttempts,
-              imageAttempts: 0,
-              ...(diagnostics ? { diagnostics } : {}),
-              responseShape: isRecord(responseJson) ? Object.keys(responseJson).sort() : [],
-            },
-            null,
-            2,
-          ),
-          'utf8',
-        );
-      } catch {
-        /* The images remain available if the diagnostic transcript cannot be written. */
-      }
+      const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
+        providerId,
+        model,
+        endpointBase,
+        sourceSpecId: compiledInput.sourceSpecId,
+        task: compiledInput.task,
+        outputPaths: assets.map((asset) => asset.sourcePath),
+        requestAttempts,
+        imageAttempts: 0,
+        ...(diagnostics ? { diagnostics } : {}),
+        responseShape: isRecord(responseJson) ? Object.keys(responseJson).sort() : [],
+      });
+
       return {
         assets,
         transcript: transcriptPath,

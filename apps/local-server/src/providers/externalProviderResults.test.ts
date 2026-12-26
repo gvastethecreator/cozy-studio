@@ -149,38 +149,43 @@ describe('external provider results', () => {
       });
     };
 
-    const result = await Effect.runPromise(
-      Effect.scoped(
-        storeHostedImageResult({
-          providerId: 'test-provider',
-          providerSlug: 'test',
-          model: 'model-a',
-          endpointBase: 'https://provider.example',
-          job: { id: 'job/unsafe' },
-          compiledInput: { sourceSpecId: 'spec-1', task: 'image_generate' },
-          responseJson: { data: { images: [{ url: 'https://cdn.example/out.jpg' }] } },
-          imageUrl: 'https://cdn.example/out.jpg',
-          requestAttempts: 2,
-          startedAt: 1000,
-          fetch,
-          files: {
-            resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
-            mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
-            writeFile: ((filePath, content, encoding) => {
-              writes.push({ filePath: String(filePath), content, encoding });
-            }) as typeof import('node:fs').writeFileSync,
-            now: () => 1200,
-          },
-          maxAttempts: 3,
-          retryDelayMs: 25,
-          sleep: (durationMs) =>
-            providerSync(() => {
-              sleeps.push(durationMs);
-            }),
-        }),
-      ),
-    );
+    let transcriptFull = false;
+    const store = () =>
+      Effect.runPromise(
+        Effect.scoped(
+          storeHostedImageResult({
+            providerId: 'test-provider',
+            providerSlug: 'test',
+            model: 'model-a',
+            endpointBase: 'https://provider.example',
+            job: { id: 'job/unsafe' },
+            compiledInput: { sourceSpecId: 'spec-1', task: 'image_generate' },
+            responseJson: { data: { images: [{ url: 'https://cdn.example/out.jpg' }] } },
+            imageUrl: 'https://cdn.example/out.jpg',
+            requestAttempts: 2,
+            startedAt: 1000,
+            fetch,
+            files: {
+              resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
+              mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
+              writeFile: ((filePath, content, encoding) => {
+                if (transcriptFull && String(filePath).includes('transcripts'))
+                  throw new Error('ENOSPC');
+                writes.push({ filePath: String(filePath), content, encoding });
+              }) as typeof import('node:fs').writeFileSync,
+              now: () => 1200,
+            },
+            maxAttempts: 3,
+            retryDelayMs: 25,
+            sleep: (durationMs) =>
+              providerSync(() => {
+                sleeps.push(durationMs);
+              }),
+          }),
+        ),
+      );
 
+    const result = await store();
     const normalizedTranscript = result.transcript.replaceAll('\\', '/');
     const transcriptWrite = writes.find((write) =>
       write.filePath.replaceAll('\\', '/').endsWith('/transcripts/job-unsafe/test.json'),
@@ -207,6 +212,9 @@ describe('external provider results', () => {
       imageAttempts: 2,
       responseShape: ['data'],
     });
+
+    transcriptFull = true;
+    expect((await store()).assets).toEqual(result.assets);
   });
 
   it('rejects an oversized hosted image before reading its body', async () => {

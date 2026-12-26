@@ -106,6 +106,7 @@ describe('custom providers', () => {
         task: 'image_generate',
         providerId: 'custom.fixture',
         prompt: 'small brass key',
+        negativePrompt: 'engraving',
         output: { aspectRatio: '16:9' },
       }),
     };
@@ -147,6 +148,7 @@ describe('custom providers', () => {
       size: '1024x576',
       response_format: 'b64_json',
     });
+    expect(JSON.parse(calls[0].init?.body as string).prompt).toContain('Avoid: engraving');
     expect(result.assets[0]?.mimeType).toBe('image/png');
 
     expect(job.remoteExecution).toMatchObject({ phase: 'completed' });

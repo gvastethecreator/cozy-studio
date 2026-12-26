@@ -270,7 +270,7 @@ export function compileComfyWorkflowInput(
     sourceSpec,
     payloadKind: 'comfy_workflow',
     payload,
-    estimatedPromptChars: estimatePromptChars(sourceSpec, prompt),
+    estimatedPromptChars: estimatePromptChars(payload),
   });
 }
 
@@ -293,14 +293,16 @@ export function compileHostedImageApiInput({
           describeArtists:
             getProviderManifest(providerId)?.facts.styleTransfer === 'artist_descriptions',
         });
+  // Images endpoints take a single prompt for both generation and edits.
+  const inlineAvoid = apiFamily === 'openai_image' && sourceSpec.negativePrompt;
   const payload: HostedImageApiCompiledPayload = {
     apiFamily,
     model: job.execution?.model ?? null,
     ...(providerId === 'google' && job.execution?.providerOptions?.google
       ? { googleOptions: job.execution.providerOptions.google }
       : {}),
-    prompt,
-    negativePrompt: sourceSpec.negativePrompt,
+    prompt: inlineAvoid ? `${prompt}\n\nAvoid: ${inlineAvoid}` : prompt,
+    negativePrompt: inlineAvoid ? null : sourceSpec.negativePrompt,
     output: sourceSpec.output,
     assets: summarizeAssets(sourceSpec.assets),
     metadata: createProviderPayloadMetadata(sourceSpec),
@@ -312,7 +314,7 @@ export function compileHostedImageApiInput({
     sourceSpec,
     payloadKind: 'api_request',
     payload,
-    estimatedPromptChars: estimatePromptChars(sourceSpec, prompt),
+    estimatedPromptChars: estimatePromptChars(payload),
   });
 }
 
@@ -410,6 +412,9 @@ function buildProviderPrompt(
   return sections.join('\n');
 }
 
-function estimatePromptChars(sourceSpec: GenerationTaskSpec, prompt: string) {
-  return prompt.length + (sourceSpec.negativePrompt?.length ?? 0);
+function estimatePromptChars({
+  prompt,
+  negativePrompt,
+}: Pick<HostedImageApiCompiledPayload, 'prompt' | 'negativePrompt'>) {
+  return prompt.length + (negativePrompt?.length ?? 0);
 }

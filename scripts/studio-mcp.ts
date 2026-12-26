@@ -68,7 +68,8 @@ const requestIdTools = new Set([
 ]);
 
 // studio_guide is answered here, so it works while Studio is offline and when Agent access is Off.
-const checkout = fileURLToPath(new URL('..', import.meta.url));
+const appRoot = fileURLToPath(new URL('..', import.meta.url));
+const portable = existsSync(new URL('../portable.json', import.meta.url));
 const guideRoot = new URL('../skills/cozy-studio-mcp/', import.meta.url);
 const guideReferences = new URL('references/', guideRoot);
 // Topics resolve at call time, so a reference added by an update works before a reconnect.
@@ -198,7 +199,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: 'studio_guide',
         description:
-          'Read the Cozy Studio agent guide. topic "overview" (the default) is the main guide and names the Studio checkout; "contract" is the full tool contract; the other topics are its references. Works while Studio is offline and when Agent access is Off.',
+          'Read the Cozy Studio agent guide. topic "overview" (the default) is the main guide and names the Studio application folder; "contract" is the full tool contract; the other topics are its references. Works while Studio is offline and when Agent access is Off.',
         inputSchema: z.toJSONSchema(
           z.strictObject({ topic: z.enum(guideTopics).default('overview') }),
           { io: 'input' },
@@ -224,7 +225,10 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
       content: [
         {
           type: 'text',
-          text: topic === 'overview' ? `Studio checkout: ${checkout}\n\n${text}` : text,
+          text:
+            topic === 'overview'
+              ? `${portable ? 'Portable app' : 'Studio checkout'}: ${appRoot}\n\n${text}`
+              : text,
         },
       ],
     };
@@ -274,14 +278,17 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
     return failure(
       response.status === 413
         ? 'The request is larger than Studio accepts. Import local images with studio_import_reference_file instead of base64.'
-        : `Something other than this Studio answered at ${base.origin}, found from ${base.source} (HTTP ${response.status}). Restart Studio from the updated checkout, or check COZY_STUDIO_API_URL.`,
+        : `Something other than this Studio answered at ${base.origin}, found from ${base.source} (HTTP ${response.status}). Restart Studio from the updated installation, or check COZY_STUDIO_API_URL.`,
     );
   } catch (error) {
     if (launching)
       return failure('ComfyUI start was interrupted. Check studio_comfy before starting again.');
     if (!(error instanceof Error && error.name === 'TimeoutError')) {
+      const start = portable
+        ? `Ask the user to open the Cozy Studio launcher in ${fileURLToPath(new URL('../../', import.meta.url))}`
+        : `Ask the user to open Cozy Studio, or run \`bun run dev\` in ${appRoot}`;
       return failure(
-        `Cozy Studio is not running at ${base.origin}, found from ${base.source}. Ask the user to open Cozy Studio, or run \`bun run dev\` in ${checkout}, then call studio_status. studio_guide works while Studio is offline.`,
+        `Cozy Studio is not running at ${base.origin}, found from ${base.source}. ${start}, then call studio_status. studio_guide works while Studio is offline.`,
       );
     }
     // A replayed retry finds its jobs already queued and retries nothing, so check the batch.

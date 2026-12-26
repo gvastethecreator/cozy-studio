@@ -3,13 +3,14 @@ import { createHash } from 'node:crypto';
 import {
   chmodSync,
   copyFileSync,
-  cpSync,
   createReadStream,
   createWriteStream,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
@@ -19,6 +20,7 @@ import { pipeline } from 'node:stream/promises';
 import JSZip from 'jszip';
 import { uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
 import { PORTABLE_ZIP_LIMITS } from '../packages/shared/src/portableLimits';
+import { assertPublicFile, portableSources } from './portableFiles';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 
@@ -88,34 +90,53 @@ async function download(url: string) {
  * are not in that list, so their licence files are copied beside the app.
  */
 function copyStyleLicenses(appRoot: string, devDependencies: Record<string, string>) {
+  const notices: string[] = [];
   const target = path.join(appRoot, 'third-party', 'page-licenses');
   mkdirSync(target, { recursive: true });
   for (const name of Object.keys(devDependencies)) {
     if (!name.startsWith('@fontsource') && name !== 'tailwindcss') continue;
-    copyFileSync(
-      path.join(repoRoot, 'node_modules', name, 'LICENSE'),
-      path.join(target, `${name.replace('@', '').replace('/', '-')}.txt`),
-    );
+    const file = name.replace('@', '').replace('/', '-') + '.txt';
+    notices.push('third-party/page-licenses/' + file);
+    copyFileSync(path.join(repoRoot, 'node_modules', name, 'LICENSE'), path.join(target, file));
   }
   copyFileSync(
     path.join(repoRoot, 'third-party', 'customui-fonts', 'OFL.txt'),
     path.join(target, 'customui-fonts.txt'),
   );
+  return [...notices, 'third-party/page-licenses/customui-fonts.txt'];
 }
 
 /** Counts a ZIP the way the updater does and refuses one that it could not install. */
-export async function assertPortableZipInstallable(
-  zipPath: string,
-  files: { extractedBytes: number; largestBytes: number },
-) {
+export async function assertPortableZipInstallable(zipPath: string, expected: ReadonlySet<string>) {
   const bytes = readFileSync(zipPath);
-  const entries = Object.keys((await JSZip.loadAsync(bytes)).files).length;
+  const archive = await JSZip.loadAsync(bytes);
+  const entries = Object.keys(archive.files).length;
+  const missing = new Set(expected);
+  const folders = new Set<string>();
+  for (const file of expected) {
+    for (const slash of file.matchAll(/\//g)) folders.add(file.slice(0, slash.index + 1));
+  }
+  let largestBytes = 0;
+  let extractedBytes = 0;
+  for (const entry of Object.values(archive.files)) {
+    if (entry.dir) {
+      if (!folders.has(entry.name)) throw new Error('Unexpected directory in portable ZIP.');
+      continue;
+    }
+    if (entry.unsafeOriginalName !== entry.name || !missing.delete(entry.name))
+      throw new Error('Unexpected file in portable ZIP.');
+    const data = await entry.async('nodebuffer');
+    assertPublicFile(entry.name, data);
+    extractedBytes += data.length;
+    largestBytes = Math.max(largestBytes, data.length);
+  }
+  if (missing.size) throw new Error('Missing portable file: ' + missing.values().next().value);
   const problems = (
     [
       [entries, PORTABLE_ZIP_LIMITS.entries, 'entries'],
       [bytes.length, PORTABLE_ZIP_LIMITS.downloadBytes, 'bytes in the ZIP'],
-      [files.extractedBytes, PORTABLE_ZIP_LIMITS.extractedBytes, 'bytes extracted'],
-      [files.largestBytes, PORTABLE_ZIP_LIMITS.downloadBytes, 'bytes in one file'],
+      [extractedBytes, PORTABLE_ZIP_LIMITS.extractedBytes, 'bytes extracted'],
+      [largestBytes, PORTABLE_ZIP_LIMITS.downloadBytes, 'bytes in one file'],
     ] as const
   )
     .filter(([value, limit]) => value > limit)
@@ -127,14 +148,14 @@ export async function assertPortableZipInstallable(
         'packages that only the built page needs (move them to devDependencies).',
     );
   }
-  return `${entries} entries, ${bytes.length} bytes, ${files.extractedBytes} extracted`;
+  return `${expected.size} files, ${entries} entries, ${bytes.length} bytes, ${extractedBytes} extracted`;
 }
 
 async function* fileChunks(file: string) {
   yield* createReadStream(file);
 }
 
-export async function buildPortable(targetName: string) {
+export async function buildPortable(targetName: string, listOnly = false) {
   if (!Object.hasOwn(PORTABLE_TARGETS, targetName)) {
     throw new Error(
       `Unknown portable target. Choose: ${Object.keys(PORTABLE_TARGETS).join(', ')}.`,
@@ -157,6 +178,156 @@ export async function buildPortable(targetName: string) {
   const runtimeRoot = path.join(appRoot, 'runtime');
   mkdirSync(runtimeRoot, { recursive: true });
 
+  const runtimeName = target.platform === 'win32' ? 'bun.exe' : 'bun';
+  const files = await portableSources(repoRoot, target.launcher, target.platform);
+  for (const file of files) {
+    const destination = path.join(appRoot, file);
+    mkdirSync(path.dirname(destination), { recursive: true });
+    copyFileSync(path.join(repoRoot, file), destination);
+    if (file.endsWith('.sh') || file.endsWith('.command') || file.endsWith('.bat')) {
+      const text = readFileSync(destination, 'utf8').replaceAll('\r\n', '\n');
+      writeFileSync(destination, file.endsWith('.bat') ? text.replaceAll('\n', '\r\n') : text);
+    }
+  }
+  const rootLauncher = readFileSync(
+    path.join(
+      repoRoot,
+      'scripts',
+      target.platform === 'win32' ? 'portable-root.bat' : 'portable-root.sh',
+    ),
+    'utf8',
+  ).replaceAll('\r\n', '\n');
+  writeFileSync(
+    path.join(portableRoot, target.launcher),
+    target.platform === 'win32' ? rootLauncher.replaceAll('\n', '\r\n') : rootLauncher,
+  );
+  for (const file of copyStyleLicenses(appRoot, manifest.devDependencies)) files.add(file);
+  copyFileSync(path.join(repoRoot, 'bun.lock'), path.join(appRoot, 'bun.lock'));
+  if (!listOnly)
+    console.log(`[portable] Installing ${targetName} production dependencies with Bun ${version}.`);
+  run(
+    process.execPath,
+    [
+      'install',
+      '--frozen-lockfile',
+      '--production',
+      '--ignore-scripts',
+      `--os=${target.platform}`,
+      `--cpu=${target.arch}`,
+    ],
+    appRoot,
+    {
+      ...process.env,
+      PATH: `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH ?? ''}`,
+    },
+  );
+  // Only the isolated, frozen production install contributes third-party modules.
+  for (const name of Object.keys(manifest.dependencies)) {
+    if (!existsSync(path.join(appRoot, 'node_modules', name, 'package.json')))
+      throw new Error('Missing production dependency: ' + name);
+  }
+  const { name, version: appVersion, type, dependencies } = manifest;
+  writeFileSync(
+    path.join(appRoot, 'package.json'),
+    JSON.stringify({ name, version: appVersion, type, dependencies }),
+  );
+  function addModules(folder: string) {
+    for (const entry of readdirSync(path.join(appRoot, folder), { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || ['test', 'tests', 'examples', 'bench'].includes(entry.name))
+        continue;
+      if (folder === 'node_modules/@img' && entry.name.includes('linuxmusl')) continue;
+      if (folder === 'node_modules' && entry.name === 'trayserve') continue;
+      const file = folder + '/' + entry.name;
+      if (entry.isDirectory()) addModules(file);
+      else if (entry.isFile()) {
+        // Runtime modules, package data, native libraries and licence notices only.
+        if (
+          /\.(?:[cm]?js|json|node|wasm|dll|dylib|so(?:\.\d+)*)$|licen[sc]e|notice|copying|copyright/i.test(
+            entry.name,
+          )
+        )
+          files.add(file);
+      } else throw new Error('Unexpected link in production dependencies.');
+    }
+  }
+  addModules('node_modules');
+  if (target.platform === 'win32') {
+    for (const file of [
+      'package.json',
+      'bin/trayserve.js',
+      'dist/trayserve.exe',
+      'LICENSE',
+      'THIRD-PARTY-NOTICES.md',
+    ])
+      files.add('node_modules/trayserve/' + file);
+  }
+  const sharpPlatform = `${target.platform}-${target.arch}`;
+  const sharpPackage = path.join(appRoot, 'node_modules', '@img', `sharp-${sharpPlatform}`);
+  const sharpMetadata = JSON.parse(readFileSync(path.join(sharpPackage, 'package.json'), 'utf8'));
+  if (
+    !sharpMetadata.os.includes(target.platform) ||
+    !sharpMetadata.cpu.includes(target.arch) ||
+    !readdirSync(path.join(sharpPackage, 'lib')).some((name) => name.endsWith('.node'))
+  ) {
+    throw new Error(`Required prebuilt Sharp runtime is missing for ${targetName}.`);
+  }
+  const vips =
+    target.platform === 'win32'
+      ? sharpPackage
+      : path.join(appRoot, 'node_modules', '@img', 'sharp-libvips-' + sharpPlatform);
+  // These packages carry licence notices in their READMEs, separate from Sharp's licence.
+  files.add('node_modules/isarray/README.md');
+  files.add(path.relative(appRoot, path.join(vips, 'README.md')).replaceAll('\\', '/'));
+  const libraries = readdirSync(path.join(vips, 'lib'));
+  if (
+    !libraries.some((name) => /^libvips-cpp.*(?:\.dll|\.dylib|\.so(?:\.\d+)+)$/.test(name)) ||
+    (target.platform === 'win32' && !libraries.includes('libvips-42.dll'))
+  )
+    throw new Error('Missing Sharp shared library.');
+  writeFileSync(
+    path.join(appRoot, 'portable.json'),
+    JSON.stringify(
+      {
+        version: manifest.version,
+        target: targetName,
+        platform: target.platform,
+        arch: target.arch,
+        libc: target.platform === 'linux' ? 'glibc' : undefined,
+        runtime: `runtime/${runtimeName}`,
+        bunVersion: version,
+        launcher: `scripts/${target.launcher}`,
+        requirements: target.requirements,
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+  writeFileSync(
+    path.join(portableRoot, 'PORTABLE.txt'),
+    [
+      `Cozy Studio portable: ${targetName}`,
+      target.requirements,
+      `Runtime: Bun ${version}`,
+      'See app/runtime/BUN-LICENSE.md, app/runtime/BUN-SOURCE.txt and app/LICENSE for notices.',
+      '',
+      readFileSync(path.join(repoRoot, 'PORTABLE.txt'), 'utf8'),
+    ].join('\n'),
+  );
+
+  files.add('portable.json');
+  const expected = new Set(['Cozy Studio/' + target.launcher, 'Cozy Studio/PORTABLE.txt']);
+  for (const file of files) {
+    if (!statSync(path.join(appRoot, file)).isFile())
+      throw new Error('Missing portable file: ' + file);
+    expected.add('Cozy Studio/app/' + file);
+  }
+  for (const name of [runtimeName, 'BUN-LICENSE.md', 'BUN-SOURCE.txt'])
+    expected.add('Cozy Studio/app/runtime/' + name);
+  if (listOnly) {
+    console.log([...expected].sort().join('\n'));
+    rmSync(buildRoot, { recursive: true, force: true });
+    return;
+  }
   const release = (await (
     await download(`https://api.github.com/repos/oven-sh/bun/releases/tags/bun-v${version}`)
   ).json()) as {
@@ -175,7 +346,6 @@ export async function buildPortable(targetName: string) {
   if (`sha256:${archiveHash}` !== asset.digest)
     throw new Error('The Bun release ZIP failed its SHA-256 check.');
   const bunArchive = await JSZip.loadAsync(binaryArchive);
-  const runtimeName = target.platform === 'win32' ? 'bun.exe' : 'bun';
   const bunEntry = bunArchive.file(`${target.asset}/${runtimeName}`);
   if (!bunEntry)
     throw new Error(`The official Bun ZIP does not contain ${target.asset}/${runtimeName}.`);
@@ -208,136 +378,16 @@ export async function buildPortable(targetName: string) {
     ].join('\n'),
   );
 
-  const files = new Set([
-    ...run('git', ['ls-files', '--cached', '-z'], repoRoot).split('\0').filter(Boolean),
-    'scripts/build-portable.ts',
-    'scripts/portable-launch.sh',
-    'scripts/portableLinux.ts',
-    'scripts/Cozy Studio.sh',
-  ]);
-  const launchers = [
-    'scripts/Cozy Studio.bat',
-    'scripts/Cozy Studio.command',
-    'scripts/Cozy Studio.sh',
-  ];
-  for (const file of files) {
-    if (
-      file.startsWith('.github/') ||
-      /^scripts\/portable-root\./.test(file) ||
-      file === 'PORTABLE.txt' ||
-      (/^\.env(?:\.|$)/.test(file) && file !== '.env.example') ||
-      /\.test\.[cm]?[jt]sx?$/.test(file) ||
-      (launchers.includes(file) && file !== `scripts/${target.launcher}`) ||
-      (target.platform === 'win32' && file === 'scripts/portable-launch.sh')
-    )
-      continue;
-    const destination = path.join(appRoot, file);
-    mkdirSync(path.dirname(destination), { recursive: true });
-    copyFileSync(path.join(repoRoot, file), destination);
-    if (file.endsWith('.sh') || file.endsWith('.command') || file.endsWith('.bat')) {
-      const text = readFileSync(destination, 'utf8').replaceAll('\r\n', '\n');
-      writeFileSync(destination, file.endsWith('.bat') ? text.replaceAll('\n', '\r\n') : text);
-    }
-  }
-  const rootLauncher = readFileSync(
-    path.join(
-      repoRoot,
-      'scripts',
-      target.platform === 'win32' ? 'portable-root.bat' : 'portable-root.sh',
-    ),
-    'utf8',
-  ).replaceAll('\r\n', '\n');
-  writeFileSync(
-    path.join(portableRoot, target.launcher),
-    target.platform === 'win32' ? rootLauncher.replaceAll('\n', '\r\n') : rootLauncher,
-  );
-  cpSync(path.join(repoRoot, 'dist'), path.join(appRoot, 'dist'), { recursive: true });
-  copyStyleLicenses(appRoot, manifest.devDependencies);
-  console.log(`[portable] Installing ${targetName} production dependencies with Bun ${version}.`);
-  run(
-    process.execPath,
-    [
-      'install',
-      '--frozen-lockfile',
-      '--production',
-      '--ignore-scripts',
-      `--os=${target.platform}`,
-      `--cpu=${target.arch}`,
-    ],
-    appRoot,
-    {
-      ...process.env,
-      PATH: `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH ?? ''}`,
-    },
-  );
-  const sharpPlatform = `${target.platform}-${target.arch}`;
-  const sharpPackage = path.join(appRoot, 'node_modules', '@img', `sharp-${sharpPlatform}`);
-  const sharpMetadata = JSON.parse(readFileSync(path.join(sharpPackage, 'package.json'), 'utf8'));
-  if (
-    !sharpMetadata.os.includes(target.platform) ||
-    !sharpMetadata.cpu.includes(target.arch) ||
-    !readdirSync(path.join(sharpPackage, 'lib')).some((name) => name.endsWith('.node'))
-  ) {
-    throw new Error(`Required prebuilt Sharp runtime is missing for ${targetName}.`);
-  }
-  writeFileSync(
-    path.join(appRoot, 'portable.json'),
-    JSON.stringify(
-      {
-        version: manifest.version,
-        target: targetName,
-        platform: target.platform,
-        arch: target.arch,
-        libc: target.platform === 'linux' ? 'glibc' : undefined,
-        runtime: `runtime/${runtimeName}`,
-        bunVersion: version,
-        launcher: `scripts/${target.launcher}`,
-        requirements: target.requirements,
-      },
-      null,
-      2,
-    ) + '\n',
-  );
-  writeFileSync(
-    path.join(portableRoot, 'PORTABLE.txt'),
-    [
-      `Cozy Studio portable: ${targetName}`,
-      target.requirements,
-      `Runtime: Bun ${version}`,
-      'See app/runtime/BUN-LICENSE.md, app/runtime/BUN-SOURCE.txt and app/LICENSE for notices.',
-      '',
-      readFileSync(path.join(repoRoot, 'PORTABLE.txt'), 'utf8'),
-    ].join('\n'),
-  );
-
   const archive = new JSZip();
-  const sizes = { extractedBytes: 0, largestBytes: 0 };
-  function addDirectory(directory: string, prefix: string) {
-    for (const name of readdirSync(directory)) {
-      if (prefix === 'Cozy Studio/app/node_modules' && name === '.bin') continue;
-      if (
-        target.platform === 'linux' &&
-        prefix === 'Cozy Studio/app/node_modules/@img' &&
-        name.includes('linuxmusl')
-      )
-        continue;
-      const file = path.join(directory, name);
-      const entry = `${prefix}/${name}`;
-      const stats = statSync(file);
-      if (stats.isDirectory()) addDirectory(file, entry);
-      else {
-        sizes.extractedBytes += stats.size;
-        sizes.largestBytes = Math.max(sizes.largestBytes, stats.size);
-        archive.file(entry, Readable.from(fileChunks(file)), {
-          unixPermissions:
-            entry === `Cozy Studio/app/runtime/${runtimeName}` || /\.(?:sh|command)$/.test(entry)
-              ? 0o100755
-              : 0o100644,
-        });
-      }
-    }
+  for (const entry of expected) {
+    const file = path.join(buildRoot, entry);
+    archive.file(entry, Readable.from(fileChunks(file)), {
+      unixPermissions:
+        entry === 'Cozy Studio/app/runtime/' + runtimeName || /\.(?:sh|command)$/.test(entry)
+          ? 0o100755
+          : 0o100644,
+    });
   }
-  addDirectory(portableRoot, 'Cozy Studio');
   const zipPath = path.join(buildRoot, `Cozy-Studio-${targetName}.zip`);
   console.log('[portable] Writing ZIP with the UI, source, dependencies, Bun and license notices.');
   await pipeline(
@@ -349,7 +399,7 @@ export async function buildPortable(targetName: string) {
     }),
     createWriteStream(zipPath),
   );
-  console.log(`[portable] ${await assertPortableZipInstallable(zipPath, sizes)}.`);
+  console.log(`[portable] ${await assertPortableZipInstallable(zipPath, expected)}.`);
   const checksum = createHash('sha256');
   for await (const chunk of createReadStream(zipPath)) checksum.update(chunk);
   writeFileSync(`${zipPath}.sha256`, `${checksum.digest('hex')}  ${path.basename(zipPath)}\n`);
@@ -365,7 +415,7 @@ if (import.meta.main) {
         ? 'macos'
         : process.platform;
   const targetName = process.argv[2] ?? `${hostPlatform}-${process.arch}`;
-  buildPortable(targetName).catch((error) => {
+  buildPortable(targetName, process.argv[3] === '--list').catch((error) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   });

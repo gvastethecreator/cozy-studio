@@ -2,7 +2,7 @@
 
 [troubleshooting.md](troubleshooting.md) maps each error text to its action.
 
-The `overview` topic names the Studio application folder on its first line (`Studio checkout: <path>`). The `Cozy Studio is not running` message names it too. A source checkout runs Bun scripts there. In a portable install, that folder is `app/`; use the launcher in its parent folder instead.
+The first line of the `overview` topic names the application folder. A source checkout runs Bun scripts there. A portable install shows `Portable app: <path>` and starts from the launcher in the parent folder. The offline message names that launcher folder.
 
 ## Process
 

@@ -27,7 +27,8 @@ import {
   resolvePortableLibraryDir,
 } from './portableLaunch';
 import { runPortableStart } from './portable-start';
-import { buildPortable } from './build-portable';
+import JSZip from 'jszip';
+import { assertPortableZipInstallable, buildPortable } from './build-portable';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const windowsLauncher = path.join(repoRoot, 'scripts', 'Cozy Studio.bat');
@@ -50,6 +51,37 @@ function resolveBunExecutable() {
 describe('portable launchers', () => {
   it('rejects an unsupported build target before downloading or creating an artifact', async () => {
     await expect(buildPortable('../foreign-target')).rejects.toThrow('Unknown portable target');
+  });
+  it('checks the finished download against the runtime list without disclosing matches', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'studio-zip-'));
+    try {
+      const zip = path.join(dir, 'release.zip');
+      const file = 'Cozy Studio/app/dist/index.html';
+      const expected = new Set([file]);
+      const archive = new JSZip();
+      async function check() {
+        writeFileSync(
+          zip,
+          await archive.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }),
+        );
+        return assertPortableZipInstallable(zip, expected);
+      }
+      await expect(check()).rejects.toThrow('Missing portable file');
+      archive.file(file, '<main></main>');
+      await expect(check()).resolves.toContain('extracted');
+      const extra = 'Cozy Studio/app/notes.md';
+      archive.file(extra, 'draft');
+      await expect(check()).rejects.toThrow('Unexpected file');
+      archive.remove(extra);
+      archive.file(file, '/home/example/work/file');
+      await expect(check()).rejects.toThrow('Local path');
+      archive.file(file, 'cozy-' + 'example-dev');
+      await expect(check()).rejects.toThrow('Private repository');
+      archive.file(file, 'sk-' + 'x'.repeat(35));
+      await expect(check()).rejects.toThrow(new Error('Possible credential in ' + file));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   it('uses Cozy Studio Library beside the unpack root when portable and env is unset', () => {
     expect(

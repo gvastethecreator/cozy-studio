@@ -494,6 +494,7 @@ export function createSelectedStylesGenerationPlan({
         },
       }),
       creativeBrief: '',
+      baseNegativePrompt: baseNegativePrompt ?? '',
       negativePrompt,
     },
   };

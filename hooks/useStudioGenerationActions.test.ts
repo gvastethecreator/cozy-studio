@@ -225,6 +225,8 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
         ...DEFAULT_GENERATION_CONFIG,
         prompt: 'saved recipe',
         recipeId: 'styles',
+        negativePrompt: 'text, watermark',
+        recipeParams: { baseNegativePrompt: 'text' },
         attachments: [
           {
             id: 'old-ref',
@@ -237,6 +239,7 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
       currentAttachments,
     );
 
+    expect(restoredConfig.negativePrompt).toBe('text');
     expect(restoredConfig.attachments).toEqual([currentAttachment]);
     expect(restoredConfig.attachments).not.toBe(currentAttachments);
 

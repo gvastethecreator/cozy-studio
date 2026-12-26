@@ -377,7 +377,10 @@ export async function buildImageRecipeRestorePlan(
   let nextConfig: ImageGenerationConfig = {
     ...currentConfig,
     prompt: recipe.prompt,
-    negativePrompt: recipe.negativePrompt ?? '',
+    negativePrompt:
+      resolvedRecipeId === 'styles' && typeof baseControls?.baseNegativePrompt === 'string'
+        ? baseControls.baseNegativePrompt
+        : recipe.negativePrompt ?? '',
     aspectRatio: resolveRestoredAspectRatio(
       recipe.aspectRatio,
       recipe.imageSize,

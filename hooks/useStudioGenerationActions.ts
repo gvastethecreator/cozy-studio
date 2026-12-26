@@ -52,6 +52,11 @@ export function buildRecipeRestoreConfig(
 ): ImageGenerationConfig {
   return {
     ...nextConfig,
+    // Style layers add their own exclusions again when the draft is projected.
+    ...(nextConfig.recipeId === 'styles' &&
+    typeof nextConfig.recipeParams?.baseNegativePrompt === 'string'
+      ? { negativePrompt: nextConfig.recipeParams.baseNegativePrompt }
+      : {}),
     attachments: cloneGenerationAttachments(
       restoreOriginalReferences ? nextConfig.attachments : currentAttachments,
     ),

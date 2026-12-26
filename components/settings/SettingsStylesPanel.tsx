@@ -40,8 +40,8 @@ export function SettingsUserStylesPanel() {
   const handleDuplicate = async (style: UserStylePreset) => {
     setBusyId(style.id);
     try {
-      await duplicateUserStylePreset(style.id);
-      await library.refresh();
+      const saved = await duplicateUserStylePreset(style.id);
+      library.reconcile(0, saved, saved.isArchived);
     } catch (reason) {
       addToast(reason instanceof Error ? reason.message : String(reason), 'error');
     } finally {
@@ -52,8 +52,8 @@ export function SettingsUserStylesPanel() {
   const handleArchive = async (style: UserStylePreset) => {
     setBusyId(style.id);
     try {
-      await archiveUserStylePreset(style.id);
-      await library.refresh();
+      const saved = await archiveUserStylePreset(style.id);
+      library.reconcile(0, saved, saved.isArchived);
     } catch (reason) {
       addToast(reason instanceof Error ? reason.message : String(reason), 'error');
     } finally {

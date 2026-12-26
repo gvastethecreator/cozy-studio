@@ -760,12 +760,12 @@ function useStylesBrowserController({
           : current,
       );
       if (archived) {
-        if (!workflowPromptOnly) removeSelectedStyle(style.id);
+        if (!workflowPromptOnly && selectedStyleIds.has(style.id)) removeSelectedStyle(style.id);
         setInteractionState((prev) => ({
           ...prev,
           activePresetId: prev.activePresetId === style.id ? null : prev.activePresetId,
         }));
-      } else if (!workflowPromptOnly)
+      } else if (!workflowPromptOnly && selectedStyleIds.has(style.id))
         composition.replacePreset(userStylePresetToRuntimePreset(style));
     },
     onSaved: (style) => {

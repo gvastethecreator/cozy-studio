@@ -11,6 +11,9 @@ import type {
 import type { UserStyleEditorIntent, UserStyleFieldRequest } from './userStyleDraftBuilders';
 import { createUserStyleRuntimePack } from './userStyleRuntimeAdapter';
 
+// Settings and the style browser can be open together, each with its own editor session.
+const libraries = new Set<(style: UserStylePreset) => void>();
+
 interface UserStyleEditorSession {
   id: number;
   mode: 'create' | 'edit';
@@ -110,7 +113,7 @@ export function useUserStyleLibrary(callbacks: {
     setSession(null);
   }, []);
 
-  const reconcile = useCallback(
+  const apply = useCallback(
     (sessionId: number, style: UserStylePreset, archived: boolean) => {
       const known = observedVersions.current.get(style.id);
       if (
@@ -136,6 +139,24 @@ export function useUserStyleLibrary(callbacks: {
       else callbacksRef.current.onSaved(style);
     },
     [callbacksRef, close, refresh],
+  );
+
+  const receive = useCallback(
+    (style: UserStylePreset) => apply(0, style, style.isArchived),
+    [apply],
+  );
+  useEffect(() => {
+    libraries.add(receive);
+    return () => {
+      libraries.delete(receive);
+    };
+  }, [receive]);
+  const reconcile = useCallback(
+    (sessionId: number, style: UserStylePreset, archived: boolean) => {
+      apply(sessionId, style, archived);
+      for (const notify of libraries) if (notify !== receive) notify(style);
+    },
+    [apply, receive],
   );
 
   const runtimePack = useMemo(() => createUserStyleRuntimePack(presets), [presets]);

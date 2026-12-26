@@ -6536,6 +6536,13 @@ export const en = {
   'server.library.local': 'Open this image from Studio on this computer.',
   'server.library.manual': 'Manual collections cannot have smart rules.',
   'server.library.membership': 'The image is not in that manual collection.',
+  'server.library.trashFileMissing':
+    'This image is in Trash and its file is unavailable. Recover it from a backup or choose another image.',
+  'server.library.imageTrashed': 'This image is in Trash. Restore it before reusing its settings.',
+  'server.library.imageFileMissing':
+    'The image file is missing. Put it back in its original folder or choose another image.',
+  'server.library.imageUnreadable':
+    'Studio could not read the image file. Check file permissions or choose another image.',
   'server.library.missing': 'Catalog image not found',
   'server.library.move': 'The file could not move. Nothing changed.',
   'server.library.moves': 'Move 1 to {max} images per call.',

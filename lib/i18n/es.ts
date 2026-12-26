@@ -6735,6 +6735,14 @@ export const es: Dictionary = {
   'server.library.local': 'Abre la imagen desde Studio en este equipo.',
   'server.library.manual': 'Las colecciones manuales no admiten reglas inteligentes.',
   'server.library.membership': 'La imagen no pertenece a esa colección manual.',
+  'server.library.trashFileMissing':
+    'Esta imagen está en la Papelera y su archivo no está disponible. Recupérala de una copia de seguridad o elige otra imagen.',
+  'server.library.imageTrashed':
+    'Esta imagen está en la Papelera. Restáurala antes de reutilizar sus ajustes.',
+  'server.library.imageFileMissing':
+    'Falta el archivo de imagen. Devuélvelo a su carpeta original o elige otra imagen.',
+  'server.library.imageUnreadable':
+    'Studio no pudo leer el archivo de imagen. Revisa los permisos del archivo o elige otra imagen.',
   'server.library.missing': 'No se encontró la imagen en la biblioteca.',
   'server.library.move': 'No se pudo mover el archivo. No se hizo ningún cambio.',
   'server.library.moves': 'Mueve entre 1 y {max} imágenes a la vez.',

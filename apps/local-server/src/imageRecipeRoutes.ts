@@ -7,6 +7,7 @@ import {
   type ImageRecipeInspection,
   type ImageRecipeMetadata,
 } from '../../../packages/shared/src/cozyRecipe';
+import { serverText, type ServerMessageCode } from '../../../packages/shared/src/serverMessages';
 import type { CatalogImage } from '../../../packages/shared/src/types';
 import { getCatalogImage } from './catalog';
 import { getCatalogModel } from './catalogModels';
@@ -100,12 +101,37 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
 
   routes.get('/:id/recipe', (c) => {
     const image = deps.getCatalogImage(c.req.param('id'));
-    if (!image || image.isDeleted) return c.json({ error: 'Not found' }, 404);
+    const missing = (code: ServerMessageCode, error: string) =>
+      c.json({ error, errorText: serverText(code) }, 404);
+    if (!image) return missing('library.missing', 'Catalog image not found');
+    if (image.isDeleted && image.sourceExists === false)
+      return missing(
+        'library.trashFileMissing',
+        'This image is in Trash and its file is unavailable. Recover it from a backup or choose another image.',
+      );
+    if (image.isDeleted)
+      return missing(
+        'library.imageTrashed',
+        'This image is in Trash. Restore it before reusing its settings.',
+      );
     let bytes: Buffer;
     try {
       bytes = readFileSync(image.filePath);
-    } catch {
-      return c.json({ error: 'The image file is missing.' }, 404);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT' || code === 'ENOTDIR')
+        return missing(
+          'library.imageFileMissing',
+          'The image file is missing. Put it back in its original folder or choose another image.',
+        );
+      return c.json(
+        {
+          error:
+            'Studio could not read the image file. Check file permissions or choose another image.',
+          errorText: serverText('library.imageUnreadable'),
+        },
+        422,
+      );
     }
     const recipe = extractImageMetadata(bytes, path.extname(image.filePath));
     return c.json(inspect(recipe, c.req.query('workspace_id') ?? image.workspaceId ?? undefined));

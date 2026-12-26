@@ -47,6 +47,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Reusing settings and `studio_image` now explain how to recover an image in Trash or a missing file.
 - Opening a second tab no longer hides new review and failure notices in the first tab.
 - Moving an image or sending it to Trash updates the Library and its counts in other tabs.
 - The top bar, the left bar and the status bar share one tone, with no lines, and frame your work in every theme. The frame curves where the bars meet, in line with the panels inside it. The status bar has more room above and below its text.

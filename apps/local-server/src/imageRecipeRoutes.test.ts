@@ -163,6 +163,25 @@ describe('imageRecipeRoutes', () => {
     expect(fromCatalog.recipe).toEqual(inspected.recipe);
     expect(fromCatalog.references[0]?.catalogImage?.id).toBe('ref-b');
 
+    catalog.set('out-1', { ...outputImage, isDeleted: true });
+    const trashed = await routes.request('/out-1/recipe');
+    expect(trashed.status).toBe(404);
+    expect(await trashed.json()).toMatchObject({
+      error: expect.stringContaining('Restore'),
+      errorText: { code: 'library.imageTrashed' },
+    });
+    catalog.set('out-1', { ...outputImage, isDeleted: true, sourceExists: false });
+    expect(await (await routes.request('/out-1/recipe')).json()).toMatchObject({
+      errorText: { code: 'library.trashFileMissing' },
+    });
+    catalog.set('out-1', { ...outputImage, filePath: path.join(dir, 'absent.png') });
+    const missing = await routes.request('/out-1/recipe');
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({
+      error: expect.stringContaining('original folder'),
+      errorText: { code: 'library.imageFileMissing' },
+    });
+
     const badType = await routes.request('/recipe/inspect', {
       method: 'POST',
       body: Buffer.from('not an image'),

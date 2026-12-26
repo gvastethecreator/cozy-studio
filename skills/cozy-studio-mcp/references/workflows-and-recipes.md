@@ -86,6 +86,7 @@ A single masked edit is not UI-only: send `studio_generate` with `task: "image_e
 
 | Error                                                 | Action                                                                                                                                                     |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `studio_image` reports Trash or a missing file        | Ask before restoring from Trash. If its file is gone, ask for a backup. For a missing Library file, ask the user to put it back.                           |
 | A missing or disabled owner when loading an image     | Report the `studio_image` workflow hint. Ask before substituting another workflow or Default.                                                              |
 | `Workflow <id> does not support task <task>.`         | Pick a task from `supportedTasks`, or leave `task` out.                                                                                                    |
 | `Workflow <id> does not support provider <provider>.` | Pick a provider from `supportedProviders`.                                                                                                                 |

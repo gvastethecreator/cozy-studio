@@ -43,21 +43,22 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Your own OpenAI-compatible provider:** if Studio loses the answer to a request, the job waits for your review instead of asking for the image again. The rest of the queue goes on (Activity).
 - When none of your providers can run a workflow, Create asks you to set one up (Create).
 - An import that was cut off reuses the copies it had finished, so you no longer get the same picture twice.
-- **Trash:** an image whose file is gone can no longer be restored as an empty entry. A deletion that was cut off finishes at the next start.
+- **Trash:** an image whose file is gone can no longer be restored as an empty entry. If Studio stopped after deleting a file permanently, it removes the leftover entry when it can reach the Trash folder again.
 - Changes to your own styles in Settings show at once in the style browser and in the open mix.
 - An extension you uninstall can be installed again without a reload (Settings → Extensions).
-- **Undo a move between workspaces** and each image gets back its file and its collections, also after a restart (Library → Move to workspace). Agents can undo it too.
+- **Undo move** returns images to their original workspace and any collections that still exist, even after a restart. Images filed in a new collection stay there (Library → Move to workspace). Agents can undo moves too.
 - A folder path you typed for agents stays while you change section. Studio says when the folder is already allowed and when it is saved (Settings → Agents).
 - Two Studios open at once no longer undo each other’s extension permissions.
 
 ### Around Studio
 
-- After moving images to Trash or restoring them, keyboard focus goes to Undo.
+- After a batch move to Trash or restore, keyboard focus goes to **Undo** unless you have moved on to another control.
+- **Restore all** includes images beyond the first 2,000. **Undo** puts back only the images you just restored.
 - Closing the startup workflow notice with the keyboard returns focus to the status bar.
 - Turning off detailed instructions unblocks the current style mix without having to select it again.
 - Workspace metadata JSON leaves out local paths and reference images.
 - Failed jobs point to the prompt or model settings to check before retrying.
-- Jobs in Review explain when the provider returned no image or an unreadable one.
+- Jobs in Review explain when a custom image server returned no image or an unreadable one. After you mark the job as failed, **Retry** can request a new image.
 - An unreadable provider image no longer appears as a finished job with a broken tile.
 - Jobs show the wait time a custom image provider asks for before a retry.
 - A payment refusal from a custom image provider now shows as failed, with a reminder to check your balance.
@@ -71,13 +72,11 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - If the data drive is offline or the database can’t be read or written, Studio explains how to reopen it.
 - Folder imports correct the copy’s file extension and tell you which images couldn’t be read.
 - Moving images between workspaces takes less time in Libraries with many collections.
-- Other tabs clear affected selections when you trash, restore or permanently delete several images.
-- Images moved or trashed in another tab drop out of your selection.
+- When you move, trash, restore or permanently delete images, other tabs update their lists and remove those images from the selection.
 - Studio uses less memory after you clear large Library selections.
 - Filtered Library counts now update when an image outside the filter moves or goes to Trash.
 - Reusing settings and `studio_image` now explain how to recover an image in Trash or a missing file.
 - Opening a second tab no longer hides new review and failure notices in the first tab.
-- Other tabs now show when a picture moves to another workspace or to Trash.
 - The top bar, the left bar and the status bar share one tone, with no lines, and frame your work in every theme. The frame curves where the bars meet, in line with the panels inside it. The status bar has more room above and below its text.
 - **Even spacing:** the gap between the bars, the panels and your images is the same on every side and in every view, and smaller than before. The result in Create is larger, and the panels in Library, Activity and Jobs are cards like those in Create. The column with the settings of a workflow is one of those cards too.
 - **Quieter sliders and switches:** a thin rail with a small round handle, and a small flat switch, without outlines or shadows. They look the same in Studio and in its extensions, and they are as easy to grab as before (everywhere).

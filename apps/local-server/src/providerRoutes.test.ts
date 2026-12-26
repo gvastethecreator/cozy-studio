@@ -279,6 +279,14 @@ describe('providerRoutes', () => {
     expect(removeFile).not.toHaveBeenCalled();
     expect(trust.read().providerSecrets).toHaveLength(0);
     expect(await statuses()).toMatchObject([{ approvalId: second, configured: false }]);
+
+    // An unreadable approval file may still hold other providers' receipts.
+    const trustPath = path.join(dir, 'trust.json');
+    writeFileSync(trustPath, '{');
+    expect(() =>
+      trust.beginSecretChange({ approvalId: second, providerId, slot, source: 'file' }),
+    ).toThrow(/read extension approvals/);
+    expect(readFileSync(trustPath, 'utf8')).toBe('{');
   });
 
   it('serves one usage shape for the providers that report usage', async () => {

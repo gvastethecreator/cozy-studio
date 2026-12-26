@@ -9,6 +9,7 @@ import { RuntimeError } from './runtime/errors';
 import type { ExtensionRuntimeManager } from './runtime/manager';
 import { cleanText } from './librarySave';
 import { ExtensionHostError } from './supervisor';
+import { ExtensionTrustError } from './trustStore';
 
 // Settings → Extensions management of code extensions and the React shim modules for extension UI
 // bundles (ADR 0016). `proxyRoutes.ts` holds the `/api/ext/<id>/*` door to each extension.
@@ -19,6 +20,8 @@ const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 const REQUEST_ID = /^rtq_[a-f0-9-]{1,36}$/;
 
 export function answerError(c: Context, error: unknown) {
+  if (error instanceof ExtensionTrustError)
+    return c.json({ error: error.message, code: 'extension_unavailable' }, 503);
   if (
     error instanceof ExtensionHostError ||
     error instanceof RuntimeError ||
@@ -329,8 +332,12 @@ export function createExtensionHostRoutes(
     app.post(`/extensions/:id/${action}`, async (c) => {
       const id = c.req.param('id');
       if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);
-      await host[action](id);
-      return c.body(null, 204);
+      try {
+        await host[action](id);
+        return c.body(null, 204);
+      } catch (error) {
+        return answerError(c, error);
+      }
     });
   }
   app.post('/extensions/:id/erase-data', async (c) => {

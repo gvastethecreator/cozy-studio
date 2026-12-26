@@ -264,7 +264,11 @@ function ensurePrivateDirectory(directoryPath: string) {
 }
 
 /** Writes a private 0600 file through a temp file and rename, in a 0700 directory. */
-export function atomicWrite(filePath: string, contents: string) {
+export function atomicWrite(
+  filePath: string,
+  contents: string,
+  options: { requireAtomicReplace?: boolean } = {},
+) {
   ensurePrivateDirectory(path.dirname(filePath));
   const tempPath = `${filePath}.${process.pid}.${Date.now().toString(36)}.${Math.random()
     .toString(16)
@@ -275,7 +279,7 @@ export function atomicWrite(filePath: string, contents: string) {
     try {
       renameSync(tempPath, filePath);
     } catch (initialError) {
-      if (!existsSync(filePath)) throw initialError;
+      if (options.requireAtomicReplace || !existsSync(filePath)) throw initialError;
       renameSync(filePath, backupPath);
       try {
         renameSync(tempPath, filePath);

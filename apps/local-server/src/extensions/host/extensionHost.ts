@@ -2000,10 +2000,10 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       return missingRuns.length ? { ...item, missingRuns } : item;
     },
     async disable(id) {
+      options.trust.disable(id);
       invalidateTransfer(id);
       turnedOff.add(id);
-      options.trust.disable(id);
-      await Promise.all([stopSupervisor(id), stopComfyFor(id, true)]);
+      await Promise.all([stopSupervisor(id), stopComfyFor(id, false)]);
       options.log('info', `[${id}] disabled`);
     },
     stopServer: stopSupervisor,
@@ -2026,9 +2026,9 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           'A dev-source extension is read in place; remove it from its folder.',
           409,
         );
-      turnedOff.add(id);
       options.trust.disable(id);
-      await Promise.all([stopSupervisor(id), stopComfyFor(id, true)]);
+      turnedOff.add(id);
+      await Promise.all([stopSupervisor(id), stopComfyFor(id, false)]);
       await removeInstalledExtension(installed.root, id).catch((error) => {
         const text = errorServerText(error);
         if (!text) throw error;

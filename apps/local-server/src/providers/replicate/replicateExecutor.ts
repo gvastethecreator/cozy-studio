@@ -166,7 +166,8 @@ export function createReplicateImageExecutor({
           throw new Error('Choose a Replicate model as owner/name.');
         const modelUrl = `${REPLICATE_API_BASE}/models/${model}`;
         const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
-        const input: Record<string, unknown> = { prompt: payload.prompt };
+        const input: Record<string, unknown> = {};
+        let prompt: string | undefined = payload.prompt;
         let separateNegative = false;
         let endpoint = `${modelUrl}/predictions`;
         let version: string | undefined;
@@ -209,7 +210,7 @@ export function createReplicateImageExecutor({
                 ),
                 serverText('job.replicatePrompt'),
               );
-            delete input.prompt;
+            prompt = undefined;
           }
           if (ratio && properties.aspect_ratio) {
             const spec = properties.aspect_ratio;
@@ -231,7 +232,7 @@ export function createReplicateImageExecutor({
                 new Error('Choose an aspect ratio supported by this model.'),
                 serverText('job.replicateRatio'),
               );
-            input.prompt = `${payload.prompt}\n\nAspect ratio: ${ratio}`;
+            prompt = `${payload.prompt}\n\nAspect ratio: ${ratio}`;
           }
           for (const { asset, key, array } of fields) {
             const { bytes, type, ext } = localImage(asset, readFile);
@@ -269,8 +270,9 @@ export function createReplicateImageExecutor({
         }
         if (payload.negativePrompt) {
           if (separateNegative) input.negative_prompt = payload.negativePrompt;
-          else input.prompt = `${input.prompt}\n\nAvoid: ${payload.negativePrompt}`;
+          else if (prompt !== undefined) prompt += `\n\nAvoid: ${payload.negativePrompt}`;
         }
+        if (prompt !== undefined) input.prompt = prompt;
         // ponytail: sync mode only (Prefer: wait, up to 60 s); poll `urls.get` if slow models need it.
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
           label: 'Replicate request',

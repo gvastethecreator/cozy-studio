@@ -560,13 +560,13 @@ export const StudioSettingsModal: React.FC<StudioSettingsModalProps> = (props) =
     else onClose();
   };
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setView('list');
+      return;
+    }
     const navigate = (opening: boolean) => {
       const next = takeRequestedStudioSettingsDomain();
-      if (!next) {
-        if (opening) setView('list');
-        return;
-      }
+      if (!next) return;
       confirmLeave(() => {
         setDestination(next);
         setView('section');

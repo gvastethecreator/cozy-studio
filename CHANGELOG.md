@@ -35,6 +35,12 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Reuse prompt and settings** tells you which extension to get or enable and warns you when it leaves out old controls.
 - **Reuse prompt and settings** also brings back the wildcards of the prompt, not only the words that image got.
 - **Edit** on a failed job opens Create with the provider, model and reference pictures of that job (Activity).
+- **Your own OpenAI-compatible provider:** if Studio loses the answer to a request, the job waits for your review instead of asking for the image again. The rest of the queue goes on (Activity).
+- When none of your providers can run a workflow, Create asks you to set one up (Create).
+- An import that was cut off reuses the copies it had finished, so you no longer get the same picture twice.
+- **Trash:** an image whose file is gone can no longer be restored as an empty entry. A deletion that was cut off finishes at the next start.
+- Changes to your own styles in Settings show at once in the style browser and in the open mix.
+- An extension you uninstall can be installed again without a reload (Settings → Extensions).
 
 ### Around Studio
 

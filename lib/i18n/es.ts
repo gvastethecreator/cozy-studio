@@ -6118,6 +6118,8 @@ export const es: Dictionary = {
     'Espera a que Studio termine de guardar los cambios para mover las imágenes de entrada.',
   'server.library.offline':
     'La base de datos no está disponible. Vuelve a conectar la unidad de datos y reinicia Studio.',
+  'server.library.diskFull':
+    'El disco de la base de datos está lleno. Libera espacio en la unidad de datos e inténtalo de nuevo.',
   'server.maintenance.compact':
     'Studio está compactando la base de datos. Vuelve a intentarlo en unos segundos.',
   'server.maintenance.localPicker': 'Elige las carpetas desde Studio en este equipo.',

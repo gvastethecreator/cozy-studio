@@ -536,6 +536,9 @@ describe('createStudioApp', () => {
         },
         workspaceRoutes: {
           listCatalogWorkspaces: listWorkspacesRoute,
+          createCatalogWorkspace: () => {
+            throw Object.assign(new Error('database or disk is full'), { code: 'SQLITE_FULL' });
+          },
         },
       },
     });
@@ -549,6 +552,13 @@ describe('createStudioApp', () => {
     expect(workspacesResponse.status).toBe(200);
     await expect(workspacesResponse.json()).resolves.toEqual([injectedWorkspace]);
     expect(listWorkspacesRoute).toHaveBeenCalledTimes(1);
+    const full = await studio.app.request('/api/workspaces', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Workspace' }),
+    });
+    expect(full.status).toBe(507);
+    expect(await full.json()).toMatchObject({ errorText: { code: 'library.diskFull' } });
   });
 
   it('wires catalog command routes through the injected Catalog Entry store', async () => {

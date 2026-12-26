@@ -5946,6 +5946,8 @@ export const en = {
   'server.maintenance.writes': 'Wait for active writes to finish before moving inputs.',
   'server.library.offline':
     'The Studio database is unavailable. Reconnect the data drive and restart Studio.',
+  'server.library.diskFull':
+    'The database disk is full. Free space on the data drive and try again.',
   'server.maintenance.compact': 'Studio is compacting its database. Retry in a few seconds.',
   'server.maintenance.localPicker': 'Choose folders from Studio on this computer.',
   'server.maintenance.purpose': 'Unknown folder purpose.',

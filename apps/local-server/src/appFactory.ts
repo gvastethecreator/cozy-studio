@@ -360,7 +360,15 @@ export async function createStudioApp(
   const app = new Hono();
   app.use('*', async (c, next) => {
     const finish = trackRequest(`${c.req.method} ${routePath(c, -1)}`);
-    return next().finally(finish);
+    await next().finally(finish);
+    if (c.error && 'code' in c.error && c.error.code === 'SQLITE_FULL')
+      c.res = c.json(
+        {
+          error: 'The database disk is full. Free space on the data drive and try again.',
+          errorText: serverText('library.diskFull'),
+        },
+        507,
+      );
   });
   const readLocalCodexSession = options.dependencies?.readLocalCodexSession ?? getAccountSession;
   const readCodexModelCatalog = options.dependencies?.readCodexModelCatalog ?? getCodexModelCatalog;

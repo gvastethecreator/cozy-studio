@@ -749,6 +749,7 @@ export type ServerMessageCode =
   | 'maintenance.move'
   | 'maintenance.writes'
   | 'library.offline'
+  | 'library.diskFull'
   | 'maintenance.compact'
   | 'maintenance.localPicker'
   | 'maintenance.purpose'

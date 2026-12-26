@@ -333,9 +333,18 @@ export function PromptEditor({
       const selection = root ? readSelection(root) : null;
       const start = selection?.start ?? Math.min(caretRef.current, current.length);
       const end = selection?.end ?? start;
+      if (maxLength !== undefined && text) {
+        // Match textarea paste: keep the selection's surroundings and fit as much as possible.
+        const room = maxLength - current.length + end - start;
+        if (room <= 0) return;
+        if (text.length > room) {
+          text = text.slice(0, room).replace(/[\uD800-\uDBFF]$/, '');
+          if (!text) return;
+        }
+      }
       replaceRange(start, end, text);
     },
-    [editorRef, replaceRange, value],
+    [editorRef, maxLength, replaceRange, value],
   );
 
   /**

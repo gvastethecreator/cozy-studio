@@ -11,8 +11,8 @@ import type { ShellActivityJob } from '../../lib/shellActivityJob';
 import { formatJobStatusLabel } from './jobListModel';
 
 const statusPresentation = {
-  queued: { tone: 'neutral', Icon: IconClock },
-  running: { tone: 'info', Icon: IconLoader2 },
+  queued: { tone: 'info', Icon: IconClock },
+  running: { tone: 'accent', Icon: IconLoader2 },
   completed: { tone: 'success', Icon: IconCircleCheck },
   needs_review: { tone: 'warning', Icon: IconAlertTriangle },
   failed: { tone: 'danger', Icon: IconCircleX },
@@ -22,7 +22,7 @@ const statusPresentation = {
 export function JobStatusBadge({ status }: { status: ShellActivityJob['status'] }) {
   const { tone, Icon } = statusPresentation[status];
   return (
-    <Badge tone={tone}>
+    <Badge tone={tone} className="job-status-badge">
       <Icon
         size={13}
         aria-hidden="true"

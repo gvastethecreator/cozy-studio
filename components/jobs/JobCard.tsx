@@ -181,10 +181,12 @@ export function JobCard({
         ) : null}
         <JobStatusBadge status={job.status} />
         <ProviderBadge {...jobProvider(job)} />
-        <time dateTime={job.createdAt} data-tooltip={formatDateTime(job.createdAt)}>
+        <span className="job-card-clock">
           {showCode && <code>{job.id.slice(-4)}</code>}
-          {jobTimeLabel(job, nowMs, toEpochMs(job.createdAt))}
-        </time>
+          <time dateTime={job.createdAt} data-tooltip={formatDateTime(job.createdAt)}>
+            {jobTimeLabel(job, nowMs, toEpochMs(job.createdAt))}
+          </time>
+        </span>
         {isActive ? (
           <JobCancelButton
             iconOnly
@@ -204,10 +206,7 @@ export function JobCard({
         </div>
       ) : null}
       {reason ? (
-        <p
-          className="job-card-reason"
-          data-tone={job.status === 'failed' ? 'danger' : isActive ? 'warning' : undefined}
-        >
+        <p className="job-card-reason" data-tone={isActive ? 'warning' : undefined}>
           {reason}
         </p>
       ) : showWorkflow ? (

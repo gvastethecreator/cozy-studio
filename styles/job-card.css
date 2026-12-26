@@ -97,27 +97,31 @@
   gap: 8px;
   min-height: 24px;
 }
-.job-card-head > .provider-badge {
-  background: none;
-  padding: 0;
-  font-weight: 500;
-  color: var(--wb-muted);
+.job-status-badge[data-tone='accent'] {
+  --badge-tone: var(--control-fill);
+}
+.job-status-badge[data-tone='info'] {
+  --badge-tone: var(--wb-info);
 }
 .job-card-head .provider-badge-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.job-card-head > time {
+.job-card-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
   white-space: nowrap;
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 12px;
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
   color: var(--wb-muted);
 }
-.job-card-head time code {
-  margin-inline-end: 8px;
-  font-size: inherit;
+.job-card-clock code {
+  font-family: var(--wb-mono);
+  font-size: 11px;
 }
 .job-card-head > .job-card-cancel {
   width: 24px;
@@ -131,8 +135,8 @@
   color: var(--wb-ink);
 }
 .job-card-cancel > svg {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 .job-card-prompt {
   display: flex;
@@ -168,13 +172,12 @@
 }
 .job-card-reason {
   display: -webkit-box;
+  text-wrap: balance;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
-.job-card-reason[data-tone='danger'] {
-  color: var(--wb-danger);
-}
+
 .job-card-reason[data-tone='warning'] {
   color: var(--wb-warning);
 }

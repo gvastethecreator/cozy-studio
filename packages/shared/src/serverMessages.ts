@@ -433,6 +433,8 @@ export type ServerMessageCode =
   | 'job.review'
   | 'job.reviewBatch'
   | 'job.queueReview'
+  | 'job.reviewNoImage'
+  | 'job.reviewUnreadable'
   | 'job.reviewRemote'
   | 'job.save'
   | 'job.seed'

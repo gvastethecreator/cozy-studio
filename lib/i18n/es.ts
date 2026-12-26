@@ -6690,6 +6690,10 @@ export const es: Dictionary = {
   'server.job.reviewBatch': 'Revisa el intento actual del lote antes de volver a intentarlo.',
   'server.job.queueReview':
     'Studio no pudo verificar esta cola tras un reinicio o una restauración. Comprueba si ya hay un resultado antes de volver a intentarlo.',
+  'server.job.reviewNoImage':
+    'El proveedor no devolvió ninguna imagen. Revisa su historial antes de reintentar.',
+  'server.job.reviewUnreadable':
+    'Studio no pudo leer la imagen recibida. Revisa el resultado original con el proveedor antes de reintentar.',
   'server.job.reviewRemote':
     'Se registró la ejecución del proveedor, pero no se pudo confirmar que terminara en este equipo. Revisa el trabajo antes de enviar otra solicitud.',
   'server.job.save':

@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Jobs in Review explain when the provider returned no image or an unreadable one.
 - An unreadable provider image no longer appears as a finished job with a broken tile.
 - Jobs show the wait time a custom image provider asks for before a retry.
 - A payment refusal from a custom image provider now shows as failed, with a reminder to check your balance.

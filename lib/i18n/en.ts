@@ -6494,6 +6494,10 @@ export const en = {
   'server.job.reviewBatch': 'Review the current batch attempt before retrying.',
   'server.job.queueReview':
     'Studio could not verify this queue after a restart or restore. Check for an existing result before retrying.',
+  'server.job.reviewNoImage':
+    'The provider returned no image. Check the provider’s history before trying again.',
+  'server.job.reviewUnreadable':
+    'Studio could not read the returned image. Check the original result with the provider before retrying.',
   'server.job.reviewRemote':
     'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.',
   'server.job.save':

@@ -712,17 +712,28 @@ export function createWorkerController({
       (isExtensionProviderId(remote?.providerId) && remote?.phase !== 'failed') ||
       (!isAbortError(error) && hasUncertainRemoteExecution(job.remoteExecution))
     ) {
-      const message =
-        error instanceof ProviderExecutionUncertainError
-          ? error.message
-          : 'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.';
+      // An unusable response can still have been charged. Explain why it needs review
+      // without making the job eligible for an automatic retry.
+      const reason = errorServerText(error);
+      let message =
+        'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.';
+      let errorText: typeof reason = serverText('job.reviewRemote');
+      if (error instanceof ProviderExecutionUncertainError) {
+        message = error.message;
+        errorText = reason;
+      } else if (reason?.code === 'job.customImage') {
+        message =
+          'The provider returned no image. Check the provider’s history before trying again.';
+        errorText = serverText('job.reviewNoImage');
+      } else if (reason?.code === 'job.imageBytes' || reason?.code === 'job.base64') {
+        message =
+          'Studio could not read the returned image. Check the original result with the provider before retrying.';
+        errorText = serverText('job.reviewUnreadable');
+      }
       const cause = error instanceof Error ? error.cause : null;
       recordJobEvent(job.id, 'job.needs_review', message, {
         ...(cause instanceof SubscriptionHttpError ? subscriptionHttpFailureMetadata(cause) : {}),
-        errorText:
-          error instanceof ProviderExecutionUncertainError
-            ? errorServerText(error)
-            : serverText('job.reviewRemote'),
+        errorText,
       });
       updateJobStatusFn(job.id, 'needs_review', message);
       publishEventFn('job.progress', getJobFn(job.id));

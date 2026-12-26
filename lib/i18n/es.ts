@@ -3203,7 +3203,7 @@ export const es: Dictionary = {
   'settings.guide.workflowTitle': 'Elige un flujo',
   'settings.guide.detail': 'Crear, organizar y reutilizar',
   'settings.guide.workflowBody':
-    'Usa Predeterminado para crear o editar imágenes, u otro flujo para personajes, ángulos o secuencias.',
+    'Usa Predeterminado para crear o editar imágenes. Para ver más opciones, abre Flujo y elige Añadir flujos.',
   'settings.guide.referencesTitle': 'Añade tus referencias',
   'settings.guide.referencesBody':
     'Adjunta una imagen y describe los cambios. Cada espacio conserva sus referencias y cada flujo sus ajustes.',

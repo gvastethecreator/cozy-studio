@@ -3125,7 +3125,7 @@ export const en = {
   'settings.guide.workflowTitle': 'Choose a workflow',
   'settings.guide.detail': 'Create, organize and reuse',
   'settings.guide.workflowBody':
-    'Use Default to create or edit images, or choose a workflow for characters, camera angles or sequences.',
+    'Use Default to create or edit images. For more options, open Workflow and choose Add workflows.',
   'settings.guide.referencesTitle': 'Add your references',
   'settings.guide.referencesBody':
     'Attach an image and describe your changes. Each workspace keeps its references and each workflow its settings.',

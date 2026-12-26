@@ -62,7 +62,11 @@ function WorkspaceDuplicatesPanel({
   // Opening the review starts it; closing it stops the scan.
   const start = useEffectEvent(() => void scan());
   useEffect(() => {
-    start();
+    // A discarded mount must not take the server’s exclusive scan lock.
+    const current = requestId.current;
+    queueMicrotask(() => {
+      if (current === requestId.current) start();
+    });
     return () => {
       requestId.current += 1;
     };

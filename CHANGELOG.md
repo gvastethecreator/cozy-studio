@@ -11,6 +11,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Choose a provider for this draft in Create. Change the default separately in Settings.
 - Agents can plan, resume and export supported workflows on the page or over MCP. Review each paid step before sending. The page also supports filing, undo and batch retries.
 - Studio now saves JPEG and WebP images from Grok Imagine and ChatGPT (Create).
+- Similar images open in a panel beside the Library. Search by description or example without losing your place.
 - Library searches wait for current results. Missing edit inputs now explain what to replace before retrying.
 - **Styles** now run on the OpenAI Images API, which refuses some prompts that name an artist. When a style pack describes its artists, Studio sends the description to this provider. Your own words stay as you wrote them. If OpenAI still refuses a text, the job says so and names the usual reason (Create).
 - **Edit images with OpenAI:** use up to 16 images and a mask with the GPT Image models. For every provider, Create offers only the number of images and the mask that its model accepts.

@@ -1,6 +1,7 @@
 import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
-import type { RankedQuery } from '../packages/shared/src/catalogRanked';
+import { RANKED_RESULT_LIMIT, type RankedQuery } from '../packages/shared/src/catalogRanked';
+import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src/catalogTags';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CatalogBatchCommandResult,
@@ -105,6 +106,7 @@ export interface UseStudioCatalogControllerOptions {
 
 export interface UseStudioCatalogControllerResult {
   activeCatalog: UseCatalogResult;
+  similarCatalog: UseCatalogResult;
   historyCatalog: UseCatalogResult;
   workspaceSummaries: CatalogWorkspaceSummary[];
   areWorkspaceSummariesLoaded: boolean;
@@ -154,17 +156,13 @@ export function useStudioCatalogController({
 }: UseStudioCatalogControllerOptions): UseStudioCatalogControllerResult {
   const isAllScope = scope === 'all';
   const isTrashScope = scope === 'trash';
-  const activeCatalog = useCatalogPage({
-    ranked,
-    q: query,
+  const filters = {
     favorite: favorites ? true : undefined,
     unorganized: isTrashScope || !unorganized ? undefined : true,
     hasModel: isTrashScope || !models ? undefined : true,
     color: isTrashScope || !color ? undefined : color,
-    sort: ranked ? undefined : sort,
-    scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
     // Trash lists every origin, so its grid, counts and Empty trash cover the same images.
-    origin: isTrashScope ? 'all' : origin,
+    origin: isTrashScope ? ('all' as const) : origin,
     workspaceId: isTrashScope
       ? trashWorkspaceId || undefined
       : isAllScope
@@ -172,11 +170,24 @@ export function useStudioCatalogController({
         : activeWorkspaceId,
     collectionId: isTrashScope || isAllScope ? undefined : collectionId,
     deleted: isTrashScope,
+  };
+  const similarCatalog = useCatalogPage({
+    ...filters,
+    enabled: !!ranked,
+    ranked,
+    // Literal words belong to the Library. Tags still constrain the candidate set.
+    q: ranked ? parseCatalogSearch(query).tags.map(formatCatalogSearchTag).join(' ') : '',
+    pageSize: RANKED_RESULT_LIMIT,
+  });
+  const activeCatalog = useCatalogPage({
+    ...filters,
+    scope: isTrashScope ? 'trash' : isAllScope ? 'all' : undefined,
+    q: query,
+    sort,
     pageSize: CATALOG_RENDER_BUDGET.activePageSize,
-    preserveLoadedPages: !ranked,
+    preserveLoadedPages: true,
   });
   const hasLibraryFilters =
-    Boolean(ranked) ||
     Boolean(query) ||
     favorites ||
     unorganized ||
@@ -249,7 +260,12 @@ export function useStudioCatalogController({
     [queueResults],
   );
 
-  const refreshActiveCatalog = activeCatalog.refresh;
+  const refreshSimilar = ranked ? similarCatalog.refresh : undefined;
+  const refreshActiveCatalog = useCallback(async () => {
+    // A stale example must not fail an otherwise successful Library mutation.
+    void refreshSimilar?.().catch(() => undefined);
+    await activeCatalog.refresh();
+  }, [activeCatalog.refresh, refreshSimilar]);
   const refreshWorkspaceSummaries = workspaceSummaryCatalog.refresh;
   const mutationReconciliationRef = useRef<CatalogMutationReconciliationPolicy | null>(null);
   const refreshCatalogs = useCallback(
@@ -417,7 +433,10 @@ export function useStudioCatalogController({
   const toggleCatalogFavorite = useCallback(
     (imageId: string) => {
       if (pendingFavoritesRef.current.has(imageId)) return;
-      const current = historyCatalog.view.byId.get(imageId) ?? activeCatalog.view.byId.get(imageId);
+      const current =
+        activeCatalog.view.byId.get(imageId) ??
+        similarCatalog.view.byId.get(imageId) ??
+        historyCatalog.view.byId.get(imageId);
       pendingFavoritesRef.current.add(imageId);
       void runCatalogMutation(
         updateCatalogImageRequest(imageId, {
@@ -428,7 +447,12 @@ export function useStudioCatalogController({
         pendingFavoritesRef.current.delete(imageId);
       });
     },
-    [activeCatalog.view.byId, historyCatalog.view.byId, runCatalogMutation],
+    [
+      activeCatalog.view.byId,
+      similarCatalog.view.byId,
+      historyCatalog.view.byId,
+      runCatalogMutation,
+    ],
   );
 
   const clearCatalogWorkspace = useCallback(
@@ -453,6 +477,7 @@ export function useStudioCatalogController({
 
   return {
     activeCatalog,
+    similarCatalog,
     historyCatalog,
     workspaceSummaries: workspaceSummaryCatalog.summaries,
     areWorkspaceSummariesLoaded: workspaceSummaryCatalog.isLoaded,

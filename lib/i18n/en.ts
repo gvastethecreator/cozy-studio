@@ -182,14 +182,17 @@ export const en = {
   'library.similar.manage': 'Manage index',
   'library.similar.limit':
     'Up to {count} closest matches from indexed outputs. Review your selection before organizing.',
-  'library.similar.relevance': 'By relevance',
+  'library.similar.panel': 'Similar images',
+  'library.similar.reveal': 'Show in Library',
+  'library.similar.searching': 'Searching…',
+  'library.similar.unavailable': 'This image is no longer available.',
   'library.similar.example': 'Similar to your example',
+  'library.similar.newSearch': 'Describe an image',
   'library.similar.prompt': 'Describe the images to find',
   'library.similar.placeholder': 'A cabin by a frozen lake',
   'library.similar.submit': 'Find similar images',
   'library.similar.useExample': 'Find images like this one',
   'library.similar.selectExample': 'To search by image, select one and open this panel again.',
-  'library.similar.literal': 'Return to literal search',
   'library.similar.confirm':
     'Disable similarity search and delete this index? Images and shared downloads stay on disk.',
   'library.similar.indexed': '{indexed} of {total}',
@@ -198,6 +201,7 @@ export const en = {
   'library.similar.actionError': 'Could not update similarity search. Reopen the panel to retry.',
   'library.similar.searchError':
     'Check the local index and make sure your example still matches the filters.',
+  'library.similar.notReady': 'Check the index before searching again.',
   'library.similar.noResults': 'No similar images here',
   'library.similar.noResultsHint':
     'Try another example or check the filters and indexing progress.',

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { formatDate, formatNumber, formatTime, t, useT } from '../lib/i18n';
-import { AnimatePresence } from '../lib/gsapMotion';
+import { AnimatePresence, MotionDiv } from '../lib/gsapMotion';
 import { OPEN_WORKSPACE_SWITCHER } from '../lib/workspaceLifecycle';
 import { openStudioSettings } from '../lib/studioSettingsDomains';
 import { EmptyState, openStudioView, type EmptyStateAction } from './EmptyState';
@@ -55,7 +55,13 @@ import {
 } from '../lib/codeExtensionState';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { COMPARE_MAX_IMAGES } from './ImageComparison';
-import type { RankedQuery } from '../packages/shared/src/catalogRanked';
+import type { RankedStatus } from '../packages/shared/src/catalogRanked';
+import { formatCatalogSearchTag } from '../packages/shared/src/catalogTags';
+import {
+  LibrarySimilarPanel,
+  type SimilarResults,
+  type ChangeSimilarity,
+} from './LibrarySimilarPanel';
 import {
   clearedLibraryFilters,
   libraryFilterChips,
@@ -168,7 +174,7 @@ function saveLibraryScroll(
   SAVED_LIBRARY_SCROLL.set(scope, entry);
 }
 
-interface ImageItemProps {
+export interface ImageItemProps {
   workspaceId: string;
   imageWorkspace?: Workspace;
   isAllWorkspaces?: boolean;
@@ -203,9 +209,9 @@ interface ImageItemProps {
   /** Tag name → color, for the tag chips in Rows. */
   tagColors?: ReadonlyMap<string, string | null>;
   isCoarsePointer: boolean;
-  isScrollingRef: React.RefObject<boolean>;
-  isHoveredAfterScroll: boolean;
-  onClearScrollHover: (id: string) => void;
+  isScrollingRef?: React.RefObject<boolean>;
+  isHoveredAfterScroll?: boolean;
+  onClearScrollHover?: (id: string) => void;
   language: string;
   labels: ImageCardStaticLabels;
 }
@@ -260,8 +266,8 @@ const ImageItem: React.FC<ImageItemProps> = React.memo((props) => {
 });
 
 export interface ImageGridProps {
-  ranked?: RankedQuery;
-  onRankedChange?: (query: RankedQuery | null) => void;
+  similarity?: SimilarResults;
+  onRankedChange?: ChangeSimilarity;
   images: GeneratedImageWithConfig[];
   selectedImageIds: string[];
   selectedImages: GeneratedImageWithConfig[];
@@ -493,16 +499,16 @@ function useImageItem(props: ImageItemProps) {
   };
 
   const handleMouseEnter = () => {
-    if (!isScrollingRef.current) setIsActionSurfaceActive(true);
+    if (!isScrollingRef?.current) setIsActionSurfaceActive(true);
   };
 
   const handleMouseMove = () => {
-    if (!isScrollingRef.current && !isActionSurfaceActive) setIsActionSurfaceActive(true);
+    if (!isScrollingRef?.current && !isActionSurfaceActive) setIsActionSurfaceActive(true);
   };
 
   const handleMouseLeave = () => {
     if (isActionSurfaceActive) setIsActionSurfaceActive(false);
-    if (isHoveredAfterScroll) onClearScrollHover(image.id);
+    if (isHoveredAfterScroll) onClearScrollHover?.(image.id);
   };
 
   const handleDragStart = (event: React.DragEvent) => {
@@ -1211,7 +1217,7 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
 
 function useImageGrid(props: ImageGridProps) {
   const {
-    ranked,
+    similarity,
     onRankedChange,
     images,
     selectedImageIds,
@@ -1381,7 +1387,6 @@ function useImageGrid(props: ImageGridProps) {
   const [gridMeasuredWidth, setGridMeasuredWidth] = useState(0);
   const catalogScope = JSON.stringify([
     workspaceId,
-    ranked,
     trashWorkspace,
     originFilter,
     searchQuery,
@@ -1480,6 +1485,50 @@ function useImageGrid(props: ImageGridProps) {
     }, 350);
   }, [hasMore, isCatalogLoading, onLoadMore]);
 
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const [searchStatus, setSearchStatus] = useState<RankedStatus | null>(null);
+  const searchExample =
+    selectedImageIds.length === 1 && selectedImages[0]?.origin !== 'input'
+      ? selectedImages[0]
+      : undefined;
+  const closeResults = useCallback(() => {
+    onRankedChange?.(null);
+    searchTrigger.current?.focus({ preventScroll: true });
+  }, [onRankedChange]);
+  // Only Show in Library may clear literal words that hide a match. Keep every tag.
+  const [reveal, setReveal] = useState<string | null>(null);
+  const revealResult = (id: string) => {
+    const { text, tags } = parseCatalogSearch(searchQuery);
+    if (!layout.indexById.has(id) && text)
+      onLibraryFiltersChange({ q: tags.map(formatCatalogSearchTag).join(' ') });
+    setReveal(id);
+    onSelectIds([id], 'replace');
+    onRankedChange?.(null);
+  };
+  useEffect(() => {
+    if (!reveal || isCatalogLoading) return;
+    const index = layout.indexById.get(reveal);
+    if (index !== undefined) {
+      focusCardAtIndexRef.current?.(index);
+    } else if (!catalogError && parseCatalogSearch(searchQuery).text) return;
+    else if (!catalogError && hasMore && onLoadMore) {
+      requestAutoLoadMore();
+      return;
+    } else addToast(t('library.similar.unavailable'), 'error');
+    setReveal(null);
+  }, [
+    reveal,
+    layout,
+    isCatalogLoading,
+    catalogError,
+    hasMore,
+    onLoadMore,
+    requestAutoLoadMore,
+    searchQuery,
+    addToast,
+    t,
+  ]);
+
   const handleViewModeChange = useCallback(
     (nextViewMode: ImageGridViewMode) => {
       setViewMode(nextViewMode);
@@ -1519,17 +1568,6 @@ function useImageGrid(props: ImageGridProps) {
   );
   const handleSelectAllByQuery = useCallback(async () => {
     try {
-      // Similarity results fit in one page. The literal /ids endpoint would select unrelated images.
-      if (ranked) {
-        if (isCatalogLoading || catalogError) return;
-        setBatchNotice(null);
-        onSelectIds(
-          images.map((image) => image.id),
-          'replace',
-        );
-        selectionAnchorIdRef.current = images[0]?.id ?? null;
-        return;
-      }
       const page = await queryCatalogIds(
         isTrash
           ? trashIdsQuery
@@ -1563,12 +1601,8 @@ function useImageGrid(props: ImageGridProps) {
     }
   }, [
     addToast,
-    catalogError,
     catalogScope,
     currentScope,
-    images,
-    isCatalogLoading,
-    ranked,
     collectionId,
     colorFilter,
     isAllWorkspaces,
@@ -1714,6 +1748,12 @@ function useImageGrid(props: ImageGridProps) {
         return;
       }
       const active = document.activeElement as HTMLElement | null;
+      if (similarity && event.key === 'Escape' && !event.isComposing) {
+        event.preventDefault();
+        closeResults();
+        return;
+      }
+      if (active?.closest('.library-similar-panel')) return;
       if (
         active &&
         (active.tagName === 'INPUT' ||
@@ -1822,6 +1862,8 @@ function useImageGrid(props: ImageGridProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     activeModalImageId,
+    similarity,
+    closeResults,
     batchNotice,
     handleSelectAllByQuery,
     isTrash,
@@ -2230,7 +2272,13 @@ function useImageGrid(props: ImageGridProps) {
   );
 
   return {
-    ranked,
+    similarity,
+    searchTrigger,
+    searchStatus,
+    setSearchStatus,
+    searchExample,
+    revealResult,
+    closeResults,
     searchExtension,
     onRankedChange,
     filterChips,
@@ -2252,12 +2300,10 @@ function useImageGrid(props: ImageGridProps) {
     onSelectIds,
     alwaysShowCardActions,
     viewportHeight,
+    viewportWidth,
     thumbnailSize,
     imageCount,
-    catalogError:
-      ranked && catalogError && catalogError !== studioOfflineMessage()
-        ? t('library.similar.searchError')
-        : catalogError,
+    catalogError,
     onRetryCatalog,
     isCatalogLoading,
     searchQuery,
@@ -2379,7 +2425,7 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
 
   const emptyContent = imageCount === 0 ? <ImageGridEmptyState model={model} /> : null;
   // With the details panel on, the panel holds the selection's actions; the bar keeps Undo.
-  const panelOpen = model.detailsPanel && selectedImageCount > 0;
+  const panelOpen = model.detailsPanel && !model.similarity && selectedImageCount > 0;
   const barCount = panelOpen ? 0 : selectedImageCount;
   const barOpen = barCount > 0 || Boolean(batchNotice);
   const hasExtraMenu =
@@ -2535,7 +2581,28 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
             }
           />
         </div>
-        {model.detailsPanel ? (
+        <AnimatePresence>
+          {model.similarity && model.onRankedChange && (
+            <MotionDiv
+              key="similar"
+              role="region"
+              aria-label={t('library.similar.panel')}
+              className="studio-panel library-details-panel library-similar-panel"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.18 }}
+            >
+              <LibrarySimilarPanel
+                model={model}
+                results={model.similarity}
+                onChange={model.onRankedChange}
+                Card={ImageItem}
+              />
+            </MotionDiv>
+          )}
+        </AnimatePresence>
+        {model.detailsPanel && !model.similarity ? (
           <LibraryDetailsPanel
             open={panelOpen}
             images={model.selectedImages}
@@ -2648,21 +2715,6 @@ function ImageGridEmptyState({ model }: { model: ImageGridModel }) {
         titleMode={model.titleMode}
         thumbnailSize={model.thumbnailSize}
         gap={gap}
-      />
-    );
-  if (model.ranked)
-    return (
-      <EmptyState
-        className="min-h-0 flex-1"
-        title={t('library.similar.noResults')}
-        detail={t('library.similar.noResultsHint')}
-        actions={[
-          {
-            label: t('library.similar.literal'),
-            variant: 'secondary',
-            onClick: () => model.onRankedChange?.(null),
-          },
-        ]}
       />
     );
   return <ImageGridNoMatches model={model} />;

@@ -5,6 +5,7 @@ import type { GeneratedImageWithConfig } from '../types';
 import { useImageManager } from './useImageManager';
 
 interface UseStudioGalleryProps {
+  similarImages?: GeneratedImageWithConfig[];
   restrictSelectionToLoaded?: boolean;
   catalogView?: StudioCatalogView;
   selectionKey: string;
@@ -24,6 +25,7 @@ interface UseStudioGalleryProps {
  * Build the Studio's visual image grid from Catalog Entries.
  */
 export function useStudioGallery({
+  similarImages,
   restrictSelectionToLoaded,
   catalogView,
   selectionKey,
@@ -64,6 +66,7 @@ export function useStudioGallery({
     handleToggleFavorite,
     handleClearWorkspace,
   } = useImageManager({
+    similarImages,
     restrictSelectionToLoaded,
     selectionKey,
     images: catalogImagesWithConfig,

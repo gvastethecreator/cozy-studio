@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../../hooks/useLibraryUrlState';
-import type { RankedQuery } from '../../packages/shared/src/catalogRanked';
 import React, { useCallback, useRef, useState } from 'react';
 
 import type { CatalogTrashSummaryFacet } from '../../packages/shared/src';
@@ -12,12 +11,12 @@ import { useToastUi } from '../../contexts/GlobalContext';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { t } from '../../lib/i18n';
 import { FormatPreview } from '../FormatPreview';
-import { ImageGrid } from '../ImageGrid';
+import { ImageGrid, type ImageGridProps } from '../ImageGrid';
 import { COMPARE_MAX_IMAGES, ImageComparison } from '../ImageComparison';
 
 export interface StudioGridSurfaceProps {
-  ranked?: RankedQuery;
-  onRankedChange?: (query: RankedQuery | null) => void;
+  similarity?: ImageGridProps['similarity'];
+  onRankedChange?: ImageGridProps['onRankedChange'];
   libraryFilters: LibraryFilters;
   onLibraryFiltersChange: (filters: Partial<LibraryFilters>) => void;
   onCreate?: () => void;
@@ -79,7 +78,7 @@ export interface StudioGridSurfaceProps {
 const EMPTY_WORKSPACES: Workspace[] = [];
 
 export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
-  ranked,
+  similarity,
   onRankedChange,
   libraryFilters,
   onLibraryFiltersChange,
@@ -266,7 +265,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
       <div className="flex-1 relative min-h-0">
         <ErrorBoundary fallbackMessage={t('errorBoundary.grid')}>
           <ImageGrid
-            ranked={ranked}
+            similarity={similarity}
             onRankedChange={onRankedChange}
             libraryFilters={libraryFilters}
             onLibraryFiltersChange={onLibraryFiltersChange}

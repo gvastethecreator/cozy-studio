@@ -150,7 +150,7 @@ export const PAGE_TOOLS = [
   {
     name: 'page_show_library',
     description:
-      'Show a workspace in the Library with a literal search (text or #tag), a collection id, an origin (outputs, input or all), the favorites, unorganized and 3D models (models: images that keep a 3D model) filters, and a named color (null clears it). This exits similarity results. With an enabled Library search extension, use studio_catalog with ranked to read status or search by concept or example. Fields left out keep their value, except that another workspaceId resets the origin to outputs and the collection to none.',
+      'Show a workspace in the Library with a literal search (text or #tag), a collection id, an origin (outputs, input or all), the favorites, unorganized and 3D models (models: images that keep a 3D model) filters, and a named color (null clears it). This closes the similar images panel. With an enabled Library search extension, use studio_catalog with ranked to read status or search by concept or example. Fields left out keep their value, except that another workspaceId resets the origin to outputs and the collection to none.',
     schema: z.strictObject({
       workspaceId: z.string().trim().min(1).max(200).optional(),
       q: z.string().max(2000).optional(),

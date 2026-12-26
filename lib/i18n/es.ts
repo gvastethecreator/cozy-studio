@@ -181,15 +181,18 @@ export const es: Dictionary = {
   'library.similar.manage': 'Administrar índice',
   'library.similar.limit':
     'Hasta {count} resultados por similitud entre las imágenes indexadas. Revisa la selección antes de organizar.',
-  'library.similar.relevance': 'Por relevancia',
+  'library.similar.panel': 'Imágenes similares',
+  'library.similar.reveal': 'Mostrar en la Biblioteca',
+  'library.similar.searching': 'Buscando…',
+  'library.similar.unavailable': 'Esta imagen ya no está disponible.',
   'library.similar.example': 'Similares al ejemplo',
+  'library.similar.newSearch': 'Describe una imagen',
   'library.similar.prompt': 'Describe las imágenes que buscas',
   'library.similar.placeholder': 'Una cabaña junto a un lago helado',
   'library.similar.submit': 'Buscar imágenes similares',
   'library.similar.useExample': 'Buscar imágenes como esta',
   'library.similar.selectExample':
     'Para buscar por imagen, selecciona una y vuelve a abrir este panel.',
-  'library.similar.literal': 'Volver a la búsqueda literal',
   'library.similar.confirm':
     '¿Desactivar la búsqueda por similitud y borrar este índice? Se conservan las imágenes y descargas compartidas.',
   'library.similar.indexed': '{indexed} de {total}',
@@ -199,6 +202,7 @@ export const es: Dictionary = {
     'No se pudo actualizar la búsqueda por similitud. Vuelve a abrir el panel para reintentar.',
   'library.similar.searchError':
     'Revisa el índice local y comprueba si el ejemplo sigue incluido en los filtros.',
+  'library.similar.notReady': 'Revisa el índice antes de volver a buscar.',
   'library.similar.noResults': 'No hay imágenes similares',
   'library.similar.noResultsHint':
     'Prueba con otro ejemplo o revisa los filtros y el progreso del índice.',

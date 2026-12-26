@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IconPhotoSearch, IconSearch, IconX } from '@tabler/icons-react';
+import { IconPhotoSearch, IconSearch } from '@tabler/icons-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -34,13 +34,23 @@ const PHASE_DOTS = {
 interface Props {
   extensionId: string;
   workspaceId: string;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
   query?: RankedQuery;
-  onChange: (query: RankedQuery | null) => void;
+  onChange: (query: RankedQuery | null, example?: GeneratedImage) => void;
+  onStatus: (status: RankedStatus) => void;
   example?: GeneratedImage;
 }
 
 /** Mounted per workspace. Only an explicit action may install files or change the index. */
-export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange, example }: Props) {
+export function LibraryRankedSearch({
+  extensionId,
+  workspaceId,
+  triggerRef,
+  query,
+  onChange,
+  onStatus,
+  example,
+}: Props) {
   const { t, formatNumber } = useT();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<RankedStatus | null>(null);
@@ -61,6 +71,7 @@ export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange,
         const next = await rankedSearchStatus(workspaceId);
         if (revision.current !== token) return;
         setStatus(next);
+        onStatus(next);
         setReadFailed(false);
         polling.current = ['downloading', 'checking', 'indexing'].includes(next.phase);
         if (polling.current) timer = setTimeout(read, 1200);
@@ -78,7 +89,7 @@ export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange,
       ++revision.current;
       clearTimeout(timer);
     };
-  }, [workspaceId, open, busy, query]);
+  }, [workspaceId, open, busy, query, onStatus]);
   const act = async (action: RankedAction) => {
     if (busy || (action === 'purge' && !confirm)) return;
     setActionError(null);
@@ -118,7 +129,7 @@ export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange,
   const quiet = 'm-0 text-[color:var(--wb-muted)]';
   const size = (bytes: number) => formatNumber(Math.ceil(bytes / 1_000_000));
   const submit = (value: RankedQuery) => {
-    onChange(value);
+    onChange(value, 'imageId' in value ? example : undefined);
     setOpen(false);
   };
   const actionButton = (action: RankedAction) => (
@@ -137,7 +148,7 @@ export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange,
     </Button>
   );
   return (
-    <div className={query ? 'library-similar is-active' : 'library-similar'}>
+    <div className="library-similar">
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -149,21 +160,17 @@ export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange,
           }
         }}
       >
-        <Tooltip content={title} position="bottom" className={query ? 'min-w-0 flex-1' : ''}>
+        <Tooltip content={title} position="bottom">
           <PopoverTrigger
+            ref={triggerRef}
             render={<Button variant="ghost" size="sm" />}
             type="button"
             aria-label={title}
             aria-expanded={open}
-            className={query ? 'library-tool min-w-0 flex-1 shrink justify-start' : 'library-tool'}
+            className="library-tool"
             data-active={query ? '' : undefined}
           >
             <IconPhotoSearch aria-hidden="true" />
-            {query && (
-              <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-                {'text' in query ? query.text : t('library.similar.example')}
-              </span>
-            )}
           </PopoverTrigger>
         </Tooltip>
         <PopoverContent
@@ -380,19 +387,6 @@ export function LibraryRankedSearch({ extensionId, workspaceId, query, onChange,
           </div>
         </PopoverContent>
       </Popover>
-      {query && (
-        <Tooltip content={t('library.similar.literal')} position="bottom">
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            aria-label={t('library.similar.literal')}
-            onClick={() => onChange(null)}
-          >
-            <IconX aria-hidden="true" />
-          </Button>
-        </Tooltip>
-      )}
     </div>
   );
 }

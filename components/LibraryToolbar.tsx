@@ -49,7 +49,6 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
   const canSaveFilters =
     !model.isTrash &&
     !model.isAllWorkspaces &&
-    !model.ranked &&
     model.filterChips.some((chip) => !['origin', 'collection', 'models'].includes(chip.id));
   // A smart rule has no field for these three.
   const unsaved = [
@@ -75,34 +74,26 @@ export function LibraryToolbar({ model }: { model: ImageGridModel }) {
       aria-label={t('library.controls')}
     >
       <div className="library-find" data-similar={similar ? '' : undefined}>
-        {!model.ranked && (
-          <>
-            <EmptySearchIcon className="library-search-icon" size={16} aria-hidden="true" />
-            <LibrarySearchField
-              query={searchQuery}
-              tagColors={model.tagColors}
-              extraChips={model.filterChips.filter((chip) =>
-                ['unorganized', 'models'].includes(chip.id),
-              )}
-              onCommit={(q) => onLibraryFiltersChange({ q })}
-              onRemoveChip={(chip) => onLibraryFiltersChange(chip.remove)}
-            />
-          </>
-        )}
+        <EmptySearchIcon className="library-search-icon" size={16} aria-hidden="true" />
+        <LibrarySearchField
+          query={searchQuery}
+          tagColors={model.tagColors}
+          extraChips={model.filterChips.filter((chip) =>
+            ['unorganized', 'models'].includes(chip.id),
+          )}
+          onCommit={(q) => onLibraryFiltersChange({ q })}
+          onRemoveChip={(chip) => onLibraryFiltersChange(chip.remove)}
+        />
         {similar && model.searchExtension && (
           <LibraryRankedSearch
             extensionId={model.searchExtension}
             key={model.workspaceId + model.searchExtension}
             workspaceId={model.workspaceId}
-            query={model.ranked}
+            query={model.similarity?.query}
+            triggerRef={model.searchTrigger}
+            onStatus={model.setSearchStatus}
             onChange={similar}
-            example={
-              model.selectedImageIds.length === 1
-                ? model.sortedImages.find(
-                    (image) => image.id === model.selectedImageIds[0] && image.origin !== 'input',
-                  )
-                : undefined
-            }
+            example={model.searchExample}
           />
         )}
       </div>
@@ -384,8 +375,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
     setSuggestionsWorkspace(null);
   const { imageCount, totalCount, isAllSelected, onDeselectAll, onSelectAllByQuery } = model;
   const canSelect = totalCount > 1 || imageCount > 1 || model.selectedImageCount > 0;
-  const showSuggest =
-    !model.isAllWorkspaces && !model.isTrash && model.originFilter !== 'input' && !model.ranked;
+  const showSuggest = !model.isAllWorkspaces && !model.isTrash && model.originFilter !== 'input';
   const canSuggest =
     showSuggest &&
     // A workspace of references alone has no images in this view: Suggest starts on References.
@@ -459,7 +449,7 @@ function ImageGridActions({ model }: { model: ImageGridModel }) {
                   : t('library.downloadCount', { count: String(model.imageCount) })}
               </span>
             </MenuItem>
-            {!model.isAllWorkspaces && !model.ranked && (
+            {!model.isAllWorkspaces && (
               <MenuItem
                 variant="destructive"
                 disabled={!canExport}

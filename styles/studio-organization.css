@@ -509,17 +509,6 @@
   right: 3px;
   display: flex;
 }
-.library-similar.is-active {
-  position: static;
-  flex: 1;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  height: 36px;
-  padding: 3px;
-  border-radius: var(--wb-radius);
-  background: var(--wb-well);
-}
 .library-similar-manage {
   border-top: var(--border-size) solid var(--border);
   padding-top: 4px;

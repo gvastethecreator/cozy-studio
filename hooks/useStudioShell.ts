@@ -1,7 +1,6 @@
 import { useCodeExtensions } from '../lib/codeExtensionState';
 import { useCallback, useMemo, useState, useDeferredValue } from 'react';
 import type { RankedQuery } from '../packages/shared/src/catalogRanked';
-import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src/catalogTags';
 import type { RuntimeStatusDetails } from '../components/shell/RuntimeStatusPanel';
 import { readableJobError } from '../lib/studioJobRetry';
 
@@ -69,7 +68,7 @@ import { GOOGLE_NANO_BANANA_3_MODEL } from '../packages/shared/src/googleImageCo
 import { runWorkspaceSwitchLifecycle } from '../lib/workspaceLifecycle';
 import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import { resolveStudioCarouselImage } from '../lib/studioCarouselImage';
-import type { GeneratedImageWithConfig, LogEntry } from '../types';
+import type { GeneratedImage, GeneratedImageWithConfig, LogEntry } from '../types';
 import {
   CODEX_HTTP_IMAGE_MODEL,
   type CodexExecutionTransport,
@@ -299,22 +298,24 @@ export function useStudioShell(): StudioShellController {
   const [similarity, setSimilarity] = useState<{
     workspaceId: string;
     query: RankedQuery;
+    example?: GeneratedImage;
   } | null>(null);
   const searchEnabled = useCodeExtensions().some(
     (item) => item.state === 'enabled' && item.librarySearch,
   );
   const ranked =
     searchEnabled &&
+    !viewState.queue.isOpen &&
     route.view === 'studio' &&
     !libraryFilters.scope &&
     libraryFilters.origin !== 'input' &&
-    similarity?.workspaceId === activeWorkspaceId &&
-    !parseCatalogSearch(catalogQuery).text
+    similarity?.workspaceId === activeWorkspaceId
       ? similarity.query
       : undefined;
   if (similarity && !ranked) setSimilarity(null);
   const {
     activeCatalog,
+    similarCatalog,
     historyCatalog,
     workspaceSummaries,
     areWorkspaceSummariesLoaded,
@@ -333,7 +334,7 @@ export function useStudioShell(): StudioShellController {
   } = useStudioCatalogController({
     ...(route.view === 'studio'
       ? {
-          query: ranked ? catalogQuery : deferredCatalogQuery,
+          query: deferredCatalogQuery,
           ranked,
           favorites: libraryFilters.favorites,
           unorganized: libraryFilters.unorganized,
@@ -671,6 +672,14 @@ export function useStudioShell(): StudioShellController {
     onRequestDeleteWorkspace: requestDeleteWorkspace,
   });
 
+  const similarImages = useMemo(
+    () => similarCatalog.entries.map(materializeCatalogEntryImageWithConfig),
+    [similarCatalog.entries],
+  );
+  // The viewer opens after the card animation starts. Keep its source through that delay
+  // and while the original summary is replaced by a hydrated entry.
+  const [similarOrigin, setSimilarOrigin] = useState<GeneratedImageWithConfig | null>(null);
+  const viewingSimilar = ranked && similarOrigin && modal.modalImage === similarOrigin;
   const selectionKey = librarySelectionKey(
     activeWorkspaceId,
     route.view === 'studio' ? libraryFilters : { ...libraryFilters, scope: null },
@@ -693,13 +702,13 @@ export function useStudioShell(): StudioShellController {
     handleClearWorkspace,
   } = useStudioGallery({
     catalogView: activeCatalog.view,
+    similarImages,
     // A complete Trash list is the whole truth: an image it no longer holds cannot stay selected.
     restrictSelectionToLoaded:
-      Boolean(ranked) ||
-      (isTrashScopeActive &&
-        !activeCatalog.hasMore &&
-        !activeCatalog.isLoading &&
-        !activeCatalog.error),
+      isTrashScopeActive &&
+      !activeCatalog.hasMore &&
+      !activeCatalog.isLoading &&
+      !activeCatalog.error,
     selectionKey,
     deleteImage: deleteCatalogImage,
     deleteImages: deleteCatalogImages,
@@ -739,26 +748,33 @@ export function useStudioShell(): StudioShellController {
     () => historyCatalog.entries.map(materializeCatalogEntryImageWithConfig),
     [historyCatalog.entries],
   );
-  const carouselSource = requestedImages
+  const carouselSource = viewingSimilar
     ? {
-        images: requestedImages,
+        images: similarImages,
+        view: similarCatalog.view,
+        hydrateDetail: similarCatalog.hydrateDetail,
         list: undefined,
-        view: activeCatalog.view,
-        hydrateDetail: hydrateCatalogDetail,
       }
-    : !isCreateRoute
+    : requestedImages
       ? {
-          images: imagesWithConfig,
-          list: activeCatalog,
+          images: requestedImages,
+          list: undefined,
           view: activeCatalog.view,
           hydrateDetail: hydrateCatalogDetail,
         }
-      : {
-          images: historyImages,
-          list: historyCatalog,
-          view: historyCatalog.view,
-          hydrateDetail: historyCatalog.hydrateDetail,
-        };
+      : !isCreateRoute
+        ? {
+            images: imagesWithConfig,
+            list: activeCatalog,
+            view: activeCatalog.view,
+            hydrateDetail: hydrateCatalogDetail,
+          }
+        : {
+            images: historyImages,
+            list: historyCatalog,
+            view: historyCatalog.view,
+            hydrateDetail: historyCatalog.hydrateDetail,
+          };
   const { images: carouselImages, list: carouselList } = carouselSource;
   const activeCarouselImage = useMemo(
     () =>
@@ -1092,14 +1108,27 @@ export function useStudioShell(): StudioShellController {
   const updateStudioSettings = studioSettings.data.settingsDomain.patch;
   const studioGridProps = useMemo<StudioGridSurfaceProps>(() => {
     return {
-      ranked,
-      onRankedChange: (query) => {
-        if (query) {
-          const { tags, text } = parseCatalogSearch(libraryFilters.q);
-          if (text) setLibraryFilters({ q: tags.map(formatCatalogSearchTag).join(' ') });
-          handleSelectIds([], 'replace');
+      similarity: ranked
+        ? {
+            query: ranked,
+            example: similarity?.example,
+            images: similarImages,
+            loading: similarCatalog.isLoading,
+            error: !!similarCatalog.error,
+            retry: () => void similarCatalog.refresh().catch(() => undefined),
+            open: (image) => {
+              setSimilarOrigin(image);
+              handleOpenModal(image);
+            },
+          }
+        : undefined,
+      onRankedChange: (query, example) => {
+        if (query && JSON.stringify(query) === JSON.stringify(ranked)) {
+          void similarCatalog.refresh().catch(() => undefined);
+          return;
         }
-        setSimilarity(query ? { workspaceId: activeWorkspaceId, query } : null);
+        if (query) viewState.queue.setIsOpen(false);
+        setSimilarity(query ? { workspaceId: activeWorkspaceId, query, example } : null);
       },
       libraryFilters,
       onLibraryFiltersChange: setLibraryFilters,
@@ -1176,6 +1205,12 @@ export function useStudioShell(): StudioShellController {
   }, [
     workspacesWithThumbs,
     ranked,
+    viewState.queue.setIsOpen,
+    similarity,
+    similarImages,
+    similarCatalog.isLoading,
+    similarCatalog.error,
+    similarCatalog.refresh,
     forgetImages,
     libraryFilters,
     setLibraryFilters,

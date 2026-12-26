@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogImage } from '../packages/shared/src';
+import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
 import { createCatalogView } from '../lib/studioCatalogView';
 import { librarySelectionKey } from './useImageManager';
 import { useStudioGallery } from './useStudioGallery';
@@ -42,6 +43,7 @@ afterEach(cleanup);
 it('keeps selection unique across empty searches and workspaces, including actions on hidden images', () => {
   const view = createCatalogView([catalogImage({ id: 'one' }), catalogImage({ id: 'two' })]);
   const props = {
+    similarImages: [materializeCatalogEntryImageWithConfig(catalogImage({ id: 'match' }))],
     selectionKey: 'default',
     deleteImage: vi.fn(),
     deleteImages: vi.fn(),
@@ -56,6 +58,13 @@ it('keeps selection unique across empty searches and workspaces, including actio
     { initialProps: { catalogView: view, selectionKey: 'default' } },
   );
   const images = result.current.imagesWithConfig;
+  // A panel match is actionable even when the Library has not loaded its page.
+  expect(images.map((image) => image.id)).toEqual(['one', 'two']);
+  act(() => result.current.handleSelectionChange('match', true));
+  expect(result.current.selectedImages).toEqual(props.similarImages);
+  act(() => result.current.handleDelete('match'));
+  expect(props.deleteImage).toHaveBeenCalledWith('match');
+  expect(result.current.selectedImageIds).toEqual([]);
   act(() => {
     result.current.handleSelectionChange('one', true);
     result.current.handleSelectionChange('one', true);

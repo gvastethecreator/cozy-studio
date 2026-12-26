@@ -26,6 +26,7 @@ export function librarySelectionKey(
 }
 
 interface UseImageManagerProps {
+  similarImages?: GeneratedImageWithConfig[];
   restrictSelectionToLoaded?: boolean;
   /** The view on screen, from `librarySelectionKey`. */
   selectionKey: string;
@@ -49,6 +50,7 @@ const EMPTY_IDS: string[] = [];
  * Library views remember their selection. The Trash offers permanent deletion, so it forgets.
  */
 export const useImageManager = ({
+  similarImages,
   restrictSelectionToLoaded,
   selectionKey,
   log,
@@ -71,10 +73,11 @@ export const useImageManager = ({
     return images ?? [];
   }, [images]);
 
-  const imagesById = useMemo(
-    () => new Map(allImages.map((image) => [image.id, image] as const)),
-    [allImages],
-  );
+  const imagesById = useMemo(() => {
+    const known = new Map(allImages.map((image) => [image.id, image] as const));
+    for (const image of similarImages ?? []) if (!known.has(image.id)) known.set(image.id, image);
+    return known;
+  }, [allImages, similarImages]);
   const availableIds = imagesById;
   // Also drops a late "select all" that answers after the user left the Trash.
   const leftTrash = Object.keys(selectionByView).filter(
@@ -168,7 +171,7 @@ export const useImageManager = ({
 
   const handleDelete = useCallback(
     (imageId: string) => {
-      if (!allImages.some((image) => image.id === imageId)) return;
+      if (!availableIds.has(imageId)) return;
 
       deleteImage(imageId);
 
@@ -178,7 +181,7 @@ export const useImageManager = ({
       }
       log(`Moved image ${imageId} to Trash`);
     },
-    [allImages, modalImage, deleteImage, handleCloseModal, log, forgetImages],
+    [availableIds, modalImage, deleteImage, handleCloseModal, log, forgetImages],
   );
 
   const handleDeleteSelected = useCallback(

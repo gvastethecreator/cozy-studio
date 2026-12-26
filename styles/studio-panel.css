@@ -93,6 +93,7 @@
 
 /* Library details panel */
 .library-body {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex: 1;
@@ -313,8 +314,47 @@
   color: var(--wb-ink);
 }
 
+/* Similarity shares the details dock and scrolls independently of the Library. */
+.library-similar-panel {
+  z-index: 31;
+  border: 0;
+  transition: none;
+}
+.studio-presence[data-state='closed']:has(+ .library-details-panel) > .library-similar-panel {
+  display: none;
+}
+.library-similar-panel .studio-panel-header {
+  gap: var(--stack-2);
+}
+.similar-controls {
+  display: grid;
+  gap: var(--stack-2);
+  padding: 0 var(--panel-inset) var(--panel-inset);
+}
+.similar-matches {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0 var(--gutter-scroll) var(--panel-inset) var(--panel-inset);
+}
+.similar-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stack-3);
+  margin: 15% auto;
+  padding: var(--panel-inset);
+  text-align: center;
+  font-size: 13px;
+  color: var(--wb-muted);
+}
+.similar-message strong {
+  color: var(--wb-ink);
+}
 /* Narrow Library: the panel floats over the grid instead of squeezing it. */
-@container (max-width: 760px) {
+@container (max-width: 880px) {
   .library-details-panel {
     position: absolute;
     inset-block: 0 var(--gutter);
@@ -322,6 +362,15 @@
     width: min(340px, calc(100% - 2 * var(--gutter)));
     margin: 0;
     box-shadow: -16px 0 40px -16px rgb(0 0 0 / 0.45);
+  }
+}
+
+@container (max-width: 480px) {
+  .library-similar-panel {
+    width: calc(100% - 2 * var(--gutter));
+  }
+  .library-body:has(.library-similar-panel) .batch-actions-bar-frame {
+    visibility: hidden;
   }
 }
 

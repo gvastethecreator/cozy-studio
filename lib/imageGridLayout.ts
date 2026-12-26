@@ -119,7 +119,10 @@ export function computeImageGridLayout({
   titleMode,
   gap: cardGap = IMAGE_GRID_COLUMN_GAP,
   previousLayout,
+  columns,
 }: {
+  /** A compact panel can request a fixed column count. */
+  columns?: number;
   entries: readonly LayoutEntry[];
   containerWidth: number;
   viewMode: ImageGridViewMode;
@@ -134,6 +137,7 @@ export function computeImageGridLayout({
   const prevContinuation = previousLayout ? layoutContinuations.get(previousLayout) : undefined;
   const extending =
     previousLayout &&
+    columns === undefined &&
     canExtendLayout(prevContinuation, {
       entries,
       containerWidth,
@@ -152,13 +156,14 @@ export function computeImageGridLayout({
   const width = Math.max(1, containerWidth);
   const columnCount = extending
     ? previousLayout.columnCount
-    : resolveImageGridColumnCount({
+    : (columns ??
+      resolveImageGridColumnCount({
         viewportWidth: width,
         thumbnailSize,
         horizontalPadding: 0,
         viewMode,
         gap,
-      });
+      }));
   const itemWidth =
     viewMode === 'list'
       ? width

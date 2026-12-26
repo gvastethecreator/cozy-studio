@@ -108,9 +108,7 @@ export function LibraryViewMenu({ model }: { model: ImageGridModel }) {
   const sorts = SORT_OPTIONS.filter((option) => model.isTrash || option.value !== 'deleted_desc');
   const sort = SORT_OPTIONS.find((option) => option.value === sortOrder);
   const title = t('library.tools.view');
-  const sortLabel = model.ranked
-    ? t('library.similar.relevance')
-    : t(sort?.labelKey ?? 'library.sort.newest');
+  const sortLabel = t(sort?.labelKey ?? 'library.sort.newest');
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Tooltip content={`${t(view.labelKey)} · ${sortLabel}`} position="bottom">
@@ -161,35 +159,31 @@ export function LibraryViewMenu({ model }: { model: ImageGridModel }) {
             />
           </ViewRow>
           <ViewRow label={t('library.view.sort')}>
-            {model.ranked ? (
-              <span>{sortLabel}</span>
-            ) : (
-              <Select<string>
-                modal={false}
-                value={sortOrder}
-                onValueChange={(next: string | null) =>
-                  next && model.onLibraryFiltersChange({ sort: next as ImageGridSortOption })
-                }
-                items={sorts.map((option) => ({
-                  value: option.value,
-                  label: t(option.labelKey),
-                }))}
+            <Select<string>
+              modal={false}
+              value={sortOrder}
+              onValueChange={(next: string | null) =>
+                next && model.onLibraryFiltersChange({ sort: next as ImageGridSortOption })
+              }
+              items={sorts.map((option) => ({
+                value: option.value,
+                label: t(option.labelKey),
+              }))}
+            >
+              <SelectTrigger
+                aria-label={t('library.sortActive', { label: sortLabel })}
+                className="w-full"
               >
-                <SelectTrigger
-                  aria-label={t('library.sortActive', { label: sortLabel })}
-                  className="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {sorts.map((option) => (
-                    <SelectItem key={option.value} value={option.value} label={t(option.labelKey)}>
-                      {t(option.labelKey)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sorts.map((option) => (
+                  <SelectItem key={option.value} value={option.value} label={t(option.labelKey)}>
+                    {t(option.labelKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </ViewRow>
           {(viewMode === 'grid' || viewMode === 'mosaic') && (
             <ViewRow label={t('library.view.titles')} tip={t('library.view.titlesTip')}>

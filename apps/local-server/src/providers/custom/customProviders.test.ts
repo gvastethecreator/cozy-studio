@@ -1,6 +1,9 @@
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createGenerationTaskSpec } from '../../../../../packages/shared/src';
+import {
+  createGenerationTaskSpec,
+  type JobRemoteExecution,
+} from '../../../../../packages/shared/src';
 import {
   validateCustomProviderDescriptor,
   type CustomProviderDescriptor,
@@ -86,6 +89,10 @@ describe('custom providers', () => {
     const snapshot = descriptor();
     const job = {
       id: 'job-custom',
+      remoteExecution: null as JobRemoteExecution | null,
+      checkpointRemoteExecution: (checkpoint: JobRemoteExecution) => {
+        job.remoteExecution = checkpoint;
+      },
       workspaceId: 'workspace-1',
       providerId: 'custom.fixture',
       prompt: 'fallback prompt',
@@ -116,7 +123,6 @@ describe('custom providers', () => {
       mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
       writeFile: (() => undefined) as typeof import('node:fs').writeFileSync,
       now: () => 1000,
-      maxAttempts: 1,
     });
     const run = () =>
       Effect.runPromise(
@@ -143,12 +149,29 @@ describe('custom providers', () => {
     });
     expect(result.assets[0]?.mimeType).toBe('image/png');
 
+    expect(job.remoteExecution).toMatchObject({ phase: 'completed' });
+    job.remoteExecution = null;
     reply = () => new Response('bad key fixture-secret-value', { status: 401 });
     await expect(run()).rejects.toThrow(/401.*\[redacted\]/);
+
+    expect(job.remoteExecution).toMatchObject({ phase: 'failed' });
 
     // A remote image address must be https or the provider's own origin.
     reply = () => new Response(JSON.stringify({ data: [{ url: 'http://10.0.0.5/image.png' }] }));
     await expect(run()).rejects.toThrow(/does not download/);
+
+    job.remoteExecution = null;
+    calls.length = 0;
+    reply = () => {
+      expect(job.remoteExecution).toMatchObject({
+        providerId: 'custom.fixture',
+        phase: 'submitting',
+      });
+      throw new Error('connection lost');
+    };
+    await expect(run()).rejects.toThrow('connection lost');
+    await expect(run()).rejects.toThrow('Review this job');
+    expect(calls).toHaveLength(1);
   });
 
   it('runs a ComfyUI workflow with only its mapped inputs set and the key on its own server', async () => {

@@ -1,7 +1,12 @@
-import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../../../packages/shared/src/serverMessages';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { editForm } from '../openai/editForm';
 import { Effect } from 'effect';
+import { ProviderExecutionUncertainError } from '../../workerErrors';
 import type { TurnResult } from '../../codex/turn';
 import { resolveLibraryPath } from '../../library';
 import {
@@ -100,6 +105,16 @@ export function createCustomOpenaiImagesExecutor({
         const descriptor = readCustomProviderSnapshot(providerId, job.execution?.providerOptions);
         if (descriptor.kind !== 'openai-images')
           throw new Error(`${descriptor.label} is not an OpenAI Images provider.`);
+        if (job.remoteExecution && job.remoteExecution.phase !== 'failed')
+          throw withServerText(
+            new ProviderExecutionUncertainError(
+              'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.',
+            ),
+            serverText('job.reviewRemote'),
+          );
+        const checkpoint = job.checkpointRemoteExecution;
+        if (!checkpoint)
+          throw new Error('Custom image requests require durable submission storage.');
         const payload = asPayload(compiledInput.payload);
         const editing = payload.assets.length > 0;
         if (editing && !descriptor.tasks.includes('image_edit')) {
@@ -167,17 +182,30 @@ export function createCustomOpenaiImagesExecutor({
         const endpoint = `${descriptor.baseUrl}/images/${editing ? 'edits' : 'generations'}`;
         const timeout = AbortSignal.timeout(descriptor.limits.timeoutSeconds * 1000);
         const signal = job.signal ? AbortSignal.any([job.signal, timeout]) : timeout;
+        // The provider has no lookup API. Only a deliberate retry can repeat an uncertain POST.
+        const submission = { providerId: providerId as `custom.${string}`, startedAt };
+        signal.throwIfAborted();
+        checkpoint({ ...submission, phase: 'submitting' });
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
           label: `${descriptor.label} request`,
           fetch: fetchFn,
           input: endpoint,
           init: { method: 'POST', headers, body, signal, redirect: 'error' },
-          maxAttempts,
+          maxAttempts: 1,
           retryDelayMs,
           sleep,
-        });
+        }).pipe(
+          Effect.tapError((error) =>
+            Effect.sync(() => {
+              if (errorServerText(error)?.code === 'job.unreachable')
+                checkpoint({ ...submission, phase: 'failed' });
+            }),
+          ),
+        );
         const secrets = apiKey ? [apiKey] : [];
         if (!response.ok) {
+          if ([400, 401, 403, 404, 413, 415, 422, 429].includes(response.status))
+            checkpoint({ ...submission, phase: 'failed' });
           const text = yield* providerBody(() => response.text().catch(() => ''));
           const prefix = `${descriptor.label} request failed after ${requestAttempts} attempt(s): `;
           throw withServerText(
@@ -209,10 +237,12 @@ export function createCustomOpenaiImagesExecutor({
           files,
         };
         if (isRecord(first) && typeof first.b64_json === 'string') {
-          return yield* storeInlineImageResult({
+          const result = yield* storeInlineImageResult({
             ...common,
             image: { data: first.b64_json, mimeType: null },
           });
+          checkpoint({ ...submission, phase: 'completed' });
+          return result;
         }
         if (isRecord(first) && typeof first.url === 'string') {
           if (!isAllowedResultUrl(first.url, descriptor.baseUrl)) {
@@ -226,7 +256,7 @@ export function createCustomOpenaiImagesExecutor({
               }),
             );
           }
-          return yield* storeHostedImageResult({
+          const result = yield* storeHostedImageResult({
             ...common,
             imageUrl: first.url,
             fetch: fetchFn,
@@ -234,6 +264,8 @@ export function createCustomOpenaiImagesExecutor({
             retryDelayMs,
             sleep,
           });
+          checkpoint({ ...submission, phase: 'completed' });
+          return result;
         }
         throw withServerText(
           new Error(`${descriptor.label} response did not include image data.`),

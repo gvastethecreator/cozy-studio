@@ -371,7 +371,8 @@ export interface GoogleInteractionSubmission {
 }
 export type JobRemoteExecution =
   | {
-      providerId: `${string}/${string}`;
+      /** Extension and custom HTTP submissions have no resumable remote id. */
+      providerId: `${string}/${string}` | `custom.${string}`;
       phase: 'submitting' | 'completed' | 'failed';
       startedAt: number;
     }

@@ -5944,6 +5944,8 @@ export const en = {
   'server.maintenance.reset': 'Studio is resetting. Retry in a few seconds.',
   'server.maintenance.move': 'Studio is moving inputs. Retry when the move finishes.',
   'server.maintenance.writes': 'Wait for active writes to finish before moving inputs.',
+  'server.library.offline':
+    'The Studio database is unavailable. Reconnect the data drive and restart Studio.',
   'server.maintenance.compact': 'Studio is compacting its database. Retry in a few seconds.',
   'server.maintenance.localPicker': 'Choose folders from Studio on this computer.',
   'server.maintenance.purpose': 'Unknown folder purpose.',

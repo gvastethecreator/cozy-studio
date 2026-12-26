@@ -748,6 +748,7 @@ export type ServerMessageCode =
   | 'maintenance.reset'
   | 'maintenance.move'
   | 'maintenance.writes'
+  | 'library.offline'
   | 'maintenance.compact'
   | 'maintenance.localPicker'
   | 'maintenance.purpose'

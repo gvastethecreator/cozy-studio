@@ -104,7 +104,12 @@ import { sanitizeEditableStudioSettingsPatch } from '../../../packages/shared/sr
 import { validateOutputTemplate } from '../../../packages/shared/src/outputLayout';
 import { getCurrentEventRevision, publishEvent, subscribeEvents } from './events';
 import { initStudio } from './init';
-import { inspectLibrary, resolvePublicLibraryPath, toPublicAssetUrl } from './library';
+import {
+  inspectLibrary,
+  resolveLibraryPath,
+  resolvePublicLibraryPath,
+  toPublicAssetUrl,
+} from './library';
 import {
   ensureDefaultLibrary,
   listLibraries,
@@ -351,6 +356,7 @@ export async function createStudioApp(
   options: CreateStudioAppOptions = {},
 ): Promise<StudioAppInstance> {
   const initResult = options.runInit === false ? null : initStudio();
+  const databasePath = initResult && resolveLibraryPath('library.sqlite');
   const app = new Hono();
   app.use('*', async (c, next) => {
     const finish = trackRequest(`${c.req.method} ${routePath(c, -1)}`);
@@ -780,6 +786,15 @@ export async function createStudioApp(
     ) {
       return next();
     }
+    // SQLite can still have open handles after the data drive disappears.
+    if (databasePath && !existsSync(databasePath))
+      return c.json(
+        {
+          error: 'The Studio database is unavailable. Reconnect the data drive and restart Studio.',
+          errorText: serverText('library.offline'),
+        },
+        503,
+      );
     if (updates.blocksMutations())
       return c.json(
         { error: updateBlockedMessage, errorText: serverText('update.incomplete') },

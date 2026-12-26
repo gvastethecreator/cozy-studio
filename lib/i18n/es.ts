@@ -6116,6 +6116,8 @@ export const es: Dictionary = {
     'Studio está moviendo las imágenes de entrada. Vuelve a intentarlo cuando termine.',
   'server.maintenance.writes':
     'Espera a que Studio termine de guardar los cambios para mover las imágenes de entrada.',
+  'server.library.offline':
+    'La base de datos no está disponible. Vuelve a conectar la unidad de datos y reinicia Studio.',
   'server.maintenance.compact':
     'Studio está compactando la base de datos. Vuelve a intentarlo en unos segundos.',
   'server.maintenance.localPicker': 'Elige las carpetas desde Studio en este equipo.',

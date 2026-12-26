@@ -51,6 +51,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Studio stops accepting changes if its data drive disappears.
 - If the data drive is offline or the database can’t be read or written, Studio explains how to reopen it.
 - Folder imports skip damaged images and files with the wrong extension and tell you why.
 - Moving images between workspaces takes less time in Libraries with many collections.

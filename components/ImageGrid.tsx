@@ -1736,8 +1736,6 @@ function useImageGrid(props: ImageGridProps) {
   // Keyboard selection & card navigation (Ctrl+A, Escape, F2, Delete, Arrow keys, Space).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const scroller = scrollContainerRef.current;
-      if (!scroller || scroller.offsetParent === null) return;
       if (
         event.defaultPrevented ||
         (event.target instanceof Element && event.target.closest('[role="menu"]')) ||
@@ -1749,11 +1747,19 @@ function useImageGrid(props: ImageGridProps) {
         return;
       }
       const active = document.activeElement as HTMLElement | null;
-      if (similarity && event.key === 'Escape' && !event.isComposing) {
+      // A literal search with no matches unmounts the grid but leaves the panel open.
+      if (
+        similarity &&
+        event.key === 'Escape' &&
+        !event.isComposing &&
+        searchTrigger.current?.offsetParent
+      ) {
         event.preventDefault();
         closeResults();
         return;
       }
+      const scroller = scrollContainerRef.current;
+      if (!scroller || scroller.offsetParent === null) return;
       if (active?.closest('.library-similar-panel')) return;
       if (
         active &&

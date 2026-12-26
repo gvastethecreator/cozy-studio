@@ -53,13 +53,13 @@ Studio embedded a small flat record (`codex_imagegen_params`: prompt, model, rat
 
 ### Privacy
 
-- The image menu has **Download without metadata**, served by `GET /api/catalog/:id/original?stripMetadata=true`. It removes the `cozy`, `parameters`, legacy and ComfyUI text chunks, Studio's own XMP properties and Studio's EXIF `UserComment` packet, and keeps pixels, color profiles and foreign metadata.
+- The image menu has **Download without generation metadata**, served by `GET /api/catalog/:id/original?stripMetadata=true`. It removes the `cozy`, `parameters`, legacy and ComfyUI text chunks, Studio's own XMP properties and Studio's EXIF `UserComment` packet, and keeps pixels, color profiles and foreign metadata.
 - Format conversion keeps its existing **Keep generation metadata** switch. Off, the copy carries no generation metadata.
 - A Library Archive is a full backup and keeps image metadata; its manifest already carries the generation settings.
 
 ## Consequences
 
 - Older Studio builds read only the legacy key, so they show no metadata for images written under this ADR. This build still reads all images written before it.
-- Every generated image now carries the user's prompt, workspace name, tags and collection names. People who share images should use **Download without metadata** or conversion with metadata off.
+- Every generated image now carries the user's prompt, workspace name, tags and collection names. **Download without generation metadata** keeps third-party metadata, including EXIF. To remove that as well, use conversion with metadata off.
 - Reference restore depends on the referenced image still being in the Library with identical bytes. A re-encoded or deleted reference is listed as missing.
 - A future field change bumps `version`. Readers keep parsing every earlier version.

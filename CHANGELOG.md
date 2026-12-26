@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- The image menu now says which metadata the download removes.
 - Workspace ZIPs leave local reference paths out of image prompts.
 - Studio resumes an interrupted first start and protects existing Libraries with an empty database file.
 - Move and rename errors now tell agents when to close a file and try again.

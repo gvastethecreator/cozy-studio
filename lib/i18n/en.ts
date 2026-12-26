@@ -3791,7 +3791,7 @@ export const en = {
   'inspector.markFailed.keep': 'Keep in Review',
   // Image recipe metadata & privacy (ADR 0015)
   'imageMenu.loadFromImage': 'Load setup from image',
-  'imageMenu.downloadWithoutMetadata': 'Download without metadata',
+  'imageMenu.downloadWithoutMetadata': 'Download without generation metadata',
   'imageRecipe.noMetadata': 'No generation setup was found in this image.',
   'imageRecipe.loadFailed': 'Could not read generation setup from this image.',
   'imageRecipe.partialRestore': 'Setup restored. Missing: {details}.',

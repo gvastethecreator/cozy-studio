@@ -3880,7 +3880,7 @@ export const es: Dictionary = {
   'inspector.markFailed.keep': 'Mantener en revisión',
   // Image recipe metadata & privacy (ADR 0015)
   'imageMenu.loadFromImage': 'Cargar configuración desde la imagen',
-  'imageMenu.downloadWithoutMetadata': 'Descargar sin metadatos',
+  'imageMenu.downloadWithoutMetadata': 'Descargar sin datos de generación',
   'imageRecipe.noMetadata': 'No se encontró configuración de generación en esta imagen.',
   'imageRecipe.loadFailed': 'No se pudo leer la configuración de generación de esta imagen.',
   'imageRecipe.partialRestore': 'Configuración restaurada. Falta: {details}.',

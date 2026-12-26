@@ -392,6 +392,19 @@ export function requeueJob(
           eventEnd.id,
           JSON.stringify(previous),
         );
+      // A deliberate retry needs fresh pixels. Keep the bad file in the archived attempt,
+      // but never discard a resumable import or a checkpoint for a transient disk failure.
+      if (
+        previous.finalization?.state === 'asset_moved' &&
+        previous.finalization.outputIndex === undefined &&
+        (previous.errorText?.code === 'job.reviewUnreadable' ||
+          previous.errorText?.code === 'job.imageBytes')
+      )
+        database
+          .query(`UPDATE jobs SET finalization_state = NULL, finalization_source_path = NULL,
+          finalization_file_path = NULL, finalization_asset_id = NULL, finalization_catalog_id = NULL,
+          finalization_outputs_json = NULL WHERE id = ?`)
+          .run(id);
     }
     const result = database
       .query(

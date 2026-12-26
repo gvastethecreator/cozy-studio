@@ -163,6 +163,8 @@ export function createWorkerAssetPathing({
       targetPath,
       resolveLibraryPath('state', 'output-reservations'),
       outputIndex === 0 ? job.id : `${job.id}:output:${outputIndex}`,
+      // An earlier attempt may have left an unreadable file under this job's reservation.
+      (job.attempt ?? 1) > 1 ? (candidate) => !existsSync(candidate) : undefined,
     );
   }
 

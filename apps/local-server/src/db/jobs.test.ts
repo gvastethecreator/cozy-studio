@@ -252,6 +252,11 @@ describe('markReviewJobFailed and updateJobStatus', () => {
       }),
     );
 
+    db.query(
+      "UPDATE jobs SET error = 'Unreadable', finalization_state = 'asset_moved', finalization_file_path = 'bad.png' WHERE id = 'ext-review'",
+    ).run();
+    db.query(`INSERT INTO job_events (job_id,type,message,metadata,created_at)
+      VALUES ('ext-review','job.needs_review','Unreadable','{"errorText":{"code":"job.reviewUnreadable"}}',CURRENT_TIMESTAMP)`).run();
     const marked = markReviewJobFailed('ext-review', db);
     expect(marked?.status).toBe('failed');
     expect(marked?.remoteExecution?.phase).toBe('failed');
@@ -259,6 +264,7 @@ describe('markReviewJobFailed and updateJobStatus', () => {
     const retried = requeueJob('ext-review', db);
     expect(retried?.status).toBe('queued');
     expect(retried?.remoteExecution).toBeNull();
+    expect(retried?.finalization).toBeNull();
 
     expect(markReviewJobFailed('custom-comfy-review', db)).toBeNull();
   });

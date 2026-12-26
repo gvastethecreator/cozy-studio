@@ -170,7 +170,9 @@ async function validateReferenceBytes(
     metadata = await sharp(bytes, {
       limitInputPixels: STUDIO_REFERENCE_IMPORT_MAX_PIXELS,
     }).metadata();
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && /exceeds pixel limit/i.test(error.message))
+      throw new Error('Reference image exceeds 40 million pixels.');
     throw new Error('Reference image could not be decoded.');
   }
   if (metadata.format !== MIME_FORMAT[mimeType]) {

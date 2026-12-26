@@ -160,6 +160,7 @@ describe('studio_import_reference', () => {
         ),
       ];
       expect(rejected.map((response) => response.status)).toEqual(Array(rejected.length).fill(400));
+      expect(await rejected.at(-1)!.text()).toContain('Reference image exceeds 40 million pixels.');
       expect(imports).toBe(4);
       expect(countRows(database, 'reference_import_receipts')).toBe(0);
       expect(countRows(database, 'catalog_images')).toBe(0);

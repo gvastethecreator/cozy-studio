@@ -21,6 +21,7 @@ describe('Replicate executor', () => {
         task: 'image_generate',
         providerId: 'replicate',
         prompt: 'small brass key',
+        negativePrompt: 'blur',
         output: { aspectRatio: '16:9' },
       }),
     };
@@ -81,7 +82,7 @@ describe('Replicate executor', () => {
       Prefer: 'wait',
     });
     expect(JSON.parse(calls[0].init?.body as string)).toEqual({
-      input: { prompt: expect.stringContaining('small brass key'), aspect_ratio: '16:9' },
+      input: { prompt: 'small brass key\n\nAvoid: blur', aspect_ratio: '16:9' },
     });
     expect(result.assets).toEqual([
       {
@@ -123,15 +124,29 @@ describe('Replicate executor', () => {
     expect(calls[3].input).toBe('https://api.replicate.com/v1/predictions');
     expect(JSON.parse(calls[3].init?.body as string).version).toBe('fixture-version');
     expect(JSON.parse(calls[3].init?.body as string).input).toEqual({
-      prompt: expect.any(String),
+      prompt: 'small brass key\n\nAspect ratio: 16:9\n\nAvoid: blur',
+      image_input: [uri, uri],
+      mask: uri,
+    });
+    properties.negative_prompt = { type: 'string' };
+    properties.aspect_ratio = { type: 'string' };
+    await run();
+    expect(JSON.parse(calls.at(-2)?.init?.body as string).input).toEqual({
+      prompt: 'small brass key',
+      negative_prompt: 'blur',
+      aspect_ratio: '16:9',
       image_input: [uri, uri],
       mask: uri,
     });
     properties = { image: { type: 'string' } };
     await expect(run()).rejects.toThrow('Remove extra');
     compiledInput.payload.assets.length = 1;
+    await expect(run()).rejects.toThrow('no prompt field');
+    compiledInput.payload.prompt = '';
+    compiledInput.payload.negativePrompt = null;
+    compiledInput.payload.output.aspectRatio = null;
     await run();
-    expect(JSON.parse(calls[7].init?.body as string).input).toEqual({ image: uri });
+    expect(JSON.parse(calls.at(-2)?.init?.body as string).input).toEqual({ image: uri });
     properties = { prompt: { type: 'string' } };
     await expect(run()).rejects.toThrow('no image input');
     expect(calls.at(-1)?.input).toMatch(/fixture\/edit$/);

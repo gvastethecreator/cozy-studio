@@ -6677,6 +6677,8 @@ export const es: Dictionary = {
     'Se rechazó el intento HTTP anterior. Recupera el acceso y vuelve a intentarlo.',
   'server.job.replicateFields':
     'Quita imágenes de más, máscaras o controles no admitidos, o elige otro modelo.',
+  'server.job.replicatePrompt':
+    'Este modelo de Replicate no admite prompts. Elige un modelo que acepte texto.',
   'server.job.replicateRatio': 'Elige una proporción admitida por el modelo.',
   'server.job.replicateText':
     'El modelo no admite imágenes. Elige un modelo de edición o quita las imágenes.',

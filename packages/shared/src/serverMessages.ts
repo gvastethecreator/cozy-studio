@@ -421,6 +421,7 @@ export type ServerMessageCode =
   | 'job.rejected'
   | 'job.replicateText'
   | 'job.replicateFields'
+  | 'job.replicatePrompt'
   | 'job.replicateRatio'
   | 'job.reply'
   | 'job.request'

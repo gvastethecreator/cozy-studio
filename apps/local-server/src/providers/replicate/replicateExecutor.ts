@@ -167,6 +167,7 @@ export function createReplicateImageExecutor({
         const modelUrl = `${REPLICATE_API_BASE}/models/${model}`;
         const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
         const input: Record<string, unknown> = { prompt: payload.prompt };
+        let separateNegative = false;
         let endpoint = `${modelUrl}/predictions`;
         let version: string | undefined;
         const ratio = payload.output.aspectRatio;
@@ -199,7 +200,17 @@ export function createReplicateImageExecutor({
             version = latest.id;
           }
           const fields = replicateFields(properties, payload);
-          if (!properties.prompt) delete input.prompt;
+          separateNegative = Boolean(properties.negative_prompt);
+          if (!properties.prompt) {
+            if (payload.prompt.trim() || (payload.negativePrompt && !separateNegative))
+              throw withServerText(
+                new Error(
+                  'This Replicate model has no prompt field. Choose a model that accepts text.',
+                ),
+                serverText('job.replicatePrompt'),
+              );
+            delete input.prompt;
+          }
           if (ratio && properties.aspect_ratio) {
             const spec = properties.aspect_ratio;
             const ref =
@@ -214,6 +225,13 @@ export function createReplicateImageExecutor({
                 serverText('job.replicateRatio'),
               );
             input.aspect_ratio = ratio;
+          } else if (ratio) {
+            if (!properties.prompt)
+              throw withServerText(
+                new Error('Choose an aspect ratio supported by this model.'),
+                serverText('job.replicateRatio'),
+              );
+            input.prompt = `${payload.prompt}\n\nAspect ratio: ${ratio}`;
           }
           for (const { asset, key, array } of fields) {
             const { bytes, type, ext } = localImage(asset, readFile);
@@ -248,6 +266,10 @@ export function createReplicateImageExecutor({
             if (array) input[key] = [...((input[key] as string[] | undefined) ?? []), uri];
             else input[key] = uri;
           }
+        }
+        if (payload.negativePrompt) {
+          if (separateNegative) input.negative_prompt = payload.negativePrompt;
+          else input.prompt = `${input.prompt}\n\nAvoid: ${payload.negativePrompt}`;
         }
         // ponytail: sync mode only (Prefer: wait, up to 60 s); poll `urls.get` if slow models need it.
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({

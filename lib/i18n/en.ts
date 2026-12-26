@@ -6481,6 +6481,8 @@ export const en = {
     'The previous HTTP attempt was rejected. Retry this failed job after restoring access.',
   'server.job.replicateFields':
     'Remove extra images or unsupported masks and controls, or choose another model.',
+  'server.job.replicatePrompt':
+    'This Replicate model has no prompt field. Choose a model that accepts text.',
   'server.job.replicateRatio': 'Choose an aspect ratio supported by this model.',
   'server.job.replicateText':
     'This model has no image input. Choose an edit model or remove the images.',

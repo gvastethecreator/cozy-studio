@@ -159,6 +159,7 @@ export function getWildcardList(
 }
 
 export function resolveWildcardPrompt(input: {
+  instructions?: string[];
   prompt: string;
   seed?: number;
   count?: number;

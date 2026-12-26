@@ -110,6 +110,31 @@ function combinationDigits(radices: readonly number[], index: number): number[] 
   return digits;
 }
 
+/** One mixed-radix order across independently parsed inputs. A field boundary
+ * cannot complete a token or escape in another field. */
+export function instructionPlan(
+  templates: string[],
+  options: Pick<ResolveOptions, 'lookup' | 'folder'>,
+) {
+  const sizes = templates.map((template) => countCombinations(template, options).count);
+  const count = sizes.reduce((product, size) => Math.min(COMBINATION_COUNT_CAP, product * size), 1);
+  return {
+    count,
+    tooMany: count > WILDCARD_COMBINATION_JOB_LIMIT,
+    resolve(seed: number, index: number, combination?: number) {
+      const digits = combination === undefined ? null : combinationDigits(sizes, combination);
+      return templates.map((template, i) =>
+        resolvePrompt(template, {
+          ...options,
+          seed: (seed + Math.imul(i, 0x9e3779b9)) >>> 0,
+          index,
+          combination: digits?.[i],
+        }),
+      );
+    },
+  };
+}
+
 export interface ResolveOptions {
   lookup: WildcardLookup;
   /** Finds the lists below a folder for `@{folder/*}`; without it a folder token has no lists. */

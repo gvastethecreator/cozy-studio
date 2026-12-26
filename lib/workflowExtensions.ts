@@ -115,7 +115,9 @@ export async function applyExtensionWorkflowSpec(
     spec,
     workflow,
     checkedParams.value,
-    contribution,
+    workflow.instructionFields
+      ? { ...contribution, prompt, negativePrompt: input.negativePrompt }
+      : contribution,
     input.outputBackground,
   );
 }

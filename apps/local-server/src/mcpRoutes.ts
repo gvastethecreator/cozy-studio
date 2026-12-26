@@ -141,6 +141,7 @@ import type { HelperMatchSummary } from '../../../packages/shared/src/helpers/ty
 import type { Attachment } from '../../../types';
 import { compileMcpStyles, findStyles, loadInstalledStylePacks } from './mcpStyles';
 import { jobImageMetadata } from './providers/jobImageMetadata';
+import { instructionTexts } from '../../../packages/shared/src/wildcards/fields';
 import { needsResolution } from './wildcards/applyWildcards';
 import { ReferenceImportConflictError, readAllowedReference } from './referenceImport';
 import type { StoreAgentDoor } from './store/agent';
@@ -329,7 +330,13 @@ async function buildExtensionContribution(
       error: `${extensionTitle} answered a spec Studio refuses: ${checked.message}`,
       code: 'workflow_spec_invalid',
     };
-  return { params: params.value, value: checked.value };
+  // The proposal chooses a task. Intake builds the final text from the original inputs.
+  return {
+    params: params.value,
+    value: workflow.instructionFields
+      ? { ...checked.value, prompt: buildInput.prompt, negativePrompt: buildInput.negativePrompt }
+      : checked.value,
+  };
 }
 
 /**
@@ -803,13 +810,20 @@ async function buildGenerationRequest(
     return { error: error instanceof Error ? error.message : 'Invalid generation workflow' };
   }
 
-  // Count the compiled prompt with the same style preferences as batch intake.
+  const instructions = instructionTexts(
+    workflow?.workflow.instructionFields,
+    sourceSpec.recipeParams,
+    sourceSpec.negativePrompt,
+  );
+  // Count the inputs, before the workflow makes copies in quality and directives.
   const usesWildcards =
-    needsResolution(sourceSpec.prompt) || needsResolution(sourceSpec.negativePrompt ?? '');
+    instructions.some(needsResolution) ||
+    needsResolution(sourceSpec.prompt) ||
+    needsResolution(sourceSpec.negativePrompt ?? '');
   // A prompt without wildcards has nothing to combine, so it keeps the requested count.
   const count =
     usesWildcards && input.wildcards?.mode === 'everyCombination'
-      ? await combinationCount(sourceSpec, post)
+      ? await combinationCount(sourceSpec, post, instructions)
       : input.count;
   if (typeof count !== 'number') return count;
   if (
@@ -896,9 +910,14 @@ async function buildGenerationRequest(
  * An every-combination batch makes one job per combination of the prompt's choices, so its count
  * comes from the prompt, not from the caller. Studio refuses more than a batch holds (16).
  */
-async function combinationCount(sourceSpec: FiledSourceSpec, post: HttpCall) {
+async function combinationCount(
+  sourceSpec: FiledSourceSpec,
+  post: HttpCall,
+  instructions: string[],
+) {
   const response = await post('/api/wildcards/resolve', {
     prompt: sourceSpec.prompt,
+    instructions,
     mode: 'everyCombination',
     context: requestRankContext(sourceSpec),
   });

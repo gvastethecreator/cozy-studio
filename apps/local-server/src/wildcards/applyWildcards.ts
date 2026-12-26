@@ -5,11 +5,12 @@ import type { CreateJobRequest, GenerationTaskSpec } from '../../../../packages/
 import { isRecord } from '../../../../packages/shared/src/types';
 import { serverText } from '../../../../packages/shared/src/serverMessages';
 import { WILDCARD_COMBINATION_JOB_LIMIT } from '../../../../packages/shared/src/wildcards/limits';
-import { requestRankContext } from '../../../../packages/shared/src/wildcards/rank';
 import {
-  countCombinations,
-  resolvePrompt,
-} from '../../../../packages/shared/src/wildcards/resolve';
+  mapInstructions,
+  mayHaveWildcards,
+} from '../../../../packages/shared/src/wildcards/fields';
+import { requestRankContext } from '../../../../packages/shared/src/wildcards/rank';
+import { instructionPlan, resolvePrompt } from '../../../../packages/shared/src/wildcards/resolve';
 import {
   convertForeignTokens,
   hasWildcardSyntax,
@@ -28,7 +29,6 @@ import type {
 
 /** Negative prompts draw from their own stream, so adding one does not change the prompt's picks. */
 const NEGATIVE_SEED_OFFSET = 0x9e3779b9;
-const FOREIGN_HINT = /__|<wildcard:|<wc:/;
 
 export interface WildcardIndexReader {
   lookup: WildcardLookup;
@@ -51,7 +51,10 @@ function selectionsOf(
   topLevel = false,
 ): WildcardSelection[] {
   if (!Array.isArray(wildcards?.picks)) return [];
-  return wildcards.picks.flatMap((pick) => {
+  const fields = Array.isArray(wildcards.fields)
+    ? wildcards.fields.flatMap((field) => (Array.isArray(field?.picks) ? field.picks : []))
+    : [];
+  return [...wildcards.picks, ...fields].flatMap((pick) => {
     if (!pick || (topLevel && pick.depth)) return [];
     return (Array.isArray(pick.selections) ? pick.selections : [pick]).filter(
       (item) => typeof item?.list === 'string' && !item.list.startsWith('{'),
@@ -114,9 +117,7 @@ function issueError(issues: WildcardIssue[]): ApplyWildcardsResult {
   };
 }
 
-export function needsResolution(text: string) {
-  return hasWildcardSyntax(text) || FOREIGN_HINT.test(text);
-}
+export const needsResolution = mayHaveWildcards;
 
 function combinationError(
   code: 'wildcard_combinations' | 'wildcard_unconfirmed',
@@ -135,12 +136,14 @@ export function applyWildcards(
   request: CreateJobRequest,
   {
     reader,
+    paths,
     seed,
     index,
     batchSize = 1,
     preview = false,
   }: {
     reader: WildcardIndexReader;
+    paths?: readonly string[];
     seed: number;
     index: number;
     /** Items in the batch; every-combination needs one item per combination. */
@@ -150,10 +153,10 @@ export function applyWildcards(
   },
 ): ApplyWildcardsResult {
   const spec = isRecord(request.sourceSpec) ? (request.sourceSpec as GenerationTaskSpec) : null;
-  if (readJobWildcards(spec)) return { ok: true, request, wildcards: null };
+  if (!paths && readJobWildcards(spec)) return { ok: true, request, wildcards: null };
   const prompt = request.prompt || spec?.prompt || '';
   const negative = typeof spec?.negativePrompt === 'string' ? spec.negativePrompt : null;
-  if (!needsResolution(prompt) && !(negative && needsResolution(negative)))
+  if (!paths && !needsResolution(prompt) && !(negative && needsResolution(negative)))
     return { ok: true, request, wildcards: null };
 
   const mode: WildcardMode = request.wildcards?.mode ?? reader.defaultMode?.() ?? 'perImage';
@@ -164,12 +167,25 @@ export function applyWildcards(
   const convert = (text: string) => convertForeignTokens(text, reader.isKnownPath).text;
   const template = convert(prompt);
   const negativeTemplate = negative === null ? null : convert(negative);
-  if (!hasWildcardSyntax(template) && !(negativeTemplate && hasWildcardSyntax(negativeTemplate)))
+  const fields: { path: string; template: string }[] = [];
+  const params = spec?.recipeParams ?? null;
+  if (paths && params)
+    mapInstructions(params, paths, (path, text) => {
+      fields.push({ path, template: convert(text) });
+      return text;
+    });
+  const inputs = [
+    template,
+    ...(paths && negativeTemplate ? [negativeTemplate] : []),
+    ...fields.map((field) => field.template),
+  ];
+  if (!inputs.some(hasWildcardSyntax) && !(negativeTemplate && hasWildcardSyntax(negativeTemplate)))
     return { ok: true, request, wildcards: null };
 
+  const plan = instructionPlan(inputs, { lookup, folder });
   let combination: number | undefined;
   if (mode === 'everyCombination') {
-    const { count, tooMany } = countCombinations(template, { lookup, folder });
+    const { count, tooMany } = plan;
     if (tooMany)
       return combinationError(
         'wildcard_combinations',
@@ -202,11 +218,14 @@ export function applyWildcards(
     combination = index;
   }
 
-  const resolved = resolvePrompt(template, { lookup, folder, seed, index: roll, combination });
-  if (resolved.issues.length) return issueError(resolved.issues);
-  const resolvedNegative =
-    negativeTemplate === null
-      ? null
+  const results = plan.resolve(seed, roll, combination);
+  const issues = results.flatMap((item) => item.issues);
+  if (issues.length) return issueError(issues);
+  const resolved = results[0]!;
+  const resolvedNegative = !negativeTemplate
+    ? null
+    : paths
+      ? results[1]!
       : resolvePrompt(negativeTemplate, {
           lookup,
           folder,
@@ -214,7 +233,10 @@ export function applyWildcards(
           index: roll,
         });
   if (resolvedNegative?.issues.length) return issueError(resolvedNegative.issues);
-
+  const choices = fields.map((field, i) => {
+    const result = results[inputs.length - fields.length + i]!;
+    return { ...field, resolved: result.text, picks: result.picks };
+  });
   const wildcards: WildcardJobMetadata = {
     template,
     negativeTemplate:
@@ -225,28 +247,32 @@ export function applyWildcards(
     mode,
     index: roll,
     picks: resolved.picks,
+    ...(choices.length && { fields: choices }),
+    ...(resolvedNegative?.picks.length && { negativePicks: resolvedNegative.picks }),
   };
   if (!spec) return { ok: true, request: { ...request, prompt: resolved.text }, wildcards };
 
   // An Intentional style plan already holds the user's prompt inside its compiled text.
-  const params = spec.recipeParams;
+  let cursor = 0;
   const effective = typeof params?.effectivePrompt === 'string' ? params.effectivePrompt : null;
   // The compiled text holds the prompt as the user typed it, foreign `__list__` calls included.
   const embedded = [template, prompt].find((text) => effective?.includes(text));
   const described = params?.describedStyle;
   const recipeParams =
-    params && embedded
-      ? {
-          ...params,
-          effectivePrompt: effective!.replace(embedded, () => resolved.text),
-          ...(isRecord(described) &&
-            typeof described.effectivePrompt === 'string' && {
-              describedStyle: {
-                effectivePrompt: described.effectivePrompt.replace(embedded, () => resolved.text),
-              },
-            }),
-        }
-      : params;
+    params && paths
+      ? mapInstructions(params, paths, () => choices[cursor++]!.resolved)
+      : params && embedded
+        ? {
+            ...params,
+            effectivePrompt: effective!.replace(embedded, () => resolved.text),
+            ...(isRecord(described) &&
+              typeof described.effectivePrompt === 'string' && {
+                describedStyle: {
+                  effectivePrompt: described.effectivePrompt.replace(embedded, () => resolved.text),
+                },
+              }),
+          }
+        : params;
   return {
     ok: true,
     request: {
@@ -254,7 +280,7 @@ export function applyWildcards(
       ...(request.prompt && { prompt: resolved.text }),
       sourceSpec: {
         ...spec,
-        prompt: spec.prompt === prompt || !spec.prompt ? resolved.text : spec.prompt,
+        prompt: paths || spec.prompt === prompt || !spec.prompt ? resolved.text : spec.prompt,
         negativePrompt: resolvedNegative ? resolvedNegative.text : spec.negativePrompt,
         recipeParams,
         metadata: { ...spec.metadata, wildcards },

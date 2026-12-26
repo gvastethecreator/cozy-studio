@@ -36,12 +36,15 @@ export function useWildcardCombinations(
   prompt: string,
   recipeParams: Record<string, unknown> | null | undefined,
   active: boolean,
+  instructions: string[] = [],
 ): WildcardCombinationCount | null {
   const revision = useWildcardLists()?.revision;
   const context = active ? requestRankContext({ recipeParams }) : undefined;
-  const key = active ? JSON.stringify([choicesOf(prompt), context, revision]) : null;
-  const input = useRef({ prompt, context });
-  input.current = { prompt, context };
+  const key = active
+    ? JSON.stringify([choicesOf(prompt), instructions.map(choicesOf), context, revision])
+    : null;
+  const input = useRef({ prompt, context, instructions });
+  input.current = { prompt, context, instructions };
   const [known, setKnown] = useState<(WildcardCombinationCount & { key: string }) | null>(null);
 
   useEffect(() => {

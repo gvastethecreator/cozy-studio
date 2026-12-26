@@ -13,6 +13,7 @@ import {
   resolveCodexHttpImageModel,
   resolveGenerationExecutionOverride,
 } from '../packages/shared/src/codexExecutionContract';
+import { instructionTexts } from '../packages/shared/src/wildcards/fields';
 import { requestRankContext } from '../packages/shared/src/wildcards/rank';
 import { isCustomProviderId } from '../packages/shared/src/customProviders';
 import {
@@ -627,6 +628,11 @@ export async function runLocalGeneration({
       ? await resolveWildcardPrompt({
           prompt: buildLocalGenerationTaskPrompt({ config }),
           mode: 'everyCombination',
+          instructions: instructionTexts(
+            enabledExtensionWorkflow(config.recipeId)?.instructionFields,
+            config.recipeParams,
+            config.negativePrompt,
+          ),
           context: requestRankContext(config),
         })
       : null;

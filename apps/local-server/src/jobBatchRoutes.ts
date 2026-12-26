@@ -124,7 +124,7 @@ export function createJobBatchRoutes({
     await intake.refreshWildcards();
     const resolved: CreateJobRequest[] = [];
     for (const [index, request] of requests.entries()) {
-      const result = intake.resolveWildcards(request, seed, index, { size: requests.length });
+      const result = await intake.resolveWildcards(request, seed, index, { size: requests.length });
       if (!result.ok) return c.json(result.error.body, result.error.status);
       resolved.push(result.request);
     }
@@ -187,7 +187,7 @@ export function createJobBatchRoutes({
     if (Number.isNaN(seed)) return c.json(INVALID_SEED, 400);
     await intake.refreshWildcards();
     for (const [index, request] of requests.entries()) {
-      const wildcarded = intake.resolveWildcards(request, seed, index, {
+      const wildcarded = await intake.resolveWildcards(request, seed, index, {
         size: requests.length,
         preview: true,
       });

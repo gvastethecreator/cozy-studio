@@ -5,6 +5,7 @@ import {
 } from '../generationContracts';
 import { PROVIDER_FEATURES, type WorkflowProviderRequirements } from '../providers/manifest';
 import { HELPER_ID_PATTERN, HELPER_MAX_IDS } from '../helpers/limits';
+import { validInstructionFields } from '../wildcards/fields';
 import { isRecord } from '../types';
 import { parseProviderContributions, type CodeExtensionProvider } from './providers';
 import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
@@ -14,7 +15,7 @@ import { RUNTIME_KINDS, type RuntimeKind } from './runtime';
 // item are all declared here.
 
 /** Studio's Extension API version. A minor version only adds; a major version may remove. */
-export const STUDIO_EXTENSION_API_VERSION = '1.42.0' as const;
+export const STUDIO_EXTENSION_API_VERSION = '1.43.0' as const;
 
 /** The closed permission list of Extension API v1. The host refuses every call it does not grant. */
 export const CODE_EXTENSION_PERMISSIONS = [
@@ -233,6 +234,8 @@ export interface WorkflowActionLabels {
  * labels its images from these fields alone, without starting a process.
  */
 export interface CodeExtensionWorkflow {
+  /** API 1.43.0. Active instruction paths in params. Intake resolves them before buildSpec. */
+  instructionFields?: string[];
   /**
    * The stored recipe id. A bare id (`character`) is reserved for first-party extensions; any
    * other extension uses `<extensionId>/<name>`. One enabled extension owns each id.
@@ -812,6 +815,11 @@ function parseWorkflows(extensionId: string, code: Record<string, unknown>, issu
       )
         issues.push(`${at}.output.names needs singular and plural names`);
     }
+    if (
+      workflow.instructionFields !== undefined &&
+      !validInstructionFields(workflow.instructionFields)
+    )
+      issues.push(at + '.instructionFields must list 1 to 32 unique instruction paths');
     const { variation, referencePromptFallback } = workflow;
     if (
       variation !== undefined &&

@@ -182,6 +182,8 @@ export interface WildcardRankContext {
 
 /** What intake stores in `sourceSpec.metadata.wildcards`; the recipe reads it back. */
 export interface WildcardJobMetadata {
+  fields?: { path: string; template: string; resolved: string; picks: WildcardPick[] }[];
+  negativePicks?: WildcardPick[];
   template: string;
   negativeTemplate: string | null;
   seed: number;

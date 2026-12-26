@@ -1,3 +1,4 @@
+import type { GenerationTaskSpec } from '../../../../packages/shared/src/generationContracts';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -130,6 +131,29 @@ describe('wildcard index with pack lists', () => {
     expect(picks[0]).toMatchObject({ mode: 'perBatch', index: 0 });
     expect(picks[1]?.picks).toEqual(picks[0]?.picks);
 
+    const token = '{one|two}';
+    const items = [0, 1, 2, 3].map((position) => {
+      const result = applyWildcards(
+        {
+          ...request,
+          prompt: token,
+          wildcards: { mode: 'everyCombination', confirmJobs: 4 },
+          sourceSpec: {
+            prompt: token,
+            recipeParams: { selected: 1, items: ['@{missing}', token] },
+          } as GenerationTaskSpec,
+        },
+        { reader: index, seed: 7, index: position, paths: ['items[selected]'], batchSize: 4 },
+      );
+      if (!result.ok) throw new Error('unexpected wildcard error');
+      return [result.request.prompt, result.wildcards?.fields?.[0]?.resolved];
+    });
+    expect(items).toEqual([
+      ['one', 'one'],
+      ['one', 'two'],
+      ['two', 'one'],
+      ['two', 'two'],
+    ]);
     settings.disabledSources = ['example.pack-a'];
     expect(index.getList('example.pack-a:subjects/harbor-scenes')).toBeNull();
     expect(index.sources().find((source) => source.id === 'example.pack-a')?.enabled).toBe(false);

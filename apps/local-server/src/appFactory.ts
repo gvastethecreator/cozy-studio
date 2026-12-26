@@ -220,7 +220,10 @@ import { createExtensionPromptBackends } from './extensions/host/promptBackends'
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
 import { createExtensionHostRoutes } from './extensions/host/routes';
 import { createComfyLauncher } from './extensions/host/comfyLauncher';
-import { checkExtensionWorkflowIntake } from './extensions/host/workflowIntake';
+import {
+  checkExtensionWorkflowIntake,
+  instructionWorkflow,
+} from './extensions/host/workflowIntake';
 import { createExtensionRuntimeManager } from './extensions/host/runtime/manager';
 import { createExtensionTrustStore, type ExtensionTrustStore } from './extensions/host/trustStore';
 import { createExtensionProviderSecrets } from './extensions/host/providerSecrets';
@@ -1246,6 +1249,7 @@ export async function createStudioApp(
     publishEvent,
     logJobCreated: (kind, jobId) => appLogger('info', 'api', `Job created: ${kind}`, jobId),
     enqueueJob: (job) => workerController.enqueueJob(job),
+    instructionsFor: (id) => instructionWorkflow(extensionHost, id),
     checkExtensionWorkflow: (spec, workspaceId, model) =>
       checkExtensionWorkflowIntake(extensionHost, spec, workspaceId, model),
     runRetryGuard: extensionHost.runs.retryGuard,

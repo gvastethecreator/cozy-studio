@@ -6,10 +6,7 @@ import {
   WILDCARD_COMBINATION_JOB_LIMIT,
   WILDCARD_MAX_RESOLVED_CHARS,
 } from '../../../../packages/shared/src/wildcards/limits';
-import {
-  countCombinations,
-  resolvePrompt,
-} from '../../../../packages/shared/src/wildcards/resolve';
+import { instructionPlan } from '../../../../packages/shared/src/wildcards/resolve';
 import { randomWildcardSeed } from '../../../../packages/shared/src/wildcards/rng';
 import { serverText } from '../../../../packages/shared/src/serverMessages';
 import { convertForeignTokens } from '../../../../packages/shared/src/wildcards/syntax';
@@ -128,6 +125,7 @@ export async function rollWildcards(
   index: WildcardIndex,
   input: {
     prompt: string;
+    instructions?: string[];
     seed?: unknown;
     count?: unknown;
     mode?: unknown;
@@ -142,20 +140,28 @@ export async function rollWildcards(
   const lookup = index.lookupFor(input.context);
   const folder = index.lookupFolderFor(input.context);
   const template = convertForeignTokens(input.prompt, index.isKnownPath).text;
-  const combinations = countCombinations(template, { lookup, folder });
+  const combinations = instructionPlan(
+    [
+      template,
+      ...(input.instructions ?? []).map(
+        (text) => convertForeignTokens(text, index.isKnownPath).text,
+      ),
+    ],
+    { lookup, folder },
+  );
   const every = input.mode === 'everyCombination';
   const count = every
     ? Math.min(combinations.count, WILDCARD_COMBINATION_JOB_LIMIT)
     : intParam(input.count, 3, 1, MAX_SAMPLES);
   const results = Array.from({ length: count }, (_, position) => {
-    const result = resolvePrompt(template, {
-      lookup,
-      folder,
-      seed,
+    const results = combinations.resolve(seed, position, every ? position : undefined);
+    const result = results[0]!;
+    return {
       index: position,
-      combination: every ? position : undefined,
-    });
-    return { index: position, text: result.text, picks: result.picks, issues: result.issues };
+      text: result.text,
+      picks: result.picks,
+      issues: results.flatMap((item) => item.issues),
+    };
   });
   const issues = results.find((result) => result.issues.length)?.issues ?? [];
   return {
@@ -238,7 +244,12 @@ export function createWildcardRoutes({
     if (
       !isRecord(body) ||
       typeof body.prompt !== 'string' ||
-      !body.prompt.trim() ||
+      (!body.prompt.trim() && !Array.isArray(body.instructions)) ||
+      (body.instructions !== undefined &&
+        (!Array.isArray(body.instructions) ||
+          body.instructions.length > 512 ||
+          !body.instructions.every((value) => typeof value === 'string') ||
+          body.instructions.join('').length > WILDCARD_MAX_RESOLVED_CHARS)) ||
       body.prompt.length > WILDCARD_MAX_RESOLVED_CHARS
     )
       return c.json(
@@ -251,6 +262,7 @@ export function createWildcardRoutes({
     return c.json(
       await rollWildcards(index, {
         prompt: body.prompt,
+        instructions: body.instructions as string[] | undefined,
         seed: body.seed,
         count: body.count,
         mode: body.mode,

@@ -112,7 +112,7 @@ import {
   wildcardRankContext,
 } from '../hooks/useWildcardLists';
 import { useWildcardCombinations } from '../hooks/useWildcardCombinations';
-import { hasWildcardSyntax } from '../packages/shared/src/wildcards/syntax';
+import { instructionTexts, mayHaveWildcards } from '../packages/shared/src/wildcards/fields';
 import type { CatalogImage } from '../packages/shared/src';
 import { takeReferenceMenuRequest } from '../lib/referenceMenuRequest';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
@@ -306,13 +306,19 @@ function useToolbarController(props: ToolbarProps) {
   // How wildcard tokens pick for this run; null follows the Settings batch mode.
   const [wildcardMode, setWildcardMode] = useState<WildcardMode | null>(null);
   const wildcardDefaultMode = useWildcardSettings().batchMode;
-  const hasWildcardTokens = hasWildcardSyntax(localPrompt);
+  const instructions = instructionTexts(
+    enabledExtensionWorkflow(activeRecipe ?? generationConfig.recipeId)?.instructionFields,
+    generationConfig.recipeParams,
+    generationConfig.negativePrompt,
+  );
+  const hasWildcardTokens = [localPrompt, ...instructions].some(mayHaveWildcards);
   const unknownWildcards = unknownWildcardLists(localPrompt, wildcardLists);
   // Every combination sets the number of images itself; the count field does not.
   const combinations = useWildcardCombinations(
     localPrompt,
     generationConfig.recipeParams,
     hasWildcardTokens && wildcardMode === 'everyCombination' && mode === 'full',
+    instructions,
   );
   const [quickStartError, setQuickStartError] = useState(false);
   // The requirement Generate stopped on while the prompt has text, shown until it changes.

@@ -35,7 +35,7 @@ import {
   withWorkspaceMetadata,
 } from '../../../packages/shared/src/workspaceContracts';
 import type { publishEvent } from './events';
-import { checkUnclaimedWorkflow } from './extensions/host/workflowIntake';
+import { checkUnclaimedWorkflow, type instructionWorkflow } from './extensions/host/workflowIntake';
 import type { RunApproval } from './extensions/host/workflowRuns';
 import { validateManagedGenerationAssets } from './managedAssetPolicy';
 import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
@@ -130,6 +130,7 @@ export interface PersistentJobIntakeDependencies {
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
   /** The user's wildcard lists; without it, tokens reach the provider as written. */
   wildcards?: WildcardIndexReader;
+  instructionsFor?: (recipeId: string) => ReturnType<typeof instructionWorkflow>;
 }
 
 export type PersistentJobIntakeError = ProviderIntakeError;
@@ -279,6 +280,7 @@ export function createPersistentJobIntake({
   runRetryGuard,
   onJobsAccepted = async () => {},
   wildcards,
+  instructionsFor,
 }: PersistentJobIntakeDependencies) {
   const liveModelReaders: Record<string, (() => string[]) | undefined> = {
     grok: readGrokAvailableModels,
@@ -333,20 +335,45 @@ export function createPersistentJobIntake({
   }
 
   /** Resolves the request's wildcard tokens; item `index` of a batch uses `seed + index`. */
-  function resolveWildcards(
+  async function resolveWildcards(
     request: CreateJobRequest,
     seed: number,
     index: number,
     batch: { size?: number; preview?: boolean } = {},
   ) {
     if (!wildcards) return { ok: true as const, request };
-    return applyWildcards(request, {
+    const spec = isRecord(request.sourceSpec) ? request.sourceSpec : null;
+    const owner =
+      typeof spec?.recipeId === 'string' ? await instructionsFor?.(spec.recipeId) : null;
+    const result = applyWildcards(request, {
       reader: wildcards,
+      paths: owner?.paths,
       seed,
       index,
       batchSize: batch.size,
       preview: batch.preview,
     });
+    if (!result.ok || !owner) return result;
+    const source = structuredClone(result.request.sourceSpec) as GenerationTaskSpec;
+    if (!result.wildcards && isRecord(source.metadata)) delete source.metadata.wildcards;
+    try {
+      await owner.rebuild(source, request.sourceSpec as GenerationTaskSpec);
+      return {
+        ...result,
+        request: { ...result.request, prompt: source.prompt, sourceSpec: source },
+      };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: {
+          status: 400 as const,
+          body: {
+            code: 'workflow_spec_invalid',
+            error: error instanceof Error ? error.message : 'Invalid workflow instructions.',
+          },
+        },
+      };
+    }
   }
 
   /** Rereads pack and extension lists before a batch resolves its items. */
@@ -366,7 +393,7 @@ export function createPersistentJobIntake({
     let request = input;
     if (!options.wildcardsResolved) {
       await refreshWildcards();
-      const resolved = resolveWildcards(
+      const resolved = await resolveWildcards(
         request,
         request.wildcards?.seed ?? randomWildcardSeed(),
         0,

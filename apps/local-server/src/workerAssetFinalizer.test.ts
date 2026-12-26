@@ -435,7 +435,9 @@ describe('workerAssetFinalizer', () => {
         inferGeneratedAssetMimeType: vi.fn((filePath) =>
           filePath === svgTarget ? 'image/svg+xml' : 'image/png',
         ),
-        ensureThumbnailVariant: vi.fn(async () => organizedPath),
+        ensureThumbnailVariant: vi.fn(async () => {
+          throw new Error('No thumbnail');
+        }),
       });
 
       let resumeSvg = false;
@@ -457,6 +459,15 @@ describe('workerAssetFinalizer', () => {
             ),
           );
 
+        await expect(run(job, organizedPath)).rejects.toThrow('Could not decode the image');
+        expect(updateJobStatus).not.toHaveBeenCalled();
+        expect(embedMetadata).not.toHaveBeenCalled();
+        writeFileSync(
+          organizedPath,
+          await sharp({ create: { width: 8, height: 4, channels: 3, background: '#887766' } })
+            .png()
+            .toBuffer(),
+        );
         if (multiOutput) {
           await expect(run(job, organizedPath)).rejects.toThrow('Output destination unavailable');
           expect(updateJobStatus).not.toHaveBeenCalled();

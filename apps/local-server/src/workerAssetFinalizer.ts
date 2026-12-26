@@ -1,4 +1,5 @@
 import { Effect, Result } from 'effect';
+import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { providerOperation, providerPromise } from './providers/providerEffect';
 import { readFileSync, rmSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -224,6 +225,19 @@ export function createWorkerAssetFinalizer({
                 (error) => error,
               );
             } catch (error) {
+              // A thumbnail write can fail for a good image. Check the pixels before
+              // registering an output that might only have a valid file signature.
+              yield* providerPromise(async () => {
+                const bytes = await readFile(organizedImagePath);
+                try {
+                  await authoringSharp(bytes).resize(1, 1).raw().toBuffer();
+                } catch {
+                  throw withServerText(
+                    new Error('Could not decode the image returned by the provider.'),
+                    serverText('job.imageBytes'),
+                  );
+                }
+              });
               logger(
                 'warn',
                 'thumbnail',

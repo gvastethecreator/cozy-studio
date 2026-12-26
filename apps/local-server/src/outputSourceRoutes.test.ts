@@ -23,6 +23,8 @@ function createMemoryStorage(initial?: Record<string, string>): StudioSettingsSt
   };
 }
 
+const webp = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQmUa0qv+BiOh/AAA=', 'base64');
+
 describe('outputSourceRoutes', () => {
   it('registers, lists and previews output source files through the route seam', async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'output-source-routes-'));
@@ -98,8 +100,8 @@ describe('outputSourceRoutes', () => {
     try {
       mkdirSync(sourceDir, { recursive: true });
       mkdirSync(libraryDir, { recursive: true });
-      writeFileSync(path.join(sourceDir, 'hero.webp'), 'webp');
-      writeFileSync(path.join(sourceDir, 'failed.webp'), 'failed');
+      writeFileSync(path.join(sourceDir, 'hero.webp'), webp);
+      writeFileSync(path.join(sourceDir, 'failed.webp'), webp);
 
       const storage = createMemoryStorage();
       const publishEvent = vi.fn();
@@ -182,7 +184,7 @@ describe('outputSourceRoutes', () => {
       expect(path.dirname(payload.imported[0].filePath)).toBe(
         path.join(libraryDir, 'outputs', 'external', created.id),
       );
-      expect(readFileSync(payload.imported[0].filePath, 'utf8')).toBe('webp');
+      expect(readFileSync(payload.imported[0].filePath)).toEqual(webp);
       expect(payload.imported[0].publicUrl).toContain(
         `/library/library-1/outputs/external/${created.id}/`,
       );
@@ -222,8 +224,8 @@ describe('outputSourceRoutes', () => {
     try {
       mkdirSync(sourceDir, { recursive: true });
       mkdirSync(libraryDir, { recursive: true });
-      writeFileSync(path.join(sourceDir, 'hero-a.webp'), 'webp');
-      writeFileSync(path.join(sourceDir, 'hero-b.webp'), 'webp');
+      writeFileSync(path.join(sourceDir, 'hero-a.webp'), webp);
+      writeFileSync(path.join(sourceDir, 'hero-b.webp'), webp);
 
       const storage = createMemoryStorage();
       const publishEvent = vi.fn();

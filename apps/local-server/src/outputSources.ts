@@ -38,7 +38,7 @@ import { getCatalogImage, restoreCatalogImage } from './catalog';
 import { prepareImageDHash } from './catalogDHash';
 import { localWildcardIndex } from './catalogWildcards';
 import { extractImageMetadata } from './metadataEmbedder';
-import { readImageSize } from './sharpAuthoringAdapter';
+import { authoringSharp } from './sharpAuthoringAdapter';
 import {
   findContentDuplicate,
   hashFileContent,
@@ -728,6 +728,22 @@ export async function importExternalOutputSourceFiles({
         }
       }
 
+      // A valid header alone can still leave a permanently broken tile.
+      // Decode before reserving a destination, including for files with no thumbnail.
+      const bytes = await readFile(sourceFile);
+      let metadata;
+      try {
+        const decoder = authoringSharp(bytes);
+        metadata = await decoder.metadata();
+        await decoder.resize(1, 1).raw().toBuffer();
+      } catch {
+        throw new Error('Could not read the image. Check the file and try again.');
+      }
+      if (mimeForPath(sourceFile) !== 'image/' + metadata.format) {
+        throw new Error('The file extension does not match the image. Correct it and try again.');
+      }
+      const size = metadata.autoOrient;
+
       // Replacements keep distinct names even when the size did not change.
       // A crash can leave a complete copy between reservation and catalog registration.
       let copied = false;
@@ -766,17 +782,15 @@ export async function importExternalOutputSourceFiles({
 
       const importedMeta = readImportedImageMetadata(destination);
       // Share dHash's buffer with the recipe reader. A missing recipe never blocks import.
-      const bytes =
-        stat.size <= COZY_RECIPE_INSPECT_MAX_BYTES
-          ? await readFile(destination).catch(() => null)
+      const recipe =
+        bytes.length <= COZY_RECIPE_INSPECT_MAX_BYTES
+          ? extractImageMetadata(bytes, path.extname(destination))
           : null;
-      const recipe = bytes && extractImageMetadata(bytes, path.extname(destination));
 
       const prompt = importedMeta?.prompt ?? (recipe?.resolvedPrompt || recipe?.prompt || null);
       const negativePrompt = importedMeta?.negativePrompt ?? recipe?.negativePrompt;
       const model = importedMeta?.model ?? recipe?.model;
       const seed = importedMeta?.seed ?? recipe?.seed ?? null;
-      const size = await readImageSize(bytes ?? destination);
 
       // The source is a fact of the import (`importedFrom` on catalog rows), not a tag.
       const tags: string[] = [];
@@ -800,7 +814,7 @@ export async function importExternalOutputSourceFiles({
         workspaceId: input.workspaceId ?? null,
         origin: 'imported',
         ...(contentSha256 && { contentSha256 }),
-        dhash: await prepareImageDHash(bytes ?? destination, database, contentSha256),
+        dhash: await prepareImageDHash(bytes, database, contentSha256),
         tags,
         generationConfig: {
           ...localWildcardIndex(recipe?.wildcards),

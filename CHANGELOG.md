@@ -49,6 +49,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Folder imports skip damaged images and files with the wrong extension and tell you why.
 - Moving images between workspaces takes less time in Libraries with many collections.
 - Other tabs clear affected selections when you trash, restore or permanently delete several images.
 - Images moved or trashed in another tab drop out of your selection.

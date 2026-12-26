@@ -6,7 +6,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  statSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -63,6 +62,9 @@ function settings(patch: Partial<EditableStudioSettings> = {}): EditableStudioSe
     ...patch,
   };
 }
+
+const webp = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQmUa0qv+BiOh/AAA=', 'base64');
+const pixels = (label: string) => Buffer.concat([webp, Buffer.from(label)]);
 
 describe('outputSources', () => {
   it('detects preferred and env-provided output directories without registering them', () => {
@@ -305,7 +307,8 @@ describe('outputSources', () => {
     const catalogImages: CatalogImage[] = [];
     try {
       mkdirSync(sourceDir, { recursive: true });
-      writeFileSync(path.join(sourceDir, 'hero.webp'), 'webp');
+      writeFileSync(path.join(sourceDir, 'hero.webp'), webp);
+      writeFileSync(path.join(sourceDir, 'cut.webp'), webp.subarray(0, 22));
       const storage = createMemoryStorage();
       const registration = registerExternalOutputSource({
         storage,
@@ -320,7 +323,7 @@ describe('outputSources', () => {
         sourceId: registration.source.id,
         libraryDir,
         input: {
-          files: ['hero.webp', '../escape.png', 'ignored.txt'],
+          files: ['hero.webp', 'cut.webp', '../escape.png', 'ignored.txt'],
           workspaceId: 'workspace-1',
         },
         copyFile: copyFileSync,
@@ -371,6 +374,7 @@ describe('outputSources', () => {
             },
           ],
           skipped: [
+            { sourceFile: 'cut.webp', reason: expect.stringContaining('Could not read') },
             { sourceFile: '../escape.png', reason: 'path_outside_source' },
             { sourceFile: 'ignored.txt', reason: 'unsupported_file_type' },
           ],
@@ -391,7 +395,7 @@ describe('outputSources', () => {
       expect(catalogImages[0].filePath).toContain(path.join('outputs', 'external'));
 
       // The source app reuses the file name; a re-import keeps the first Library file.
-      writeFileSync(path.join(sourceDir, 'hero.webp'), 'new pixels');
+      writeFileSync(path.join(sourceDir, 'hero.webp'), pixels('new pixels'));
       const reimport = await importExternalOutputSourceFiles({
         storage,
         sourceId: registration.source.id,
@@ -409,8 +413,8 @@ describe('outputSources', () => {
         result: { imported: [{ sourceFile: 'hero.webp', catalogId: 'catalog-2' }], skipped: [] },
       });
       expect(catalogImages[1].filePath).not.toBe(catalogImages[0].filePath);
-      expect(readFileSync(catalogImages[0].filePath, 'utf8')).toBe('webp');
-      expect(readFileSync(catalogImages[1].filePath, 'utf8')).toBe('new pixels');
+      expect(readFileSync(catalogImages[0].filePath)).toEqual(webp);
+      expect(readFileSync(catalogImages[1].filePath)).toEqual(pixels('new pixels'));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -424,8 +428,8 @@ describe('outputSources', () => {
     const sourceDir = path.join(root, 'source');
     const libraryDir = path.join(root, 'library');
     mkdirSync(path.join(sourceDir, 'again'), { recursive: true });
-    writeFileSync(path.join(sourceDir, 'hero.webp'), 'same pixels');
-    writeFileSync(path.join(sourceDir, 'again', 'hero-copy.webp'), 'same pixels');
+    writeFileSync(path.join(sourceDir, 'hero.webp'), pixels('same pixels'));
+    writeFileSync(path.join(sourceDir, 'again', 'hero-copy.webp'), pixels('same pixels'));
     database
       .query(
         'INSERT INTO libraries (id, name, path, is_default, created_at, kind) VALUES (?, ?, ?, 1, ?, ?)',
@@ -557,7 +561,7 @@ describe('outputSources', () => {
     database.run(
       "UPDATE external_import_index SET source_sha256 = NULL WHERE relative_path = 'hero.webp'",
     );
-    writeFileSync(path.join(sourceDir, 'hero.webp'), 'more pixels');
+    writeFileSync(path.join(sourceDir, 'hero.webp'), pixels('more pixels'));
     const replacement = await importFiles('allNew', 'default');
     expect(replacement).toMatchObject({
       ok: true,
@@ -565,8 +569,8 @@ describe('outputSources', () => {
     });
     if (!replacement.ok) throw new Error(replacement.reason);
     const changed = replacement.result.imported[0]!;
-    expect(readFileSync(changed.filePath, 'utf8')).toBe('more pixels');
-    expect(readFileSync(first.result.imported[0]!.filePath, 'utf8')).toBe('same pixels');
+    expect(readFileSync(changed.filePath)).toEqual(pixels('more pixels'));
+    expect(readFileSync(first.result.imported[0]!.filePath)).toEqual(pixels('same pixels'));
 
     // Embedding metadata changes the Library hash, but the external file is still the same.
     writeFileSync(changed.filePath, 'more pixels with metadata');
@@ -579,7 +583,7 @@ describe('outputSources', () => {
     });
 
     // Putting the original bytes back at that path links the original entry.
-    writeFileSync(path.join(sourceDir, 'hero.webp'), 'same pixels');
+    writeFileSync(path.join(sourceDir, 'hero.webp'), pixels('same pixels'));
     expect(await importFiles(['hero.webp'], 'default')).toMatchObject({
       ok: true,
       result: { imported: [], skipped: [{ reason: 'already_in_library', duplicateOf: keptId }] },
@@ -587,16 +591,16 @@ describe('outputSources', () => {
 
     // A pre-hash Library can have more same-size candidates than one read batch.
     const last = 'candidate-33';
-    writeFileSync(path.join(sourceDir, 'last.webp'), last);
+    writeFileSync(path.join(sourceDir, 'last.webp'), pixels(last));
     for (let n = 1; n <= 33; n++) {
       const id = `candidate-${String(n).padStart(2, '0')}`;
       const file = path.join(libraryDir, `${id}.webp`);
-      writeFileSync(file, id);
+      writeFileSync(file, pixels(id));
       database
         .query(`INSERT INTO catalog_images
         (id, library_id, workspace_id, file_path, public_url, file_size_bytes, mime_type, created_at)
         VALUES (?, 'library-1', 'default', ?, '', ?, 'image/webp', ?)`)
-        .run(id, file, id.length, id);
+        .run(id, file, pixels(id).length, id);
     }
     expect(await importFiles(['last.webp'], 'default')).toMatchObject({
       ok: true,
@@ -631,7 +635,7 @@ describe('outputSources', () => {
       (id, library_id, workspace_id, file_path, public_url, file_size_bytes, mime_type, created_at)
       VALUES ('legacy-gone', 'library-1', 'default', ?, '', NULL, 'image/webp', 'legacy-gone')`)
       .run(path.join(libraryDir, 'gone.webp'));
-    writeFileSync(path.join(sourceDir, 'fresh.webp'), 'fresh bytes');
+    writeFileSync(path.join(sourceDir, 'fresh.webp'), pixels('fresh bytes'));
     expect(await importFiles(['fresh.webp'], 'default')).toMatchObject({ ok: true });
     expect(
       database.query("SELECT content_sha256 FROM catalog_images WHERE id = 'legacy-gone'").get(),
@@ -639,8 +643,8 @@ describe('outputSources', () => {
 
     // The ComfyUI output and Studio's metadata-bearing copy have different bytes. The import
     // keeps both without a warning, and the first review needs no further image decodes.
-    const pixels = Buffer.from(Array.from({ length: 256 }, (_, index) => index));
-    const provider = await authoringSharp(pixels, { raw: { width: 16, height: 16, channels: 1 } })
+    const gradient = Buffer.from(Array.from({ length: 256 }, (_, index) => index));
+    const provider = await authoringSharp(gradient, { raw: { width: 16, height: 16, channels: 1 } })
       .png()
       .toBuffer();
     const embedded = await authoringSharp(provider).withMetadata({ density: 144 }).png().toBuffer();
@@ -695,6 +699,10 @@ describe('outputSources', () => {
     const sourceDir = path.join(root, 'source');
     const libraryDir = path.join(root, 'library');
     const catalogImages: CatalogImage[] = [];
+    for (const folder of ['a', 'b']) {
+      mkdirSync(path.join(sourceDir, folder), { recursive: true });
+      writeFileSync(path.join(sourceDir, folder, 'hero.webp'), webp);
+    }
     const copiedDestinations: string[] = [];
     const storage = createMemoryStorage();
     const registration = registerExternalOutputSource({
@@ -715,7 +723,6 @@ describe('outputSources', () => {
       copyFile: ((_source, destination) => {
         copiedDestinations.push(String(destination));
       }) as typeof copyFileSync,
-      statPath: (() => ({ isFile: () => true, size: 5 })) as unknown as typeof statSync,
       ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
       registerCatalogImage(input) {
         const image = {

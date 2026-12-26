@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { StudioOnboardingController } from '../../../hooks/useStudioOnboarding';
 import { ACCENT_PALETTES, useTheme } from '../../../hooks/useTheme';
+import { ACCENT_LABELS } from '../../../lib/accentLabels';
 import { useT } from '../../../lib/i18n';
 import { CozyMascot } from '../../CozyMascot';
 import { Disclosure, StepFrame } from '../ui';
@@ -98,21 +99,25 @@ export function WelcomeStep({ controller }: { controller: StudioOnboardingContro
         <div className="ob-choice">
           <span id="ob-accent">{t('onboarding.welcome.accent')}</span>
           <div className="ob-swatches" role="group" aria-labelledby="ob-accent">
-            {ACCENT_PALETTES.map((palette) => (
-              <button
-                key={palette.name}
-                type="button"
-                aria-label={palette.name}
-                data-tooltip={palette.name}
-                aria-pressed={savedPreferences.accent === palette.name}
-                style={{ background: `rgb(${palette.colors['500']})` }}
-                onClick={() => commitPreferences({ ...savedPreferences, accent: palette.name })}
-              >
-                {savedPreferences.accent === palette.name ? (
-                  <IconCheck aria-hidden="true" size={16} stroke={3} />
-                ) : null}
-              </button>
-            ))}
+            {ACCENT_PALETTES.map((palette) => {
+              const key = ACCENT_LABELS[palette.name];
+              const name = key ? t(key) : palette.name;
+              return (
+                <button
+                  key={palette.name}
+                  type="button"
+                  aria-label={name}
+                  data-tooltip={name}
+                  aria-pressed={savedPreferences.accent === palette.name}
+                  style={{ background: `rgb(${palette.colors['500']})` }}
+                  onClick={() => commitPreferences({ ...savedPreferences, accent: palette.name })}
+                >
+                  {savedPreferences.accent === palette.name ? (
+                    <IconCheck aria-hidden="true" size={16} stroke={3} />
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>

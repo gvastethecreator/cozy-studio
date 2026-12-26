@@ -34,6 +34,8 @@ export function ReferenceTray({
   // Keyed by id and dataUrl together: a new source (the persisted copy replacing the blob, or a
   // replaced file) has not failed, while one transient error used to stick to the id forever.
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const displayName = (attachment: Attachment) =>
+    attachment.name === 'Generated Image' ? t('styleDetail.generatedImage') : attachment.name;
   const isCompact = density === 'compact';
   const isThumbs = density === 'thumbs';
   return (
@@ -41,10 +43,7 @@ export function ReferenceTray({
       <div className="min-w-0 max-w-full">
         <div className="reference-tray" aria-label={t('composer.ui.refTray')}>
           {attachments.map((attachment, index) => {
-            const name =
-              attachment.name === 'Generated Image'
-                ? t('styleDetail.generatedImage')
-                : attachment.name;
+            const name = displayName(attachment);
             const roleLabel =
               index === 0 ? t('composer.ui.source') : t('composer.ui.detail', { index });
             const previewKey = `${attachment.id}:${attachment.dataUrl}`;
@@ -204,6 +203,7 @@ export function ReferenceTray({
       {attachments
         .filter((attachment) => persistenceErrors?.[attachment.id])
         .map((attachment) => {
+          const name = displayName(attachment);
           const message = persistenceErrors?.[attachment.id] ?? '';
           return (
             <div className="reference-save-error" key={attachment.id}>

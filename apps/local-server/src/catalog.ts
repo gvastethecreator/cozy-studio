@@ -37,7 +37,7 @@ import {
   type CatalogModelInput,
 } from './catalogModels';
 import { currentModelStorePath } from './models/modelStore';
-import { beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
+import { beginFilePurge, beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
 import { MAX_CATALOG_TAGS, parseCatalogSearch } from '../../../packages/shared/src/catalogTags';
 import {
   parseCatalogSmartRule,
@@ -1546,6 +1546,11 @@ export function restoreCatalogImage(id: string, db?: Database) {
   const database = getDb(db);
   const image = getCatalogImage(id, database);
   if (!image || !image.isDeleted) return image;
+  if (!existsSync(image.filePath))
+    throw withServerText(
+      new Error('The source image is no longer available.'),
+      serverText('library.source'),
+    );
   const library = getLibrary(image.libraryId, database) ?? ensureDefaultLibrary();
   const workspaceId = resolveRestoreWorkspaceId(image, database);
   if (isSharedReferenceFile(image, database)) {
@@ -1574,26 +1579,22 @@ export function restoreCatalogImage(id: string, db?: Database) {
   let restoredPath = path.join(desired.dir, `${desired.name}${desired.ext}`);
   for (let index = 2; existsSync(restoredPath); index += 1)
     restoredPath = path.join(desired.dir, `${desired.name}-${index}${desired.ext}`);
-  const hasFile = existsSync(image.filePath);
-  let moveId: number | null = null;
-  if (hasFile) {
-    moveId = beginFileMove(
-      { imageId: id, fromPath: image.filePath, toPath: restoredPath },
-      database,
-    );
+  const moveId = beginFileMove(
+    { imageId: id, fromPath: image.filePath, toPath: restoredPath },
+    database,
+  );
+  try {
+    moveFileOnDisk(image.filePath, restoredPath);
+  } catch (error) {
     try {
-      moveFileOnDisk(image.filePath, restoredPath);
-    } catch (error) {
-      try {
-        finishFileMove(moveId, 'failed', database);
-      } catch {
-        // Preserve the original file-move error.
-      }
-      throw error;
+      finishFileMove(moveId, 'failed', database);
+    } catch {
+      // Preserve the original file-move error.
     }
+    throw error;
   }
   const commitRestore = database.transaction(() => {
-    if (moveId !== null) finishFileMove(moveId, 'done', database);
+    finishFileMove(moveId, 'done', database);
     database
       .query(
         'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, deleted_workspace_name = NULL, workspace_id = ?, file_path = ?, public_url = ? WHERE id = ?',
@@ -1610,13 +1611,11 @@ export function restoreCatalogImage(id: string, db?: Database) {
   try {
     commitRestore();
   } catch (error) {
-    if (moveId !== null) {
-      try {
-        moveFileOnDisk(restoredPath, image.filePath);
-        finishFileMove(moveId, 'rolled_back', database);
-      } catch {
-        // Leave the move log row pending so startup recovery can put the file back.
-      }
+    try {
+      moveFileOnDisk(restoredPath, image.filePath);
+      finishFileMove(moveId, 'rolled_back', database);
+    } catch {
+      // Leave the move log row pending so startup recovery can put the file back.
     }
     throw error;
   }
@@ -1643,19 +1642,24 @@ export function purgeCatalogImage(id: string, db?: Database) {
 
   // Input entries of one reference in different workspaces share the thumbnail file.
   const mayShareFiles = image.origin === 'input';
-  for (const filePath of [...sharedFiles, image.thumbnailPath]) {
+  let purgeId: number | undefined;
+  for (const filePath of [image.thumbnailPath, ...sharedFiles]) {
     if (
       filePath &&
       existsSync(filePath) &&
       !(mayShareFiles && isFileUsedByOtherEntry(filePath, id, database))
     ) {
+      if (filePath === image.filePath) purgeId = beginFilePurge(id, filePath, database);
       rmSync(filePath, { force: true });
     }
   }
 
   const model = getCatalogModel(id, database);
   // The attachment row goes with the entry through ON DELETE CASCADE.
-  database.query('DELETE FROM catalog_images WHERE id = ?').run(id);
+  database.transaction(() => {
+    database.query('DELETE FROM catalog_images WHERE id = ?').run(id);
+    if (purgeId !== undefined) finishFileMove(purgeId, 'done', database);
+  })();
   // The Model Store file goes only when no other entry names it (ADR 0023).
   if (model && !isModelFileUsed(model.sha256, database))
     rmSync(currentModelStorePath(model.sha256), { force: true });

@@ -46,6 +46,7 @@ import {
 } from './collectionFolders';
 import {
   beginFileMove,
+  beginFilePurge,
   createFileMoveOperation,
   discardEmptyFileMoveOperation,
   recoverCatalogFileMoves,
@@ -790,5 +791,15 @@ describe('File Move Log', () => {
     expect(restored).toMatchObject({ filePath: livePath, isDeleted: false });
     expect(existsSync(trashPath)).toBe(false);
     expect(readFileSync(livePath, 'utf8')).toBe('img-a');
+
+    softDeleteCatalogImage('a');
+    beginFilePurge('a', trashPath, database);
+    recoverCatalogFileMoves();
+    expect(readFileSync(trashPath, 'utf8')).toBe('img-a');
+    beginFilePurge('a', trashPath, database);
+    rmSync(trashPath);
+    expect(() => restoreCatalogImage('a')).toThrow('no longer available');
+    recoverCatalogFileMoves();
+    expect(getCatalogImage('a')).toBeNull();
   });
 });

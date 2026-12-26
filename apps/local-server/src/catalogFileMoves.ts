@@ -1,6 +1,15 @@
 import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
+import { dirname } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { constants, copyFileSync, existsSync, readFileSync, renameSync, unlinkSync } from 'node:fs';
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  lstatSync,
+  unlinkSync,
+} from 'node:fs';
 import type { Database } from 'bun:sqlite';
 import { getDb } from './db/connection';
 
@@ -217,6 +226,16 @@ function restoreTitles(operationId: string, database: Database) {
   return count;
 }
 
+/** A purge has no destination. Record intent before unlinking the last copy. */
+export function beginFilePurge(imageId: string, filePath: string, db: Database) {
+  return Number(
+    db
+      .query(`INSERT INTO catalog_file_moves (image_id, from_path, to_path, state, created_at)
+    VALUES (?, ?, '', 'purging', ?)`)
+      .run(imageId, filePath, now()).lastInsertRowid,
+  );
+}
+
 export function beginFileMove(
   input: { imageId: string; fromPath: string; toPath: string; operationId?: string | null },
   db?: Database,
@@ -248,6 +267,30 @@ export function finishFileMove(
  */
 export function recoverCatalogFileMoves(db?: Database): FileMoveRecoveryResult {
   const database = getDb(db);
+  // Never unlink anything on recovery. Finish only an authorized purge whose file
+  // is already gone and whose Trash directory is still accessible.
+  const purges = database
+    .query("SELECT id, image_id, from_path FROM catalog_file_moves WHERE state = 'purging'")
+    .all() as {
+    id: number;
+    image_id: string;
+    from_path: string;
+  }[];
+  for (const purge of purges) {
+    try {
+      const present = lstatSync(purge.from_path, { throwIfNoEntry: false });
+      if (!present && !lstatSync(dirname(purge.from_path)).isDirectory()) continue;
+      database.transaction(() => {
+        if (!present)
+          database
+            .query('DELETE FROM catalog_images WHERE id = ? AND is_deleted = 1 AND file_path = ?')
+            .run(purge.image_id, purge.from_path);
+        finishFileMove(purge.id, present ? 'rolled_back' : 'done', database);
+      })();
+    } catch {
+      // An offline drive or inaccessible directory is not evidence of deletion.
+    }
+  }
   const pending = database
     .query(
       `SELECT move.id, move.image_id, move.from_path, move.to_path, image.file_path

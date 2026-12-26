@@ -158,7 +158,27 @@ export const useImageManager = ({
     const stream = createStudioEventStream();
     const unsubscribe = stream.onCatalogChanged((event) => {
       if (event.type === 'catalog.batch_changed') {
-        if (event.batch.relocatedIds) forgetImages(event.batch.relocatedIds);
+        const { relocatedIds, action, scope } = event.batch;
+        if (relocatedIds) forgetImages(relocatedIds);
+        else if (action === 'archive' || action === 'restore' || action === 'purge') {
+          // An oversized change has no complete id list. Drop selections on the
+          // source side only, so hidden images cannot be acted on later.
+          setSelectionByView((previous) =>
+            Object.fromEntries(
+              Object.entries(previous).filter(([key]) => {
+                const trash = key.startsWith(TRASH_SELECTION_KEY);
+                if (action !== 'archive') return !trash;
+                if (trash) return true;
+                return (
+                  scope.kind === 'workspace' &&
+                  key !== '@all' &&
+                  key !== scope.workspaceId &&
+                  !key.startsWith(scope.workspaceId + '/')
+                );
+              }),
+            ),
+          );
+        }
         return;
       }
       if (event.type !== 'catalog.updated') return;

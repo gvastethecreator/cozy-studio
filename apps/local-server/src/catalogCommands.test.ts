@@ -126,13 +126,14 @@ describe('catalogCommands', () => {
         payload: {
           action: 'archive',
           changedCount: 2,
+          relocatedIds: [first.id, second.id],
           scope: { kind: 'workspace', workspaceId: 'workspace-a' },
         },
       },
     ]);
   });
 
-  it('publishes one compact event for a 200-image batch', () => {
+  it('publishes one event and omits ids only for oversized batches', () => {
     const ids = Array.from({ length: 200 }, (_, index) => `image-${index}`);
     const events: Array<{ type: string; payload: unknown }> = [];
     const commands = createCatalogCommands({
@@ -150,7 +151,21 @@ describe('catalogCommands', () => {
     expect(events).toEqual([
       {
         type: 'catalog.batch_changed',
-        payload: { action: 'archive', changedCount: 200, scope: { kind: 'selection' } },
+        payload: {
+          action: 'archive',
+          changedCount: 200,
+          relocatedIds: ids,
+          scope: { kind: 'selection' },
+        },
+      },
+    ]);
+    events.length = 0;
+    ids.push(...Array.from({ length: 1801 }, (_, index) => 'more-' + index));
+    commands.archiveByFilter({ ids });
+    expect(events).toEqual([
+      {
+        type: 'catalog.batch_changed',
+        payload: { action: 'archive', changedCount: 2001, scope: { kind: 'selection' } },
       },
     ]);
   });

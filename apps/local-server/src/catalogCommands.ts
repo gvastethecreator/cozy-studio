@@ -1,5 +1,6 @@
 import {
   errorServerText,
+  MAX_CATALOG_SELECT_IDS,
   ALREADY_IN_LIBRARY,
   type CatalogBatchChangedEventPayload,
   type CatalogBatchCommandResult,
@@ -90,7 +91,7 @@ export function createCatalogCommands({
     const ids = listCatalogImageIds(filters);
     const failed: CatalogBatchCommandResult['failed'] = [];
     let changedCount = 0;
-    let lastChangedId: string | undefined;
+    const relocatedIds: string[] = [];
 
     for (const id of ids) {
       try {
@@ -101,7 +102,7 @@ export function createCatalogCommands({
         }
         if (!isSkipped(id)) {
           changedCount += 1;
-          lastChangedId = id;
+          if (changedCount <= MAX_CATALOG_SELECT_IDS) relocatedIds.push(id);
         }
       } catch (error) {
         failed.push({
@@ -118,7 +119,7 @@ export function createCatalogCommands({
         action,
         changedCount,
         scope: resolveBatchEventScope(filters),
-        ...(changedCount === 1 && lastChangedId && { relocatedIds: [lastChangedId] }),
+        ...(changedCount === relocatedIds.length && { relocatedIds }),
       } satisfies CatalogBatchChangedEventPayload);
     }
 

@@ -86,7 +86,7 @@ describe('custom providers', () => {
   });
 
   it('posts to the captured server with its key header and keeps the key out of errors', async () => {
-    const snapshot = descriptor();
+    const snapshot = descriptor({ capabilities: { transparentBackground: true } });
     const job = {
       id: 'job-custom',
       remoteExecution: null as JobRemoteExecution | null,
@@ -107,7 +107,7 @@ describe('custom providers', () => {
         providerId: 'custom.fixture',
         prompt: 'small brass key',
         negativePrompt: 'engraving',
-        output: { aspectRatio: '16:9' },
+        output: { aspectRatio: '16:9', background: 'transparent' },
       }),
     };
     const calls: Array<{ input: string; init?: RequestInit }> = [];
@@ -146,6 +146,7 @@ describe('custom providers', () => {
       prompt: expect.stringContaining('small brass key'),
       n: 1,
       size: '1024x576',
+      background: 'transparent',
       response_format: 'b64_json',
     });
     expect(JSON.parse(calls[0].init?.body as string).prompt).toContain('Avoid: engraving');

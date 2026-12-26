@@ -167,6 +167,8 @@ export function createCustomOpenaiImagesExecutor({
           prompt: payload.prompt,
           n: 1,
           ...(size ? { size } : {}),
+          ...(descriptor.capabilities.transparentBackground &&
+            payload.output.background === 'transparent' && { background: 'transparent' }),
           response_format: descriptor.request.responseFormat,
         };
         // Secret headers go last, so nothing in the descriptor can replace them.

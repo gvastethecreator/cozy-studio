@@ -34,6 +34,7 @@ export function createCustomProviderAdapter(record: CustomProviderRecord): Provi
     },
     ...(needsKey ? { apiKey: { label: `${descriptor.label} API key`, envNames: [] } } : {}),
     intake: {
+      supportsTransparentOutput: () => descriptor.capabilities.transparentBackground,
       checkExecution({ execution }) {
         if (descriptor.models.includes(execution.model)) return null;
         return {

@@ -256,6 +256,7 @@ describe('custom providers', () => {
         task: 'image_edit',
         providerId: 'custom.comfy',
         prompt: 'small brass key',
+        negativePrompt: 'scratches',
         assets: [{ role: 'input', name: 'source.png', localPath: 'D:/inputs/source.png' }],
         output: { aspectRatio: '16:9' },
       }),
@@ -356,7 +357,7 @@ describe('custom providers', () => {
 
     const output = await run();
     expect(output.assets[0]?.mimeType).toBe('image/png');
-    expect(submitted['6']!.inputs.text).toEqual(expect.stringContaining('small brass key'));
+    expect(submitted['6']!.inputs.text).toEqual('small brass key\n\nAvoid: scratches');
     // The Create value goes into its input; the image comes from the chosen output node.
     expect(submitted['3']!.inputs).toMatchObject({ seed: 42, steps: 30 });
     expect(viewed).toEqual(['out.png']);

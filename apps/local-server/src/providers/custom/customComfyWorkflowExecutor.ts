@@ -254,7 +254,10 @@ export function createCustomComfyWorkflowExecutor({
             }
             const { nodeMap } = descriptor;
             const values: Partial<Record<ComfyNodeMapField, string | number>> = {
-              prompt: payload.prompt,
+              prompt:
+                payload.negativePrompt && !nodeMap.negativePrompt
+                  ? `${payload.prompt}\n\nAvoid: ${payload.negativePrompt}`
+                  : payload.prompt,
               negativePrompt: payload.negativePrompt ?? '',
               seed,
               batchSize: 1,

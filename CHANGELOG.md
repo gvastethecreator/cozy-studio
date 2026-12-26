@@ -8,6 +8,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- Closing a review returns keyboard focus to the button that opened it.
+- Changing the language keeps your object mask, even while it’s being calculated.
 - Choose a provider for this draft in Create. Change the default separately in Settings.
 - Agents can plan, resume and export supported workflows on the page or over MCP. Review each paid step before sending. The page also supports filing, undo and batch retries.
 - Studio now saves JPEG and WebP images from Grok Imagine and ChatGPT (Create).
@@ -47,12 +49,12 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
-- A selected image leaves the selection when another tab moves it or sends it to Trash.
-- Clearing a Library selection releases the image details it held in memory.
+- Images moved or trashed in another tab drop out of your selection.
+- Studio uses less memory after you clear large Library selections.
 - Filtered Library counts now update when an image outside the filter moves or goes to Trash.
 - Reusing settings and `studio_image` now explain how to recover an image in Trash or a missing file.
 - Opening a second tab no longer hides new review and failure notices in the first tab.
-- Moving an image or sending it to Trash updates the Library and its counts in other tabs.
+- Other tabs now show when a picture moves to another workspace or to Trash.
 - The top bar, the left bar and the status bar share one tone, with no lines, and frame your work in every theme. The frame curves where the bars meet, in line with the panels inside it. The status bar has more room above and below its text.
 - **Even spacing:** the gap between the bars, the panels and your images is the same on every side and in every view, and smaller than before. The result in Create is larger, and the panels in Library, Activity and Jobs are cards like those in Create. The column with the settings of a workflow is one of those cards too.
 - **Quieter sliders and switches:** a thin rail with a small round handle, and a small flat switch, without outlines or shadows. They look the same in Studio and in its extensions, and they are as easy to grab as before (everywhere).

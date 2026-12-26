@@ -691,6 +691,7 @@ export function createWorkerController({
     if (
       (stopReason === 'user' || stopReason === 'reset') &&
       remote &&
+      job.execution?.providerOptions?.codex?.transport !== 'codex_app_server' &&
       getProviderAdapter(remote.providerId)?.stopClosesSubmission === true &&
       remote.phase === 'submitting'
     ) {

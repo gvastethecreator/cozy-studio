@@ -6065,6 +6065,8 @@ export const en = {
   'server.job.antigravityCount': 'Antigravity expected one generated image and found 0.',
   'server.job.antigravityFinish': 'Antigravity image generation did not finish with SUCCESS.',
   'server.job.antigravityGenerate': 'Antigravity generate_image did not complete successfully.',
+  'server.codex.startTimeout':
+    'Codex did not start the session within 90 seconds. No image request was sent. Wait for the computer to be less busy and retry.',
   'server.codex.ready': 'Codex Product Runtime is ready.',
   'server.codex.checking': 'Codex Product Runtime readiness is still being checked.',
   'server.codex.legacy': 'Selected Codex CLI is a legacy version ({version}).',

@@ -6246,6 +6246,8 @@ export const es: Dictionary = {
   'server.job.antigravityCount': 'Antigravity esperaba una imagen y no encontró ninguna.',
   'server.job.antigravityFinish': 'Antigravity no completó la generación de la imagen.',
   'server.job.antigravityGenerate': 'Antigravity no pudo completar la operación generate_image.',
+  'server.codex.startTimeout':
+    'Codex no inició la sesión en 90 segundos. No se envió la solicitud de imagen. Espera a que baje la carga del equipo y vuelve a intentarlo.',
   'server.codex.ready': 'Codex Product Runtime está listo.',
   'server.codex.checking': 'Todavía se está revisando Codex Product Runtime.',
   'server.codex.legacy': 'La CLI de Codex elegida es una versión antigua ({version}).',

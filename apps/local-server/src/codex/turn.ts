@@ -26,12 +26,13 @@ import {
   getImagegenSessionKey,
   type SessionHandle,
 } from './sessionPool';
-import type { JsonRpcMessage } from './rpcClient';
+import { CodexRpcRejection, type JsonRpcMessage } from './rpcClient';
 import type { JobExecutionOptions } from '../../../../packages/shared/src';
 import type { CodexImagegenCompiledInput } from '../providers/codex/codexProvider';
 import { isAbortError } from '../providers/subscriptionHttpError';
 
 export interface TurnParams {
+  checkpoint?: (phase: 'submitting' | 'failed' | 'completed') => void;
   prompt: string;
   jobId: string;
   sessionKey?: string;
@@ -169,6 +170,7 @@ function runCodexImagegenTurn(
   session: SessionHandle,
   job: {
     id: string;
+    checkpoint?: TurnParams['checkpoint'];
     prompt: string;
     execution?: JobExecutionOptions | null;
     compiledInput?: CodexImagegenCompiledInput | null;
@@ -189,6 +191,9 @@ function runCodexImagegenTurn(
       const invalidateSession = () =>
         dependencies.closeSession(sessionKey, { owner: session, invalidatePersistedThread: true });
 
+      // Only the turn submits the image. A slow thread/start can still fail safely.
+      throwIfAborted(signal);
+      job.checkpoint?.('submitting');
       let turn;
       try {
         turn = Result.getOrThrowWith(
@@ -223,6 +228,8 @@ function runCodexImagegenTurn(
           (error) => error,
         );
       } catch (error) {
+        if (error instanceof Error && error.cause instanceof CodexRpcRejection)
+          job.checkpoint?.('failed');
         if (isCodexUsageLimitValue(error)) {
           throw createCodexUsageLimitError();
         }
@@ -261,9 +268,11 @@ function runCodexImagegenTurn(
       }
 
       if (notifications.some(isCodexUsageLimitValue)) {
+        job.checkpoint?.('failed');
         throw createCodexUsageLimitError();
       }
 
+      job.checkpoint?.(completion.params?.turn?.status === 'failed' ? 'failed' : 'completed');
       const discoveredAssets = yield* providerPromise(() =>
         assetExtractor.extract(notifications, {
           threadId: session.threadId,
@@ -342,6 +351,7 @@ function runCodexImagegenTurn(
 function runImagegenJob(
   job: {
     id: string;
+    checkpoint?: TurnParams['checkpoint'];
     prompt: string;
     sessionKey?: string;
     execution?: JobExecutionOptions | null;
@@ -419,7 +429,9 @@ function runImagegenJob(
         Effect.retry({
           while: (error) => {
             if (
+              // A timed-out request or lost notification may already have spent usage.
               !enteredTurn ||
+              !(error.cause instanceof CodexRpcRejection) ||
               isAbortError(error) ||
               job.signal?.aborted ||
               attempt >= retryPolicy.maxAttempts ||
@@ -487,6 +499,7 @@ export function createCodexTurn({
       return runImagegenJob(
         {
           id: params.jobId,
+          checkpoint: params.checkpoint,
           prompt: params.prompt,
           sessionKey: params.sessionKey,
           execution: params.execution,

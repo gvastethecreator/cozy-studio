@@ -167,6 +167,22 @@ describe('CodexRpcClient', () => {
 
       await rejection;
       expect(sent).toHaveLength(1);
+      const start = Effect.runPromise(Effect.scoped(client.request('thread/start', {})));
+      await vi.advanceTimersByTimeAsync(60_000);
+      const id = JSON.parse(sent[1]).id;
+      (client as any).handleMessage(JSON.stringify({ id, result: { thread: { id: 'slow' } } }));
+      await expect(start).resolves.toEqual({ thread: { id: 'slow' } });
+      const stalled = Effect.runPromise(Effect.scoped(client.request('thread/start', {})));
+      const timeout = expect(stalled).rejects.toThrow(
+        /90 seconds.*No image request was sent.*retry/,
+      );
+      await vi.advanceTimersByTimeAsync(90_000);
+      await timeout;
+      (client as any).handleMessage(
+        JSON.stringify({ id: JSON.parse(sent[2]).id, result: { late: true } }),
+      );
+      expect(sent).toHaveLength(3);
+      expect(client.getNotificationCount()).toBe(0);
       expect((client as any).pending.size).toBe(0);
     } finally {
       vi.useRealTimers();

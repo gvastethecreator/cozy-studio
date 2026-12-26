@@ -27,7 +27,8 @@ beforeAll(async () => {
 }, 30_000);
 
 describe('createCodexTurn', () => {
-  it('times out a hung turn completion, invalidates the persisted session, and retries', async () => {
+  it('invalidates a hung turn without sending the same image request twice', async () => {
+    const checkpoint = vi.fn();
     const closeSession = vi.fn();
     const getSession = vi.fn().mockImplementation(() =>
       providerSync(() => ({
@@ -77,19 +78,17 @@ describe('createCodexTurn', () => {
         Effect.scoped(
           turn.runTurn({
             jobId: 'job-1',
+            checkpoint,
             prompt: 'PACK: Fixture Pack Alpha',
           }),
         ),
       ),
     ).rejects.toThrow('Timed out waiting for Codex notification');
 
-    expect(getSession).toHaveBeenCalledTimes(2);
-    expect(closeSession).toHaveBeenCalledTimes(2);
+    expect(checkpoint.mock.calls).toEqual([['submitting']]);
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(closeSession).toHaveBeenCalledTimes(1);
     expect(closeSession).toHaveBeenNthCalledWith(1, 'fixture_n', {
-      owner: expect.objectContaining({ threadId: expect.any(String) }),
-      invalidatePersistedThread: true,
-    });
-    expect(closeSession).toHaveBeenNthCalledWith(2, 'fixture_n', {
       owner: expect.objectContaining({ threadId: expect.any(String) }),
       invalidatePersistedThread: true,
     });
@@ -129,7 +128,7 @@ describe('createCodexTurn', () => {
         serviceTier: null,
       }),
       sleep: () => providerSync(() => {}),
-      maxAttempts: 1,
+      maxAttempts: 2,
       retryDelayMs: 0,
     });
 

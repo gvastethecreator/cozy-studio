@@ -422,6 +422,7 @@ describe('codex generation provider', () => {
       Effect.scoped(
         provider.run({
           id: 'job-2',
+          checkpointRemoteExecution: () => {},
           workspaceId: 'workspace-1',
           prompt: 'Prompt:\nsmall brass key',
           execution: {
@@ -440,6 +441,20 @@ describe('codex generation provider', () => {
       prompt: 'Prompt:\nsmall brass key',
     });
     expect(calls[0].compiledInput?.payload.text).toContain('Task: image_generate');
+    await expect(
+      Effect.runPromise(
+        Effect.scoped(
+          provider.run({
+            id: 'job-2',
+            workspaceId: 'workspace-1',
+            prompt: 'fixture',
+            execution: calls[0].execution,
+            remoteExecution: { providerId: 'codex', phase: 'submitting', startedAt: 1 },
+          }),
+        ),
+      ),
+    ).rejects.toThrow(/already have received/);
+    expect(calls).toHaveLength(1);
   });
 
   it('keeps the accepted HTTP route even when the adapter reports a fallback-eligible error', async () => {

@@ -353,7 +353,7 @@ export interface ComfyRemoteExecution {
   startedAt: number;
 }
 
-/** A subscription POST may have been accepted; it has no supported resume API. */
+/** A ChatGPT POST or Codex turn may have been accepted. Neither has a supported resume API. */
 export interface SubscriptionHttpSubmission {
   providerId: 'codex' | 'chatgpt';
   phase: 'submitting' | 'completed' | 'failed';

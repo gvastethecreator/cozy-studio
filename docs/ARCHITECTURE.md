@@ -223,7 +223,7 @@ Runtime Doctor probes the resolved stable launcher before fallback candidates. R
 
 - Shutdown stops the job worker before the managed `codex app-server`. Active jobs return to `queued`, and the next startup enqueues them again when the database and its local temporary queue stamp match. A missing or mismatched stamp puts pending jobs in Review before dispatch. Local finalization can still finish.
 - User cancellation and Studio reset record different reasons. Shutdown does not cancel recoverable remote work.
-- ChatGPT and Comfy submission checkpoints prevent a second submission after an uncertain acceptance.
+- ChatGPT, Codex, and Comfy submission checkpoints prevent a second submission after an uncertain acceptance.
 - Finalization completes the file, Asset, Catalog Entry, metadata and event work before the worker releases its capacity.
 
 ## Provider Boundary

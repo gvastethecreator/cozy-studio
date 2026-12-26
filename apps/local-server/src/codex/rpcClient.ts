@@ -1,3 +1,4 @@
+import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import { Effect, Schedule } from 'effect';
 import {
   providerFailure,
@@ -32,7 +33,11 @@ interface PendingRequest {
   reject: (error: Error) => void;
 }
 
+/** An explicit server rejection, unlike a lost acknowledgement. */
+export class CodexRpcRejection extends Error {}
+
 export class CodexRpcClient {
+  static readonly START_TIMEOUT_MS = 90_000;
   static readonly DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 
   private socket: WebSocket | null = null;
@@ -125,6 +130,8 @@ export class CodexRpcClient {
           return Effect.fail(providerFailure(new Error('Codex app-server socket is not open')));
         }
         const id = this.nextId++;
+        const starting = method === 'thread/start' || method === 'turn/start';
+        const timeoutMs = starting ? CodexRpcClient.START_TIMEOUT_MS : this.requestTimeoutMs;
         const socket = this.socket;
         return Effect.callback<any, ProviderFailure>((resume) => {
           const pending: PendingRequest = {
@@ -143,13 +150,20 @@ export class CodexRpcClient {
           });
         }).pipe(
           Effect.timeoutOrElse({
-            duration: this.requestTimeoutMs,
+            duration: timeoutMs,
             orElse: () =>
               Effect.fail(
                 providerFailure(
-                  new Error(
-                    `Timed out waiting for Codex app-server response to ${method} after ${this.requestTimeoutMs}ms`,
-                  ),
+                  method === 'thread/start'
+                    ? withServerText(
+                        new Error(
+                          'Codex did not start the session within 90 seconds. No image request was sent. Wait for the computer to be less busy and retry.',
+                        ),
+                        serverText('codex.startTimeout'),
+                      )
+                    : new Error(
+                        `Timed out waiting for Codex app-server response to ${method} after ${timeoutMs}ms`,
+                      ),
                 ),
               ),
           }),
@@ -263,7 +277,7 @@ export class CodexRpcClient {
       if (!pending) return;
       this.clearPending(message.id, pending);
       if (message.error) {
-        pending.reject(new Error(JSON.stringify(message.error)));
+        pending.reject(new CodexRpcRejection(JSON.stringify(message.error)));
       } else {
         pending.resolve(message.result);
       }

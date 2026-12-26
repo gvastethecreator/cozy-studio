@@ -104,6 +104,7 @@ export type ServerMessageCode =
   | 'secret.tooLong'
   | 'secret.spaces'
   // Codex, Grok and Antigravity runtime doctors
+  | 'codex.startTimeout'
   | 'codex.ready'
   | 'codex.checking'
   | 'codex.legacy'

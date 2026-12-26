@@ -8,9 +8,11 @@
  */
 import {
   accessSync,
+  closeSync,
   constants as fsConstants,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -710,9 +712,12 @@ function openingProblem(folder: string): LibraryProblem['code'] | null {
     accessSync(folder, fsConstants.W_OK);
     if (existsSync(file)) {
       accessSync(path.dirname(file), fsConstants.W_OK);
-      accessSync(file, fsConstants.R_OK | fsConstants.W_OK);
+      // Windows access() ignores ACLs. Request write access without creating or changing the file.
+      if (process.platform === 'win32') closeSync(openSync(file, 'r+'));
+      else accessSync(file, fsConstants.R_OK | fsConstants.W_OK);
     }
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EBUSY') return 'in-use';
     return 'no-permission';
   }
   return null;

@@ -85,10 +85,10 @@ export async function instructionWorkflow(
 ) {
   const owner = await host.findWorkflow(recipeId);
   if (!owner?.enabled || !owner.workflow.instructionFields) return null;
-  const { workflow } = owner;
+  const { workflow, extensionId, version } = owner;
   const schema = await host.workflowSchema(owner);
   if (!schema) throw new Error('Workflow schema unavailable.');
-  async function propose(spec: GenerationTaskSpec) {
+  async function propose(spec: GenerationTaskSpec, proposals?: Map<string, unknown>) {
     const params = checkWorkflowParams(schema!.schema, spec.recipeParams ?? {});
     if (!params.ok) throw new Error(params.message);
     const input = {
@@ -105,14 +105,16 @@ export async function instructionWorkflow(
           .map((asset, i) => ({ id: asset.catalogId ?? String(i), name: asset.name ?? '' })),
       ),
     };
-    const checked = checkWorkflowContribution(
-      workflow,
-      input,
-      await host.buildWorkflowSpec(recipeId, input),
-    );
+    // Variants with identical builder inputs share one IPC call in this batch only.
+    // Each job still checks the proposal and applies it to its own assets and controls.
+    const key = proposals && JSON.stringify([extensionId, version, input]);
+    const proposal =
+      (key && proposals?.get(key)) ?? (await host.buildWorkflowSpec(recipeId, input));
+    const checked = checkWorkflowContribution(workflow, input, proposal);
     if (!checked.ok) throw new Error(checked.message);
     if (checked.value.task !== spec.task)
       throw new Error('The workflow changed the reviewed task.');
+    if (key) proposals?.set(key, proposal);
     return checked.value;
   }
   const paths = workflow.conditionalInstructions
@@ -120,8 +122,8 @@ export async function instructionWorkflow(
     : workflow.instructionFields;
   return {
     paths,
-    async rebuild(spec: GenerationTaskSpec) {
-      const contribution = await propose(spec);
+    async rebuild(spec: GenerationTaskSpec, proposals?: Map<string, unknown>) {
+      const contribution = await propose(spec, proposals);
       // Start from Studio's base intent. Never append to caller-provided instructions.
       spec.quality = {
         subject: null,

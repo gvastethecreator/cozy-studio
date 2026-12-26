@@ -342,7 +342,7 @@ export function createPersistentJobIntake({
     request: CreateJobRequest,
     seed: number,
     index: number,
-    batch: { size?: number; preview?: boolean } = {},
+    batch: { size?: number; preview?: boolean; proposals?: Map<string, unknown> } = {},
   ) {
     if (!wildcards) return { ok: true as const, request };
     const spec = isRecord(request.sourceSpec) ? request.sourceSpec : null;
@@ -362,7 +362,7 @@ export function createPersistentJobIntake({
       if (!result.ok || !owner) return result;
       const source = structuredClone(result.request.sourceSpec) as GenerationTaskSpec;
       if (!result.wildcards && isRecord(source.metadata)) delete source.metadata.wildcards;
-      await owner.rebuild(source);
+      await owner.rebuild(source, batch.proposals);
       return {
         ...result,
         request: { ...result.request, prompt: source.prompt, sourceSpec: source },

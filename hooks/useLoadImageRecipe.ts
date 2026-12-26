@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { useLatestRef } from './useLatestRef';
 import {
   COZY_RECIPE_INSPECT_MAX_BYTES,
   type ImageRecipeInspection,
@@ -554,6 +555,8 @@ export function useLoadImageRecipe({
   handleLoadRecipe,
   addToast,
 }: UseLoadImageRecipeProps) {
+  // Restoring from the Library can switch workflows before the toast action runs.
+  const restore = useLatestRef({ activeWorkspaceId, handleLoadRecipe });
   const applyInspection = useCallback(
     async (
       inspection: ImageRecipeInspection,
@@ -622,10 +625,13 @@ export function useLoadImageRecipe({
           {
             label: t('imageRecipe.samePicks'),
             run: async () => {
-              await handleLoadRecipe(
-                { ...generationConfigRef.current, ...samePicks },
-                { quiet: true },
-              );
+              const draft = generationConfigRef.current;
+              if (
+                restore.current.activeWorkspaceId !== activeWorkspaceId ||
+                draft.recipeId !== plan.config.recipeId
+              )
+                return;
+              await restore.current.handleLoadRecipe({ ...draft, ...samePicks }, { quiet: true });
             },
           },
         );
@@ -646,6 +652,7 @@ export function useLoadImageRecipe({
       generationConfigRef,
       handleLoadRecipe,
       maxAttachments,
+      restore,
     ],
   );
 

@@ -1,4 +1,4 @@
-import { IconPlus as Plus } from '@tabler/icons-react';
+import { IconPlus as Plus, IconArrowBackUp } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -157,6 +157,9 @@ export function MoveToWorkspaceDialog({
       w.id === previous[0]?.fromWorkspaceId &&
       previous.every((ref) => ref.fromWorkspaceId === w.id),
   );
+  const undoLabel = source
+    ? t('library.move.undoTo', { count: previous.length, workspace: source.name })
+    : t('library.move.undoPrevious', { count: previous.length });
   const row = (id: string) => ({
     type: 'radio' as const,
     name: 'move-target',
@@ -169,7 +172,24 @@ export function MoveToWorkspaceDialog({
     <TaskDialog
       dialog={dialog}
       title={t('library.move.heading', { count: imageIds.length })}
-      hint={t('library.move.description', { count: imageIds.length })}
+      hint={t('library.move.description')}
+      aside={
+        previous.length > 0 && (
+          <Button
+            variant="ghost"
+            type="button"
+            size="sm"
+            className="gap-1 px-1 text-[13px] text-muted-foreground"
+            aria-label={undoLabel}
+            data-tooltip={undoLabel}
+            disabled={moving}
+            onClick={() => void undo()}
+          >
+            <IconArrowBackUp aria-hidden="true" />
+            {t('library.batch.undo')}
+          </Button>
+        )
+      }
       busy={moving}
       initialFocus="input:checked"
       className="overflow-clip"
@@ -261,19 +281,6 @@ export function MoveToWorkspaceDialog({
             )}
           </label>
         </fieldset>
-      )}
-      {workspaces && previous.length > 0 && (
-        <Button
-          type="button"
-          variant="secondary"
-          className="max-w-full h-auto min-h-8 whitespace-normal wrap-anywhere"
-          disabled={moving}
-          onClick={() => void undo()}
-        >
-          {source
-            ? t('library.move.undoTo', { count: previous.length, workspace: source.name })
-            : t('library.move.undoPrevious', { count: previous.length })}
-        </Button>
       )}
     </TaskDialog>,
     document.fullscreenElement ?? document.body,

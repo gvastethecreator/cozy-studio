@@ -580,10 +580,7 @@ export const en = {
   'library.compare': 'Compare side by side',
   'library.moveSelected': 'Move to workspace…',
   'library.move.heading': { one: 'Move image', other: 'Move {count} images' },
-  'library.move.description': {
-    one: 'It keeps its tags and leaves its collections.',
-    other: 'They keep their tags and leave their collections.',
-  },
+  'library.move.description': 'Tags stay. Collection links are removed.',
   'library.move.target': 'Workspace',
   'library.move.new': 'New workspace…',
   'library.move.targetGone':

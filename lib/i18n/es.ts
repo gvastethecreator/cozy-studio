@@ -598,10 +598,7 @@ export const es: Dictionary = {
   'library.compare': 'Comparar lado a lado',
   'library.moveSelected': 'Mover a otro espacio…',
   'library.move.heading': { one: 'Mover imagen', other: 'Mover {count} imágenes' },
-  'library.move.description': {
-    one: 'Conserva sus etiquetas y sale de sus colecciones.',
-    other: 'Conservan sus etiquetas y salen de sus colecciones.',
-  },
+  'library.move.description': 'Con sus etiquetas y sin colecciones.',
   'library.move.target': 'Espacio',
   'library.move.new': 'Nuevo espacio…',
   'library.move.targetGone':

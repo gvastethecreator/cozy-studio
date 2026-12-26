@@ -142,7 +142,7 @@ export interface LibraryDetailsPanelProps {
   onClose: () => void;
   onOpenImage: (image: GeneratedImageWithConfig, rect: DOMRect) => void;
   onToggleFavorite: (id: string) => void;
-  onLoadConfig: (config: ImageGenerationConfig) => void;
+  onLoadConfig: (config: ImageGenerationConfig, options?: { imageId?: string }) => void;
   /** Focus goes back to the grid when the panel closes with focus inside it. */
   onReturnFocus: () => void;
 }
@@ -335,7 +335,7 @@ function SingleImageDetails({
                   variant="secondary"
                   className="viewer-wide"
                   disabled={isPromptPending(image)}
-                  onClick={() => onLoadConfig(image.config)}
+                  onClick={() => onLoadConfig(image.config, { imageId: image.id })}
                 >
                   <ClockRotateRight width={16} height={16} aria-hidden="true" />
                   {t('viewer.reusePrompt')}

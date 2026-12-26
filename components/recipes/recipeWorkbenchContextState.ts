@@ -83,7 +83,7 @@ export const RecipeWorkbenchContext = createContext<{
   latestResultId?: string;
   imageActions?: {
     workspaceId: string;
-    onLoadConfig: (config: ImageGenerationConfig) => void;
+    onLoadConfig: (config: ImageGenerationConfig, options?: { imageId?: string }) => void;
     onRegenerate: (config: ImageGenerationConfig) => void;
     onEdit?: (image: GeneratedImageWithConfig) => void;
     onDelete: (id: string) => void;

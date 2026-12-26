@@ -188,7 +188,7 @@ interface ImageItemProps {
   onSelectionChange: (id: string, selected: boolean) => void;
   onRegenerate: (config: ImageGenerationConfig) => void;
   onAddToContext: (image: GeneratedImageWithConfig) => void;
-  onLoadConfig: (config: ImageGenerationConfig) => void;
+  onLoadConfig: (config: ImageGenerationConfig, options?: { imageId?: string }) => void;
   onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
@@ -272,7 +272,7 @@ export interface ImageGridProps {
   onSelectIds: (ids: string[], mode: 'replace' | 'add') => void;
   onRegenerate: (config: ImageGenerationConfig) => void;
   onAddToContext: (image: GeneratedImageWithConfig) => void;
-  onLoadConfig: (config: ImageGenerationConfig) => void;
+  onLoadConfig: (config: ImageGenerationConfig, options?: { imageId?: string }) => void;
   onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
@@ -1197,7 +1197,9 @@ function ImageItemActions({ model, compact }: { model: ImageItemModel; compact: 
             );
           }}
           onConvert={openConversion ? () => openConversion([image]) : undefined}
-          onLoadConfig={() => void withFullConfig(onLoadConfig)}
+          onLoadConfig={() =>
+            void withFullConfig((config) => onLoadConfig(config, { imageId: image.id }))
+          }
           onLoadFromImage={onLoadFromImage ? () => void onLoadFromImage(image.id) : undefined}
           onRegenerate={() => void withFullConfig(onRegenerate)}
           onDelete={() => onDelete(image.id)}
@@ -1645,8 +1647,8 @@ function useImageGrid(props: ImageGridProps) {
         latestItemHandlers.current.onRegenerate(config),
       onAddToContext: (image: GeneratedImageWithConfig) =>
         latestItemHandlers.current.onAddToContext(image),
-      onLoadConfig: (config: ImageGenerationConfig) =>
-        latestItemHandlers.current.onLoadConfig(config),
+      onLoadConfig: (config: ImageGenerationConfig, options?: { imageId?: string }) =>
+        latestItemHandlers.current.onLoadConfig(config, options),
       onLoadFromImage: hasOnLoadFromImage
         ? (id: string) => latestItemHandlers.current.onLoadFromImage?.(id)
         : undefined,

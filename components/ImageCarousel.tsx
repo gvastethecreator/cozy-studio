@@ -112,7 +112,7 @@ interface ImageCarouselProps {
   onUpscaleWithGoogle?: (image: GeneratedImageWithConfig) => void;
   onLoadConfig: (
     config: ImageGenerationConfig,
-    options?: { restoreOriginalReferences?: boolean },
+    options?: { imageId?: string; restoreOriginalReferences?: boolean },
   ) => void;
   onLoadFromImage?: (id: string) => void | Promise<unknown>;
   onToggleFavorite: (id: string) => void;
@@ -1365,7 +1365,7 @@ function PromptActions({ image, actions }: ViewerSectionProps) {
         variant="secondary"
         className="viewer-wide"
         disabled={isPromptPending(image)}
-        onClick={() => actions.loadConfig(image.config)}
+        onClick={() => actions.loadConfig(image.config, { imageId: image.id })}
       >
         <ClockRotateRight width={16} height={16} aria-hidden="true" />
         {t('viewer.reusePrompt')}
@@ -1712,7 +1712,10 @@ function CarouselImageMenu({
       onCopyImage={fromPanel ? undefined : () => actions.copyImage(menuImage)}
       onConvert={!fromPanel && actions.convert ? () => actions.convert?.(menuImage) : undefined}
       onLoadConfig={
-        full ? () => void withMenuConfig((config) => actions.loadConfig(config)) : undefined
+        full
+          ? () =>
+              void withMenuConfig((config) => actions.loadConfig(config, { imageId: menuImage.id }))
+          : undefined
       }
       onLoadFromImage={
         !menuImage.deletedAt && actions.loadFromImage

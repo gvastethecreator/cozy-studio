@@ -778,14 +778,15 @@ export function useStudioShell(): StudioShellController {
     log,
   });
 
-  const { loadRecipeFromCatalogImage, tryLoadRecipeFromDroppedFiles } = useLoadImageRecipe({
-    activeWorkspaceId,
-    generationConfigRef: config.generationConfigRef,
-    maxAttachments: config.maxAttachments,
-    defaultStyleIntensity: studioSettings.data.settingsDomain.settings?.defaultStyleIntensity,
-    handleLoadRecipe,
-    addToast,
-  });
+  const { reuseImageSettings, loadRecipeFromCatalogImage, tryLoadRecipeFromDroppedFiles } =
+    useLoadImageRecipe({
+      activeWorkspaceId,
+      generationConfigRef: config.generationConfigRef,
+      maxAttachments: config.maxAttachments,
+      defaultStyleIntensity: studioSettings.data.settingsDomain.settings?.defaultStyleIntensity,
+      handleLoadRecipe,
+      addToast,
+    });
 
   const neonCatalog = providerRuntimePreflight?.providers.find(
     (p) => p.providerId === 'neon',
@@ -954,7 +955,7 @@ export function useStudioShell(): StudioShellController {
             ? handleContinueGoogleInteraction
             : undefined,
           handleUpscaleWithGoogle: googleCanExecute ? handleUpscaleWithGoogle : undefined,
-          handleLoadRecipe,
+          handleLoadRecipe: reuseImageSettings,
           handleLoadRecipeFromImage: loadRecipeFromCatalogImage,
           handleToggleFavorite,
           setActiveCarouselId: modal.setActiveCarouselId,
@@ -1020,7 +1021,7 @@ export function useStudioShell(): StudioShellController {
       googleCanExecute,
       handleContinueGoogleInteraction,
       handleUpscaleWithGoogle,
-      handleLoadRecipe,
+      reuseImageSettings,
       loadRecipeFromCatalogImage,
       handleToggleFavorite,
       modal.setActiveCarouselId,
@@ -1120,7 +1121,7 @@ export function useStudioShell(): StudioShellController {
       handleGenerate,
       handleAddToContext: handleUseAsReference,
       handleUseAsSource,
-      handleLoadRecipe,
+      handleLoadRecipe: reuseImageSettings,
       handleLoadRecipeFromImage: loadRecipeFromCatalogImage,
       handleDelete,
       handleToggleFavorite,
@@ -1191,7 +1192,7 @@ export function useStudioShell(): StudioShellController {
     handleGenerate,
     handleUseAsReference,
     handleUseAsSource,
-    handleLoadRecipe,
+    reuseImageSettings,
     loadRecipeFromCatalogImage,
     handleDelete,
     handleToggleFavorite,

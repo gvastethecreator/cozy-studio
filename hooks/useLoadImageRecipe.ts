@@ -621,6 +621,38 @@ export function useLoadImageRecipe({
     [activeWorkspaceId, addToast, applyInspection],
   );
 
+  // The catalog config contains the resolved job prompt. Only the recipe has its template.
+  const reuseImageSettings = useCallback(
+    async (
+      config: ImageGenerationConfig,
+      options?: { imageId?: string; restoreOriginalReferences?: boolean },
+    ) => {
+      if (options?.imageId && !options.restoreOriginalReferences) {
+        try {
+          const inspection = await getCatalogImageRecipe(options.imageId, {
+            workspaceId: activeWorkspaceId,
+          });
+          if (inspection.recipe?.wildcards)
+            return await applyInspection({ ...inspection, references: [] });
+        } catch (error) {
+          addToast(error instanceof Error ? error.message : t('imageRecipe.loadFailed'), 'error');
+          return false;
+        }
+      }
+      const current = generationConfigRef.current;
+      return handleLoadRecipe(
+        {
+          ...config,
+          draftProviderId: current.draftProviderId,
+          customModel: current.customModel,
+          neonModel: current.neonModel,
+        },
+        options,
+      );
+    },
+    [activeWorkspaceId, addToast, applyInspection, generationConfigRef, handleLoadRecipe],
+  );
+
   const tryLoadRecipeFromDroppedFiles = useCallback(
     async (files: File[]) => {
       if (files.length !== 1) return false;
@@ -640,6 +672,7 @@ export function useLoadImageRecipe({
   );
 
   return {
+    reuseImageSettings,
     loadRecipeFromCatalogImage,
     tryLoadRecipeFromDroppedFiles,
   };

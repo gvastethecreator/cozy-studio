@@ -287,7 +287,7 @@ export const StudioImageOverlays: React.FC<
       latest.current.handleUpscaleWithGoogle?.(image),
     onLoadConfig: async (
       config: ImageGenerationConfig,
-      options?: { restoreOriginalReferences?: boolean },
+      options?: { imageId?: string; restoreOriginalReferences?: boolean },
     ) => {
       if (await latest.current.handleLoadRecipe(config, options)) latest.current.closeModal();
     },

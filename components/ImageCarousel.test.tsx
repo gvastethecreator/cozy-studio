@@ -119,7 +119,7 @@ it('keeps the canvas while hiding details, navigates from a fitted image and pan
   fireEvent.click(screen.getByRole('button', { name: 'Show image details' }));
   expect(screen.getByRole('complementary', { name: 'Image details' })).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Reuse prompt and settings' }));
-  expect(loadConfig).toHaveBeenLastCalledWith(images[0].config);
+  expect(loadConfig).toHaveBeenLastCalledWith(images[0].config, { imageId: images[0].id });
   fireEvent.click(screen.getByRole('button', { name: 'Reuse with the original references' }));
   expect(loadConfig).toHaveBeenLastCalledWith(images[0].config, {
     restoreOriginalReferences: true,

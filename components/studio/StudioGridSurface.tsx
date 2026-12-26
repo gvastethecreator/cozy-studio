@@ -38,7 +38,10 @@ export interface StudioGridSurfaceProps {
   ) => void;
   handleAddToContext: (image: GeneratedImageWithConfig) => void;
   handleUseAsSource: (image: GeneratedImageWithConfig) => void;
-  handleLoadRecipe: (config: GeneratedImageWithConfig['config']) => void;
+  handleLoadRecipe: (
+    config: GeneratedImageWithConfig['config'],
+    options?: { imageId?: string },
+  ) => void;
   handleLoadRecipeFromImage?: (imageId: string) => Promise<boolean> | void;
   handleDelete: (imageId: string) => void;
   handleToggleFavorite: (imageId: string) => void;

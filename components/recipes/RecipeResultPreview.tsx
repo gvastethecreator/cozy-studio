@@ -377,7 +377,8 @@ function useResultActions(image: GeneratedImageWithConfig | null | undefined) {
         await navigator.clipboard.writeText(config.prompt ?? '');
         addToast(t('viewer.promptCopied'), 'success');
       }),
-    loadConfig: () => void withDetail(imageActions.onLoadConfig),
+    loadConfig: () =>
+      void withDetail((config) => imageActions.onLoadConfig(config, { imageId: image.id })),
     regenerate: () =>
       void withDetail((config) => {
         const issue = getCatalogRegenerateIssue(config);

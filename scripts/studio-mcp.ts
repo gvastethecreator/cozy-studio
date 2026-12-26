@@ -82,6 +82,7 @@ const guideFile = (topic: string) =>
       : /^[a-z-]+$/.test(topic)
         ? new URL(`${topic}.md`, guideReferences)
         : null;
+const guideInput = z.strictObject({ topic: z.string().default('overview') });
 const guideTopics = [
   'overview',
   'contract',
@@ -201,7 +202,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         description:
           'Read the Cozy Studio agent guide. topic "overview" (the default) is the main guide and names the Studio application folder; "contract" is the full tool contract; the other topics are its references. Works while Studio is offline and when Agent access is Off.',
         inputSchema: z.toJSONSchema(
-          z.strictObject({ topic: z.enum(guideTopics).default('overview') }),
+          guideInput.extend({ topic: z.enum(guideTopics).default('overview') }),
           { io: 'input' },
         ) as { type: 'object' },
         annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -214,8 +215,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
   const { name } = params;
   if (name === 'studio_guide') {
-    const topic = params.arguments?.topic ?? 'overview';
-    const file = typeof topic === 'string' ? guideFile(topic) : null;
+    const input = guideInput.safeParse(params.arguments ?? {});
+    if (!input.success)
+      return failure(`Expected only a topic string. Topics: ${guideTopics.join(', ')}.`);
+    const { topic } = input.data;
+    const file = guideFile(topic);
     const text = file && (await readFile(file, 'utf8').catch(() => null));
     if (!text)
       return failure(

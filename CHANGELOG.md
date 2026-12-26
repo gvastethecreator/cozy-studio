@@ -49,6 +49,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Moving images between workspaces takes less time in Libraries with many collections.
 - Other tabs clear affected selections when you trash, restore or permanently delete several images.
 - Images moved or trashed in another tab drop out of your selection.
 - Studio uses less memory after you clear large Library selections.

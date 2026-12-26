@@ -1313,7 +1313,8 @@ export function updateCatalogImage(
       // It leaves every collection outside its new workspace.
       database
         .query(`DELETE FROM catalog_collection_images WHERE image_id = ?
-          AND collection_id IN (SELECT id FROM catalog_collections WHERE workspace_id <> ?)`)
+          AND EXISTS (SELECT 1 FROM catalog_collections c
+            WHERE c.id = catalog_collection_images.collection_id AND c.workspace_id <> ?)`)
         .run(id, to);
       recordCatalogTagUse(to, tags, database);
       saveMove?.();

@@ -700,7 +700,7 @@ export function createWorkerController({
       const closed = { ...remote, phase: 'failed' as const };
       updateJobRemoteExecutionFn(job.id, closed);
       job.remoteExecution = closed;
-      const message = `${stopReason === 'reset' ? 'Job cancelled by Studio reset.' : 'Job cancelled by user.'} The request was already sent, so ChatGPT may have used usage for it.`;
+      const message = `${stopReason === 'reset' ? 'Job cancelled by Studio reset.' : 'Job cancelled by user.'} The request was already sent, so ${getProviderManifest(remote.providerId)?.shortLabel ?? remote.providerId} may have counted it toward your usage.`;
       recordJobEvent(job.id, 'job.cancelled', message);
       updateJobStatusFn(job.id, 'cancelled');
       publishEventFn('job.cancelled', getJobFn(job.id));

@@ -14,7 +14,7 @@ Adopt customUI's standalone semantic tokens and Tailwind map first. Keep the exi
 
 Copy the token source from a fixed revision. This keeps Phase 1 independent of the registry's UI SDK and animation dependencies, until a real primitive needs them. The registry is the install path for later components. Do not install a duplicate theme or another primitive provider.
 
-Migrate in reviewable phases. Remove each old role when its last caller moves to the new component. See [customUI migration](../design-system/customui-migration.md).
+Migrate in reviewable phases. Remove each old role when its last caller moves to the new component.
 
 ## Consequences
 

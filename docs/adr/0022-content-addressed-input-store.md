@@ -36,7 +36,7 @@ Studio needs its own input folder whether or not ComfyUI or any other provider i
 
 ### Agent surface
 
-`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. MCP and WebMCP also return `storage.catalog.knownExactDuplicates` and `storage.inputStoreReview` with counts and `cleanupBlockedBy: "untracked_browser_drafts"`. The move is a user action (`docs/agents/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
+`studio_library_health` returns `inputStore: {store, legacy, moveRecommended}`. MCP and WebMCP also return `storage.catalog.knownExactDuplicates` and `storage.inputStoreReview` with counts and `cleanupBlockedBy: "untracked_browser_drafts"`. The move is a user action (`docs/mcp/agent-surface.json`); no MCP or WebMCP tool moves Library files. `studio_import_from_source`, `studio_import_reference(_file)` and `studio_restore_images` report `duplicateOf`; `studio_find_duplicates` fills Content Identity and returns `contentPending`.
 
 ## Consequences
 

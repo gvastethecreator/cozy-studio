@@ -56,7 +56,7 @@ The first start after an update can take a few minutes with a large Library, whi
 
 ### Update a Git checkout
 
-The last public commit before the second history replacement is `30922e3e` (`30922e3ee7a146a70dba860c23f2ecf4fc6bd52a`). Beta 1 is `148e9084`. The new history has no common ancestor with it. Do not pull, merge unrelated histories, force-fetch tags or reset your old checkout.
+The last public commit before the second history replacement is `98e58cf41` (`98e58cf4109c5b569af1060a9454a12ac6117bb5`). Beta 1 is `148e9084`. The new history has no common ancestor with it. Do not pull, merge unrelated histories, force-fetch tags or reset your old checkout.
 
 On **Commits on main**, beta 1 may say **Update available** and report thousands of local commits on an untouched checkout. The update button stays disabled because the histories diverged. Check your own changes with the commands below.
 
@@ -68,7 +68,7 @@ git rev-parse HEAD
 git log --oneline 148e9084..HEAD   # beta 1 only
 ```
 
-For beta 1, the last command lists the commits above the release. `3bc59ce2` and `30922e3e` only move the project site; any other commit is yours. Skip it for 0.3.0. If the branch, commit or local changes differ from the release, review them before proceeding. Leave all local work in the old checkout.
+For beta 1, the last command lists the commits above the release. `3bc59ce2` and `30922e3e` move the project site. `98e58cf41` removes contributor notes. Check any other commits for local work. Skip it for 0.3.0. If the branch, commit or local changes differ from the release, review them before proceeding. Leave all local work in the old checkout.
 
 After beta 2 is published, use a new sibling folder. Stop if the destination already exists. Use Bun 1.5.0 for beta 2.
 
@@ -102,7 +102,7 @@ After you confirm the paths, start Studio.
 bun run studio
 ```
 
-Point any [MCP registration](agents/mcp.md#register-the-server) that uses the old folder to the new one. Keep the old checkout for rollback. Review local edits separately before porting them.
+Point any [MCP registration](mcp/contract.md#register-the-server) that uses the old folder to the new one. Keep the old checkout for rollback. Review local edits separately before porting them.
 
 ### What changes on the first start
 
@@ -227,7 +227,7 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `
 
 ## MCP changes since 0.3.0
 
-[Studio MCP](agents/mcp.md) lists the built-in tools. Enabled extensions add their own tools at runtime.
+[Studio MCP](mcp/contract.md) lists the built-in tools. Enabled extensions add their own tools at runtime.
 
 ### New tools
 
@@ -266,7 +266,7 @@ Agents can now also change `autoTagGenerated`, `createThumbnailPosition`, `wildc
 
 ### HTTP routes
 
-Agents use the tools, not raw HTTP, except for the [allowed routes](agents/mcp.md#agent-http-routes). Built-in run and depth routes have been retired. Use the enabled workflow’s declared tools or its Create editor. `GET /api/providers/chatgpt/usage` now answers in the common shape of `GET /api/providers/:id/usage`.
+Agents use the tools, not raw HTTP, except for the [allowed routes](mcp/contract.md#agent-http-routes). Built-in run and depth routes have been retired. Use the enabled workflow’s declared tools or its Create editor. `GET /api/providers/chatgpt/usage` now answers in the common shape of `GET /api/providers/:id/usage`.
 
 New route families, most of them for the Studio interface only:
 

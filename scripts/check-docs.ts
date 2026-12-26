@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Fail when versionable Markdown entrypoints link to missing or ignored local paths, or when the
- * agent surface (docs/agents/agent-surface.json) falls behind the routes, settings and tools.
+ * agent surface (docs/mcp/agent-surface.json) falls behind the routes, settings and tools.
  */
 import { ORGANIZE_HISTORY_LIMIT } from '../packages/shared/src/catalogCollections';
 import { execFileSync } from 'node:child_process';
@@ -95,7 +95,7 @@ if (import.meta.main) {
   ];
 
   for (const file of [
-    'docs/agents/mcp.md',
+    'docs/mcp/contract.md',
     'skills/cozy-studio-mcp/references/organize-library.md',
   ]) {
     if (

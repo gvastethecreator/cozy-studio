@@ -6,10 +6,10 @@ This page is the release process for Cozy Studio. It covers the two repositories
 
 Day-to-day work and public releases live in separate repositories. Both are remotes of the same working checkout.
 
-| Remote   | Repository                         | Visibility | Receives                                     |
-| -------- | ---------------------------------- | ---------- | -------------------------------------------- |
-| `origin` | `gvastethecreator/cozy-studio-dev` | Private    | All daily work: branches and commits         |
-| `public` | `gvastethecreator/cozy-studio`     | Public     | Releases and approved hotfixes, nothing else |
+| Remote   | Repository                     | Visibility | Receives                                     |
+| -------- | ------------------------------ | ---------- | -------------------------------------------- |
+| `origin` | Maintainer checkout            | Private    | All daily work: branches and commits         |
+| `public` | `gvastethecreator/cozy-studio` | Public     | Releases and approved hotfixes, nothing else |
 
 `main` tracks `origin/main`, so a plain `git push` always goes to the private repository. Touching `public` requires naming it on purpose.
 
@@ -43,7 +43,7 @@ git log --reverse -p $range                                # every diff
 Look for:
 
 - **Third-party projects.** Mentions of other projects or products as inspiration or comparison in messages, comments or docs, such as "make it work like X", "copied from Y" or "same as Z". Credited dependencies and license notices are fine.
-- **Private content.** Unreleased style packs, pack IDs, collections and curation data from the private `cozy-styles-dev` repository (see ADR 0011 in `AGENTS.md`); private plans and their ticket IDs; internal codenames; personal paths; personal data.
+- **Private content.** Unreleased style packs, pack IDs, collections and curation data (see ADR 0011 in `AGENTS.md`); private plans and their ticket IDs; internal codenames; personal paths; personal data.
 - **Secrets.** Keys, tokens, cookies, passwords, Provider Secret values and credential files.
 - **Unwanted files.** Ignored paths, databases, logs, generated images and large binaries.
 
@@ -51,9 +51,9 @@ Searches that help, on top of reading the diff:
 
 ```powershell
 # Messages
-git log --format="%h %s%n%b" $range | Select-String -Pattern 'like |inspired|copied|clone of|same as|pack_|cozy\.pack-|\bW\d{2,}\b|cozy-styles-dev|\.local/'
+git log --format="%h %s%n%b" $range | Select-String -Pattern 'like |inspired|copied|clone of|same as|pack_|cozy\.pack-|\bW\d{2,}\b|cozy-[a-z-]+-dev|\.local/'
 # Added or removed text in any commit
-git log --format="%h %s" -G 'pack_[0-9]|cozy\.pack-|\.local/plan|C:\\Users\\|X:\\|api[_-]?key|secret|token' $range
+git log --format="%h %s" -G 'pack_[0-9]|cozy\.pack-|\.local/plan|[A-Za-z]:[\\/]|api[_-]?key|secret|token' $range
 # Paths that must never be tracked
 git log --format="" --name-only $range | Sort-Object -Unique | Select-String '^(\.local|\.scratch)/|\.env\.local$|\.(db|sqlite)$|\.log$'
 # Blobs over 50 MB in any commit (GitHub rejects files over 100 MB)
@@ -198,12 +198,12 @@ Quality limits: original art; one idea per scene; 5 to 8 seconds; at most 12 wor
 
 ## Second history replacement
 
-The first replacement preceded 1.0.0-beta.1. The cleanup on 2026-12-20 rewrote the private history again. The last public commit is `30922e3ee7a146a70dba860c23f2ecf4fc6bd52a`, two site commits after beta 1 (`148e9084`). The beta 2 branch has no common ancestor with it. This procedure is pending owner approval. It applies once, only to `refs/heads/main`.
+The first replacement preceded 1.0.0-beta.1. The cleanup on 2026-12-20 rewrote the private history again. The last public commit is `98e58cf4109c5b569af1060a9454a12ac6117bb5`, the documentation cleanup after beta 1 (`148e9084`). The beta 2 branch has no common ancestor with it. This procedure is pending owner approval. It applies once, only to `refs/heads/main`.
 
 1. **Freeze and validate** the final branch as above. Record the candidate and verify the expected public tip. Stop on any error or mismatch.
 
    ```powershell
-   $old = '30922e3ee7a146a70dba860c23f2ecf4fc6bd52a'
+   $old = '98e58cf4109c5b569af1060a9454a12ac6117bb5'
    git fetch public --no-tags
    if ((git rev-parse refs/remotes/public/main) -ne $old) { throw 'Public main changed' }
    $candidate = git rev-parse --verify 'refs/heads/release/v1.0.0-beta.2^{commit}'

@@ -8,7 +8,7 @@ const SERVER_NAME = 'cozy-studio-mcp';
 
 /**
  * How each agent's own documentation says to add an MCP server, with this installation's paths. No
- * secrets. docs/agents/mcp.md lists the same clients.
+ * secrets. docs/mcp/contract.md lists the same clients.
  */
 export function buildAgentConnect({
   appRoot,

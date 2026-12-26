@@ -80,7 +80,7 @@ Direct generation for a UI-only workflow returns HTTP 400. Follow the saved-run 
 
 Check `imageInputs.maxInputImages` and `imageInputs.mask` on the plan. For OpenAI edits pass the base first in `referenceIds`, then any references (16 total). For a selection add a matching black and white PNG as `maskReferenceId` with `preservePng: true` at import. White marks the edit. Replicate and fal depend on model fields. Replicate checks the schema before prediction, so a plan alone cannot confirm a field.
 
-A single masked edit is not UI-only: send `studio_generate` with `task: "image_edit"`, one base `referenceIds` entry and `maskReferenceId` on Nano Banana 3 (see `docs/agents/mcp.md`).
+A single masked edit is not UI-only: send `studio_generate` with `task: "image_edit"`, one base `referenceIds` entry and `maskReferenceId` on Nano Banana 3 (see `docs/mcp/contract.md`).
 
 ## Workflow errors
 

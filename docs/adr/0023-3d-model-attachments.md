@@ -117,7 +117,7 @@ External Output Source imports, `ctx.outputs.capture` and `library.saveResult` s
 - `studio_generate` and `studio_plan_generation` accept `task: "model_generate"` with exactly one `referenceIds` entry and an optional prompt. The provider must have `model_output`. Plan before you spend still applies.
 - `studio_providers` lists `model_output` in each provider's features. `studio_library_health` adds the Model Store counts.
 - WebMCP: the page's `studio_catalog` and `studio_image` tools return the same fields. Export model is a download in the page and gets no page tool; agents use `filePath`.
-- `docs/agents/mcp.md`, `skills/cozy-studio-mcp/references/` (Library reading and generation) and `docs/agents/agent-surface.json` change in the same slice as the routes.
+- `docs/mcp/contract.md`, `skills/cozy-studio-mcp/references/` (Library reading and generation) and `docs/mcp/agent-surface.json` change in the same slice as the routes.
 
 ### D7. Workflow extensions and the Extension API (1.28.0)
 
@@ -138,7 +138,7 @@ The GLB check is plain TypeScript. The viewer uses WebGL through `three` in the 
 
 ## Consequences
 
-- `CONTEXT.md` gains **Model Attachment** and **Model Store**. **Catalog Entry** stays one image record that may own one Model Attachment. "attachment" in **Local Asset** and **Inputs** keeps its _Avoid_ meaning for images.
+- **Catalog Entry** stays one image record that may own one Model Attachment. "attachment" in **Local Asset** and **Inputs** keeps its _Avoid_ meaning for images.
 - `docs/ARCHITECTURE.md` notes the Model Store, the finalizer step and the archive version 4.
 - ADR 0015 notes the optional `modelFile` field. ADR 0016 and ADR 0019 note Extension API 1.28.0.
 - The Library Archive gets a version 4 that older Studios refuse; Studio writes it only when a model is in it.

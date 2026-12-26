@@ -14,7 +14,7 @@ Providers change often (new models, new vendors, local servers with OpenAI-compa
 2. add their own provider in Settings, as data, without code;
 3. later, install a provider as a code extension that uses a credential without seeing it.
 
-`CONTEXT.md` **Provider Capability Catalog** says the catalog is fixed and lists "runtime plugin registry" under _Avoid_. ADR 0016 says Extension API v1 never adds a Generation Provider and defers modular providers to a later ADR. This is that ADR.
+The original **Provider Capability Catalog** says the catalog is fixed and lists "runtime plugin registry" under _Avoid_. ADR 0016 says Extension API v1 never adds a Generation Provider and defers modular providers to a later ADR. This is that ADR.
 
 Studio runs on Windows, macOS and Linux. Every rule below must hold on all three.
 
@@ -372,12 +372,12 @@ There is no models-folder scan yet.
 
 ## Consequences
 
-- `CONTEXT.md`: **Provider Capability Catalog** becomes "the registry of provider manifests: built-in, custom and extension", and drops "runtime plugin registry" from _Avoid_. New entries: **Provider Manifest**, **Custom Provider**, **Provider Secret Store**, **Credential Broker**. **Provider Secret** adds "stored in the OS credential store, or a private file when none is available".
+- **Provider Capability Catalog** becomes "the registry of provider manifests: built-in, custom and extension", and drops "runtime plugin registry" from _Avoid_. New entries: **Provider Manifest**, **Custom Provider**, **Provider Secret Store**, **Credential Broker**. **Provider Secret** adds "stored in the OS credential store, or a private file when none is available".
 - `docs/ARCHITECTURE.md` → Provider Boundary describes the registry and the levels; "explicit built-in dispatch" goes away.
 - ADR 0016 gains two Extension API permissions (`providers.contribute`, `credentials.broker`) in a minor API version, only when level 3 ships.
 - Hosted-API users no longer need `.env.local` for keys.
 - Tests use synthetic providers (`example.provider-a`, `custom.fixture`) and a fixture provider extension, never a real vendor call.
-- The `cozy-studio-mcp` skill and `docs/agents/mcp.md` add custom provider ids and `costEstimate`.
+- The `cozy-studio-mcp` skill and `docs/mcp/contract.md` add custom provider ids and `costEstimate`.
 
 ## Later work
 

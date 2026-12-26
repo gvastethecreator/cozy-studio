@@ -1,5 +1,5 @@
 // Reads the installed style-pack extensions from disk for scripts that inspect the style UI
-// (ADR 0011). Style authoring lives in cozy-styles-dev; Studio only sees installed packs.
+// (ADR 0011). Studio only sees installed packs.
 import type { ExtensionManifest } from '../packages/shared/src/extensions';
 import type {
   StylePackManifest,

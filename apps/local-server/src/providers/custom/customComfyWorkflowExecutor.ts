@@ -1,4 +1,4 @@
-import { createHash, randomInt } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { Effect } from 'effect';
@@ -17,6 +17,7 @@ import {
 } from '../../../../../packages/shared/src/customProviders';
 import type { StudioImageSize } from '../../../../../packages/shared/src/providerCapabilities';
 import { PROVIDER_API_KEY_SLOT } from '../../../../../packages/shared/src/providerSecrets';
+import { seedFromString } from '../../../../../packages/shared/src/wildcards/rng';
 import {
   createComfyWorkflowExecutor,
   type ComfyExecutionTarget,
@@ -50,7 +51,6 @@ export interface CustomComfyWorkflowExecutorDependencies extends Omit<
   secretStore?: () => ProviderSecretStore;
   readWorkflow?: (providerId: string) => unknown;
   readImage?: (path: string) => Uint8Array;
-  randomSeed?: () => number;
 }
 
 /** Adds the bearer key to requests for the provider's own server, and to nothing else. */
@@ -162,7 +162,6 @@ export function createCustomComfyWorkflowExecutor({
   secretStore = getProviderSecretStore,
   readWorkflow = (providerId) => readCustomWorkflow(providerId),
   readImage = readFileSync,
-  randomSeed = () => randomInt(0, 2 ** 32),
   ...options
 }: CustomComfyWorkflowExecutorDependencies = {}): ExternalProviderExecutor {
   const target = ({
@@ -187,7 +186,8 @@ export function createCustomComfyWorkflowExecutor({
     }
     const serverFetch = withServerKey(fetch, descriptor.baseUrl, apiKey);
     const payload = (compiledInput as ComfyWorkflowCompiledInput).payload;
-    const seed = randomSeed();
+    // Retries keep the job id. Each new variation gets a different one.
+    const seed = seedFromString(job.id);
     // Intake checked these against the saved controls; check again against the snapshot.
     const controls = descriptor.controls ?? [];
     const controlValues = checkComfyControlValues(

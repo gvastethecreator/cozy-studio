@@ -333,7 +333,6 @@ describe('custom providers', () => {
       secretStore: () =>
         ({ read: () => ({ value: 'fixture-comfy-key', source: 'file' }) }) as never,
       readWorkflow: () => workflow,
-      randomSeed: () => 42,
       files: {
         resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
         mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
@@ -359,7 +358,7 @@ describe('custom providers', () => {
     expect(output.assets[0]?.mimeType).toBe('image/png');
     expect(submitted['6']!.inputs.text).toEqual('small brass key\n\nAvoid: scratches');
     // The Create value goes into its input; the image comes from the chosen output node.
-    expect(submitted['3']!.inputs).toMatchObject({ seed: 42, steps: 30 });
+    expect(submitted['3']!.inputs).toMatchObject({ seed: 2624085953, steps: 30 });
     expect(viewed).toEqual(['out.png']);
     expect(submitted['5']!.inputs).toEqual({ width: 1024, height: 576, batch_size: 1 });
     expect(submitted['4']!.inputs).toEqual({ ckpt_name: 'linked/fixture.safetensors' });

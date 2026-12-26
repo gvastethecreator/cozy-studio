@@ -41,6 +41,10 @@ export function ReferenceTray({
       <div className="min-w-0 max-w-full">
         <div className="reference-tray" aria-label={t('composer.ui.refTray')}>
           {attachments.map((attachment, index) => {
+            const name =
+              attachment.name === 'Generated Image'
+                ? t('styleDetail.generatedImage')
+                : attachment.name;
             const roleLabel =
               index === 0 ? t('composer.ui.source') : t('composer.ui.detail', { index });
             const previewKey = `${attachment.id}:${attachment.dataUrl}`;
@@ -54,14 +58,14 @@ export function ReferenceTray({
               <div
                 className={`reference-item${isThumbs ? ' is-thumb' : ''}`}
                 key={attachment.id}
-                data-tooltip={`${attachment.name} · ${statusLabel}`}
+                data-tooltip={`${name} · ${statusLabel}`}
               >
                 <Button
                   variant="ghost"
                   type="button"
                   onClick={() => onEdit(attachment)}
                   disabled={attachment.isProcessing}
-                  aria-label={t('composer.ui.editName', { name: attachment.name })}
+                  aria-label={t('composer.ui.editName', { name })}
                   data-reference-edit={attachment.name}
                   aria-description={unavailable ? statusLabel : undefined}
                   className="reference-item-preview relative"
@@ -98,7 +102,7 @@ export function ReferenceTray({
                       type="button"
                       onClick={() => onEdit(attachment)}
                       disabled={attachment.isProcessing}
-                      aria-label={t('composer.ui.editName', { name: attachment.name })}
+                      aria-label={t('composer.ui.editName', { name })}
                       data-reference-edit={attachment.name}
                       data-tooltip={t('composer.ui.edit')}
                       className="p-0"
@@ -109,7 +113,7 @@ export function ReferenceTray({
                       <Refresh width={13} height={13} aria-hidden="true" />
                       <FileUploadInput
                         accept="image/*"
-                        aria-label={t('composer.ui.replaceName', { name: attachment.name })}
+                        aria-label={t('composer.ui.replaceName', { name })}
                         className="absolute inset-0 size-full cursor-pointer opacity-0"
                         onChange={(event) => {
                           const file = event.target.files?.[0];
@@ -123,7 +127,7 @@ export function ReferenceTray({
                       variant="ghost"
                       type="button"
                       onClick={() => onRemove(attachment.id)}
-                      aria-label={t('composer.ui.removeName', { name: attachment.name })}
+                      aria-label={t('composer.ui.removeName', { name })}
                       data-tooltip={t('composer.ui.remove')}
                       className="reference-item-remove p-0"
                     >
@@ -132,11 +136,8 @@ export function ReferenceTray({
                   </div>
                 ) : (
                   <div className="min-w-0 flex-1">
-                    <span
-                      className="reference-item-copy block truncate"
-                      data-tooltip={attachment.name}
-                    >
-                      {attachment.name}
+                    <span className="reference-item-copy block truncate" data-tooltip={name}>
+                      {name}
                     </span>
                     <span className="reference-item-copy block text-xs text-[color:var(--wb-muted)]">
                       {statusLabel}
@@ -147,7 +148,7 @@ export function ReferenceTray({
                         type="button"
                         onClick={() => onEdit(attachment)}
                         disabled={attachment.isProcessing}
-                        aria-label={t('composer.ui.editName', { name: attachment.name })}
+                        aria-label={t('composer.ui.editName', { name })}
                         data-reference-edit={attachment.name}
                         data-tooltip={t('composer.ui.edit')}
                         className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
@@ -172,7 +173,7 @@ export function ReferenceTray({
                         <Refresh width={14} height={14} aria-hidden="true" />
                         <FileUploadInput
                           accept="image/*"
-                          aria-label={t('composer.ui.replaceName', { name: attachment.name })}
+                          aria-label={t('composer.ui.replaceName', { name })}
                           className="absolute inset-0 size-full opacity-0 cursor-pointer"
                           onChange={(event) => {
                             const file = event.target.files?.[0];
@@ -186,7 +187,7 @@ export function ReferenceTray({
                         variant="ghost"
                         type="button"
                         onClick={() => onRemove(attachment.id)}
-                        aria-label={t('composer.ui.removeName', { name: attachment.name })}
+                        aria-label={t('composer.ui.removeName', { name })}
                         data-tooltip={t('composer.ui.remove')}
                         className="inline-flex size-(--control-height-sm) items-center justify-center rounded-md text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)]"
                       >
@@ -209,9 +210,9 @@ export function ReferenceTray({
               <WidgetNotice tone="danger" alert>
                 <span
                   className="block truncate text-xs font-semibold text-[color:var(--wb-ink)]"
-                  data-tooltip={attachment.name}
+                  data-tooltip={name}
                 >
-                  {attachment.name}
+                  {name}
                 </span>
                 <span className="mt-0.5 line-clamp-2 text-xs leading-5" data-tooltip={message}>
                   {message}

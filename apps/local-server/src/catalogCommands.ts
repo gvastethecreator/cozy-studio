@@ -22,7 +22,11 @@ export type CatalogCommandResult =
 export interface CreateCatalogCommandsDependencies {
   listCatalogImageIds: (filters: CatalogCommandFilter) => string[];
   getCatalogImage: (id: string) => CatalogImage | null;
-  updateCatalogImage: (id: string, patch: CatalogUpdatePatch) => CatalogImage | null;
+  updateCatalogImage: (
+    id: string,
+    patch: CatalogUpdatePatch,
+    operationId?: string,
+  ) => CatalogImage | null;
   softDeleteCatalogImage: (id: string) => CatalogImage | null;
   restoreCatalogImage: (id: string) => CatalogImage | null;
   purgeCatalogImage: (id: string) => CatalogImage | null;
@@ -139,6 +143,7 @@ export function createCatalogCommands({
      * The caller checks that the workspace exists.
      */
     moveImages({ workspaceId, imageIds }: CatalogMoveInput): CatalogMoveResult {
+      const operationId = crypto.randomUUID();
       const known = new Set(listCatalogImageIds({ ids: imageIds }));
       const live = new Set(listCatalogImageIds({ ids: imageIds, isDeleted: false }));
       const there = new Set(listCatalogImageIds({ ids: imageIds, workspaceId }));
@@ -163,8 +168,9 @@ export function createCatalogCommands({
         }
         try {
           const fromWorkspaceId = getCatalogImage(id)?.workspaceId || 'default';
-          const image = updateCatalogImage(id, { workspaceId });
-          if (image) result.moved.push({ id, filePath: image.filePath, fromWorkspaceId });
+          const image = updateCatalogImage(id, { workspaceId }, operationId);
+          if (image)
+            result.moved.push({ id, operationId, filePath: image.filePath, fromWorkspaceId });
           else result.skipped.push({ id, reason: 'not_found' });
         } catch (error) {
           result.failed.push({ id, error: error instanceof Error ? error.message : String(error) });

@@ -48,6 +48,9 @@ import type {
   CollectionFolderRenameRefusal,
   CollectionFolderSyncResult,
 } from './collectionFolders';
+import { studioMcpTools } from '../../../packages/shared/src/studioMcp';
+import { getCatalogImage, moveCatalogImageFile } from './catalog';
+import { previewWorkspaceMoves, undoWorkspaceMoves } from './workspaceMoveUndo';
 import { collectionMoveScope, organizeUndoScope } from './collectionFolders';
 import { serializeCatalogFileMoves, type undoFileMoveOperation } from './catalogFileMoves';
 import { extractMetadata, type embedMetadata as embedMetadataFn } from './metadataEmbedder';
@@ -894,6 +897,25 @@ export function createCatalogRoutes({
     } catch (error) {
       return c.json(collectionError(error), 400);
     }
+  });
+
+  routes.post('/commands/move/undo', async (c) => {
+    const input = studioMcpTools.studio_undo_move.schema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!input.success) return c.json({ error: 'Invalid move references.' }, 400);
+    const { previewImageIds, moves } = input.data;
+    if (previewImageIds) return c.json(previewWorkspaceMoves(previewImageIds));
+    const result = await serializeCatalogFileMoves(null, () =>
+      undoWorkspaceMoves(moves!, { getCatalogImage, moveCatalogImageFile }),
+    );
+    if (result.restored.length)
+      publishEvent?.('catalog.batch_changed', {
+        action: 'move',
+        changedCount: result.restored.length,
+        scope: { kind: 'selection' },
+      });
+    return c.json(result);
   });
 
   routes.get('/commands/organize/history', (c) => {

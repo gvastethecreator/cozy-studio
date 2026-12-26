@@ -100,6 +100,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_retry_batch', untrusted: true },
   { name: 'studio_organize_images', untrusted: true },
   { name: 'studio_undo_organize' },
+  { name: 'studio_undo_move' },
   { name: 'studio_jobs', untrusted: true },
   { name: 'studio_job', untrusted: true },
   { name: 'studio_providers', untrusted: true },
@@ -283,7 +284,12 @@ interface GenerationPlan {
 }
 
 async function reviewedAgentAction(
-  name: 'studio_run' | 'studio_retry_batch' | 'studio_organize_images' | 'studio_undo_organize',
+  name:
+    | 'studio_run'
+    | 'studio_retry_batch'
+    | 'studio_organize_images'
+    | 'studio_undo_organize'
+    | 'studio_undo_move',
   input: Record<string, unknown>,
   page: StudioWebMcpPage,
   signal?: AbortSignal,
@@ -350,6 +356,10 @@ async function reviewedAgentAction(
           (batch.jobs?.find((job) => job.id === item.jobId)?.providerId ?? '') + ' · ' + item.jobId,
       ),
     );
+  } else if (name === 'studio_undo_move') {
+    title = t('library.move.undoPrevious', { count: (args.moves as unknown[]).length });
+    confirmLabel = t('library.batch.undo');
+    details.push(...(args.moves as { id: string }[]).map((item) => item.id));
   } else details.push(JSON.stringify(args));
   if (args.confirmCreditSpend) details.push(t('agentConfirm.creditSpend'));
   if (
@@ -619,7 +629,8 @@ export async function registerStudioWebMcp(
           name === 'studio_run' ||
           name === 'studio_retry_batch' ||
           name === 'studio_organize_images' ||
-          name === 'studio_undo_organize'
+          name === 'studio_undo_organize' ||
+          (name === 'studio_undo_move' && !input?.previewImageIds)
         )
           return reviewedAgentAction(name, input ?? {}, readPage(), callSignal);
         if (name === 'studio_generate')

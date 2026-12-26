@@ -104,6 +104,7 @@ export function moveImageToWorkspace(
     updateImage: (
       id: string,
       patch: { isFavorite?: boolean; workspaceId: string | null },
+      originalPath: string,
     ) => CatalogImage | null;
     moveFile: (id: string, targetPath: string) => CatalogImage | null;
   },
@@ -119,7 +120,7 @@ export function moveImageToWorkspace(
     workspaceFolderTarget({ ...image, workspaceId }, layout);
   if (target) moveFile(id, target);
   try {
-    return updateImage(id, patch);
+    return updateImage(id, patch, image.filePath);
   } catch (error) {
     if (target) moveFile(id, image.filePath);
     throw error;

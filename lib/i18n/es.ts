@@ -609,6 +609,14 @@ export const es: Dictionary = {
   },
   'library.move.partial':
     'Movidas a {workspace}: {moved}. Omitidas: {skipped}. Fallidas: {failed}; siguen aquí: selecciónalas y muévelas otra vez.',
+  'library.move.undoTo': 'Deshacer traslado y devolver {count} a {workspace}',
+  'library.move.undoPrevious': 'Deshacer traslados anteriores ({count})',
+  'library.move.restored': 'Imágenes devueltas: {count}.',
+  'library.move.renamed': 'Colecciones recuperadas con su nuevo nombre: {count}.',
+  'library.move.missing': 'Colecciones eliminadas que se omitieron: {count}.',
+  'library.move.filed': 'Imágenes que siguen en sus nuevas colecciones: {count}.',
+  'library.move.skipped':
+    'No se pudieron devolver {count}. Revisa el espacio original y los archivos.',
   'library.move.failed': 'No se pudieron mover las imágenes.',
   'library.rename.action': 'Renombrar…',
   'library.rename.heading': {

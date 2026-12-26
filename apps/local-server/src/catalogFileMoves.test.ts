@@ -53,6 +53,7 @@ import {
   undoFileMoveOperation,
 } from './catalogFileMoves';
 import { applyCatalogRename, previewCatalogRename, undoCatalogRename } from './catalogRename';
+import { undoWorkspaceMoves } from './workspaceMoveUndo';
 import { openTestDatabase } from './db/testDatabase';
 import { createWorkspaceInDb, listWorkspacesFromDb, updateWorkspaceInDb } from './db/workspaces';
 import {
@@ -261,15 +262,18 @@ describe('File Move Log', () => {
         .run(id, id === 'asset-1' ? filePath : path.join(root, 'b.png'));
 
     // A move to another workspace drops the old collection folder and the old collections.
-    updateCatalogImage('a', { workspaceId: 'other' });
-    expect(folderCollection()).toBeNull();
+    const operationId = crypto.randomUUID();
+
     const layout = {
       libraryId: 'out',
       rootPath: root,
       slugs: workspaceOutputSlugMap(listWorkspacesFromDb(database)),
       collectionFolders: readCollectionFolderNames(database),
     };
-    const target = workspaceFolderTarget(getCatalogImage('a')!, layout)!;
+    const target = workspaceFolderTarget(
+      { ...getCatalogImage('a')!, workspaceId: 'other' },
+      layout,
+    )!;
     expect(path.relative(root, target).split(/[\\/]/)).toEqual([
       'Villains',
       '2026-12-10',
@@ -279,6 +283,8 @@ describe('File Move Log', () => {
       workspaceFolderTarget({ ...getCatalogImage('a')!, workspaceId: 'ws' }, layout),
     ).toBeNull();
     moveCatalogImageFile('a', target);
+    updateCatalogImage('a', { workspaceId: 'other' }, { operationId, originalPath: filePath });
+    expect(folderCollection()).toBeNull();
     const spec = database.query(`SELECT source_spec_json FROM jobs WHERE id = 'edit'`).get() as {
       source_spec_json: string;
     };
@@ -286,6 +292,18 @@ describe('File Move Log', () => {
     expect(database.query(`SELECT id, file_path FROM assets ORDER BY id`).all()).toEqual([
       { id: 'asset-1', file_path: target },
       { id: 'asset-2', file_path: path.join(root, 'b.png') },
+    ]);
+    database.run("UPDATE catalog_collections SET name='Studies' WHERE name='Sketches'");
+    const ref = { id: 'a', operationId };
+    expect(undoWorkspaceMoves([ref], { getCatalogImage, moveCatalogImageFile })).toMatchObject({
+      restored: ['a'],
+      renamedCollections: [{ from: 'Sketches', to: 'Studies' }],
+    });
+    expect(folderCollection()).toBe('Studies');
+    expect(getCatalogImage('a')).toMatchObject({ workspaceId: 'ws', filePath });
+    expect(existsSync(filePath)).toBe(true);
+    expect(undoWorkspaceMoves([ref], { getCatalogImage, moveCatalogImageFile }).skipped).toEqual([
+      { id: 'a', reason: 'changed' },
     ]);
   });
 

@@ -2176,6 +2176,11 @@ export function createMcpRoutes({
           '/api/catalog/commands/move',
           studioMcpTools.studio_move_images.schema.parse(args),
         );
+      case 'studio_undo_move':
+        return post(
+          '/api/catalog/commands/move/undo',
+          studioMcpTools.studio_undo_move.schema.parse(args),
+        );
       case 'studio_preview_rename':
         return post('/api/catalog/rename/preview', args);
       case 'studio_rename_images':

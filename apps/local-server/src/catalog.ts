@@ -27,6 +27,7 @@ import {
 import { resolveLibraryPathFromRoot, toPublicAssetUrl } from './library';
 import { buildCatalogWorkspaceClause } from './catalogWorkspaceClause';
 import { catalogWildcardClause } from './catalogWildcards';
+import { captureWorkspaceMove } from './workspaceMoveUndo';
 import { recordCatalogTagUse } from './catalogTags';
 import { addImageToNamedCollection } from './catalogCollections';
 import {
@@ -1270,6 +1271,7 @@ export function listCatalogImageIds(filters: CatalogCommandFilter = {}, db?: Dat
 export function updateCatalogImage(
   id: string,
   patch: { isFavorite?: boolean; workspaceId?: string | null },
+  move?: { operationId: string; originalPath: string },
 ) {
   const database = getDb();
   const image = getCatalogImage(id, database);
@@ -1286,6 +1288,7 @@ export function updateCatalogImage(
   }
   const { tags } = image;
   const write = () => {
+    const saveMove = moving && move ? captureWorkspaceMove(database, image, to, move) : null;
     database
       .query(`
         UPDATE catalog_images
@@ -1313,9 +1316,10 @@ export function updateCatalogImage(
           AND collection_id IN (SELECT id FROM catalog_collections WHERE workspace_id <> ?)`)
         .run(id, to);
       recordCatalogTagUse(to, tags, database);
+      saveMove?.();
     }
   };
-  // A move writes three tables, so it commits as one unit.
+  // The move and its undo record commit together.
   if (moving) database.transaction(write)();
   else write();
   return getCatalogImage(id, database);
@@ -1330,7 +1334,7 @@ export function updateCatalogImage(
 export function moveCatalogImageFile(
   id: string,
   targetPath: string,
-  options: { db?: Database; operationId?: string | null } = {},
+  options: { db?: Database; operationId?: string | null; onRepoint?: () => void } = {},
 ) {
   const database = getDb(options.db);
   const image = getCatalogImage(id, database);
@@ -1370,6 +1374,7 @@ export function moveCatalogImageFile(
     database
       .query('UPDATE catalog_images SET file_path = ?, public_url = ? WHERE id = ?')
       .run(targetPath, publicUrl, id);
+    options.onRepoint?.();
     // A job that used this file as a source keeps finding it on retry and in its details. Only a
     // job created after the image can name it.
     database

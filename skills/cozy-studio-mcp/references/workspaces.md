@@ -51,7 +51,7 @@ With Full control access, `studio_move_images` takes `{workspaceId, imageIds}` a
 - Read the source with `studio_catalog` and its `workspace_id`, then send its image ids in calls of up to 100. Report after each call.
 - Each image keeps its tags and leaves the collections of its old workspace. To keep the grouping, add the moved images to a collection in the target with `studio_organize_images`.
 - The result lists `moved`, `skipped` (`already_in_workspace`, `archived`, `not_found`) and `failed`. `archived` means the image is in the Trash. A failed image did not move. Send `retryImageIds` again in a new call. A repeated call skips images already moved.
-- There is no undo. To move images back, call it again with the old `workspaceId`. It never deletes images or moves them to the Trash.
+- When the user asks to undo, call `studio_undo_move` with `{moves: [{id, operationId}]}` from the moved rows (up to 100). After a restart, recover the latest references with `{previewImageIds: [...]}` first. Report renamed and deleted collections and each skipped image. An image filed since the move stays in its new collections. Never remove those memberships on your own.
 - Below Full control, tell the user to select the images in the Library and choose **Move to workspace…** in the selection bar.
 
 ## Collection folders

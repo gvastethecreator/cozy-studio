@@ -1,20 +1,26 @@
 import { addToastToStore } from '../contexts/toastStore';
-import type { CatalogMoveResult } from '../packages/shared/src';
-import { moveCatalogImages } from '../services/studio-api/catalog';
+import type { CatalogMoveReference, CatalogMoveResult } from '../packages/shared/src';
+import { undoWorkspaceMoves } from '../services/studio-api/catalog';
 import { t } from './i18n';
 
-/**
- * Sends moved images back to the workspace that each one came from, as the server reported it.
- * False when some could not go back.
- */
-export async function undoCatalogMove(result: CatalogMoveResult) {
-  const idsBySource = new Map<string, string[]>();
-  for (const { id, fromWorkspaceId } of result.moved)
-    idsBySource.set(fromWorkspaceId, [...(idsBySource.get(fromWorkspaceId) ?? []), id]);
-  const results = await Promise.all(
-    [...idsBySource].map(([sourceId, ids]) => moveCatalogImages(sourceId, ids)),
-  );
-  return results.every((undo) => undo.failed.length === 0);
+export async function undoCatalogMove(moved: CatalogMoveReference[]) {
+  const result = await undoWorkspaceMoves(moved);
+  const count = result.restored.length;
+  const filed = result.skipped.filter((item) => item.reason === 'new_collections').length;
+  const missing = new Set(result.missingCollections).size;
+  const renamed = new Set(result.renamedCollections.map((item) => item.to)).size;
+  const other = result.skipped.length - filed;
+  const message = [
+    t('library.move.restored', { count }),
+    renamed && t('library.move.renamed', { count: renamed }),
+    missing && t('library.move.missing', { count: missing }),
+    filed && t('library.move.filed', { count: filed }),
+    other && t('library.move.skipped', { count: other }),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  addToastToStore(message, other ? 'error' : 'info', 8000);
+  return result.restored;
 }
 
 /** Says where the images went, with an Undo, for a move that no selection bar reports. */
@@ -27,10 +33,8 @@ export function showMoveUndoToast(result: CatalogMoveResult, workspace: string) 
     {
       label: t('library.batch.undo'),
       run: async () => {
-        const undone = await undoCatalogMove(result).catch(() => false);
-        addToastToStore(
-          t(undone ? 'library.batch.undone' : 'library.batch.undoFailed'),
-          undone ? 'info' : 'error',
+        await undoCatalogMove(result.moved).catch(() =>
+          addToastToStore(t('library.batch.undoFailed'), 'error'),
         );
       },
     },

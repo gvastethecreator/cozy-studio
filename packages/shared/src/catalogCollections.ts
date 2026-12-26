@@ -275,6 +275,21 @@ export interface CatalogOrganizeInput {
 export const MAX_CATALOG_MOVE_IMAGES = 100;
 
 /** One move call: every image goes to workspaceId, one image at a time. */
+export interface CatalogMoveReference {
+  id: string;
+  operationId: string;
+}
+
+export interface CatalogMoveUndoResult {
+  restored: string[];
+  skipped: {
+    id: string;
+    reason: 'changed' | 'new_collections' | 'missing_workspace' | 'file_error';
+  }[];
+  missingCollections: string[];
+  renamedCollections: { from: string; to: string }[];
+}
+
 export interface CatalogMoveInput {
   workspaceId: string;
   imageIds: string[];
@@ -287,7 +302,7 @@ export interface CatalogMoveInput {
 export interface CatalogMoveResult {
   workspaceId: string;
   /** fromWorkspaceId is the workspace each image left, so an Undo can send it back. */
-  moved: { id: string; filePath: string; fromWorkspaceId: string }[];
+  moved: (CatalogMoveReference & { filePath: string; fromWorkspaceId: string })[];
   skipped: { id: string; reason: 'already_in_workspace' | 'archived' | 'not_found' }[];
   failed: { id: string; error: string }[];
   retryImageIds: string[];

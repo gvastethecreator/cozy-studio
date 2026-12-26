@@ -2097,17 +2097,12 @@ function useImageGrid(props: ImageGridProps) {
         onUndo: () => {
           if (undoInFlightRef.current) return;
           undoInFlightRef.current = true;
-          void undoCatalogMove(result)
+          void undoCatalogMove(result.moved)
             .then(
-              (undone) => {
+              (restored) => {
                 onRetryCatalog?.();
-                if (!undone) {
-                  addToast(t('library.batch.undoFailed'), 'error');
-                  return;
-                }
-                onSelectIds(movedIds, 'replace');
+                if (restored.length) onSelectIds(restored, 'replace');
                 setBatchNotice(null);
-                addToast(t('library.batch.undone'), 'info');
               },
               () => addToast(t('library.batch.undoFailed'), 'error'),
             )
@@ -2477,6 +2472,10 @@ function ImageGridView({ model }: { model: ImageGridModel }) {
               workspaceId={model.workspaceId}
               onClose={() => model.setMoveWorkspace(null)}
               onMoved={model.handleMoved}
+              onUndone={() => {
+                model.onDeselectAll();
+                model.onRetryCatalog?.();
+              }}
             />
           )}
           {!emptyContent && model.viewMode === 'list' ? <LibraryRowHeader /> : null}

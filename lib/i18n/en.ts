@@ -592,6 +592,13 @@ export const en = {
   },
   'library.move.partial':
     'Moved {moved} to {workspace}. {skipped} skipped, {failed} failed and stayed here: select them and move them again.',
+  'library.move.undoTo': 'Undo move to return {count} to {workspace}',
+  'library.move.undoPrevious': 'Undo previous moves ({count})',
+  'library.move.restored': 'Images returned: {count}.',
+  'library.move.renamed': 'Renamed collections restored: {count}.',
+  'library.move.missing': 'Deleted collections skipped: {count}.',
+  'library.move.filed': 'Images kept in new collections: {count}.',
+  'library.move.skipped': 'Could not restore {count}. Check the original workspace and files.',
   'library.move.failed': 'Could not move the images.',
   'library.rename.action': 'Rename…',
   'library.rename.heading': {

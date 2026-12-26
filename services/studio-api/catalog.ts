@@ -3,6 +3,8 @@ import { CATALOG_PURGE_CONFIRMATION } from '../../packages/shared/src/types';
 import type {
   CatalogBatchCommandResult,
   CatalogMoveResult,
+  CatalogMoveReference,
+  CatalogMoveUndoResult,
   CatalogCollection,
   CatalogCollectionPatch,
   CatalogCollectionSelection,
@@ -209,6 +211,43 @@ export async function moveCatalogImages(workspaceId: string, imageIds: string[])
     total.retryImageIds.push(...result.retryImageIds);
   }
   return total;
+}
+
+export async function previewMoveUndo(imageIds: string[]) {
+  const refs: (CatalogMoveReference & { fromWorkspaceId: string })[] = [];
+  for (let i = 0; i < imageIds.length; i += MAX_CATALOG_MOVE_IMAGES) {
+    const previewImageIds = imageIds.slice(i, i + MAX_CATALOG_MOVE_IMAGES);
+    refs.push(
+      ...(await request<typeof refs>('/api/catalog/commands/move/undo', {
+        method: 'POST',
+        body: JSON.stringify({ previewImageIds }),
+      })),
+    );
+  }
+  return refs;
+}
+
+export async function undoWorkspaceMoves(moved: CatalogMoveReference[]) {
+  const result: CatalogMoveUndoResult = {
+    restored: [],
+    skipped: [],
+    missingCollections: [],
+    renamedCollections: [],
+  };
+  for (let end = moved.length; end > 0; end -= MAX_CATALOG_MOVE_IMAGES) {
+    const moves = moved
+      .slice(Math.max(0, end - MAX_CATALOG_MOVE_IMAGES), end)
+      .map(({ id, operationId }) => ({ id, operationId }));
+    const batch = await request<CatalogMoveUndoResult>('/api/catalog/commands/move/undo', {
+      method: 'POST',
+      body: JSON.stringify({ moves }),
+    });
+    result.restored.push(...batch.restored);
+    result.skipped.push(...batch.skipped);
+    result.missingCollections.push(...batch.missingCollections);
+    result.renamedCollections.push(...batch.renamedCollections);
+  }
+  return result;
 }
 
 /** Moves existing Output Folder images into their workspace folders. */

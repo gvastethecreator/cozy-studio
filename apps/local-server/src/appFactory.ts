@@ -631,7 +631,7 @@ export async function createStudioApp(
   const catalogCommands = createCatalogCommands({
     listCatalogImageIds: (...args) => catalogStore.listCatalogImageIds(...args),
     getCatalogImage: (id) => catalogStore.getCatalogImage(id),
-    updateCatalogImage: (id, patch) => {
+    updateCatalogImage: (id, patch, operationId) => {
       const { workspaceId } = patch;
       if (workspaceId === undefined) return catalogStore.updateCatalogImage(id, patch);
       return moveImageToWorkspace(
@@ -640,7 +640,12 @@ export async function createStudioApp(
         {
           layout: readWorkspaceFolderLayout(),
           getImage: (imageId) => catalogStore.getCatalogImage(imageId),
-          updateImage: (imageId, update) => catalogStore.updateCatalogImage(imageId, update),
+          updateImage: (imageId, update, originalPath) =>
+            catalogStore.updateCatalogImage(
+              imageId,
+              update,
+              operationId ? { operationId, originalPath } : undefined,
+            ),
           moveFile: moveCatalogImageFile,
         },
       );

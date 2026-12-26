@@ -13,7 +13,8 @@ import { useToastUi } from '../contexts/GlobalContext';
 import { useWorkspaceState } from '../contexts/WorkspaceContext';
 import { useCatalogWorkspaceSummaries } from '../hooks/useCatalogWorkspaceSummaries';
 import { formatNumber, useT } from '../lib/i18n';
-import { moveCatalogImages } from '../services/studio-api/catalog';
+import { undoCatalogMove } from '../lib/catalogMove';
+import { moveCatalogImages, previewMoveUndo } from '../services/studio-api/catalog';
 import {
   createWorkspace,
   listWorkspaces,
@@ -30,10 +31,12 @@ export function MoveToWorkspaceDialog({
   workspaceId,
   onClose,
   onMoved,
+  onUndone,
 }: {
   imageIds: string[];
   workspaceId: string;
   onClose: () => void;
+  onUndone?: () => void;
   onMoved: (result: CatalogMoveResult, targetName: string) => void;
 }) {
   const dialog = useTaskDialog(onClose);
@@ -44,6 +47,7 @@ export function MoveToWorkspaceDialog({
   const [workspaces, setWorkspaces] = useState<StudioWorkspace[] | null>(null);
   const [target, setTarget] = useState('');
   const [newName, setNewName] = useState('');
+  const [previous, setPrevious] = useState<Awaited<ReturnType<typeof previewMoveUndo>>>([]);
   const [moving, setMoving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -53,6 +57,15 @@ export function MoveToWorkspaceDialog({
   useEffect(() => {
     let active = true;
     setLoadError(null);
+    setPrevious([]);
+    void previewMoveUndo(imageIds).then(
+      (refs) => {
+        if (active) setPrevious(refs);
+      },
+      () => {
+        if (active) setPrevious([]);
+      },
+    );
     listWorkspaces().then(
       (list) => {
         if (!active) return;
@@ -67,7 +80,7 @@ export function MoveToWorkspaceDialog({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `others` depends on workspaceId only.
-  }, [workspaceId, attempt]);
+  }, [workspaceId, attempt, imageIds]);
   const creating = target === NEW;
   useEffect(() => {
     if (creating) newNameRef.current?.focus();
@@ -108,6 +121,23 @@ export function MoveToWorkspaceDialog({
       setMoving(false);
     }
   };
+  const undo = async () => {
+    if (moving) return;
+    setMoving(true);
+    try {
+      const restored = await undoCatalogMove(previous);
+      if (restored.length) onUndone?.();
+      dialog.close();
+    } catch {
+      addToast(t('library.batch.undoFailed'), 'error');
+      setMoving(false);
+    }
+  };
+  const source = workspaces?.find(
+    (w) =>
+      w.id === previous[0]?.fromWorkspaceId &&
+      previous.every((ref) => ref.fromWorkspaceId === w.id),
+  );
   const row = (id: string) => ({
     type: 'radio' as const,
     name: 'move-target',
@@ -196,6 +226,19 @@ export function MoveToWorkspaceDialog({
             )}
           </label>
         </fieldset>
+      )}
+      {workspaces && previous.length > 0 && (
+        <Button
+          type="button"
+          variant="secondary"
+          className="max-w-full h-auto min-h-8 whitespace-normal wrap-anywhere"
+          disabled={moving}
+          onClick={() => void undo()}
+        >
+          {source
+            ? t('library.move.undoTo', { count: previous.length, workspace: source.name })
+            : t('library.move.undoPrevious', { count: previous.length })}
+        </Button>
       )}
     </TaskDialog>,
     document.fullscreenElement ?? document.body,

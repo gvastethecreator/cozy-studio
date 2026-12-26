@@ -866,6 +866,22 @@ const DATABASE_MIGRATIONS = [
       );
     },
   },
+  {
+    version: 50,
+    name: 'workspace-move-undo',
+    migrate(database: Database) {
+      database.run(`CREATE TABLE IF NOT EXISTS catalog_workspace_moves (
+        image_id TEXT PRIMARY KEY REFERENCES catalog_images(id) ON DELETE CASCADE,
+        operation_id TEXT NOT NULL,
+        snapshot TEXT NOT NULL
+      )`);
+      database.run(`CREATE TRIGGER IF NOT EXISTS invalidate_workspace_move
+        AFTER UPDATE OF workspace_id ON catalog_images
+        WHEN OLD.workspace_id IS NOT NEW.workspace_id BEGIN
+          DELETE FROM catalog_workspace_moves WHERE image_id = OLD.id;
+        END`);
+    },
+  },
 ] as const;
 
 export const LATEST_DATABASE_SCHEMA_VERSION =

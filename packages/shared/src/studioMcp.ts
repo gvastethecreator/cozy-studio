@@ -791,11 +791,26 @@ export const studioMcpTools = {
   studio_move_images: {
     access: 'write',
     description:
-      'Move up to 100 existing images to another existing workspace, file and catalog entry together. Needs Full control access. Call it only when the user asked for the move. workspaceId must be an id from studio_workspaces: an unknown workspace is refused with nothing moved, and this tool never creates one. Each image keeps its tags and leaves the collections of its old workspace. Each image moves on its own: the result lists moved (id, new filePath), skipped (reason already_in_workspace, archived or not_found) and failed (error). A failed image did not move; send retryImageIds again. Safe to repeat. There is no undo: move images back with another call. Never deletes or archives images.',
+      'Move up to 100 existing images to another existing workspace, file and catalog entry together. Needs Full control access. Call it only when the user asked for the move. workspaceId must be an id from studio_workspaces: an unknown workspace is refused with nothing moved, and this tool never creates one. Each image keeps its tags and leaves the collections of its old workspace. Each image moves on its own: the result lists moved (id, new filePath), skipped (reason already_in_workspace, archived or not_found) and failed (error). A failed image did not move; send retryImageIds again. Safe to repeat. Keep each moved id and operationId for studio_undo_move. Never deletes or archives images.',
     schema: z.strictObject({
       workspaceId: id,
       imageIds: z.array(id).min(1).max(MAX_CATALOG_MOVE_IMAGES),
     }),
+  },
+  studio_undo_move: {
+    access: 'write',
+    description:
+      'Undo workspace moves only at the user’s request. Send previewImageIds to recover the latest move references without changing anything, or moves with id and operationId from studio_move_images to restore the original workspace, file and surviving collections. Report renamed and missing collections and skipped images. New memberships keep the image in its destination.',
+    schema: z
+      .strictObject({
+        previewImageIds: z.array(id).min(1).max(MAX_CATALOG_MOVE_IMAGES).optional(),
+        moves: z
+          .array(z.strictObject({ id, operationId: z.uuid() }))
+          .min(1)
+          .max(MAX_CATALOG_MOVE_IMAGES)
+          .optional(),
+      })
+      .refine((value) => Boolean(value.previewImageIds) !== Boolean(value.moves)),
   },
   studio_preview_rename: {
     access: 'read',

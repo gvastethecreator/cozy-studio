@@ -194,6 +194,7 @@
     "POST /api/catalog/commands/apply-workspace-folders": "user: Moves files on disk for all workspaces after a Settings change.",
     "POST /api/catalog/commands/archive": "user: Batch move to Trash.",
     "POST /api/catalog/commands/move": "tool:studio_move_images",
+    "POST /api/catalog/commands/move/undo": "tool:studio_undo_move",
     "POST /api/catalog/commands/organize": "tool:studio_organize_images",
     "POST /api/catalog/commands/organize/:operationId/undo": "tool:studio_undo_organize",
     "POST /api/catalog/commands/purge": "user: Permanent delete (confirm `purge-trash`).",

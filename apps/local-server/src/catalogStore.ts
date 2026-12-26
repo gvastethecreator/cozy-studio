@@ -69,7 +69,11 @@ export interface StudioCatalogStore {
   listLiveFolderImages(workspaceId?: string): FolderImage[];
   listCatalogImageIds(filters?: CatalogCommandFilter): string[];
   registerCatalogImage(input: RegisterCatalogImageInput): CatalogImage;
-  updateCatalogImage(id: string, patch: CatalogUpdatePatch): CatalogImage | null;
+  updateCatalogImage(
+    id: string,
+    patch: CatalogUpdatePatch,
+    move?: { operationId: string; originalPath: string },
+  ): CatalogImage | null;
   softDeleteCatalogImage(id: string): CatalogImage | null;
   restoreCatalogImage(id: string): CatalogImage | null;
   prepareRestoreHashes(filters: CatalogCommandFilter): Promise<void>;

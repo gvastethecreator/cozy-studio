@@ -6,6 +6,7 @@ export interface CliProbeResult {
   stdout: string;
   stderr: string;
   error?: Error | null;
+  timedOut?: boolean;
 }
 
 export interface CliProbeOptions extends SpawnOptions {
@@ -52,12 +53,15 @@ export function runCliProbe(
       clearTimeout(timeout);
       resolve(result);
     };
-    const stop = (message: string) => {
+    const stop = (message: string, timedOut = false) => {
       if (settled) return;
       void terminateOwnedProcessTree(child);
-      finish({ status: null, stdout, stderr, error: new Error(message) });
+      finish({ status: null, stdout, stderr, error: new Error(message), timedOut });
     };
-    const timeout = setTimeout(() => stop(`CLI probe timed out after ${timeoutMs} ms`), timeoutMs);
+    const timeout = setTimeout(
+      () => stop(`CLI probe timed out after ${timeoutMs} ms`, true),
+      timeoutMs,
+    );
     const collect = (append: (text: string) => void) => (chunk: string) => {
       append(chunk);
       if (stdout.length + stderr.length > maxOutputBytes) stop('CLI probe output is too large');

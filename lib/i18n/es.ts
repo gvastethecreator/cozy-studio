@@ -6301,6 +6301,9 @@ export const es: Dictionary = {
   'server.antigravity.loginRequired': 'La CLI de Antigravity no tiene una sesión local utilizable.',
   'server.antigravity.loginRequiredAction':
     'Ejecuta `agy acp --login` (o abre `agy`), termina de identificarte con Google y actualiza el estado.',
+  'server.antigravity.modelsTimeout':
+    'Antigravity tardó demasiado en devolver la lista de modelos. Vuelve a intentarlo.',
+  'server.antigravity.retryModels': 'Actualiza el estado de Antigravity en Ajustes → Proveedores.',
   'server.antigravity.noModel':
     'La CLI de Antigravity no informó de ningún modelo de razonamiento disponible.',
   'server.antigravity.noModelAction':

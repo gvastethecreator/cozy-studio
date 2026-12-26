@@ -141,6 +141,8 @@ export type ServerMessageCode =
   | 'antigravity.headlessAction'
   | 'antigravity.loginRequired'
   | 'antigravity.loginRequiredAction'
+  | 'antigravity.modelsTimeout'
+  | 'antigravity.retryModels'
   | 'antigravity.noModel'
   | 'antigravity.noModelAction'
   // Custom provider connection test and editor

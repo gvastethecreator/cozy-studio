@@ -6118,6 +6118,8 @@ export const en = {
   'server.antigravity.loginRequired': 'Antigravity CLI does not have a usable local login.',
   'server.antigravity.loginRequiredAction':
     'Run `agy acp --login` (or open `agy`), complete Google authentication, then refresh status.',
+  'server.antigravity.modelsTimeout': 'Antigravity timed out while listing models. Try again.',
+  'server.antigravity.retryModels': 'Refresh the Antigravity status in Settings → Providers.',
   'server.antigravity.noModel': 'Antigravity CLI did not report an available reasoning model.',
   'server.antigravity.noModelAction':
     'Run `agy models` and confirm that at least one model is available.',

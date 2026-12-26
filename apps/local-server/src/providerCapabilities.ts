@@ -54,7 +54,7 @@ export function readProviderCapabilities(
       });
   if (!preflights) readiness.localRuntimeConfigured.codex = codexRuntime?.canRunJobs ?? true;
 
-  return createGenerationProviderCapabilities({
+  const capabilities = createGenerationProviderCapabilities({
     settings,
     providers: listProviderCapabilityDefinitions(),
     secretConfigured: readiness.secretConfigured,
@@ -62,6 +62,18 @@ export function readProviderCapabilities(
     subscriptionAuthConfigured: readiness.subscriptionAuthConfigured,
     subscriptionAuthState: readiness.subscriptionAuthState,
   });
+  // A failed model probe can follow a successful sign-in. The generic missing-CLI
+  // detail would contradict the current diagnostic in the submission error.
+  const probe = preflights?.find((p) => p.providerId === 'antigravity');
+  const detailText = probe?.diagnosticTexts?.[0]?.[0];
+  if (detailText?.code === 'antigravity.modelsTimeout') {
+    const provider = capabilities.providers.find((p) => p.providerId === 'antigravity');
+    if (provider && probe?.diagnostics[0]) {
+      provider.detail = probe.diagnostics[0];
+      provider.detailText = detailText;
+    }
+  }
+  return capabilities;
 }
 
 export function getProviderExecutionBlocker(

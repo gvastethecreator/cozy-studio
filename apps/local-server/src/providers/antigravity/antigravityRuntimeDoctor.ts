@@ -18,6 +18,7 @@ export type AntigravityRuntimeDoctorIssueCode =
   | 'antigravity_cli_outdated'
   | 'antigravity_headless_unsupported'
   | 'antigravity_login_required'
+  | 'antigravity_models_timeout'
   | 'antigravity_model_unavailable';
 
 export interface AntigravityRuntimeDoctorIssue {
@@ -200,7 +201,17 @@ async function inspectCandidate({
     const loginBlocked = /authentication required|not logged in|login required|sign in/i.test(
       modelsText,
     );
-    if (models.status !== 0 || loginBlocked || availableModels.length === 0) {
+    if (models.timedOut) {
+      availableModels = [];
+      availableModelOptions = [];
+      issues.push({
+        code: 'antigravity_models_timeout',
+        message: 'Antigravity timed out while listing models. Try again.',
+        messageText: serverText('antigravity.modelsTimeout'),
+        action: 'Refresh the Antigravity status in Settings → Providers.',
+        actionText: serverText('antigravity.retryModels'),
+      });
+    } else if (models.status !== 0 || loginBlocked || availableModels.length === 0) {
       issues.push({
         code: loginBlocked ? 'antigravity_login_required' : 'antigravity_model_unavailable',
         messageText: serverText(loginBlocked ? 'antigravity.loginRequired' : 'antigravity.noModel'),

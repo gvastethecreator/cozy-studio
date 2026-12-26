@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Jobs show the wait time a custom image provider asks for before a retry.
 - A payment refusal from a custom image provider now shows as failed, with a reminder to check your balance.
 - A collection keeps its name if a missing image prevents its folder from moving.
 - The image menu now says which metadata the download removes.

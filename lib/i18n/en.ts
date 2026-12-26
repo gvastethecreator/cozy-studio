@@ -5350,7 +5350,8 @@ export const en = {
   'jobRequest.key': '{provider} did not accept the API key. Check it in Settings.',
   'jobRequest.credits':
     '{provider} reported a billing or credit limit. Check your account before retrying.',
-  'jobRequest.busy': '{provider} is limiting requests. Wait a minute and retry.',
+  'jobRequest.busy': '{provider} is limiting requests. Wait a little before retrying.',
+  'jobRequest.busyDelay': '{provider} asked for a pause of {retryAfter} s before retrying.',
   'jobRequest.safety': '{provider} blocked this prompt for safety.',
   'jobRequest.missing': '{provider} did not find this model or address.',
   'jobRequest.rejected':

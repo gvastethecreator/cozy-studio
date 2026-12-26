@@ -39,12 +39,13 @@ describe('canRetryStudioJob', () => {
 
 describe('readableJobError', () => {
   it('names the reason a provider refused and leaves its response out', () => {
-    const read = (detail: string) => {
+    const read = (detail: string, retryAfter?: number) => {
       const prefix = 'My server request failed after 1 attempt(s): ';
       const error = prefix + detail;
       const errorText = serverText('job.request', {
         providerLength: 'My server'.length,
         attempts: 1,
+        ...(retryAfter && { retryAfter }),
         detailStart: prefix.length,
       });
       return { text: readableJobError({ status: 'failed', error, errorText }), error };
@@ -55,6 +56,7 @@ describe('readableJobError', () => {
     expect(read('400 Bad Request {"error":{"code":"moderation_blocked"}}').text).toBe(
       'My server blocked this prompt for safety.',
     );
+    expect(read('429 Too Many Requests', 18).text).toContain('18 s');
     const refused = read('401 Unauthorized');
     expect(refused.text).toBe('My server did not accept the API key. Check it in Settings.');
     expect(jobErrorNeedsAccount(refused.error)).toBe(true);

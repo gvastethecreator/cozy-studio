@@ -79,6 +79,18 @@ function isAllowedResultUrl(raw: string, baseUrl: string) {
   }
 }
 
+function retryDelaySeconds(response: Response) {
+  const value = response.headers.get('Retry-After')?.trim();
+  if (response.status !== 429 || !value) return null;
+  const date = new Date(value);
+  const seconds = /^\d+$/.test(value)
+    ? Number(value)
+    : date.toUTCString() === value
+      ? Math.ceil((date.getTime() - Date.now()) / 1000)
+      : null;
+  return seconds && Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
+}
+
 /** Runs a custom `openai-images` provider (ADR 0017, level 2). */
 export function createCustomOpenaiImagesExecutor({
   fetch: fetchFn = fetch,
@@ -206,6 +218,7 @@ export function createCustomOpenaiImagesExecutor({
         if (!response.ok) {
           if ([400, 401, 402, 403, 404, 413, 415, 422, 429].includes(response.status))
             checkpoint({ ...submission, phase: 'failed' });
+          const retryAfter = retryDelaySeconds(response);
           const text = yield* providerBody(() => response.text().catch(() => ''));
           const prefix = `${descriptor.label} request failed after ${requestAttempts} attempt(s): `;
           throw withServerText(
@@ -215,6 +228,7 @@ export function createCustomOpenaiImagesExecutor({
             serverText('job.request', {
               providerLength: descriptor.label.length,
               attempts: requestAttempts,
+              ...(retryAfter && { retryAfter }),
               detailStart: prefix.length,
             }),
           );

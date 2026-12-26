@@ -5481,7 +5481,8 @@ export const es: Dictionary = {
   'jobRequest.key': '{provider} no aceptó la clave de API. Revísala en Ajustes.',
   'jobRequest.credits':
     '{provider} indicó un problema de saldo o facturación. Revisa tu cuenta antes de reintentar.',
-  'jobRequest.busy': '{provider} limita las solicitudes. Espera un minuto y reintenta.',
+  'jobRequest.busy': '{provider} limita las solicitudes. Espera un poco antes de reintentar.',
+  'jobRequest.busyDelay': '{provider} pidió una pausa de {retryAfter} s antes de reintentar.',
   'jobRequest.safety': '{provider} bloqueó este prompt por seguridad.',
   'jobRequest.missing': '{provider} no encontró este modelo o esta dirección.',
   'jobRequest.rejected':

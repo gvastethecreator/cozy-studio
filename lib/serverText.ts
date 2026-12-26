@@ -51,7 +51,11 @@ export function localizedServerText(
           ? providerRequestReason(original.slice(detailStart))
           : null;
       const message = t(
-        reason ? REQUEST_REASONS[reason] : `server.${code}`,
+        reason === 'busy' && typeof params?.retryAfter === 'number'
+          ? 'jobRequest.busyDelay'
+          : reason
+            ? REQUEST_REASONS[reason]
+            : `server.${code}`,
         typeof detailStart === 'number'
           ? {
               ...params,

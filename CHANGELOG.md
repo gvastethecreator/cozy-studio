@@ -15,7 +15,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Styles** now run on the OpenAI Images API, which refuses some prompts that name an artist. When a style pack describes its artists, Studio sends the description to this provider. Your own words stay as you wrote them. If OpenAI still refuses a text, the job says so and names the usual reason (Create).
 - **Edit images with OpenAI:** use up to 16 images and a mask with the GPT Image models. For every provider, Create offers only the number of images and the mask that its model accepts.
 - **Replicate** can edit images when the model accepts them. **fal** keeps all the images you picked and gets the size in pixels (Create).
-- When you drop or paste files, Create tells you which ones it skipped and how many references did not fit.
+- When you pick, drop or paste files, Create keeps as many references as the model accepts and tells you which files it skipped.
 - When a provider cannot run a workflow, Create offers one that can.
 - **Default and Styles** are the two built-in workflows. Choose the others you want (Create → Workflow → Add workflows).
 - Enable Animation Sequence or Sprite Atlas to bring your finished GIFs, atlases and manifests into the extension.
@@ -32,6 +32,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The details of an extension show the steps to use it, in your language (Settings → Extensions).
 - A **ComfyUI workflow** of your own can turn a picture into a 3D model. The Library marks it with a cube, and the viewer shows it in 3D and exports the file (Library → 3D models).
 - **Reuse prompt and settings** tells you which extension to get or enable and warns you when it leaves out old controls.
+- **Reuse prompt and settings** also brings back the wildcards of the prompt, not only the words that image got.
+- **Edit** on a failed job opens Create with the provider, model and reference pictures of that job (Activity).
 
 ### Around Studio
 

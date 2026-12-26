@@ -66,6 +66,20 @@ describe('custom provider descriptor', () => {
         limits: { concurrency: 1, timeoutSeconds: 180 },
       },
     });
+
+    const fixed = validateCustomProviderDescriptor({
+      ...base,
+      capabilities: { imageSizes: ['1K', '2K'], aspectRatios: ['3:2', '2:3'] },
+      request: { sizeMode: 'none' },
+    });
+    if (!fixed.ok) throw new Error(JSON.stringify(fixed.issues));
+    const manifest = customProviderManifest({
+      descriptor: fixed.descriptor,
+      createdAt: '',
+      updatedAt: '',
+      lastSuccessAt: null,
+    });
+    expect(manifest.facts.controls).toEqual([]);
   });
 
   it('keeps keys out of URLs and plain http off the internet', () => {

@@ -1179,8 +1179,9 @@ export function customProviderManifest(record: CustomProviderRecord): ProviderMa
   const { descriptor } = record;
   const { capabilities } = descriptor;
   const comfy = descriptor.kind === 'comfy-workflow';
-  // A workflow without a mapped width and height keeps its own size.
-  const sized = !comfy || Boolean(descriptor.nodeMap.width && descriptor.nodeMap.height);
+  const sized = comfy
+    ? Boolean(descriptor.nodeMap.width && descriptor.nodeMap.height)
+    : descriptor.request.sizeMode === 'pixels';
   const controls: ComposerControlId[] = sized ? ['ratio'] : [];
   if (capabilities.maxOutputCount > 1) controls.push('count');
   if (sized && capabilities.imageSizes.length > 1) controls.push('size');

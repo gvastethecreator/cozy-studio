@@ -380,7 +380,7 @@ export async function buildImageRecipeRestorePlan(
     negativePrompt:
       resolvedRecipeId === 'styles' && typeof baseControls?.baseNegativePrompt === 'string'
         ? baseControls.baseNegativePrompt
-        : recipe.negativePrompt ?? '',
+        : (recipe.negativePrompt ?? ''),
     aspectRatio: resolveRestoredAspectRatio(
       recipe.aspectRatio,
       recipe.imageSize,

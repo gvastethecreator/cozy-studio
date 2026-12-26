@@ -703,6 +703,8 @@ describe('catalog routes', () => {
       isFavorite: false,
       tags: ['imported reference', 'kept'],
     });
+    mkdirSync(path.dirname(image.filePath), { recursive: true });
+    writeFileSync(image.filePath, 'image');
     const store = await createStore([image]);
     const routes = createRoutes(store);
 
@@ -841,7 +843,14 @@ describe('catalog routes', () => {
     const target = path.join(libraryDir, 'b', 'a.png');
     await expect(moved.json()).resolves.toEqual({
       workspaceId: 'ws-b',
-      moved: [{ id: 'a', filePath: target, fromWorkspaceId: 'default' }],
+      moved: [
+        {
+          id: 'a',
+          filePath: target,
+          fromWorkspaceId: 'default',
+          operationId: expect.stringMatching(/^[a-f0-9-]{36}$/),
+        },
+      ],
       skipped: [
         { id: 'there', reason: 'already_in_workspace' },
         { id: 'archived', reason: 'archived' },

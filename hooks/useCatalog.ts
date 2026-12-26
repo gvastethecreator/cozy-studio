@@ -266,7 +266,7 @@ export function useStudioCatalogController({
     void refreshSimilar?.().catch(() => undefined);
     await activeCatalog.refresh();
   }, [activeCatalog.refresh, refreshSimilar]);
-  const refreshWorkspaceSummaries = workspaceSummaryCatalog.refresh;
+  const { refresh: refreshWorkspaceSummaries, forgetWorkspace } = workspaceSummaryCatalog;
   const mutationReconciliationRef = useRef<CatalogMutationReconciliationPolicy | null>(null);
   const refreshCatalogs = useCallback(
     async (scope: CatalogRefreshScope = { kind: 'all' }) => {
@@ -462,8 +462,9 @@ export function useStudioCatalogController({
         t('library.trash.error.moveWorkspace'),
       );
       if (!succeeded) throw new Error(t('library.trash.error.moveWorkspace'));
+      forgetWorkspace(workspaceId);
     },
-    [runCatalogMutation],
+    [forgetWorkspace, runCatalogMutation],
   );
 
   const emptyCatalogTrash = useCallback(

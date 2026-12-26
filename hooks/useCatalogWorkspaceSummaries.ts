@@ -7,6 +7,11 @@ export function useCatalogWorkspaceSummaries() {
   const [error, setError] = useState<Error | null>(null);
   const [isLoaded, setLoaded] = useState(false);
   const generation = useRef(0);
+  const forgetWorkspace = useCallback((workspaceId: string) => {
+    // A read started before the archive must not recreate the workspace as an import.
+    generation.current += 1;
+    setSummaries((current) => current.filter((summary) => summary.workspaceId !== workspaceId));
+  }, []);
   const refresh = useCallback(async () => {
     const requestGeneration = ++generation.current;
     try {
@@ -28,5 +33,5 @@ export function useCatalogWorkspaceSummaries() {
       generation.current += 1;
     };
   }, [refresh]);
-  return { summaries, isLoaded, error, refresh };
+  return { summaries, isLoaded, error, refresh, forgetWorkspace };
 }

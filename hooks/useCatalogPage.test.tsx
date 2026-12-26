@@ -334,4 +334,10 @@ it('ignores a workspace summary response older than the latest refresh', async (
     resolveOld([]);
   });
   expect(result.current.summaries).toEqual([{ workspaceId: 'new' }]);
+  await act(async () => {
+    const pending = result.current.refresh();
+    result.current.forgetWorkspace('new');
+    await pending;
+  });
+  expect(result.current.summaries).toEqual([]);
 });

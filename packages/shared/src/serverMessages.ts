@@ -429,6 +429,7 @@ export type ServerMessageCode =
   | 'job.retryIds'
   | 'job.review'
   | 'job.reviewBatch'
+  | 'job.queueReview'
   | 'job.reviewRemote'
   | 'job.save'
   | 'job.seed'

@@ -1,6 +1,16 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { openTestDatabase } from './db/testDatabase';
+import { getJob, markReviewJobFailed, requeueJob } from './db/jobs';
+import { getSettingValue, setSettingValue } from './db/settings';
 import { describe, expect, it, vi } from 'vitest';
 
-import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatchHold';
+import {
+  providerDispatchHeld,
+  recoverStartupQueue,
+  scheduleRecoverableJobs,
+} from './providerDispatchHold';
 
 describe('provider dispatch hold', () => {
   it('holds only when the env flag is exactly 1', () => {
@@ -21,5 +31,37 @@ describe('provider dispatch hold', () => {
       held: 0,
     });
     expect(enqueue).toHaveBeenCalledWith({ id: 'queued' });
+
+    const folder = mkdtempSync(path.join(tmpdir(), 'studio-queue-'));
+    try {
+      const file = path.join(folder, 'studio.sqlite');
+      const copy = path.join(folder, 'copy.sqlite');
+      writeFileSync(file, '');
+      writeFileSync(copy, '');
+      const db = openTestDatabase();
+      vi.stubEnv('TMP', folder);
+      vi.stubEnv('TEMP', folder);
+      vi.stubEnv('TMPDIR', folder);
+      const queue =
+        db.query(`INSERT INTO jobs (id, workspace_id, kind, provider_id, status,original_prompt,final_prompt_used,created_at,updated_at)
+        VALUES (?, 'default','image_generate','chatgpt','queued','fixture','',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`);
+      queue.run('legacy');
+      expect(recoverStartupQueue(db, file)).toEqual([]);
+      expect(getJob('legacy', db)?.status).toBe('needs_review');
+      queue.run('pending');
+      const backup = getSettingValue('queueStartupStamp', db)!;
+      expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);
+      setSettingValue('queueStartupStamp', backup, undefined, db);
+      expect(recoverStartupQueue(db, file)).toEqual([]);
+      expect(getJob('pending', db)?.status).toBe('needs_review');
+      expect(markReviewJobFailed('pending', db)?.status).toBe('failed');
+      expect(requeueJob('pending', db)?.status).toBe('queued');
+      expect(recoverStartupQueue(db, copy)).toEqual([]);
+      expect(recoverStartupQueue(db, copy)).toEqual([]);
+      expect(getJob('pending', db)?.status).toBe('needs_review');
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });

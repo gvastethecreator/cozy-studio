@@ -6478,6 +6478,8 @@ export const en = {
   'server.job.review':
     'Review the job and reconcile its provider result before taking another action.',
   'server.job.reviewBatch': 'Review the current batch attempt before retrying.',
+  'server.job.queueReview':
+    'Studio could not verify this queue after a restart or restore. Check for an existing result before retrying.',
   'server.job.reviewRemote':
     'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.',
   'server.job.save':

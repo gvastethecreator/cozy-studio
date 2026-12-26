@@ -17,7 +17,7 @@ Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or
 ### Back up
 
 1. Note the Studio data folder (**Settings → Library → Data folder & discovery** in beta 1, **Settings → Data folder & imports** in 0.3.0) and all output folders (**Settings → Generation & output**, or **Files & naming** in 0.3.0). Include custom extension folders and registered output sources in the backup.
-2. Finish or cancel running jobs. Close Studio. Stop the server too. Copy files only while Studio is stopped.
+2. Finish or cancel all waiting and running jobs. Close Studio. Stop the server too. Copy files only while Studio is stopped.
 3. Copy these folders to another place. [Platform support](PLATFORMS.md#default-paths) lists the macOS and Linux paths.
 
 | What                                        | Portable ZIP on Windows                | Git checkout on Windows                                                           |
@@ -26,6 +26,8 @@ Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or
 | Extensions, style packs and sign-in         | `%LOCALAPPDATA%\Cozy Studio`           | `%LOCALAPPDATA%\Cozy Studio`                                                      |
 | Images                                      | `Pictures\Cozy Studio`, or your folder | `Pictures\Cozy Studio`, or your folder                                            |
 | Local settings                              | `app\.env.local`                       | `.env.local`                                                                      |
+
+If Studio cannot verify the previous queue after an upgrade, restore or temporary file cleanup, it puts pending jobs in **Review**. Check for existing results first. Use **Resume** for a recoverable result. Otherwise, if you still need the image, choose **Mark as failed** and then **Retry**. A new request may cost money.
 
 The Library export in Settings is not a full backup: it saves one workspace.
 

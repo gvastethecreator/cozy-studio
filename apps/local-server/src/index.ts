@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { getSettings, resolveStudioDataRoot } from './config';
+import { resolveLibraryPath } from './library';
 import { listRecoverableJobs } from './db/jobs';
 import { createStudioApp } from './appFactory';
 import {
@@ -18,7 +19,11 @@ import {
   listCustomProviderSecretNames,
   listProviderSecretNames,
 } from './providers/providerSecretStatus';
-import { providerDispatchHeld, scheduleRecoverableJobs } from './providerDispatchHold';
+import {
+  providerDispatchHeld,
+  recoverStartupQueue,
+  scheduleRecoverableJobs,
+} from './providerDispatchHold';
 import { log } from './logger';
 import { startEventLoopMonitor } from './eventLoopMonitor';
 import { serveWithPortFallback } from './portUtils';
@@ -301,13 +306,16 @@ if (import.meta.main) {
     });
   };
 
-  const recoverableJobs = listRecoverableJobs();
+  const held = providerDispatchHeld();
+  const recoverableJobs = held
+    ? listRecoverableJobs()
+    : recoverStartupQueue(getDb(), resolveLibraryPath('library.sqlite'));
   // Runs repair from durable job state before any recovered job can settle.
   await studio.reconcileWorkflowRuns(recoverableJobs);
   const recovery = scheduleRecoverableJobs(
     recoverableJobs,
     (job) => studio.workerController.enqueueJob(job),
-    providerDispatchHeld(),
+    held,
   );
   if (recovery.held > 0) {
     log(

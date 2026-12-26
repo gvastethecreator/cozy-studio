@@ -6672,6 +6672,8 @@ export const es: Dictionary = {
   'server.job.review':
     'Revisa el trabajo y comprueba el resultado del proveedor antes de continuar.',
   'server.job.reviewBatch': 'Revisa el intento actual del lote antes de volver a intentarlo.',
+  'server.job.queueReview':
+    'Studio no pudo verificar esta cola tras un reinicio o una restauración. Comprueba si ya hay un resultado antes de volver a intentarlo.',
   'server.job.reviewRemote':
     'Se registró la ejecución del proveedor, pero no se pudo confirmar que terminara en este equipo. Revisa el trabajo antes de enviar otra solicitud.',
   'server.job.save':

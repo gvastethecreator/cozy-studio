@@ -226,7 +226,26 @@ export function createExtensionTrustStore(
         );
       }
       if (edit(file) === false) return;
-      atomicWrite(filePath, JSON.stringify(file, null, 2) + '\n', { requireAtomicReplace: true });
+      const contents = JSON.stringify(file, null, 2) + '\n';
+      // A Windows reader can briefly deny replacement. Keep the same snapshot and lock.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          atomicWrite(filePath, contents, { requireAtomicReplace: true });
+          break;
+        } catch (cause) {
+          const code = (cause as NodeJS.ErrnoException).code;
+          if (
+            process.platform !== 'win32' ||
+            attempt >= 4 ||
+            (code !== 'EPERM' && code !== 'EACCES' && code !== 'EBUSY')
+          )
+            throw new ExtensionTrustError(
+              'Could not save extension approvals. Nothing changed. Try again.',
+              { cause },
+            );
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10 * 2 ** attempt);
+        }
+      }
     } finally {
       cached = null;
       lock?.close();

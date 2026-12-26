@@ -196,7 +196,7 @@ Edit sources must already be inside the Studio data folder that the job captured
 
 Symptoms: `dev:ui` opens, but jobs and assets do not sync.
 
-Use `bun run dev`. To run `dev:server` and `dev:ui` in parallel, first set `STUDIO_UI_ORIGIN` for the server to the address of the UI, for example `STUDIO_UI_ORIGIN=http://127.0.0.1:17222` in `.env.local`. Without it, the server answers that UI with `Forbidden origin`.
+Use `bun run dev`. To run `dev:server` and `dev:ui` in parallel, first set `STUDIO_UI_ORIGIN` for the server to the address of the UI, for example `STUDIO_UI_ORIGIN=http://127.0.0.1:17222` in `.env.local`. Without it, the server answers that UI with `Forbidden origin`. For custom ports, set `VITE_STUDIO_API_BASE` to the backend URL and pass the UI port to `bun run dev:ui --port <port>`.
 
 ### The UI starts slowly
 
@@ -232,7 +232,7 @@ For a portable update, start through the root launcher. If the new server fails 
 
 Symptoms: Vite or Bun reports `listen` errors.
 
-Change `STUDIO_SERVER_PORT` or `STUDIO_CODEX_WS_PORT` in `.env.local`. `bun run dev` returns the exit code of the first child that fails. On Windows, it stops the wrapper process trees, so Vite or Codex children do not keep the ports after a failed start.
+For `bun run dev`, set `STUDIO_UI_PORT` in `.env.local` if the UI port is busy. The launcher looks for a free backend port starting at `STUDIO_SERVER_PORT`. Use `STUDIO_CODEX_WS_PORT` for the Codex connection. `bun run dev` returns the exit code of the first child that fails. On Windows, it stops the wrapper process trees, so Vite or Codex children do not keep the ports after a failed start.
 
 ### `bun install` stalls on Windows
 

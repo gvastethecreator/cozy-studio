@@ -153,6 +153,10 @@ export async function instructionWorkflow(
         contribution,
         spec.output.background,
       );
+      // An edit input keeps its role when the workflow proposes it as a reference.
+      spec.quality?.referenceRoles.forEach((entry, i) => {
+        entry.role = spec.assets[i]?.role ?? entry.role;
+      });
     },
   };
 }

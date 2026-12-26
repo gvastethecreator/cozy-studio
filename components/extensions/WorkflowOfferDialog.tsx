@@ -577,6 +577,9 @@ export default function WorkflowOfferDialog({
 }) {
   const { t } = useT();
   const [open, setOpen] = useState(true);
+  const [returnToStatus] = useState(
+    () => Boolean(retired) && document.activeElement === document.body,
+  );
   const { body, status, busy, hasChoices, action, decline, retrySave } = useWorkflowReview({
     retired,
     installed,
@@ -598,6 +601,7 @@ export default function WorkflowOfferDialog({
       <DialogContent
         showCloseButton={false}
         initialFocus=".workflow-offer-heading"
+        finalFocus={returnToStatus ? '[data-runtime-status]' : undefined}
         className="workflow-offer w-full sm:max-w-[38rem] gap-0 overflow-hidden p-0"
       >
         <header className="workflow-offer-heading" tabIndex={-1}>

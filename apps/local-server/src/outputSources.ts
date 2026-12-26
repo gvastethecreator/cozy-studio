@@ -1,6 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
-import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+} from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -34,6 +42,7 @@ import { readImageSize } from './sharpAuthoringAdapter';
 import {
   findContentDuplicate,
   hashFileContent,
+  hashFileContentSync,
   prepareContentHashes,
   sameFileVersion,
 } from './contentIdentity';
@@ -720,13 +729,33 @@ export async function importExternalOutputSourceFiles({
       }
 
       // Replacements keep distinct names even when the size did not change.
+      // A crash can leave a complete copy between reservation and catalog registration.
+      let copied = false;
       const destination = reserveOutputPath(
         destinationDir,
         path.join(destinationDir, toSafeAssetFileName(source.id, normalizedRel)),
         resolveLibraryPathFromRoot(libraryDir, 'state', 'output-reservations'),
-        `external-import:${randomUUID()}`,
+        'external-import:' + (contentSha256 || randomUUID()),
+        (candidate) => {
+          if (
+            !database ||
+            database.query('SELECT 1 FROM catalog_images WHERE file_path = ?').get(candidate)
+          )
+            return false;
+          if (!existsSync(candidate)) return true;
+          const file = lstatSync(candidate);
+          if (
+            !file.isFile() ||
+            file.nlink !== 1 ||
+            file.size !== stat.size ||
+            hashFileContentSync(candidate) !== contentSha256
+          )
+            return false;
+          copied = true;
+          return true;
+        },
       );
-      copyFile(sourceFile, destination, constants.COPYFILE_EXCL);
+      if (!copied) copyFile(sourceFile, destination, constants.COPYFILE_EXCL);
       let thumbnailPath: string | null = null;
 
       try {

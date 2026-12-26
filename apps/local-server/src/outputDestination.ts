@@ -24,7 +24,13 @@ export function assertOutputInsideRoot(root: string, target: string) {
   }
 }
 
-export function reserveOutputPath(root: string, target: string, stateRoot: string, owner: string) {
+export function reserveOutputPath(
+  root: string,
+  target: string,
+  stateRoot: string,
+  owner: string,
+  canResume?: (candidate: string) => boolean,
+) {
   assertOutputInsideRoot(root, target);
   mkdirSync(stateRoot, { recursive: true });
   const parsed = path.parse(target);
@@ -48,7 +54,7 @@ export function reserveOutputPath(root: string, target: string, stateRoot: strin
         saved.path.toLowerCase() !== candidate.toLowerCase()
       )
         throw new Error('Invalid output reservation. The reserved file was not changed.');
-      if (saved.jobId === owner) return candidate;
+      if (saved.jobId === owner && (!canResume || canResume(candidate))) return candidate;
       continue;
     }
     if (existsSync(candidate)) continue;

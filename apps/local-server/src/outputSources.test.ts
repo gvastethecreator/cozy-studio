@@ -456,8 +456,23 @@ describe('outputSources', () => {
           registerCatalogImage({ ...input, libraryId: 'library-1' }, database),
       });
 
+    // The process stopped after copying, before the Catalog Entry was committed.
+    let interruptedPath = '';
+    await importExternalOutputSourceFiles({
+      storage,
+      sourceId: registration.source.id,
+      libraryDir,
+      database,
+      input: { files: ['hero.webp'], workspaceId: 'default' },
+      ensureThumbnailVariant: async (file) => file + '.thumb.webp',
+      registerCatalogImage: ({ filePath }) => {
+        interruptedPath = filePath;
+        throw new Error('interrupted');
+      },
+    });
     const first = await importFiles(['hero.webp'], 'default');
     if (!first.ok) throw new Error(first.reason);
+    expect(first.result.imported[0]!.filePath).toBe(interruptedPath);
     const keptId = first.result.imported[0]!.catalogId;
     expect(await importFiles(['hero.webp'], 'default')).toMatchObject({
       ok: true,

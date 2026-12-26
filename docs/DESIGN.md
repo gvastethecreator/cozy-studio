@@ -15,7 +15,7 @@ This guide owns the visual rules and the CSS ownership map. It is not a token ca
 
 ## Palette
 
-customUI owns light and dark surfaces, state colors, borders, shape, depth, typography and motion. See [the migration plan](design-system/customui-migration.md) for source and scope.
+customUI owns light and dark surfaces, state colors, borders, shape, depth, typography and motion. See [ADR 0013](adr/0013-customui-design-system.md) for source and scope.
 
 - Appearance supports Light, Dark and System (`cozy-studio-appearance`, following `prefers-color-scheme` in System mode). `lib/surfaceThemes.ts` defines 8 surface themes (`warm-paper`, `graphite`, `cool-slate`, `sage`, `lavender-dusk`, `ink`, `dune`, `midnight`; default `warm-paper`), each providing light and dark OKLCH surface ladders, foreground tokens and borders without changing the accent, fonts, radius, spacing or control height. The inline first-paint script in `index.html` applies the saved appearance and cached `cozy-studio-theme-boot` tokens before React starts so saved themes do not flash the default. `data-theme="carbon"|"paper"` stays on the root for legacy Workbench scopes.
 - The accent starts as Violet (`#8b6cff`) and stays independent of the surface theme. The logo cycles the accent presets. `hooks/useTheme.ts` writes customUI's primary, ring, brand and signal roles, while `resolveSurfaceTheme` adapts `--accent-tint`, `--signal-text` and `--focus-ring-color` in OKLab to meet contrast targets (`bun run theme:contrast`). The existing shade inputs still serve consumers such as the mascot.

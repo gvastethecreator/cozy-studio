@@ -4,7 +4,7 @@ import {
   resolveRemoteExtensionSources,
 } from './extensionSources';
 
-const source = { id: 'owner/cozy-styles-dev', repo: 'owner/cozy-styles-dev' };
+const source = { id: 'owner/example-packs', repo: 'owner/example-packs' };
 const entry = {
   id: 'example.pack-n',
   version: '1.1.0',
@@ -40,8 +40,8 @@ describe('GitHub extension source client', () => {
 
     expect([...bytes]).toEqual([1, 2, 3]);
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
-      'https://api.test/repos/owner/cozy-styles-dev/contents/index.json',
-      'https://api.test/repos/owner/cozy-styles-dev/releases/tags/example.pack-n-v1.1.0',
+      'https://api.test/repos/owner/example-packs/contents/index.json',
+      'https://api.test/repos/owner/example-packs/releases/tags/example.pack-n-v1.1.0',
       'https://api.test/assets/9',
     ]);
     for (const [, init] of fetchImpl.mock.calls)

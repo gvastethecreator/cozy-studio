@@ -63,7 +63,7 @@ Use only an action listed by the enabled workflow and requested by the user. Bot
 
 A UI-only workflow returns 400 "This workflow needs its run in the Studio UI (Workflows). studio_generate makes single images."
 
-A single masked edit is not UI-only: send `studio_generate` with `task: "image_edit"`, one base `referenceIds` entry and `maskReferenceId` on Nano Banana 3 (see `docs/agents/mcp.md`). That is also how an agent fills one hidden background plate for a parallax layer set.
+A single masked edit is not UI-only: send `studio_generate` with `task: "image_edit"`, one base `referenceIds` entry and `maskReferenceId` on Nano Banana 3 (see `docs/mcp/contract.md`). That is also how an agent fills one hidden background plate for a parallax layer set.
 
 ## Workflow errors
 

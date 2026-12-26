@@ -76,7 +76,7 @@ The portable root launcher starts `app/`; its default Studio data folder stays b
 Set up Cozy Studio for first run.
 ```
 
-After setup, an agent can drive Studio through the `cozy-studio-mcp` server: check readiness, organize Library images with tags and collections, install or update style packs, change settings, generate images and apply app updates. [Agent tools (MCP)](docs/agents/mcp.md) lists the tools and how to register the server.
+After setup, an agent can drive Studio through the `cozy-studio-mcp` server: check readiness, organize Library images with tags and collections, install or update style packs, change settings, generate images and apply app updates. [Agent tools (MCP)](docs/mcp/contract.md) lists the tools and how to register the server.
 
 ## First image
 
@@ -100,7 +100,7 @@ Original PNG, JPEG and WebP files can contain the generation prompt and model as
 
 ## Status
 
-Cozy Studio is in open-source preview. ChatGPT HTTP is the recommended provider, and the user path is the browser with `bun run dev` or a portable launcher. The [roadmap](ROADMAP.md) lists the current priorities.
+Cozy Studio is in open-source preview. ChatGPT HTTP is the recommended provider, and the user path is the browser with `bun run dev` or a portable launcher.
 
 For feature requests, open an issue or a pull request. If this project is useful, star it or become a sponsor.
 

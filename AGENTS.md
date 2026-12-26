@@ -1,8 +1,6 @@
 # Cozy Studio agent rules
 
-This file is for agents that work in this repo. Start with `git status --short` and preserve unrelated work. Before you change a named domain concept or a product boundary, read the relevant `CONTEXT.md` entries and the relevant section of `docs/ARCHITECTURE.md`.
-
-GitHub Issues and Project `#8` are the task tracker; do not introduce a second `tasks.json` tracker.
+This file is for agents that work in this repo. Start with `git status --short` and preserve unrelated work. Before you change a named domain concept or a product boundary, read the relevant sections of `docs/ARCHITECTURE.md` and `docs/adr/`.
 
 ## Setup
 
@@ -54,7 +52,7 @@ If `rg` fails on Windows in this checkout, use PowerShell `Get-ChildItem` and `S
 - Backend provider execution belongs behind provider adapters, not route handlers.
 - Job kinds must describe provider-independent tasks.
 - Provider-specific options belong in provider settings or input, not generic task names.
-- Every user feature has an agent path. When you add or change an API route, an editable setting or a tool, update the agent surface in the same change: the MCP tool in `packages/shared/src/studioMcp.ts` and `apps/local-server/src/mcpRoutes.ts`, its row in `docs/agents/mcp.md`, the `skills/cozy-studio-mcp/` reference that teaches it, and the WebMCP page tools in `lib/webMcp.ts` when the page offers the action. If agents must not use the feature, add the route or setting to `docs/agents/agent-surface.json` with the reason. `bun run check` and `bun run docs:check` fail until one of the two is done.
+- Every user feature has an agent path. When you add or change an API route, an editable setting or a tool, update the agent surface in the same change: the MCP tool in `packages/shared/src/studioMcp.ts` and `apps/local-server/src/mcpRoutes.ts`, its row in `docs/mcp/contract.md`, the `skills/cozy-studio-mcp/` reference that teaches it, and the WebMCP page tools in `lib/webMcp.ts` when the page offers the action. If agents must not use the feature, add the route or setting to `docs/mcp/agent-surface.json` with the reason. `bun run check` and `bun run docs:check` fail until one of the two is done.
 - Default to no new test. Extend one existing case only for a meaningful uncovered failure. Import test APIs from `vitest`; `vitest.config.ts` owns test configuration.
 - Keep the legacy workspace snapshot shape export-only. Durable and UI image truth is Catalog Entry.
 
@@ -72,29 +70,15 @@ Every interface change, however small, must meet the detail level of the ComfyUI
 
 ## Agent skills
 
-Read [skill ownership and loading](docs/agents/skills.md) when selecting, updating, or installing a project skill. Keep contributor guidance portable; local ecosystem links must not replace the tracked skill sources.
-
 ### Runtime tools
 
 To operate a running Studio through the `cozy-studio-mcp` server (settings, Library organization, generation, styles and packs, maintenance, errors), follow the router `skills/cozy-studio-mcp/SKILL.md`.
-
-### Issue tracker
-
-GitHub Issues and Project `#8` hold live state. `.scratch/` holds synchronized local mirrors. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Use `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, or `wontfix` for triage. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-This repository uses one product context. Read the root `CONTEXT.md` and relevant `docs/adr/` entries when they exist. See `docs/agents/domain.md`.
 
 ### Style content and catalog agnosticism
 
 Cozy Studio is strictly agnostic of any style-pack catalog (ADR 0011).
 
-- Style packs, presets, cards, curation, editorial collections, category display names, pack icons, themes, ordering, and pack-specific data live in the private `cozy-styles-dev` repository next to this checkout (and released packs in `cozy-styles`). For curation, read `../cozy-styles-dev/curation/agent-kit/START-HERE.md`.
+- Keep style authoring, curation and pack-specific data outside Studio.
 - Never add, reference, or name concrete style packs, catalog pack IDs (`pack_XX`, `cozy.pack-XX`), editorial collections, pack categories, or private projects anywhere in `cozy-studio` — not in production code, not in tests, not in docs, and not in commit messages.
 - All pack presentation and collection taxonomy must travel declaratively inside each installed Cozy Extension (`extension.json`, `preview.json`, `index.json`). Studio owns only the generic extension/collection engine and the user's own personal scopes (`my_styles`, `favorites`, `recent`, `workspace_styles`).
 - Tests in `cozy-studio` must use synthetic fixture IDs (such as `example.pack-a` or `fixture_pack_a`) and generic fixture names, never real catalog packs or private project names.
@@ -108,18 +92,13 @@ Every commit message is public: the full history ships to the public repository 
 - When the change is not obvious, add a body that explains what changes for the user and why.
 - Make one logical change per commit. Do not commit WIP, "fix stuff" or other placeholder commits on `main`; squash them first.
 - Never mention other projects or products as inspiration or comparison ("like X", "copied from Y", "make it work like Z"), in messages, comments or docs.
-- Never mention unreleased content from private repositories (in-development style packs and curation from `cozy-styles-dev`), private plans or their ticket IDs (such as `W123`), internal codenames, secrets, keys, local paths or personal data.
+- Never mention unreleased content from private repositories, private plans or their ticket IDs (such as `W123`), internal codenames, secrets, keys, local paths or personal data.
 
 Before each release, the [pre-publish audit](docs/RELEASING.md#pre-publish-audit) checks every new commit message and diff against these rules.
 
-## Releases and remotes
+## Releases
 
-`origin` is the private `cozy-studio-dev` repository and receives all daily work; `public` is the public `cozy-studio` repository and receives only releases. Follow [Releasing](docs/RELEASING.md).
-
-- Push day-to-day work only to `origin`. A plain `git push` from `main` goes there.
-- Never push, tag, force-push or publish anything to `public` without the owner's explicit approval for that step.
-- Do not push `v*` tags to `origin`; they start the release workflow.
-- Use `git fetch public --no-tags` until the one-time history replacement in [Releasing](docs/RELEASING.md#first-release-one-time-history-replacement).
+Follow [Releasing](docs/RELEASING.md). Check the target remote before pushing. Publishing commits, tags and releases requires explicit approval for each step.
 
 ## Closeout
 

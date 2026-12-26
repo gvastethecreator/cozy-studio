@@ -1,13 +1,13 @@
 // Agent surface guard (AGENTS.md > Code): every API route and editable setting has an agent
-// decision in docs/agents/agent-surface.json, and the agent docs name only tools that exist.
+// decision in docs/mcp/agent-surface.json, and the agent docs name only tools that exist.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { studioMcpSettingsPatch, studioMcpTools } from '../packages/shared/src/studioMcp';
 import { createDefaultEditableStudioSettings } from '../packages/shared/src/studioSettings';
 
-const SURFACE_FILE = 'docs/agents/agent-surface.json';
-const MCP_DOC = 'docs/agents/mcp.md';
+const SURFACE_FILE = 'docs/mcp/agent-surface.json';
+const MCP_DOC = 'docs/mcp/contract.md';
 const DECISION =
   /^(tool:[a-z_]+(?:,\s*[a-z_]+)*(?:,\s*agent-http)?|agent-http|(?:ui|user|internal|pending):\s*(.*))$/;
 const MIN_REASON = 12;
@@ -188,7 +188,7 @@ export function findAgentSurfaceProblems({ cwd }: { cwd: string }) {
     checkDecision(key, surface.routes[key]);
   }
 
-  // 5: agent-http entries and the mcp.md table agree.
+  // 5: agent-http entries and the contract.md table agree.
   const agentHttp = routes.filter((route) => {
     const key = keys
       .filter((candidate) => routeMatches(candidate, route))
@@ -228,7 +228,7 @@ export function findAgentSurfaceProblems({ cwd }: { cwd: string }) {
     checkDecision(`setting ${key}`, value);
   }
 
-  // 6: every tool has a row in the mcp.md tool table.
+  // 6: every tool has a row in the contract.md tool table.
   const toolRows = tableFirstColumn(mcpDoc, '## Tools').join(' ');
   for (const name of Object.keys(studioMcpTools))
     if (!toolRows.includes(`\`${name}\``))

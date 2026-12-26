@@ -12,7 +12,7 @@ bun run dev
 
 This command starts the UI and the backend together. If a healthy instance is already running, use it. To work on one side, use `bun run dev:ui` or `bun run dev:server`. The UI still needs the backend for jobs and assets. The default ports are 17222 (UI) and 17223 (API).
 
-The app uses React with Vite+, a Bun/Hono local API and SQLite through `bun:sqlite`. Read the relevant [architecture](docs/ARCHITECTURE.md) section before you change a product boundary. [CONTEXT.md](CONTEXT.md) defines the domain terms.
+The app uses React with Vite+, a Bun/Hono local API and SQLite through `bun:sqlite`. Read the relevant [architecture](docs/ARCHITECTURE.md) section before you change a product boundary.
 
 In VS Code, open **Terminal → Run Task**. The tracked tasks are Dev, Test, Check, Format, Build, Validate, Release check, Provider status, Runtime, Styles, Docs and Logs. [tasks.json](.vscode/tasks.json) has their exact labels and commands. Runtime diagnoses the optional Codex route, not ChatGPT authentication.
 
@@ -47,6 +47,6 @@ Use the [private security channel](SECURITY.md) for vulnerabilities. Other issue
 
 ## Agents
 
-To let a local agent operate a running app, use the [cozy-studio-mcp skill](skills/cozy-studio-mcp/SKILL.md). The checkout registers that server in `.mcp.json` and `.cursor/mcp.json`. [Studio MCP](docs/agents/mcp.md) owns the tool contract. Developer-specific skills, React Doctor configuration and local hooks are optional and ignored. A fresh checkout does not depend on them.
+To let a local agent operate a running app, use the [cozy-studio-mcp skill](skills/cozy-studio-mcp/SKILL.md). The checkout registers that server in `.mcp.json` and `.cursor/mcp.json`. [Studio MCP](docs/mcp/contract.md) owns the tool contract. Developer-specific skills, React Doctor configuration and local hooks are optional and ignored. A fresh checkout does not depend on them.
 
 This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).

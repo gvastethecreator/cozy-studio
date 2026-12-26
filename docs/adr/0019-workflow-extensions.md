@@ -33,7 +33,7 @@ ADR 0016 → Three kinds of features, third bullet, becomes:
 
 > Every named Create workflow is a code extension of kind `code` with a `workflows` contribution. Built-in modules remain only for **Default** and **Styles**, which are core Create, and for Prompt Wizard until its own migration (ADR 0016 phase 6). A built-in workflow module stays in Studio for now: an enabled extension that claims its recipe id replaces it, and removing the modules is deferred (see the Amendment).
 
-ADR 0011 → Workflow modules: "A module is Studio code … never downloaded" applies only to the remaining built-ins. `CONTEXT.md` **Workflow Module** narrows to the remaining built-ins; **Workflow Extension** names a code extension that contributes Create workflows.
+ADR 0011 → Workflow modules: "A module is Studio code … never downloaded" applies only to the remaining built-ins. **Workflow Module** narrows to the remaining built-ins; **Workflow Extension** names a code extension that contributes Create workflows.
 
 ### What stays in core for every workflow
 
@@ -238,10 +238,10 @@ Nothing here changes ADR 0016 → Platforms. Workflow bundles stay JavaScript on
 
 ## Consequences
 
-- `CONTEXT.md`: **Workflow Module** narrows; new **Workflow Extension**; **Generation Task Spec** notes that Studio checks an extension's spec before intake.
+- **Workflow Module** narrows; new **Workflow Extension**; **Generation Task Spec** notes that Studio checks an extension's spec before intake.
 - `docs/ARCHITECTURE.md`: the generation flow step reads "the workflow definition (core or extension) builds the spec; Studio checks it". Create mounts workflows through one slot once D-c ships.
 - ADR 0011 → Workflow modules and ADR 0016 → Three kinds of features carry "Amended by" notes. ADR 0015 gets the v2 note when the `workflow` field ships.
-- `docs/agents/mcp.md` and `skills/cozy-studio-mcp/` describe `studio_recipes` with `extensionId`, `enabled`, `mcp`, and the new error codes.
+- `docs/mcp/contract.md` and `skills/cozy-studio-mcp/` describe `studio_recipes` with `extensionId`, `enabled`, `mcp`, and the new error codes.
 - Once the built-ins are removed, `packages/shared/src/workflowModules.ts` keeps only Prompt Wizard (and any later built-in). Default and Styles are core recipes, not modules.
 - Each workflow gets its own version, changelog and release in `cozy-extensions`.
 - After the built-ins are removed, a user without network on first run has Default and Styles until the workflows download.

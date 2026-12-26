@@ -5,7 +5,7 @@ import type { AgentConnectResponse } from '../../../packages/shared/src/systemCo
 
 const SERVER_NAME = 'cozy-studio-mcp';
 
-/** Registration snippets from docs/agents/mcp.md, with this installation's paths. No secrets. */
+/** Registration snippets from docs/mcp/contract.md, with this installation's paths. No secrets. */
 export function buildAgentConnect({
   appRoot,
   bunPath,

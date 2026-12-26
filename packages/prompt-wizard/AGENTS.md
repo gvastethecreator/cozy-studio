@@ -85,9 +85,8 @@ Content (what to draw) stays separate from syntax (how to write it).
 
 If analysis, prompt-format or storage logic changes, update:
 
-1. `docs/prompt-wizard/PRD.md`
-2. `types/ai.ts` (or the owning type file)
-3. this file, when a rule changes
+1. `types/ai.ts` (or the owning type file)
+2. This file, when a rule changes
 
 ## Toolchain
 

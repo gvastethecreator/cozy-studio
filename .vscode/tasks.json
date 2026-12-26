@@ -138,7 +138,7 @@
     },
     {
       "label": "🎨 Styles",
-      "detail": "Check Studio's style render budget. Use Style packs: Audit for curation records.",
+      "detail": "Check Studio's style render budget.",
       "type": "process",
       "command": "bun",
       "args": ["run", "styles:render:verify"],
@@ -162,49 +162,6 @@
       "args": ["run", "tooling:logs"],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
-    },
-    {
-      "label": "Style packs: Admin",
-      "detail": "Review packs at http://127.0.0.1:17250. Requires the sibling cozy-styles-dev checkout; regeneration also needs Studio and ChatGPT sign-in.",
-      "type": "process",
-      "command": "bun",
-      "args": ["run", "admin"],
-      "options": { "cwd": "${workspaceFolder}/../cozy-styles-dev" },
-      "isBackground": true,
-      "problemMatcher": {
-        "owner": "cozy-styles-admin",
-        "pattern": {
-          "regexp": "^(.+):(\\d+):(\\d+): (.+)$",
-          "file": 1,
-          "line": 2,
-          "column": 3,
-          "message": 4
-        },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "^\\$ bun tools/admin/server\\.ts",
-          "endsPattern": "^\\[admin\\] http://127\\.0\\.0\\.1:\\d+\\s*$"
-        }
-      },
-      "runOptions": { "instanceLimit": 1 },
-      "presentation": { "panel": "dedicated", "reveal": "always" }
-    },
-    {
-      "label": "Style packs: Studio + admin",
-      "detail": "Start Studio, then the curation admin. Review at http://127.0.0.1:17250.",
-      "dependsOn": ["▶️ Dev", "Style packs: Admin"],
-      "dependsOrder": "sequence",
-      "problemMatcher": []
-    },
-    {
-      "label": "Style packs: Audit",
-      "detail": "Check source curation records in cozy-styles-dev. This does not approve image quality.",
-      "type": "process",
-      "command": "bun",
-      "args": ["run", "tools/audit-style-curation.ts", "--verify"],
-      "options": { "cwd": "${workspaceFolder}/../cozy-styles-dev" },
-      "problemMatcher": [],
-      "group": "test"
     }
   ]
 }

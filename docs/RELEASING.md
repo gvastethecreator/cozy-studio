@@ -6,10 +6,10 @@ This page is the release process for Cozy Studio. It covers the two repositories
 
 Day-to-day work and public releases live in separate repositories. Both are remotes of the same working checkout.
 
-| Remote   | Repository                         | Visibility | Receives                                     |
-| -------- | ---------------------------------- | ---------- | -------------------------------------------- |
-| `origin` | `gvastethecreator/cozy-studio-dev` | Private    | All daily work: branches, commits, CI runs   |
-| `public` | `gvastethecreator/cozy-studio`     | Public     | Releases and approved hotfixes, nothing else |
+| Remote   | Repository                     | Visibility | Receives                                     |
+| -------- | ------------------------------ | ---------- | -------------------------------------------- |
+| `origin` | Maintainer checkout            | Private    | All daily work: branches, commits, CI runs   |
+| `public` | `gvastethecreator/cozy-studio` | Public     | Releases and approved hotfixes, nothing else |
 
 `main` tracks `origin/main`, so a plain `git push` always goes to the private repository. Touching `public` requires naming it on purpose.
 
@@ -43,7 +43,7 @@ git log --reverse -p $range                                # every diff
 Look for:
 
 - **Third-party projects.** Mentions of other projects or products as inspiration or comparison in messages, comments or docs, such as "make it work like X", "copied from Y" or "same as Z". Credited dependencies and license notices are fine.
-- **Private content.** Unreleased style packs, pack IDs, collections and curation data from the private `cozy-styles-dev` repository (see ADR 0011 in `AGENTS.md`); private plans and their ticket IDs; internal codenames; personal paths; personal data.
+- **Private content.** Unreleased style packs, pack IDs, collections and curation data (see ADR 0011 in `AGENTS.md`); private plans and their ticket IDs; internal codenames; personal paths; personal data.
 - **Secrets.** Keys, tokens, cookies, passwords, Provider Secret values and credential files.
 - **Unwanted files.** Ignored paths, databases, logs, generated images and large binaries.
 
@@ -51,9 +51,9 @@ Searches that help, on top of reading the diff:
 
 ```powershell
 # Messages
-git log --format="%h %s%n%b" $range | Select-String -Pattern 'like |inspired|copied|clone of|same as|pack_|cozy\.pack-|\bW\d{2,}\b|cozy-styles-dev|\.local/'
+git log --format="%h %s%n%b" $range | Select-String -Pattern 'like |inspired|copied|clone of|same as|pack_|cozy\.pack-|\bW\d{2,}\b|cozy-[a-z-]+-dev|\.local/'
 # Added or removed text in any commit
-git log --format="%h %s" -G 'pack_[0-9]|cozy\.pack-|\.local/plan|C:\\Users\\|X:\\|api[_-]?key|secret|token' $range
+git log --format="%h %s" -G 'pack_[0-9]|cozy\.pack-|\.local/plan|[A-Za-z]:[\\/]|api[_-]?key|secret|token' $range
 # Paths that must never be tracked
 git log --format="" --name-only $range | Sort-Object -Unique | Select-String '^(\.local|\.scratch)/|\.env\.local$|\.(db|sqlite)$|\.log$'
 # Blobs over 50 MB in any commit (GitHub rejects files over 100 MB)

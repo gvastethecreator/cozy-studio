@@ -66,7 +66,7 @@ The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version 
 
 ## 1.13.0
 
-- A run workflow can declare a server tool with `access: "write"`, `runAction: "outputs.capture"` or `runAction: "jobs.submit"` and the matching permission. Keep the tool's `input` schema in sync with [Studio's fixed arguments](../../../../docs/agents/mcp.md#workflow-run-actions). Studio serves and enforces that schema. The host authorizes one call within the MCP handler for a completed job of that installation. Ordinary tools, routes and lifecycle callbacks have no grant.
+- A run workflow can declare a server tool with `access: "write"`, `runAction: "outputs.capture"` or `runAction: "jobs.submit"` and the matching permission. Keep the tool's `input` schema in sync with [Studio's fixed arguments](../../../../docs/mcp/contract.md#workflow-run-actions). Studio serves and enforces that schema. The host authorizes one call within the MCP handler for a completed job of that installation. Ordinary tools, routes and lifecycle callbacks have no grant.
 - `ctx.outputs.capture({file})` also requires `images.process`. It adds the exact approved image to the job's workspace and returns `{catalogId}`. Use a recent PNG, WebP or GIF from `ctx.images.process` in this child. The 128 most recent registered outputs are eligible for up to 15 minutes. An image derived from a catalog source must stay in its workspace.
 - `ctx.jobs.submit()` returns `{jobId}` for one local follow-up. Only a completed `dry_run` without input assets can be repeated. Studio fixes the plan and provider before invoking the handler. Await the operation before returning. The MCP caller receives only the Studio receipt.
 

@@ -44,8 +44,8 @@ Every workflow except `default` is an optional built-in module. Default includes
 
 ## Consequences
 
-- Style authoring (manifests, specs, briefs, curation reviews, editorial collections, category display names, pack icons/themes/ordering and tools) lives in the private `cozy-styles-dev` repository. The public `cozy-styles` repository holds only released packs.
+- Style authoring (manifests, specs, briefs, curation reviews, editorial collections, category display names, pack icons/themes/ordering and tools) lives in a separate authoring repository. The public `cozy-styles` repository holds only released packs.
 - `cozy-studio` remains strictly catalog-agnostic: it contains no hardcoded catalog pack IDs, editorial collections, pack category display names, or private project names, enforced by an automated check in `bun run check`.
-- Card images never go into git. Lossless originals stay in a local backup. The working copies are WebP q85. Approved cards ship as release assets: first as internal releases of `cozy-styles-dev`, later as public releases. A release is cut when a pack is ready, not after every card wave.
+- Card images never go into git. Lossless originals stay in a local backup. The working copies are WebP q85. Approved cards ship as release assets: first internally, then publicly. A release is cut when a pack is ready, not after every card wave.
 - Tests must use synthetic installed-extension fixtures instead of assuming real catalog packs or fixed global pack/preset counts.
 - Removing style content from the app does not authorize a Git history rewrite; that remains a separate operation requiring explicit approval.

@@ -146,7 +146,7 @@ export interface Workspace {
   accent?: WorkspaceAccent | null;
   emoji?: string | null;
   lastImage?: string; // Cache for the thumbnail
-  /** Styles linked to this workspace's project; see Workspace Style Scope in CONTEXT.md. */
+  /** Styles linked to this workspace's project. */
   styleScope?: WorkspaceStyleRef[];
   /** The stored Workspace Folder name inside the Output Folder. */
   folderName?: string;

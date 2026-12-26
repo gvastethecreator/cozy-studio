@@ -36,7 +36,7 @@ A direct workflow link takes priority over the startup workflow.
 - **Organize**: also changes tags and collection memberships, undoes organize changes and saves smart collections
 - **Full control**: also generation, imports, settings, style packs and updates
 
-To let an agent import local image references by path, set **Agent access (MCP)** to **Full control**. Enter one absolute path per line in **Allowed import folders**, then save. The permission includes subfolders. An empty list turns off import by path. Studio copies and optimizes the image and does not change the source. See [Studio MCP](agents/mcp.md#import-an-image-reference) for the limits and tool inputs.
+To let an agent import local image references by path, set **Agent access (MCP)** to **Full control**. Enter one absolute path per line in **Allowed import folders**, then save. The permission includes subfolders. An empty list turns off import by path. Studio copies and optimizes the image and does not change the source. See [Studio MCP](mcp/contract.md#import-an-image-reference) for the limits and tool inputs.
 
 ## Find, select and compare images
 
@@ -246,7 +246,7 @@ Codex uses local `codex app-server` and your `codex login`. Choose it only when 
 1. Sign in with xAI from Studio Settings, add an xAI API key there, or set `XAI_API_KEY` in `.env.local`. For local CLI generation, use Grok Build 0.2.114 or later, below 2.0, and sign in with `grok login`.
 2. Make sure that `bun run providers:preflight -- --provider=grok` reports `canAttempt=true`.
 
-Grok Build keeps its CLI login under `GROK_HOME`. Grok Build 2.x and Agents Window can connect to Studio through [MCP](agents/mcp.md#grok-build). Default supports Grok, including its optional styles. Other workflows offer Grok only when they declare Grok support, so use Default when you want Grok. With references, Grok edits the image; without them, it generates a new one. Each Grok job makes one image, so a batch makes one job per image.
+Grok Build keeps its CLI login under `GROK_HOME`. Grok Build 2.x and Agents Window can connect to Studio through [MCP](mcp/contract.md#grok-build). Default supports Grok, including its optional styles. Other workflows offer Grok only when they declare Grok support, so use Default when you want Grok. With references, Grok edits the image; without them, it generates a new one. Each Grok job makes one image, so a batch makes one job per image.
 
 ### Google Nano Banana (Untested)
 

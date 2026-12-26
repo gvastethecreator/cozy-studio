@@ -172,7 +172,7 @@ Rename only when the user asks. A rename changes the file name on disk and the t
 4. After the user confirms, call `studio_rename_images` (Full control) with the same `imageIds` and `template` or `names`, plus `planToken`. A 409 `plan_stale` means the Library changed: show the new `preview` and ask again.
 5. Report `renamedCount`, `skipped` and `failed`, and keep `operationId`. `studio_undo_rename` with it puts file names and titles back.
 
-At most 1000 images per call. The extension never changes, and a name is made safe for Windows file names; the title keeps it as written. Details: `docs/agents/mcp.md`.
+At most 1000 images per call. The extension never changes, and a name is made safe for Windows file names; the title keeps it as written. Details: `docs/mcp/contract.md`.
 
 ## Images in the Trash
 

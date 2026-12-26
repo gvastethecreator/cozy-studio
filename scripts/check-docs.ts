@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Fail when versionable Markdown entrypoints link to missing or ignored local paths, or when the
- * agent surface (docs/agents/agent-surface.json) falls behind the routes, settings and tools.
+ * agent surface (docs/mcp/agent-surface.json) falls behind the routes, settings and tools.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';

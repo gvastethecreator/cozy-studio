@@ -112,7 +112,7 @@ Either command can stop with a conflict, because the files changed a lot. A stas
 
 `.env.local` is ignored by Git, so these commands leave it as it is. The Studio data folder is outside the checkout by default. Start Studio with `bun run studio` or `bun run dev`.
 
-If you prefer not to touch the old checkout, clone again into a new folder, copy `.env.local` into it, and run `bun install`. Then point any [MCP registration](agents/mcp.md#register-the-server) that names the old folder to the new one.
+If you prefer not to touch the old checkout, clone again into a new folder, copy `.env.local` into it, and run `bun install`. Then point any [MCP registration](mcp/contract.md#register-the-server) that names the old folder to the new one.
 
 ### What changes on the first start
 
@@ -218,7 +218,7 @@ When 1.0.0 is out, **Settings → Updates** offers it to 1.0.0-beta.1 like any u
 
 ## MCP changes since 0.3.0
 
-No tool was removed or renamed. The server has 66 tools; 0.3.0 had 30. [Studio MCP](agents/mcp.md) is the full contract. The access levels are unchanged: Read only (default), Organize and Full control.
+No tool was removed or renamed. The server has 66 tools; 0.3.0 had 30. [Studio MCP](mcp/contract.md) is the full contract. The access levels are unchanged: Read only (default), Organize and Full control.
 
 ### New tools
 
@@ -257,7 +257,7 @@ Agents can now also change `autoTagGenerated`, `createThumbnailPosition`, `wildc
 
 ### HTTP routes
 
-Agents use the tools, not raw HTTP, except for the [allowed routes](agents/mcp.md#agent-http-routes). No route was removed. `GET /api/providers/chatgpt/usage` now answers in the common shape of `GET /api/providers/:id/usage`.
+Agents use the tools, not raw HTTP, except for the [allowed routes](mcp/contract.md#agent-http-routes). No route was removed. `GET /api/providers/chatgpt/usage` now answers in the common shape of `GET /api/providers/:id/usage`.
 
 New route families, most of them for the Studio interface only:
 

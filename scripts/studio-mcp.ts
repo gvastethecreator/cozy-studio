@@ -79,7 +79,7 @@ const guideFile = (topic: string) =>
   topic === 'overview'
     ? new URL('SKILL.md', guideRoot)
     : topic === 'contract'
-      ? new URL('../docs/agents/mcp.md', import.meta.url)
+      ? new URL('../docs/mcp/contract.md', import.meta.url)
       : /^[a-z-]+$/.test(topic)
         ? new URL(`${topic}.md`, guideReferences)
         : null;

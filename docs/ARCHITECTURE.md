@@ -2,7 +2,7 @@
 
 Cozy Studio is a local-first image studio. The React/Vite UI is the main product surface. A local Bun/Hono backend keeps state in SQLite, serves managed assets and sends live events over SSE. Provider adapters own execution. Only the optional Codex route uses `codex app-server`.
 
-This page owns the product boundaries and contracts. [Design](DESIGN.md) owns visual and interaction rules. [CONTEXT.md](../CONTEXT.md) defines the terms. `package.json` owns the versions.
+This page owns the product boundaries and contracts. [Design](DESIGN.md) owns visual and interaction rules. `package.json` owns the versions.
 
 ```mermaid
 graph TD
@@ -52,7 +52,7 @@ graph TD
 - **Shell:** `hooks/useStudioShell.ts` composes the shell. The cross-domain policies live in `hooks/useGenerationQueueController.ts`, `hooks/useCatalogModalDetailHydration.ts` and `hooks/useStudioReset.ts`.
 - **Runtime:** `hooks/useStudioRuntime.ts` combines backend health, onboarding, diagnostics and readiness. ChatGPT and Codex usage come from their own sessions. One never fills in for the other.
 - **Backend calls:** every call goes through `services/studio-api/` (typed HTTP and errors) or `services/studioEventSource.ts` (the one shared SSE connection). `hooks/useLocalStudioSync.ts` mirrors jobs, logs and catalog changes.
-- **WebMCP:** where the browser has `document.modelContext`, `hooks/useStudioWebMcp.ts` loads `lib/webMcp.ts` on demand and registers page tools for browser agents. Studio tools go through `services/studio-api/mcp.ts` to the MCP gateway, so Agent access applies; page tools change only the view. See `docs/agents/mcp.md`.
+- **WebMCP:** where the browser has `document.modelContext`, `hooks/useStudioWebMcp.ts` loads `lib/webMcp.ts` on demand and registers page tools for browser agents. Studio tools go through `services/studio-api/mcp.ts` to the MCP gateway, so Agent access applies; page tools change only the view. See `docs/mcp/contract.md`.
 - **Catalog:** `hooks/useCatalog.ts` owns catalog reads, mutations, trash and refresh scopes. `lib/catalogRequestGate.ts` ties each read to a view generation, so a stale response cannot publish into a newer view.
 - **Catalog images:** `lib/studioCatalogView.ts` and `lib/studioCatalogImageAdapter.ts` turn Catalog Entries into UI images.
 - **Library similarity search** starts off in every workspace. Only the local Library can activate it through `POST /api/catalog/semantic/action`. Activation can download the verified shared engine and model into the app data folder. The CPU worker runs locally. Its rebuildable vectors live in a separate SQLite file next to the catalog database. Pausing preserves searches over indexed outputs. Turning search off keeps the index. Confirmed removal clears this workspace's index and keeps its images and the shared download.
@@ -96,7 +96,7 @@ All paths are under `apps/local-server/src/`. `appFactory.ts` composes the route
 
 ### Agent gateway
 
-`mcpRoutes.ts` exposes validated tools through the loopback gateway and the stdio bridge in `scripts/studio-mcp.ts`. The **Agent access (MCP)** setting gates every call. [Studio MCP](agents/mcp.md) owns the tools, the access levels, the import limits and the agent HTTP route allowlist.
+`mcpRoutes.ts` exposes validated tools through the loopback gateway and the stdio bridge in `scripts/studio-mcp.ts`. The **Agent access (MCP)** setting gates every call. [Studio MCP](mcp/contract.md) owns the tools, the access levels, the import limits and the agent HTTP route allowlist.
 
 `referenceImport.ts` owns reference imports:
 
@@ -178,7 +178,7 @@ All paths are under `apps/local-server/src/`. `appFactory.ts` composes the route
 - `lib/installedStylePackRegistry.ts` holds the pure, server-safe installed pack registry separately from browser API loaders (`lib/installedStylePacks.ts`), so shared and server modules stay free of DOM imports.
 - `bun run architecture:source:verify` (included in `bun run check` and `bun run validate`) enforces catalog agnosticism across source, tests, and docs.
 - The Intentional style plan compiler lives in `packages/shared/src/styles/`. The UI and the MCP `studio_generate` path compile styles with the same functions and Settings.
-- The authoring admin and all catalog metadata (`tools/catalog/`, `manifests/components/`) live in `cozy-styles-dev`. The admin uses `/api/style-authoring` for text proposals and `/api/extensions/install-local` for local installs. Provider credentials stay in Studio.
+- The authoring admin and all catalog metadata (`tools/catalog/`, `manifests/components/`) live outside Studio. The admin uses `/api/style-authoring` for text proposals and `/api/extensions/install-local` for local installs. Provider credentials stay in Studio.
 - Every install verifies the archive size and SHA-256 and the manifest id and version, keeps ZIP entries inside the extension folder and swaps the folder in one step through one process-wide queue. A failed install leaves the previous version in place.
 - A local install (`/api/extensions/install-local`) also checks data-only contents, host compatibility and references. It keeps the previous version until a catalog refresh and a runtime hash readback succeed.
 

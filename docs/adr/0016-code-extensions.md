@@ -23,11 +23,11 @@ VS Code, Obsidian, ComfyUI, Raycast, Figma and Grafana informed the choices belo
 
 ### Three kinds of features
 
-| Kind                | What it is                                                                                        | Where it lives                   | Runs code                  |
-| ------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------- |
-| **Built-in module** | A Workflow Module. Studio code that ships and is versioned with the app.                          | `cozy-studio`                    | Yes, in the Studio process |
-| **Data extension**  | A Cozy Extension of kind `style-pack`. Data files and images.                                     | `cozy-styles-dev`, `cozy-styles` | Never                      |
-| **Code extension**  | A Cozy Extension of kind `code`. A server bundle and a UI bundle that use only the Extension API. | `cozy-extensions`                | Yes, in its own process    |
+| Kind                | What it is                                                                                        | Where it lives    | Runs code                  |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ----------------- | -------------------------- |
+| **Built-in module** | A Workflow Module. Studio code that ships and is versioned with the app.                          | `cozy-studio`     | Yes, in the Studio process |
+| **Data extension**  | A Cozy Extension of kind `style-pack`. Data files and images.                                     | `cozy-styles`     | Never                      |
+| **Code extension**  | A Cozy Extension of kind `code`. A server bundle and a UI bundle that use only the Extension API. | `cozy-extensions` | Yes, in its own process    |
 
 - A code extension is installed, enabled, updated and removed by the user. Studio works fully without any code extension.
 - Style packs stay data only. Nothing in this ADR lets a style pack carry code.
@@ -164,7 +164,7 @@ Accepted 2026-12-15. A view may offer to add one image it made to the Library, w
 
 - **Permission `library.save`.** It needs a `ui` entry and `catalog.read`. `host.library.saveResult({file, workspaceId, sourceImageId, title?, relation?})` sends one PNG to Studio, which opens its own dialog with the preview, the workspace and the source image. Only the user's click in that dialog saves; the view gets `{catalogId}` or `null`.
 - **Same grant pattern as output capture.** Two host routes, `library-save/review` and `library-save/answer`, like `output-review` (ADR 0019). The review checks the bytes (PNG signature, size, dimensions, one frame), keeps its own copy, and returns a review id that stays in Studio's page and never reaches the extension. The answer body is exactly `{reviewId, accept}`. A review is single use, lasts 120 seconds, belongs to one extension, and is bound to the SHA-256 of the bytes, the workspace and the source it showed. The answer checks them again, and again inside the database transaction; a source that was deleted or moved to another workspace refuses the save. Studio writes the file with an exclusive create and rolls it back if the entry is not committed.
-- **Honest limit.** Studio's page and an extension's view share an origin, and a local process can send any header, so a script in the same origin could call the two routes. What the server enforces is that no save happens without a live review it issued, that the answer cannot change what was reviewed, and that only the dialog's Save button (a trusted click) answers. The routes also refuse a request that does not come from Studio's page (`Sec-Fetch-Site`), which stops other sites and plain scripts but is not a boundary against a local process. Agents never call them (`docs/agents/agent-surface.json`).
+- **Honest limit.** Studio's page and an extension's view share an origin, and a local process can send any header, so a script in the same origin could call the two routes. What the server enforces is that no save happens without a live review it issued, that the answer cannot change what was reviewed, and that only the dialog's Save button (a trusted click) answers. The routes also refuse a request that does not come from Studio's page (`Sec-Fetch-Site`), which stops other sites and plain scripts but is not a boundary against a local process. Agents never call them (`docs/mcp/agent-surface.json`).
 - **Receipt without a migration.** The entry's existing `generation_config` JSON holds `libraryResult: {extensionId}` and `derivedFrom: {catalogId, relation?}`; the title uses the existing `title` column. `workflow_output_captures` has fixed columns and is not used. Core knows "derived from", not the extension. List queries return `generationConfig: null`, so only detail reads carry the link.
 - **No recompression.** Studio saves the bytes it reviewed, with their transparency. The original image is never changed, moved or replaced.
 
@@ -304,7 +304,7 @@ Changes:
 - "The first and only extension kind is `style-pack`" becomes: the kinds are `style-pack` and `code`.
 - "A module is Studio code … never downloaded" stays true for built-in modules, but a module may move to a code extension under this ADR.
 - "Workflows written by third parties would need extensions that run code. That needs its own ADR" is answered for first-party code; third-party code still needs a later ADR.
-- `CONTEXT.md` **Cozy Extension** loses "never code" and "_Avoid_: code extension"; a new **Code Extension** entry is added. **Workflow Module** keeps its meaning.
+- **Cozy Extension** loses "never code" and "_Avoid_: code extension"; a new **Code Extension** entry is added. **Workflow Module** keeps its meaning.
 
 Stays:
 
@@ -318,7 +318,7 @@ Stays:
 - Studio gains an extension host (loader, IPC proxy, permission checks, trust store, Settings → Extensions) and the Extension API v1 contract in `packages/shared/src/extensionApi/`. Changes to that contract follow semver and need a changelog entry.
 - The Prompt Wizard module loses the `organizer_` prefix and the Organizer code. Its library keeps the old plans under `organizer_plans_migrated`, next to the checked backup the migrator wrote.
 - Official extensions are trusted through the official GitHub repository and TLS until signing lands. Anyone who controls that repository's releases controls what turns on with one click. Signing closes that gap.
-- The `cozy-studio-mcp` skill and `docs/agents/mcp.md` change the condition for `organizer_*` tools from "Prompt Wizard on" to "Cozy Organizer extension enabled".
+- The `cozy-studio-mcp` skill and `docs/mcp/contract.md` change the condition for `organizer_*` tools from "Prompt Wizard on" to "Cozy Organizer extension enabled".
 - `studio_install_extension` and `studio_remove_extension` keep working for style packs, and refuse kind `code` (403 `user_action_required`).
 - Tests in `cozy-studio` use a synthetic fixture code extension (`example.fixture-ext`), never a real extension.
 - `cozy-extensions` owns its own tests, build and release. A release is cut when an extension is ready.

@@ -18,18 +18,17 @@
 - [Releasing](RELEASING.md): private and public repositories, pre-publish audit and release steps
 - [Dependencies](DEPENDENCIES.md): version sources, pins and the update workflow
 - [Architecture](ARCHITECTURE.md): product boundaries and contracts
-- [Domain vocabulary](../CONTEXT.md) and [architecture decisions](adr/)
-- [Prompt Wizard](prompt-wizard/PRD.md): requirements, [decisions](prompt-wizard/adr/) and [video prompt families](prompt-wizard/video-families.md)
+- [Architecture decisions](adr/)
+- [Prompt Wizard decisions](prompt-wizard/adr/)
 - [Design system](DESIGN.md): principles, tokens, CSS owners, motion and preserved exceptions
 - [Project site](https://cozystudio.dev/)
-- [Roadmap](../ROADMAP.md) and [Code of Conduct](../CODE_OF_CONDUCT.md)
+- [Code of Conduct](../CODE_OF_CONDUCT.md)
 
 ## Work with an agent
 
 - [Repository rules](../AGENTS.md): authority, safety and checks
 - [Setup skill](../skills/cozy-studio-setup/SKILL.md): initialize or repair a first run
 - [Operate Studio with an agent](../skills/cozy-studio-mcp/SKILL.md): the `cozy-studio-mcp` skill and its task references
-- [Studio MCP](agents/mcp.md): tool contract, access levels and server registration
-- [Skill ownership](agents/skills.md), [domain guidance](agents/domain.md), [issue tracker](agents/issue-tracker.md) and [triage labels](agents/triage-labels.md)
+- [Studio MCP](mcp/contract.md): tool contract, access levels and server registration
 
 These pages hold the current instructions. Task plans, old diagnostics and local evidence belong in ignored `.scratch/` folders. They are not setup instructions or release proof.

@@ -5,12 +5,12 @@ description: 'Operate a running Cozy Studio through cozy-studio-mcp: generate, e
 
 # Cozy Studio MCP
 
-The `cozy-studio-mcp` tools operate the user's running Cozy Studio. Each tool's description and schema state its inputs and limits. `studio_guide` returns this file (topic `overview`), each reference below (topic = file name without `.md`) and `docs/agents/mcp.md` (topic `contract`), the full contract: registration, access levels, errors and the agent HTTP routes. It works while Studio is offline.
+The `cozy-studio-mcp` tools operate the user's running Cozy Studio. Each tool's description and schema state its inputs and limits. `studio_guide` returns this file (topic `overview`), each reference below (topic = file name without `.md`) and `docs/mcp/contract.md` (topic `contract`), the full contract: registration, access levels, errors and the agent HTTP routes. It works while Studio is offline.
 
 ## Process
 
 1. Check state.
-   - If the client lists no `studio_*` tools, register the server as `docs/agents/mcp.md` in the Studio checkout shows. A browser agent in the open Studio page may see the same tools through WebMCP, plus `page_*` tools; the rules are the same, and `studio_generate` there asks the user in the page.
+   - If the client lists no `studio_*` tools, register the server as `docs/mcp/contract.md` in the Studio checkout shows. A browser agent in the open Studio page may see the same tools through WebMCP, plus `page_*` tools; the rules are the same, and `studio_generate` there asks the user in the page.
    - Call `studio_status`. If the reply says Studio is not running, or is a 403 with `access: "off"`, read [setup-and-repair](references/setup-and-repair.md).
    - Note `mcpAccessLabel` (Read only, Organize or Full control), `notice` and `organizeNotice`.
    - Before the first write, check that `server.dataFolder` is the user's Library. If it looks like a test or proof folder, stop and tell the user which Studio answered (`server.origin`, `server.pid`).

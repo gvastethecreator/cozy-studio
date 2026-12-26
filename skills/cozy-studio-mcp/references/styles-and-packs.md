@@ -86,4 +86,4 @@ These tools need Full control access.
 
 ## Author styles
 
-Studio does not author style content and is strictly catalog-agnostic (`docs/adr/0011-declarative-extensions-and-style-pack-sources.md` in the Studio checkout). Presets, style DNA, cards, editorial collections, category display names, pack icons/themes and pack builds live in the private `cozy-styles-dev` repository, next to the Studio checkout. When you have that repository, start at its `curation/agent-kit/START-HERE.md` and follow it. Without it, tell the user that style authoring needs that repository. Do not add style content or pack-specific catalog data to the Studio checkout.
+Studio does not author style content and is strictly catalog-agnostic (`docs/adr/0011-declarative-extensions-and-style-pack-sources.md` in the Studio checkout). Presets, style DNA, cards, editorial collections, category display names, pack icons/themes and pack builds are managed outside Studio. Do not add style content or pack-specific catalog data to the Studio checkout.

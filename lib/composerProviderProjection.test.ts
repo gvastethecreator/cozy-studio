@@ -203,6 +203,12 @@ describe('composerProviderProjection', () => {
       code: 'unsupported_recipe_provider',
       message: 'Maps does not run on ChatGPT. Switch provider to Google or Antigravity.',
     });
+    setExtensionRecipes([
+      { state: 'enabled', workflows: [{ ...maps, requires: { features: ['model_output'] } }] },
+    ]);
+    expect(resolveRecipeProviderBlock('chatgpt', maps.recipeId)?.message).toBe(
+      'Set up a compatible provider to use Maps.',
+    );
     const defaultProjection = buildComposerProviderProjection({
       ...input,
       providerId: 'comfy',

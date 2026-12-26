@@ -2863,6 +2863,7 @@ export const en = {
   'composer.notice.antigravityDefault': 'Antigravity default',
   'composer.notice.chain': 'Chain',
   'composer.notice.options': '{choices} or {last}',
+  'composer.notice.noProvider': 'Set up a compatible provider to use {recipe}.',
   'composer.notice.unsupported':
     '{recipe} does not run on {provider}. Switch provider to {choices}.',
   'composer.require.addSource': 'Add an image',

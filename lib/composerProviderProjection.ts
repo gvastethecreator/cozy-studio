@@ -201,6 +201,11 @@ export function resolveRecipeProviderBlock(
   const choices = (styles?.supportedProviders ?? workflowProvidersFor(requires))
     .filter((id) => id !== 'dry_run')
     .map(providerBrandChipLabel);
+  if (!choices.length)
+    return {
+      code: 'unsupported_recipe_provider',
+      message: t('composer.notice.noProvider', { recipe: getRecipeShellTitle(recipeId) }),
+    };
   const choiceList =
     choices.length > 1
       ? t('composer.notice.options', {

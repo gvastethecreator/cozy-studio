@@ -2930,6 +2930,7 @@ export const es: Dictionary = {
   'composer.notice.antigravityDefault': 'Predeterminado de Antigravity',
   'composer.notice.chain': 'Cadena',
   'composer.notice.options': '{choices} o {last}',
+  'composer.notice.noProvider': 'Configura un proveedor compatible para usar «{recipe}».',
   'composer.notice.unsupported': '{provider} no admite el flujo «{recipe}». Cambia a {choices}.',
   'composer.require.addSource': 'Añade una imagen',
   'composer.require.preserve': 'Añade una imagen para conservarla.',

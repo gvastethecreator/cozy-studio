@@ -20,7 +20,7 @@ import type {
 } from '../packages/shared/src';
 import type { ShellActivityJob } from '../lib/shellActivityJob';
 import {
-  catalogRefreshScopeFromImage,
+  catalogRefreshScopeFromEvent,
   type CatalogRefreshScope,
 } from '../lib/catalogOperationResult';
 import {
@@ -162,11 +162,7 @@ export function useLocalStudioSync({
         window.dispatchEvent(
           new CustomEvent(CATALOG_WORKSPACE_SEEN, { detail: event.image.workspaceId }),
         );
-      catalogRefreshPolicy.request(
-        event.type === 'catalog.batch_changed'
-          ? { kind: 'all' }
-          : catalogRefreshScopeFromImage(event.image),
-      );
+      catalogRefreshPolicy.request(catalogRefreshScopeFromEvent(event));
     });
     // An agent changed a workspace's look: patch it in place, without a catalog reload.
     const unsubscribeAppearance =

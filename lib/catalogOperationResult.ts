@@ -1,4 +1,5 @@
-import type { CatalogBatchCommandResult, CatalogImage } from '../packages/shared/src';
+import type { CatalogBatchCommandResult } from '../packages/shared/src';
+import type { StudioCatalogEventPayload } from '../services/studioEventSource';
 import { t } from './i18n';
 
 export type CatalogRefreshScope =
@@ -74,7 +75,11 @@ export function mergeCatalogRefreshScopes(scopes: CatalogRefreshScope[]): Catalo
   return { kind: 'active' };
 }
 
-export function catalogRefreshScopeFromImage(image: CatalogImage): CatalogRefreshScope {
-  if (image.isDeleted) return { kind: 'trash' };
-  return { kind: 'workspace', workspaceId: image.workspaceId ?? null };
+export function catalogRefreshScopeFromEvent(
+  event: StudioCatalogEventPayload,
+): CatalogRefreshScope {
+  // An update only names the new location. A move, deletion or restore also changes
+  // the list the image left, which may be open in another window.
+  if (event.type !== 'catalog.created') return { kind: 'all' };
+  return { kind: 'workspace', workspaceId: event.image.workspaceId ?? null };
 }

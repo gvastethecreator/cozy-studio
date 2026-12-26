@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  catalogRefreshScopeFromImage,
+  catalogRefreshScopeFromEvent,
   describeCatalogOperationResult,
   mergeCatalogRefreshScopes,
 } from './catalogOperationResult';
@@ -35,22 +35,28 @@ describe('catalogOperationResult', () => {
     });
   });
 
-  it('derives scoped refresh from catalog images', () => {
+  it('refreshes the source and destination of moves and deletions, and scopes new images', () => {
     expect(
-      catalogRefreshScopeFromImage({
-        id: 'img-1',
-        workspaceId: 'studio',
-        isDeleted: false,
-      } as never),
+      catalogRefreshScopeFromEvent({
+        type: 'catalog.created',
+        image: { id: 'img-1', workspaceId: 'studio', isDeleted: false } as never,
+      }),
     ).toEqual({
       kind: 'workspace',
       workspaceId: 'studio',
     });
     expect(
-      catalogRefreshScopeFromImage({ id: 'img-1', workspaceId: null, isDeleted: true } as never),
-    ).toEqual({
-      kind: 'trash',
-    });
+      catalogRefreshScopeFromEvent({
+        type: 'catalog.updated',
+        image: { id: 'img-1', workspaceId: null, isDeleted: true } as never,
+      }),
+    ).toEqual({ kind: 'all' });
+    expect(
+      catalogRefreshScopeFromEvent({
+        type: 'catalog.updated',
+        image: { id: 'img-1', workspaceId: 'other', isDeleted: false } as never,
+      }),
+    ).toEqual({ kind: 'all' });
     expect(
       mergeCatalogRefreshScopes([
         { kind: 'workspace', workspaceId: 'studio' },

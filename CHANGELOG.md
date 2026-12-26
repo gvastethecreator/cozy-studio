@@ -103,7 +103,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - The lighting controls also fit on a narrow screen (image viewer).
 - Source links and extensions show the name you see in the Library, without the long file ID.
 - Long names are easier to read, controls fit better in narrow panels and more errors explain how to retry in English and Spanish.
-- **Workflow wildcards** also work in declared instruction fields and Styles. Every combination counts each choice once, even when the model sees it twice. Reuse an image to edit the template or choose Same picks to repeat the saved values.
+- **Workflow wildcards** also work in declared instruction fields and Styles. Every combination counts each choice once, even when the model sees it twice. Reuse an image to edit the template or choose Same picks to repeat the saved values. Updated Animation Sequence and Sprite Atlas keep shared choices for the entire run. New choices prepares a separate run.
 - **Every combination** counts before you click: the button shows how many images it makes, and the line below says when they pass the limit of 16 (Create → wildcards).
 - **Generate** is dimmed while something is missing, and the line below says what (Create).
 - **Provider errors** give a short reason. Open the job for the details Studio can show (Activity).

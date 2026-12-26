@@ -11,6 +11,8 @@ export async function getEditableStudioSettings(signal?: AbortSignal) {
 export async function updateEditableStudioSettings(patch: EditableStudioSettingsPatch) {
   return request<EditableStudioSettings>('/api/settings', {
     method: 'PATCH',
+    // A confirmed folder change must survive a reload while the request is in flight.
+    keepalive: patch.mcpAllowedImportRoots !== undefined,
     body: JSON.stringify(patch),
   });
 }

@@ -328,12 +328,22 @@ export function useStudioSettings({
   }, []);
 
   const writeSettings = useCallback(
-    (patch: EditableStudioSettingsPatch) =>
-      enqueueSettingsSave(async () => {
+    (patch: EditableStudioSettingsPatch) => {
+      // Until the queued request starts, fetch keepalive cannot protect this choice.
+      const warnQueued = (event: BeforeUnloadEvent) => event.preventDefault();
+      if (patch.mcpAllowedImportRoots) window.addEventListener('beforeunload', warnQueued);
+      return enqueueSettingsSave(async () => {
+        if (patch.mcpAllowedImportRoots) window.removeEventListener('beforeunload', warnQueued);
         savingRef.current = true;
         revisions.current.settings += 1;
         try {
           const nextSettings = await updateEditableStudioSettings(patch);
+          if (
+            patch.mcpAllowedImportRoots &&
+            JSON.stringify(patch.mcpAllowedImportRoots) !==
+              JSON.stringify(nextSettings.mcpAllowedImportRoots)
+          )
+            throw new Error(t('settings.agents.notSaved'));
           revisions.current.settings += 1;
           if (!isMountedRef.current) return;
           setDomainError('settings', null);
@@ -342,7 +352,8 @@ export function useStudioSettings({
         } finally {
           savingRef.current = false;
         }
-      }),
+      });
+    },
     [enqueueSettingsSave, setDomainError],
   );
 

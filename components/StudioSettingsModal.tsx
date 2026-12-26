@@ -295,6 +295,7 @@ function SettingsDomainContent({
     case 'agents':
       return (
         <SettingsAgentsPanel
+          savedFolders={settings?.mcpAllowedImportRoots ?? []}
           formState={formState}
           setFormState={setFormState}
           disabled={formDisabled}

@@ -1980,6 +1980,10 @@ export const en = {
   'settings.agents.level.read': 'Sees your images, jobs and settings',
   'settings.agents.level.organize': 'Also tags, creates collections and wildcards',
   'settings.agents.level.write': 'Also generates with your account, imports and changes settings',
+  'settings.agents.alreadyAllowed': 'This folder is already allowed.',
+  'settings.agents.confirmFolder': 'Choose “Use this folder” to let agents read it.',
+  'settings.agents.notSaved':
+    'Studio did not confirm the folder list. Check the path and try again.',
   'settings.agents.folderTitle': 'Choose a folder agents may read',
   'settings.agents.noFolders': 'None. Agents cannot open files by path.',
   'settings.agents.removeFolder': 'Remove {path}',

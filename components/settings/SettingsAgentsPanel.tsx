@@ -7,6 +7,7 @@ import {
   IconX as Remove,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { addToastToStore } from '../../contexts/toastStore';
 import { useMcpStatus } from '../../hooks/useMcpStatus';
 import { formatDateTime, useT } from '../../lib/i18n';
 import { resolveMcpStatusSummary } from '../../lib/statusBarProjection';
@@ -141,17 +142,20 @@ const sameFolder = (left: string, right: string) => {
 
 export function SettingsAgentsPanel({
   formState,
+  savedFolders: folders,
   setFormState,
   disabled,
 }: {
   formState: StudioSettingsFormState;
+  savedFolders: string[];
   setFormState: Dispatch<SetStateAction<StudioSettingsFormState>>;
   disabled: boolean;
 }) {
   const { t } = useT();
   const accessName = useId();
   const foldersRef = useRef<HTMLDivElement>(null);
-  const folders = formState.mcpAllowedImportRoots.split('\n').filter(Boolean);
+  const saving = formState.mcpAllowedImportRoots !== folders.join('\n');
+  const allowed = (path: string) => folders.some((folder) => sameFolder(folder, path));
   const setFolders = (next: string[]) =>
     setFormState((current) => ({ ...current, mcpAllowedImportRoots: next.join('\n') }));
   return (
@@ -189,17 +193,31 @@ export function SettingsAgentsPanel({
           <FolderPicker
             purpose="images"
             value=""
-            disabled={disabled}
+            disabled={disabled || saving}
+            draftKey="cozy-studio-import-folder-draft"
+            draftHint={(path) =>
+              allowed(path)
+                ? t('settings.agents.alreadyAllowed')
+                : t('settings.agents.confirmFolder')
+            }
             addLabel={t('settings.importSources.addFolder')}
             dialogTitle={t('settings.agents.folderTitle')}
             onPick={(path) => {
-              if (!folders.some((folder) => sameFolder(folder, path)))
-                setFolders([...folders, path]);
+              if (allowed(path)) {
+                addToastToStore(t('settings.agents.alreadyAllowed'), 'info');
+                return;
+              }
+              setFolders([...folders, path]);
             }}
           />
         }
       >
         <SettingsRow id="importFolders" layout="stack">
+          {saving ? (
+            <p role="status" className="settings-empty-line">
+              {t('settings.chrome.saving')}
+            </p>
+          ) : null}
           {folders.length > 0 ? (
             <div ref={foldersRef} tabIndex={-1} className="settings-folder-chips">
               {folders.map((folder) => (
@@ -209,7 +227,7 @@ export function SettingsAgentsPanel({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    disabled={disabled}
+                    disabled={disabled || saving}
                     aria-label={t('settings.agents.removeFolder', { path: folder })}
                     data-tooltip={t('settings.agents.removeFolder', { path: folder })}
                     onClick={() => {
@@ -223,7 +241,7 @@ export function SettingsAgentsPanel({
                 </span>
               ))}
             </div>
-          ) : (
+          ) : saving ? null : (
             <p className="settings-empty-line">{t('settings.agents.noFolders')}</p>
           )}
         </SettingsRow>

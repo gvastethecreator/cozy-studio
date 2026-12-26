@@ -33,6 +33,8 @@ export function FolderPicker({
   allowTyping = true,
   addLabel,
   dialogTitle,
+  draftKey,
+  draftHint,
 }: {
   purpose: PickFolderPurpose;
   value: string;
@@ -44,13 +46,33 @@ export function FolderPicker({
   addLabel?: string;
   /** The title of the system's dialog, when the purpose alone does not say it. */
   dialogTitle?: string;
+  /** An unconfirmed path for this tab only. Restoring it must never call onPick. */
+  draftKey?: string;
+  draftHint?: (path: string) => string;
 }) {
   const { t } = useT();
   const inputId = useId();
   const actionsRef = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(dialogUnavailable);
   const [isPicking, setPicking] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setTyped] = useState<string | null>(() => {
+    if (!draftKey) return null;
+    try {
+      return sessionStorage.getItem(draftKey);
+    } catch {
+      return null;
+    }
+  });
+  const setDraft = (text: string | null) => {
+    setTyped(text);
+    if (!draftKey) return;
+    try {
+      if (text) sessionStorage.setItem(draftKey, text);
+      else sessionStorage.removeItem(draftKey);
+    } catch {
+      /* Typing still works when browser storage is unavailable. */
+    }
+  };
   const [message, setMessage] = useState<string | null>(null);
 
   const choose = async () => {
@@ -68,7 +90,7 @@ export function FolderPicker({
       } else if ('unavailable' in result) {
         dialogUnavailable = true;
         setUnavailable(true);
-        if (allowTyping) setDraft(value);
+        if (allowTyping) setDraft(draft ?? value);
       }
     } catch (error) {
       setMessage(
@@ -92,6 +114,7 @@ export function FolderPicker({
   };
 
   const applyDraft = () => {
+    if (disabled || isPicking) return;
     const path = draft?.trim() ?? '';
     if (!/^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(path)) {
       setMessage(t('onboarding.library.invalidPath'));
@@ -124,7 +147,7 @@ export function FolderPicker({
             variant={addLabel ? 'secondary' : 'outline'}
             size="sm"
             disabled={disabled || isPicking}
-            onClick={() => (unavailable ? setDraft(value) : void choose())}
+            onClick={() => (unavailable ? setDraft(draft ?? value) : void choose())}
           >
             {addLabel ? <FolderPlus aria-hidden="true" /> : <FolderIcon aria-hidden="true" />}
             {addLabel ?? t('onboarding.library.choose')}
@@ -155,14 +178,19 @@ export function FolderPicker({
             autoFocus
             value={draft}
             placeholder={t('onboarding.library.paste')}
-            onChange={(event) => setDraft(event.target.value)}
+            disabled={disabled}
+            aria-describedby={message || draftHint ? inputId + '-hint' : undefined}
+            onChange={(event) => {
+              setMessage(null);
+              setDraft(event.target.value);
+            }}
             onKeyDown={(event) => {
               if (event.key !== 'Enter') return;
               event.preventDefault();
               applyDraft();
             }}
           />
-          <Button type="button" size="sm" onClick={applyDraft}>
+          <Button type="button" size="sm" disabled={disabled} onClick={applyDraft}>
             {t('onboarding.library.use')}
           </Button>
           <Button
@@ -179,8 +207,12 @@ export function FolderPicker({
         </div>
       ) : null}
       {message ? (
-        <p className="studio-folder-picker-error" role="alert">
+        <p id={inputId + '-hint'} className="studio-folder-picker-error" role="alert">
           {message}
+        </p>
+      ) : draftHint && draft !== null ? (
+        <p className="studio-folder-picker-note" role="status" id={inputId + '-hint'}>
+          {draftHint(draft.trim())}
         </p>
       ) : null}
     </div>

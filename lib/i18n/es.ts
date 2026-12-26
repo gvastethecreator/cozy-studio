@@ -2030,6 +2030,11 @@ export const es: Dictionary = {
   'settings.agents.level.read': 'Ve tus imágenes, trabajos y ajustes',
   'settings.agents.level.organize': 'Además etiqueta, crea colecciones y comodines',
   'settings.agents.level.write': 'Además genera con tu cuenta, importa y cambia ajustes',
+  'settings.agents.alreadyAllowed': 'Esta carpeta ya está permitida.',
+  'settings.agents.confirmFolder':
+    'Pulsa «Usar esta carpeta» para permitir que los agentes la lean.',
+  'settings.agents.notSaved':
+    'Studio no confirmó la lista de carpetas. Revisa la ruta e inténtalo de nuevo.',
   'settings.agents.folderTitle': 'Elige una carpeta que los agentes puedan leer',
   'settings.agents.noFolders': 'Ninguna. Los agentes no pueden abrir archivos por su ruta.',
   'settings.agents.removeFolder': 'Quitar {path}',

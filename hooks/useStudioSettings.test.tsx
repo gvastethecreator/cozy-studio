@@ -135,6 +135,13 @@ it('keeps a settings save error when a maintenance refresh finishes', async () =
     await result.current.data.settingsDomain.refresh();
   });
   expect(result.current.data.settingsDomain.error).toContain('Save refused');
+  // A successful response that omits the requested permission is not a saved folder.
+  api.update.mockResolvedValueOnce(settings);
+  await act(async () => {
+    await expect(
+      result.current.data.settingsDomain.update({ mcpAllowedImportRoots: ['C:/References'] }),
+    ).rejects.toThrow();
+  });
   api.update.mockResolvedValueOnce({ ...settings, notifyOnUpdates: true });
   await act(async () => {
     await result.current.data.settingsDomain.patch({ notifyOnUpdates: true });

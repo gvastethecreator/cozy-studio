@@ -85,6 +85,7 @@ import { copyImageToClipboard, downloadImage, generateSmartFilename } from '../u
 import Tooltip from './StudioTooltip';
 import {
   getCatalogImageDetail,
+  queryCatalog,
   queryCatalogIds,
   restoreCatalogByFilter,
 } from '../services/studio-api/catalog';
@@ -1973,7 +1974,7 @@ function useImageGrid(props: ImageGridProps) {
                 return;
               }
               onRetryCatalog?.();
-              onSelectIds(restored, 'replace');
+              onSelectIds(restored.slice(0, MAX_CATALOG_SELECT_IDS), 'replace');
               setBatchNotice(null);
               addToast(t('library.batch.undone'), 'info');
             })
@@ -1989,7 +1990,15 @@ function useImageGrid(props: ImageGridProps) {
   const handleRestoreAll = useCallback(async () => {
     setIsRestoringAll(true);
     try {
-      await restoreIds((await queryCatalogIds(trashIdsQuery)).ids);
+      // The select-all limit must not truncate Restore all. Read the remaining pages
+      // before restoring anything, while their offsets still refer to the same rows.
+      const { ids, total } = await queryCatalogIds(trashIdsQuery);
+      while (ids.length < total) {
+        const page = await queryCatalog({ ...trashIdsQuery, offset: ids.length, limit: 200 });
+        ids.push(...page.images.map((image) => image.id));
+        if (!page.hasMore || !page.images.length) break;
+      }
+      await restoreIds([...new Set(ids)]);
     } catch {
       addToast(t('library.trash.error.restore'), 'error');
     } finally {

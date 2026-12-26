@@ -1,3 +1,4 @@
+import { MAX_CATALOG_SELECT_IDS } from '../packages/shared/src';
 import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
 import { RANKED_RESULT_LIMIT, type RankedQuery } from '../packages/shared/src/catalogRanked';
@@ -390,7 +391,11 @@ export function useStudioCatalogController({
       }
 
       return runCatalogMutation(
-        archiveCatalogByFilter({ ids: imageIds, isDeleted: false }),
+        imageIds.length > MAX_CATALOG_SELECT_IDS
+          ? runCatalogCommandInChunks('archive', imageIds, (ids) =>
+              archiveCatalogByFilter({ ids, isDeleted: false }),
+            )
+          : archiveCatalogByFilter({ ids: imageIds, isDeleted: false }),
         t('library.trash.error.moveSelected'),
         { quietSuccess: true },
       );

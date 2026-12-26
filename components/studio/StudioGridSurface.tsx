@@ -129,7 +129,9 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   const gridComplete = !catalog.hasMore || imagesWithConfig.length >= (comparison?.gridSize ?? 0);
   const comparedImages = comparison?.images.flatMap((image) => {
     // The live grid entry wins so favorite marks stay current.
-    const live = imagesWithConfig.find((entry) => entry.id === image.id);
+    const live =
+      imagesWithConfig.find((entry) => entry.id === image.id) ??
+      similarity?.images.find((entry) => entry.id === image.id);
     if (live) return [live];
     return gridComplete && comparison.inGrid.has(image.id) ? [] : [image];
   });

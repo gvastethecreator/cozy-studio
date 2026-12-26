@@ -4508,7 +4508,8 @@ html[data-theme='paper'] .cozy-mark {
 .workspace-item-thumbs {
   display: flex;
   flex: none;
-  gap: 3px;
+  gap: 4px;
+  width: 86px;
 }
 .workspace-item-thumbs img {
   width: 26px;
@@ -4522,6 +4523,9 @@ html[data-theme='paper'] .cozy-mark {
   object-position: 50% 10%;
 }
 @media (max-width: 440px) {
+  .workspace-item-thumbs {
+    width: 26px;
+  }
   .workspace-item-thumbs img:nth-child(n + 2) {
     display: none;
   }
@@ -4539,6 +4543,8 @@ html[data-theme='paper'] .cozy-mark {
   transition: opacity 120ms ease;
 }
 .workspace-item-check {
+  order: -1;
+  flex: none;
   width: 16px;
   height: 16px;
   color: var(--wb-ink);
@@ -4597,7 +4603,11 @@ html[data-theme='paper'] .cozy-mark {
 .workspace-items[data-view='grid'] .workspace-item-body {
   gap: 8px;
   min-height: 40px;
-  padding: 4px 8px;
+  padding: 5px 10px 3px;
+}
+.workspace-items[data-view='grid'] .workspace-item-end {
+  font-size: 12px;
+  line-height: 16px;
 }
 .workspace-items[data-view='grid'] .workspace-item-name {
   font-size: 13px;
@@ -4630,8 +4640,10 @@ html[data-theme='paper'] .cozy-mark {
   grid-template-columns: 2fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: 2px;
-  width: 100%;
+  width: calc(100% - 8px);
+  margin: 4px 4px 0;
   aspect-ratio: 16 / 9;
+  border-radius: calc(var(--radius-lg) - 4px);
   overflow: hidden;
   background: var(--wb-well);
 }

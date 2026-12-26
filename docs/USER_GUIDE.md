@@ -99,7 +99,7 @@ To rename items, choose tag colors or collection emojis, open Settings → **Lib
 
 ## Keep and reuse creative work
 
-**Download image** saves the image file. In the viewer, the complete prompt and its copy button are in the right panel. In Create, double-click the image to fit it in the canvas. In the viewer, double-click a point to see it at 100%, and double-click again to see the whole image. **100%** shows one image pixel per screen pixel.
+In the viewer, choose **Download** under **Export** to save the image file. The right panel also holds the complete prompt and its copy button. In Create, double-click the image to fit it in the canvas. In the viewer, double-click a point in the fitted image to zoom in there. Double-click again to see the whole image. Click the zoom percentage to return to **100%**, one image pixel per screen pixel.
 
 **Use as reference** adds an image to the references. A result in Create goes first. In the image viewer, **Reuse prompt and settings** keeps the current references, and **Reuse with the original references** brings back those of the result. If the originals cannot be read, the current references stay.
 

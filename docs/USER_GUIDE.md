@@ -361,7 +361,7 @@ After an update, **Keep your workflows** offers previously enabled workflows for
 
 ### Wildcards
 
-A wildcard list is a text file with one entry per line. In the Create prompt, type `@` and start a word (for example, `@sky`). Choose a list to insert a chip. Pick a word from the menu to pin that one value; **Alt+Enter** writes it as plain text. Click a chip to choose **Random** (a new pick for each image) or pin one entry; **Advanced** turns it into plain text or edits its token.
+A wildcard list is a text file with one entry per line. In the Create prompt, type `@` and start a word (for example, `@sky`). Choose a list to insert a chip. Pick a word from the menu to pin that one value; **Alt+Enter** writes it as plain text. Click a chip to choose **Random** (uses the batch settings) or pin one entry; **Advanced** turns it into plain text or edits its token.
 
 - **Settings > Wildcards & helpers > Add starter lists** copies a **Starter** collection into `Wildcards/starter/`: common prompt terms in English for subjects, people, places, sky, light, camera and look. They are yours to edit or delete. Adding them again restores only the missing lists and never overwrites one you changed.
 - Lists live in `Wildcards/<collection>/<category>/<list>.txt` inside the Studio data folder. When there is none yet, the `@` menu offers to open that folder. Lines starting with `#` are comments; `3::red` makes an entry three times as likely.

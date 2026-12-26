@@ -11,6 +11,7 @@ export function createHealth(overrides?: Partial<HealthResponse>): HealthRespons
       bunVersion: '1.3.13',
       nodeVersion: '25.0.0',
       cwd: 'D:/cozy-studio',
+      portable: null,
       envLocalPath: 'D:/cozy-studio/.env.local',
       envLocalPresent: true,
     },

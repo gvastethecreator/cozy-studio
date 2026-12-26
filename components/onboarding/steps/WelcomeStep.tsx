@@ -117,7 +117,12 @@ export function WelcomeStep({ controller }: { controller: StudioOnboardingContro
         </div>
       </section>
       <p className="ob-agent-prompt">
-        <Button type="button" variant="link" onClick={() => void copyPrompt()}>
+        <Button
+          type="button"
+          variant="link"
+          disabled={!controller.health}
+          onClick={() => void copyPrompt()}
+        >
           {t('onboarding.welcome.agent')}
         </Button>
         <span role="status">

@@ -933,6 +933,7 @@ export interface HealthResponse {
     bunVersion: string | null;
     nodeVersion: string;
     cwd: string;
+    portable: { folder: string; launcher: string } | null;
     envLocalPath: string;
     envLocalPresent: boolean;
   };

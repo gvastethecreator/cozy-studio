@@ -5,6 +5,7 @@ import {
   type AppServerEnsureReason,
   type CodexRuntimeDoctorReport,
   type GenerationProviderId,
+  type HealthResponse,
   type StudioReadinessRefreshReason,
   type StudioReadinessRefreshRequest,
 } from '../../../packages/shared/src';
@@ -39,6 +40,7 @@ import {
 import { serverText } from '../../../packages/shared/src/serverMessages';
 
 interface RuntimeRoutesDependencies {
+  portable?: HealthResponse['runtime']['portable'];
   readSettings: () => ReturnType<typeof getSettings>;
   inspectLibrary: () => ReturnType<typeof inspectLibrary>;
   readCodexRuntimeDoctor?: () => CodexRuntimeDoctorReport;
@@ -137,6 +139,7 @@ export function createRuntimeRoutes({
   isAppServerRunning,
   readWorkerStatus,
   readiness,
+  portable = null,
   applyOnboardingSetupFn = applyOnboardingSetup,
   readGrokOnboardingFacts = () => ({ grokCliAvailable: false, grokLoggedIn: false }),
   readSubscriptionFacts = readSubscriptionOnboardingFacts,
@@ -222,6 +225,7 @@ export function createRuntimeRoutes({
         bunVersion,
         nodeVersion: process.versions.node,
         cwd: process.cwd(),
+        portable,
         envLocalPath: getEnvLocalPath(),
         envLocalPresent: hasEnvLocalFile(),
       },

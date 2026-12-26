@@ -119,6 +119,11 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
   const distDir = resolveUiDistDir(env, cwd);
   const distReady = dependencies.distReady ?? uiDistIsReady;
   if (!distReady(distDir)) {
+    if (unpackedPortable) {
+      throw new Error(
+        'The portable interface is missing. Extract the complete ZIP into a new folder and open the Cozy Studio launcher there. Keep your existing data folder.',
+      );
+    }
     throw new Error(
       'Build the UI first with `bun run build`. Portable start serves dist/ from one local-server process.',
     );

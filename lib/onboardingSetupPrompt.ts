@@ -43,6 +43,27 @@ export function buildCozyStudioSetupPrompt({
   localCodexSession,
   readiness,
 }: BuildCozyStudioSetupPromptArgs) {
+  if (health?.runtime.portable) {
+    const { folder, launcher } = health.runtime.portable;
+    const backend = readiness.checks.find((check) => check.key === 'backend');
+    return [
+      'Help me finish setting up this portable install of Cozy Studio.',
+      `- Installation folder: ${folder}`,
+      `- Launcher: ${launcher} in that folder. Open it only if Studio is stopped.`,
+      `- Local API: ${apiBase}`,
+      `- Studio data folder: ${health.libraryDir}`,
+      `- Readiness checks: backend reachable: ${renderBool(backend?.ok)}, Library ready: ${renderBool(health.checks.libraryReady)}, onboarding ready: ${renderBool(health.checks.onboardingReady)}.`,
+      '',
+      'Use the cozy-studio-mcp server. If it is missing, ask me to connect it from Settings > Agents.',
+      'Call studio_status first. Before making changes, verify that server.origin and server.dataFolder match the local API and data folder above.',
+      'Read studio_guide topic setup-and-repair. Use studio_onboarding to check that the data folder is writable and the selected provider is ready.',
+      'Ask me to sign in through Studio Settings > Sign in and select the ChatGPT provider. Leave Codex app-server stopped. Do not install software or generate images without my permission.',
+      'Never ask for passwords or keys. Keep Provider Secrets out of SQLite, catalog metadata, logs, screenshots, docs, and committed files.',
+      'Do not delete, move, compact, or rewrite data in the Studio data folder unless I explicitly confirm it.',
+      'Check readiness again and tell me what still needs my attention.',
+    ].join('\n');
+  }
+
   const projectRoot = renderValue(health?.runtime.cwd, 'Cozy Studio repository root');
   const envLocalPath = renderValue(health?.runtime.envLocalPath, '.env.local');
   const libraryDir = renderValue(health?.libraryDir, 'Studio data folder not detected yet');

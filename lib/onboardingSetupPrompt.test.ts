@@ -46,6 +46,7 @@ function createHealth(overrides?: Partial<HealthResponse>): HealthResponse {
       bunVersion: 'reported Bun metadata',
       nodeVersion: 'reported Node metadata',
       cwd: 'D:/cozy-studio',
+      portable: null,
       envLocalPath: 'D:/cozy-studio/.env.local',
       envLocalPresent: true,
     },
@@ -152,6 +153,30 @@ describe('buildCozyStudioSetupPrompt', () => {
     expect(prompt).toContain('bun run test');
     expect(prompt).toContain('bun run check');
     expect(prompt).toContain('bun run build');
+  });
+
+  it('guides portable installs through the launcher and MCP without checkout commands', () => {
+    const health = createHealth();
+    health.runtime.portable = { folder: 'D:/Downloads/Cozy Studio', launcher: 'Cozy Studio.bat' };
+    const prompt = buildCozyStudioSetupPrompt({
+      apiBase: 'http://127.0.0.1:17223',
+      health,
+      isDesktopRuntime: false,
+      localCodexSession: null,
+      readiness: createReadiness(),
+    });
+
+    expect(prompt).toContain('portable install');
+    expect(prompt).toContain(health.runtime.portable.folder);
+    expect(prompt).toContain(health.runtime.portable.launcher);
+    expect(prompt).toContain(health.libraryDir);
+    expect(prompt).toContain('cozy-studio-mcp');
+    expect(prompt).toContain('studio_guide');
+    expect(prompt).toContain('Studio Settings > Sign in');
+    expect(prompt).toContain('backend reachable: yes, Library ready: yes, onboarding ready: no');
+    expect(prompt).toContain('Provider Secrets out of SQLite');
+    expect(prompt).toContain('Do not delete, move, compact, or rewrite');
+    expect(prompt).not.toMatch(/AGENTS\.md|skills\/|\bgit\b|bun run|\btest\b|codex login/i);
   });
 
   it('stays useful before backend health is available', () => {

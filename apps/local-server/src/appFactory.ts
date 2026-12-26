@@ -694,7 +694,18 @@ export async function createStudioApp(
     restart: options.restart,
     activeWork: () => ({ operations: activeMutations, jobs: listRecoverableJobs().length }),
   };
-  const updates = existsSync(resolve(studioAppRoot, 'portable.json'))
+  const portable = existsSync(resolve(studioAppRoot, 'portable.json'))
+    ? {
+        folder: resolve(studioAppRoot, '..'),
+        launcher:
+          process.platform === 'win32'
+            ? 'Cozy Studio.bat'
+            : process.platform === 'darwin'
+              ? 'Cozy Studio.command'
+              : 'Cozy Studio.sh',
+      }
+    : null;
+  const updates = portable
     ? createReleaseUpdates({
         ...updateOptions,
         getProtectedRoots: () => [
@@ -800,6 +811,7 @@ export async function createStudioApp(
   app.route(
     '/api',
     createRuntimeRoutes({
+      portable,
       readSettings: getSettings,
       inspectLibrary,
       readCodexRuntimeDoctor: readCodexRuntimeDoctorFn,

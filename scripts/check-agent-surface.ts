@@ -237,6 +237,7 @@ export function findAgentSurfaceProblems({ cwd }: { cwd: string }) {
   const docs = [
     MCP_DOC,
     'scripts/studio-mcp.ts',
+    'lib/onboardingSetupPrompt.ts',
     ...markdownFiles(path.join(cwd, 'skills/cozy-studio-mcp')),
     ...markdownFiles(path.join(cwd, 'skills/cozy-studio-setup')),
   ].map((file) => path.relative(cwd, path.resolve(cwd, file)).replaceAll('\\', '/'));

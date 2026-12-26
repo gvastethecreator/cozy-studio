@@ -14,7 +14,7 @@
         "react-dom": "^19.3.1",
         "semver": "^7.8.6",
         "sharp": "0.35.6",
-        "trayserve": "0.1.2",
+        "trayserve": "0.1.4",
         "zod": "4.6.7",
       },
       "devDependencies": {
@@ -884,7 +884,7 @@
 
     "tr46": ["tr46@7.0.0", "", { "dependencies": { "punycode": "^2.3.1" } }, "sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg=="],
 
-    "trayserve": ["trayserve@0.1.2", "", { "bin": { "trayserve": "bin/trayserve.js" } }, "sha512-H+XIoRB3at3kBOMHbfWhkXwzJ0J/WuKQ9ABCkBdE63BeGf4S583IkJVjxnfFxqK3P/J6gTZMpYisbwn2Un2S7g=="],
+    "trayserve": ["trayserve@0.1.4", "", { "bin": { "trayserve": "bin/trayserve.js" } }, "sha512-89cx5KVvADuSyRPGv64xnYc46XjPIO082idpfQiBLfCm7QWEZKM2BUfsASEBNRggHat1qf62ZuYjWY3aN/VLWg=="],
 
     "tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
 

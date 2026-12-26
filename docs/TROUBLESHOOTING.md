@@ -194,7 +194,7 @@ Edit sources must already be inside the Studio data folder that the job captured
 
 ### Only the UI is running
 
-Symptoms: `dev:ui` opens, but jobs and assets do not sync.
+Symptoms: the page says “Studio can't reach its local server”. It reconnects automatically when the server is ready.
 
 Use `bun run dev`. To run `dev:server` and `dev:ui` in parallel, first set `STUDIO_UI_ORIGIN` for the server to the address of the UI, for example `STUDIO_UI_ORIGIN=http://127.0.0.1:17222` in `.env.local`. Without it, the server answers that UI with `Forbidden origin`. For custom ports, set `VITE_STUDIO_API_BASE` to the backend URL and pass the UI port to `bun run dev:ui --port <port>`.
 

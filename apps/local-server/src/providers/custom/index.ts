@@ -84,6 +84,9 @@ export function createCustomProviderAdapter(record: CustomProviderRecord): Provi
       const snapshot = job.execution?.providerOptions?.custom;
       return snapshot
         ? {
+            ...(job.execution?.providerOptions?.workflowControls
+              ? { workflowControls: job.execution.providerOptions.workflowControls }
+              : {}),
             customProvider: {
               id: snapshot.id,
               kind: snapshot.kind,

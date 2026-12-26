@@ -119,6 +119,21 @@ describe('buildGenerationConfigFromCatalogImage', () => {
       }),
     );
     expect(alias.codexImageModel).toBe('gpt-image-2.6-sunburst');
+    expect(
+      buildGenerationConfigFromCatalogImage(
+        createCatalogImage({
+          providerId: 'custom.example',
+          generationConfig: {
+            executionModel: 'workflow',
+            workflowControls: { steps: 31, tiled: false },
+          },
+        }),
+      ),
+    ).toMatchObject({
+      draftProviderId: 'custom.example',
+      customModel: 'workflow',
+      workflowControlValues: { 'custom.example': { steps: 31, tiled: false } },
+    });
     const nanoBanana = buildGenerationConfigFromCatalogImage(
       createCatalogImage({
         providerId: 'google',

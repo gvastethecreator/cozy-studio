@@ -183,8 +183,10 @@ export function buildGenerationConfigFromCatalogImage(
   const useThinkingAndSearch =
     readBoolean(storedConfig, 'useThinkingAndSearch') ??
     DEFAULT_GENERATION_CONFIG.useThinkingAndSearch;
-  const executionModel =
-    readString(storedConfig, 'executionModel') || DEFAULT_GENERATION_CONFIG.executionModel;
+  const savedModel = readString(storedConfig, 'executionModel');
+  const executionModel = savedModel || DEFAULT_GENERATION_CONFIG.executionModel;
+  const provider = asset.providerId;
+  const controls = storedConfig?.workflowControls;
   const executionReasoningEffort =
     readString(storedConfig, 'executionReasoningEffort') ||
     DEFAULT_GENERATION_CONFIG.executionReasoningEffort;
@@ -192,6 +194,23 @@ export function buildGenerationConfigFromCatalogImage(
 
   return {
     ...DEFAULT_GENERATION_CONFIG,
+    ...(provider && isCustomProviderId(provider)
+      ? {
+          draftProviderId: provider,
+          ...(savedModel && { customModel: savedModel }),
+          ...(isRecord(controls) && {
+            workflowControlValues: {
+              [provider]: Object.fromEntries(
+                Object.entries(controls).filter(
+                  (entry): entry is [string, string | number | boolean] =>
+                    ['string', 'number', 'boolean'].includes(typeof entry[1]),
+                ),
+              ),
+            },
+          }),
+        }
+      : {}),
+    ...(provider === 'neon' && savedModel ? { neonModel: savedModel } : {}),
     ...(isCodexHttpImageModel(storedConfig?.codexImageModel)
       ? { codexImageModel: storedConfig.codexImageModel }
       : {}),

@@ -178,7 +178,7 @@ At most 1000 images per call. The extension never changes, and a name is made sa
 
 ## Images in the Trash
 
-`studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash and comes back in `skipped` with `already_in_library` and `duplicateOf`: tell the user that image is already in the Library. The user's policy `duplicateImports.sameWorkspace: "import"` lets those restores go ahead. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
+`studio_catalog` with `workspace_id` and `scope: "trash"` lists the images of that workspace in the Trash. They are not valid references. When the user asks to bring images back, call `studio_restore_images` (Organize access) with `workspaceId` and up to 100 `imageIds`; images that are not in that workspace's Trash are left as they are. Report the images in `restoredIds` as restored. An image whose exact bytes are already a live image of the workspace stays in the Trash and comes back in `skipped` with `already_in_library` and `duplicateOf`: tell the user that image is already in the Library. The user's policy `duplicateImports.sameWorkspace: "import"` lets those restores go ahead. Moving images to the Trash and deleting them permanently stay with the user ([maintenance-and-cleanup.md](maintenance-and-cleanup.md)).
 
 ## Images with a 3D model
 

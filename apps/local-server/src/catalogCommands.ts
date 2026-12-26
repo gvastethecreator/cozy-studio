@@ -104,7 +104,8 @@ export function createCatalogCommands({
         }
         if (!isSkipped(id)) {
           changedCount += 1;
-          if (changedCount <= MAX_CATALOG_SELECT_IDS) relocatedIds.push(id);
+          if (changedCount <= MAX_CATALOG_SELECT_IDS || (action === 'restore' && filters.ids))
+            relocatedIds.push(id);
         }
       } catch (error) {
         failed.push({
@@ -121,7 +122,7 @@ export function createCatalogCommands({
         action,
         changedCount,
         scope: resolveBatchEventScope(filters),
-        ...(changedCount === relocatedIds.length && { relocatedIds }),
+        ...(changedCount <= MAX_CATALOG_SELECT_IDS && { relocatedIds }),
       } satisfies CatalogBatchChangedEventPayload);
     }
 
@@ -130,6 +131,7 @@ export function createCatalogCommands({
       action,
       matchedCount: ids.length,
       changedCount,
+      ...(action === 'restore' && filters.ids && { restoredIds: relocatedIds }),
       failed,
     };
   }

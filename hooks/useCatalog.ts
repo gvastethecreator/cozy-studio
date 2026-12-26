@@ -62,6 +62,7 @@ async function runCatalogCommandInChunks(
       total.matchedCount += result.matchedCount;
       total.changedCount += result.changedCount;
       total.failed.push(...result.failed);
+      if (result.restoredIds) (total.restoredIds ??= []).push(...result.restoredIds);
       if (result.rehomedCount) total.rehomedCount = (total.rehomedCount ?? 0) + result.rehomedCount;
       if (result.skipped?.length) total.skipped = [...(total.skipped ?? []), ...result.skipped];
     } catch (error) {
@@ -118,8 +119,8 @@ export interface UseStudioCatalogControllerResult {
   deleteCatalogImage: (imageId: string) => void;
   /** Resolves true when the archive call succeeded. */
   deleteCatalogImages: (imageIds: string[]) => Promise<boolean>;
-  /** Resolves to the number of images restored, or null when the request failed. */
-  restoreCatalogImages: (imageIds: string[]) => Promise<number | null>;
+  /** Only entries restored by this request can be archived again by Undo. */
+  restoreCatalogImages: (imageIds: string[]) => Promise<string[] | null>;
   purgeCatalogImages: (imageIds: string[]) => Promise<boolean>;
   toggleCatalogFavorite: (imageId: string) => void;
   clearCatalogWorkspace: (workspaceId: string) => Promise<void>;
@@ -399,19 +400,19 @@ export function useStudioCatalogController({
 
   const restoreCatalogImages = useCallback(
     async (imageIds: string[]) => {
-      if (imageIds.length === 0) return 0;
-      let changedCount = 0;
+      if (imageIds.length === 0) return [];
+      let restoredIds: string[] = [];
       const succeeded = await runCatalogMutation(
         runCatalogCommandInChunks('restore', imageIds, (ids) =>
           restoreCatalogByFilter({ ids, isDeleted: true }),
         ).then((result) => {
-          changedCount = result.changedCount;
+          restoredIds = result.restoredIds ?? [];
           return result;
         }),
         t('library.trash.error.restore'),
         { quietSuccess: true },
       );
-      return succeeded ? changedCount : null;
+      return succeeded || restoredIds.length ? restoredIds : null;
     },
     [runCatalogMutation],
   );

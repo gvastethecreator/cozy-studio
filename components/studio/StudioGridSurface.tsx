@@ -47,8 +47,8 @@ export interface StudioGridSurfaceProps {
   activeModalImageId: string | null;
   handleSelectAll: (images: GeneratedImageWithConfig[]) => void;
   handleDeselectAll: () => void;
-  handleDeleteSelected: (imageIds?: string[]) => void | Promise<unknown>;
-  handleRestoreSelected?: (imageIds: string[]) => Promise<number | null>;
+  handleDeleteSelected: (imageIds: string[]) => void | Promise<unknown>;
+  handleRestoreSelected?: (imageIds: string[]) => Promise<string[] | null>;
   handlePurgeSelected?: (imageIds: string[]) => Promise<boolean>;
   handleImagesMoved?: (imageIds: string[]) => void;
   handleEmptyTrash?: () => void;

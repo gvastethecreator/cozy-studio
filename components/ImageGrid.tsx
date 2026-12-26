@@ -288,8 +288,8 @@ export interface ImageGridProps {
   onDownloadSelected: (images: GeneratedImageWithConfig[]) => void;
   onDownloadAll: (images: GeneratedImageWithConfig[]) => void;
   onDeleteSelected: (imageIds: string[]) => void | Promise<unknown>;
-  /** Resolves to the number of images restored, or null when the request failed. */
-  onRestoreSelected?: (imageIds: string[]) => Promise<number | null>;
+  /** Resolves to the ids this request restored, or null when the request failed. */
+  onRestoreSelected?: (imageIds: string[]) => Promise<string[] | null>;
   onPurgeSelected?: (imageIds: string[]) => Promise<boolean>;
   /** The images went to another workspace, so no other view keeps them selected. */
   onImagesMoved?: (imageIds: string[]) => void;
@@ -1958,22 +1958,22 @@ function useImageGrid(props: ImageGridProps) {
   const restoreIds = useCallback(
     async (ids: string[]) => {
       if (ids.length === 0 || !onRestoreSelected) return;
-      const restoredCount = await onRestoreSelected(ids);
-      if (!restoredCount) return;
+      const restored = await onRestoreSelected(ids);
+      if (!restored?.length) return;
       onDeselectAll();
       setBatchNotice({
-        message: t('library.batch.restored', { count: String(restoredCount) }),
+        message: t('library.batch.restored', { count: String(restored.length) }),
         onUndo: () => {
           if (undoInFlightRef.current) return;
           undoInFlightRef.current = true;
-          void Promise.resolve(onDeleteSelected(ids))
+          void Promise.resolve(onDeleteSelected(restored))
             .then((reArchived) => {
               if (reArchived === false) {
                 addToast(t('library.batch.undoFailed'), 'error');
                 return;
               }
               onRetryCatalog?.();
-              onSelectIds(ids, 'replace');
+              onSelectIds(restored, 'replace');
               setBatchNotice(null);
               addToast(t('library.batch.undone'), 'info');
             })
@@ -2767,7 +2767,7 @@ interface ImageGridViewportProps {
   onLoadFromImage?: ImageItemProps['onLoadFromImage'];
   onDelete: ImageItemProps['onDelete'];
   onToggleFavorite: ImageItemProps['onToggleFavorite'];
-  onRestoreSelected?: (imageIds: string[]) => Promise<number | null>;
+  onRestoreSelected?: (imageIds: string[]) => Promise<string[] | null>;
   setPurgeConfirmIds: React.Dispatch<React.SetStateAction<string[] | null>>;
 }
 

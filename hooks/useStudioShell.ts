@@ -731,7 +731,7 @@ export function useStudioShell(): StudioShellController {
   const handleRestoreImages = useCallback(
     async (imageIds: string[]) => {
       const restored = await restoreCatalogImages(imageIds);
-      if (restored) forgetImages(imageIds);
+      if (restored?.length) forgetImages(restored);
       return restored;
     },
     [forgetImages, restoreCatalogImages],
@@ -962,7 +962,7 @@ export function useStudioShell(): StudioShellController {
           activeGenerationConfig: pipeline.activeGenerationConfig,
           closeModal: handleCloseModal,
           handleDelete: handleDeleteFromViewer,
-          handleRestore: (imageId) => handleRestoreImages([imageId]),
+          handleRestore: async (imageId) => (await handleRestoreImages([imageId]))?.length ?? null,
           handlePurge: (imageId) => handlePurgeImages([imageId]),
           handleGenerate,
           handleAddToContext: handleUseAsReference,
@@ -1157,7 +1157,8 @@ export function useStudioShell(): StudioShellController {
       activeModalImageId: modal.activeCarouselId,
       handleSelectAll,
       handleDeselectAll,
-      handleDeleteSelected,
+      // Undo in Trash uses the restore receipt, including rows outside the loaded selection.
+      handleDeleteSelected: isTrashScopeActive ? deleteCatalogImages : handleDeleteSelected,
       handleRestoreSelected: handleRestoreImages,
       handlePurgeSelected: handlePurgeImages,
       handleImagesMoved: forgetImages,
@@ -1235,6 +1236,8 @@ export function useStudioShell(): StudioShellController {
     handleSelectAll,
     handleDeselectAll,
     handleDeleteSelected,
+    isTrashScopeActive,
+    deleteCatalogImages,
     handleRestoreImages,
     handlePurgeImages,
     requestEmptyTrash,

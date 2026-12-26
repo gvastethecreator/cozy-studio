@@ -778,6 +778,8 @@ export interface CatalogBatchCommandResult {
     message?: string;
     messageText?: ServerText;
   }>;
+  /** Restore by id: only the entries this request actually brought back. */
+  restoredIds?: string[];
   /** Restore only: images whose workspace was deleted, filed in the default workspace instead. */
   rehomedCount?: number;
   /** Restore only: archived images whose bytes are already a live entry of the workspace; they stay in the Trash. */

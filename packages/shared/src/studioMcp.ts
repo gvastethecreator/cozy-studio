@@ -642,7 +642,7 @@ export const studioMcpTools = {
   studio_restore_images: {
     access: 'organize',
     description:
-      'Restore up to 100 images from the Trash to their workspace, by id (find them with studio_catalog scope: "trash"). Images that are not in the Trash of workspaceId are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash: skipped lists it with reason "already_in_library" and duplicateOf (unless Settings duplicateImports.sameWorkspace is "import"). Ask the user first unless they asked for the restore. Moving images to the Trash and deleting them permanently stay with the user. Needs Organize or Full control access.',
+      'Restore up to 100 images from the Trash to their workspace, by id (find them with studio_catalog scope: "trash"). The result lists the images restored in restoredIds. Images that are not in the Trash of workspaceId are left as they are. An image whose exact bytes are already a live image of the workspace stays in the Trash: skipped lists it with reason "already_in_library" and duplicateOf (unless Settings duplicateImports.sameWorkspace is "import"). Ask the user first unless they asked for the restore. Moving images to the Trash and deleting them permanently stay with the user. Needs Organize or Full control access.',
     schema: z.strictObject({
       workspaceId: id,
       imageIds: z.array(id).min(1).max(100),

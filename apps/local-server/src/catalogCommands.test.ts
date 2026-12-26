@@ -178,7 +178,7 @@ describe('catalogCommands', () => {
 
       updateCatalogImage: () => null,
       softDeleteCatalogImage: (id) => (id === 'ok' ? catalogImage({ id }) : null),
-      restoreCatalogImage: () => null,
+      restoreCatalogImage: (id) => (id === 'ok' ? catalogImage({ id }) : null),
       purgeCatalogImage: () => null,
       publishEvent: (type, payload) => events.push({ type, payload }),
     });
@@ -189,6 +189,7 @@ describe('catalogCommands', () => {
     });
     expect(events).toHaveLength(1);
     expect(events[0].payload).toMatchObject({ relocatedIds: ['ok'] });
+    expect(commands.restoreByFilter({ ids: ['ok', 'missing'] }).restoredIds).toEqual(['ok']);
 
     events.length = 0;
     expect(commands.archiveByFilter({ ids: ['missing'] })).toMatchObject({ changedCount: 0 });

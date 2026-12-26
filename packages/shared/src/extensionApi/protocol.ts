@@ -210,7 +210,7 @@ export type ChildToHostMessage =
   | { type: 'ready'; port: number }
   | { type: 'tool-result'; callId: string; ok: true; value: unknown }
   | { type: 'tool-result'; callId: string; ok: false; error: ExtensionError }
-  | { type: 'ctx'; callId: string; method: ExtensionCtxMethod; args: unknown[] }
+  | { type: 'ctx'; callId: string; exportId?: string; method: ExtensionCtxMethod; args: unknown[] }
   | { type: 'subscribe'; pattern: ExtensionEventSubscription }
   | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string }
   | { type: 'fatal'; message: string };

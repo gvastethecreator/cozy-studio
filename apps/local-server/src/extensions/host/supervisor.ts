@@ -147,7 +147,11 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
   const activeRunJobs = new Set<string>();
   const pendingTools = new Map<
     string,
-    { resolve: (value: unknown) => void; reject: (error: Error) => void }
+    {
+      resolve: (value: unknown) => void;
+      reject: (error: Error) => void;
+      processing?: (active: boolean) => void;
+    }
   >();
   const unsubscribes: (() => void)[] = [];
 
@@ -200,28 +204,59 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
     if (stopping || !child || options.isEnabled?.() === false)
       throw unavailable('Extension stopped.');
     const callId = `t${++nextCallId}`;
+    const request = message(callId);
+    const exporting =
+      request.type === 'run' &&
+      request.call.method === 'operate' &&
+      request.call.input.action === 'export';
     return new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(() => {
+      const expire = () => {
+        clear();
         pendingTools.delete(callId);
         reject(
           new ExtensionHostError(
             'deadline_exceeded',
-            `${label} did not answer within ${Math.round(timeoutMs / 1000)}s`,
+            exporting
+              ? 'Export could not be confirmed. Check the saved run before retrying.'
+              : `${label} did not answer within ${Math.round(timeoutMs / 1000)}s`,
             504,
           ),
         );
-      }, timeoutMs);
+      };
+      // An export awaits Studio's image processor. Only charge the child for its own time,
+      // and keep the MCP request deadline even if the host or the child stalls.
+      let depth = 0;
+      let remaining = timeoutMs;
+      let started = performance.now();
+      let timer = setTimeout(expire, remaining);
+      const deadline = exporting ? setTimeout(expire, 120_000) : undefined;
+      const clear = () => {
+        clearTimeout(timer);
+        clearTimeout(deadline);
+      };
       pendingTools.set(callId, {
+        processing: exporting
+          ? (active) => {
+              if (active) {
+                if (++depth !== 1) return;
+                clearTimeout(timer);
+                remaining -= performance.now() - started;
+              } else if (--depth === 0) {
+                started = performance.now();
+                timer = setTimeout(expire, Math.max(0, remaining));
+              }
+            }
+          : undefined,
         resolve: (value) => {
-          clearTimeout(timer);
+          clear();
           resolve(value);
         },
         reject: (error) => {
-          clearTimeout(timer);
+          clear();
           reject(error);
         },
       });
-      sendToChild(message(callId));
+      sendToChild(request);
     });
   }
 
@@ -349,6 +384,15 @@ export function createExtensionSupervisor(options: SupervisorOptions): Extension
                         message.args ?? [],
                         () => child === proc && !stopping,
                       );
+              if (message.method === 'images.process' && message.exportId) {
+                const id = message.exportId;
+                const pending = pendingTools.get(id);
+                if (pending?.processing) {
+                  pending.processing(true);
+                  const finished = () => pendingTools.get(id)?.processing?.(false);
+                  void operation.then(finished, finished);
+                }
+              }
               if (message.method === 'analysis.run') {
                 activeAnalysisCalls++;
                 const finished = () => {

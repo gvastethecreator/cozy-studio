@@ -57,11 +57,12 @@ const pendingCtx = new Map<
   string,
   { resolve: (value: unknown) => void; reject: (error: Error) => void }
 >();
+const activeExport = new AsyncLocalStorage<string>();
 const callHost = (method: ExtensionCtxMethod, ...args: unknown[]) =>
   new Promise<unknown>((resolve, reject) => {
     const callId = `c${++nextCallId}`;
     pendingCtx.set(callId, { resolve, reject });
-    send({ type: 'ctx', callId, method, args });
+    send({ type: 'ctx', callId, method, args, exportId: activeExport.getStore() });
   });
 
 const subscriptions = new Map<string, Set<(event: StudioEventForExtension) => void>>();
@@ -303,7 +304,10 @@ process.on('message', (raw: unknown) => {
           switch (call.method) {
             case 'operate':
               if (!runs.operate) throw new Error('Update the workflow to use agent runs.');
-              return await runs.operate(call.input);
+              const { operate } = runs;
+              return call.input.action === 'export'
+                ? activeExport.run(callId, () => operate.call(runs, call.input))
+                : operate.call(runs, call.input);
             case 'validateDispatch':
               return await runs.validateDispatch(call.input);
             case 'onJobsAccepted':

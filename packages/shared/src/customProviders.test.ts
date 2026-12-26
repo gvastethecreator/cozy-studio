@@ -101,6 +101,16 @@ describe('custom provider descriptor', () => {
       '6': { class_type: 'CLIPTextEncode', inputs: { text: 'a', clip: ['4', 1] } },
       '7': { class_type: 'CLIPTextEncode', inputs: { text: 'b', clip: ['4', 1] } },
     };
+    const sharedText = suggestComfyNodeMap({
+      ...workflow,
+      '3': {
+        ...workflow['3'],
+        inputs: { ...workflow['3'].inputs, negative: workflow['3'].inputs.positive },
+      },
+    });
+    expect(sharedText.prompt).toBe('6.text');
+    expect(sharedText.negativePrompt).toBeUndefined();
+
     const nodeMap = suggestComfyNodeMap(workflow);
     expect(nodeMap).toEqual({
       prompt: '6.text',

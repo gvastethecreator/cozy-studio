@@ -579,7 +579,7 @@ export function suggestComfyNodeMap(
   const sampler = nodes.find(([, node]) => link(node.inputs.positive) !== null);
   const map: Partial<ComfyNodeMap> = {};
   const set = (field: ComfyNodeMapField, ref: string | undefined) => {
-    if (ref) map[field] = ref;
+    if (ref && !Object.values(map).includes(ref)) map[field] = ref;
   };
   if (sampler) {
     const [id, node] = sampler;
@@ -595,7 +595,7 @@ export function suggestComfyNodeMap(
     nodes
       .filter(([, node]) => !classType || node.class_type === classType)
       .map(([id]) => valueRef(id, input, type))
-      .find(Boolean);
+      .find((ref) => ref && !Object.values(map).includes(ref));
   // App Mode marks the inputs the workflow's author meant to change: prefer them.
   const appInputs = (app?.inputs ?? []).flatMap((ref) => {
     const parsed = parseComfyInputRef(ref);
@@ -613,7 +613,7 @@ export function suggestComfyNodeMap(
     const negative = (entry: (typeof appText)[number]) =>
       /neg/i.test(comfyNodeTitle(entry.node)) || /neg/i.test(entry.input);
     const positive = appText.find((entry) => !negative(entry));
-    if (positive && !Object.values(map).includes(positive.ref)) set('prompt', positive.ref);
+    if (positive) set('prompt', positive.ref);
     const negativeEntry = appText.find(negative);
     if (negativeEntry && !map.negativePrompt) set('negativePrompt', negativeEntry.ref);
   }

@@ -5,6 +5,7 @@ import {
   IconPhoto,
   IconPhotoOff,
   IconRefresh,
+  IconX,
 } from '@tabler/icons-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -286,9 +287,10 @@ export function ActivityRequestCard({
               type="button"
               className="activity-cancel"
               aria-label={t('jobs.row.cancelJob', { prompt: jobNameForLabel(prompt) })}
+              data-tooltip={total === 1 ? t('queue.cancel') : undefined}
               onClick={() => onCancelJobs(active.map((job) => job.id))}
             >
-              {t('queue.cancel')}
+              {total === 1 ? <IconX size={14} aria-hidden="true" /> : t('queue.cancel')}
             </Button>
           </div>
         ) : null}

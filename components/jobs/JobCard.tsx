@@ -1,7 +1,7 @@
 import { jobProvider } from '../../lib/providerBrand';
 import { ProviderBadge } from '../ProviderBadge';
 import type { ComponentProps, ReactNode } from 'react';
-import { IconRefresh as Retry, IconX as X } from '@tabler/icons-react';
+import { IconChevronRight, IconRefresh as Retry, IconX as X } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { formatDateTime, useT } from '../../lib/i18n';
@@ -18,23 +18,31 @@ import {
 
 type JobActionProps = Omit<ComponentProps<typeof Button>, 'children' | 'onClick'> & {
   job: Pick<StudioJob, 'originalPrompt'>;
+  jobLabel?: string;
   onClick: () => void;
 };
 
 /** The one Cancel of a queued or running job, in Activity, the Jobs list and the job detail. */
-export function JobCancelButton({ job, ...props }: JobActionProps) {
+export function JobCancelButton({
+  job,
+  jobLabel,
+  iconOnly,
+  ...props
+}: JobActionProps & { iconOnly?: boolean }) {
   const { t } = useT();
-  const prompt = jobNameForLabel(job.originalPrompt || t('jobs.row.untitled'));
+  const prompt = jobLabel ?? jobNameForLabel(job.originalPrompt || t('jobs.row.untitled'));
+  const label = t('jobs.row.cancelJob', { prompt });
   return (
     <Button
       variant="ghost"
-      size="sm"
+      size={iconOnly ? 'icon-sm' : 'sm'}
+      data-tooltip={iconOnly ? label : undefined}
       type="button"
-      aria-label={t('jobs.row.cancelJob', { prompt })}
+      aria-label={label}
       {...props}
     >
       <X aria-hidden="true" />
-      {t('queue.cancel')}
+      {!iconOnly && t('queue.cancel')}
     </Button>
   );
 }
@@ -42,10 +50,11 @@ export function JobCancelButton({ job, ...props }: JobActionProps) {
 /** Retry sends a failed job again; Resume reads the remote result of a job in Review. */
 export function JobRetryButton({
   job,
+  jobLabel,
   ...props
 }: JobActionProps & { job: Parameters<typeof canResumeStudioJob>[0] }) {
   const { t } = useT();
-  const prompt = jobNameForLabel(job.originalPrompt || t('jobs.row.untitled'));
+  const prompt = jobLabel ?? jobNameForLabel(job.originalPrompt || t('jobs.row.untitled'));
   const resume = canResumeStudioJob(job);
   return (
     <Button
@@ -102,13 +111,13 @@ export function JobGroupHeader({
 export function JobCard({
   job,
   promptText,
+  showCode = false,
   showWorkflow,
   waitReason,
   previewSrc,
   nowMs,
   isSelected,
   selection,
-  showDetailsAction = false,
   onInspect,
   onRetry,
   onCancel,
@@ -117,6 +126,7 @@ export function JobCard({
   job: StudioJob;
   /** The prompt as the card shows it: the part that differs from the rest of its group, or none. */
   promptText: string;
+  showCode?: boolean;
   /** Off in a group, whose header names the workflow. */
   showWorkflow: boolean;
   waitReason?: string | null;
@@ -125,8 +135,6 @@ export function JobCard({
   isSelected: boolean;
   /** A Review checkbox for the bulk actions. */
   selection?: { checked: boolean; onToggle: () => void };
-  /** Off where the detail is already beside the list. */
-  showDetailsAction?: boolean;
   onInspect: () => void;
   onRetry?: () => void;
   onCancel: () => void;
@@ -134,42 +142,57 @@ export function JobCard({
 }) {
   const { t } = useT();
   const fullPrompt = job.originalPrompt || t('jobs.row.untitled');
+  const identity = showCode || !promptText ? `${t('inspector.fact.jobId')} · ${job.id}` : '';
   const prompt = jobNameForLabel(fullPrompt);
+  const accessibleName = identity ? `${identity} · ${prompt}` : prompt;
   const isActive = job.status === 'queued' || job.status === 'running';
   const needsReview = job.status === 'needs_review';
   const errorText = readableJobError(job);
   const canRetry = Boolean(onRetry) && (canRetryStudioJob(job) || canResumeStudioJob(job));
-  const showDetails = showDetailsAction && (needsReview || job.status === 'failed');
+  const showDetails = needsReview || job.status === 'failed';
   const reason = errorText ?? waitReason;
   return (
     <article className="job-card" data-selected={isSelected ? '' : undefined}>
       <button
         type="button"
         className="job-card-open"
-        aria-label={t('queue.inspectJob', { prompt })}
+        aria-label={t('queue.inspectJob', { prompt: accessibleName })}
         aria-current={isSelected ? 'true' : undefined}
         data-tooltip-title={
-          errorText ? formatJobStatusLabel(job.status) : t('viewer.details.prompt')
+          identity || (errorText ? formatJobStatusLabel(job.status) : t('viewer.details.prompt'))
         }
         data-tooltip={errorText ?? fullPrompt}
         onClick={onInspect}
-      />
+      >
+        {showDetails && (
+          <span className="job-card-details" data-tooltip={t('queue.inspectDetails')}>
+            <IconChevronRight size={16} aria-hidden="true" />
+          </span>
+        )}
+      </button>
       <div className="job-card-head">
         {selection ? (
           <Checkbox
             className="job-card-check"
             checked={selection.checked}
-            aria-label={t('jobs.row.selectJob', { prompt: fullPrompt })}
+            aria-label={t('jobs.row.selectJob', { prompt: identity ? accessibleName : fullPrompt })}
             onCheckedChange={selection.onToggle}
           />
         ) : null}
         <JobStatusBadge status={job.status} />
         <ProviderBadge {...jobProvider(job)} />
         <time dateTime={job.createdAt} data-tooltip={formatDateTime(job.createdAt)}>
+          {showCode && <code>{job.id.slice(-4)}</code>}
           {jobTimeLabel(job, nowMs, toEpochMs(job.createdAt))}
         </time>
         {isActive ? (
-          <JobCancelButton job={job} className="job-card-cancel" onClick={onCancel} />
+          <JobCancelButton
+            iconOnly
+            job={job}
+            jobLabel={accessibleName}
+            className="job-card-cancel"
+            onClick={onCancel}
+          />
         ) : null}
       </div>
       {previewSrc || promptText ? (
@@ -177,7 +200,7 @@ export function JobCard({
           {previewSrc ? (
             <img src={previewSrc} alt="" width={40} height={40} loading="lazy" decoding="async" />
           ) : null}
-          {promptText ? <p>{promptText}</p> : null}
+          {promptText && <p>{promptText}</p>}
         </div>
       ) : null}
       {reason ? (
@@ -190,23 +213,11 @@ export function JobCard({
       ) : showWorkflow ? (
         <p className="job-card-workflow">{resolveQueueRecipeLabel(job.recipeId, job.kind)}</p>
       ) : null}
-      {canRetry || showDetails ? (
+      {canRetry && (
         <div className="job-card-actions">
-          {canRetry ? <JobRetryButton job={job} onClick={() => onRetry?.()} /> : null}
-          {showDetails ? (
-            <Button
-              variant={canRetry ? 'ghost' : 'secondary'}
-              size="sm"
-              type="button"
-              aria-label={`${t('queue.inspectDetails')}: ${prompt}`}
-              data-tooltip={needsReview && !canRetry ? t('queue.markFailedHint') : undefined}
-              onClick={onInspect}
-            >
-              {t('queue.inspectDetails')}
-            </Button>
-          ) : null}
+          <JobRetryButton job={job} jobLabel={accessibleName} onClick={() => onRetry?.()} />
         </div>
-      ) : null}
+      )}
       {children}
     </article>
   );

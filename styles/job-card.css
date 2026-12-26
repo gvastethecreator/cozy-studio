@@ -53,7 +53,7 @@
   color: var(--wb-danger);
 }
 .job-card[data-selected] {
-  background: var(--accent-tint);
+  background: color-mix(in oklab, var(--accent-tint) 40%, var(--surface-group));
   box-shadow: none;
 }
 /* The whole card opens the job; only the checkbox, the actions and the batch sit above this button. */
@@ -62,6 +62,22 @@
   inset: 0;
   border-radius: inherit;
   cursor: pointer;
+}
+.job-card-open:has(.job-card-details) + .job-card-head {
+  padding-inline-end: 28px;
+}
+.job-card-details {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--wb-muted);
+}
+.job-card-open:is(:hover, :focus-visible) .job-card-details {
+  color: var(--wb-ink);
 }
 .job-card-open:active {
   scale: 1;
@@ -77,28 +93,38 @@
 }
 .job-card-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 24px;
 }
+.job-card-head > .provider-badge {
+  background: none;
+  padding: 0;
+  font-weight: 500;
+  color: var(--wb-muted);
+}
+.job-card-head .provider-badge-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .job-card-head > time {
+  white-space: nowrap;
   margin-left: auto;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--wb-muted);
 }
-/* As quiet as the time beside it, and its text ends on the card's right edge. */
+.job-card-head time code {
+  margin-inline-end: 8px;
+  font-size: inherit;
+}
 .job-card-head > .job-card-cancel {
-  gap: 4px;
+  width: 24px;
   height: 24px;
   min-height: 24px;
-  padding: 0 6px;
-  margin: 0 -6px 0 -2px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
+  padding: 0;
+  margin-inline-end: -4px;
   color: var(--wb-muted);
 }
 .job-card-head > .job-card-cancel:is(:hover, :focus-visible) {
@@ -556,6 +582,10 @@ button.activity-tile:hover {
   font-size: 12px;
   font-weight: 400;
   color: var(--wb-muted);
+}
+.activity-card[data-single] .activity-cancel {
+  width: 24px;
+  padding: 0;
 }
 .activity-card .activity-cancel:is(:hover, :focus-visible) {
   color: var(--wb-ink);

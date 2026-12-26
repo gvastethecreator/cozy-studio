@@ -466,7 +466,6 @@ function QueueReviewList({
                   key={job.id}
                   job={job}
                   showWorkflow={group.length === 1}
-                  showDetailsAction
                   promptText={
                     opening && tails[index]
                       ? t('jobs.row.variation', { text: tails[index] })

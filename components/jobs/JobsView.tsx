@@ -1,3 +1,4 @@
+import { jobProvider } from '../../lib/providerBrand';
 import { JobCard, JobGroupHeader } from './JobCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,7 @@ import { formatDateTime, formatTime, useT } from '../../lib/i18n';
 import {
   formatWaitReason,
   groupJobsForList,
+  jobTimeLabel,
   splitSharedPromptOpening,
   toEpochMs,
   type JobsSegment,
@@ -780,6 +782,21 @@ function JobsGroupSection({
   const { opening, tails } = splitSharedPromptOpening(
     group.map((job) => job.originalPrompt || t('jobs.row.untitled')),
   );
+  // Only distinguish active rows that have the same visible content.
+  const counts = new Map<string, number>();
+  const rowKeys = group.map((job, i) => {
+    if (group.length < 2 || (job.status !== 'running' && job.status !== 'queued')) return null;
+    const key = JSON.stringify([
+      tails[i],
+      job.status,
+      jobProvider(job),
+      jobTimeLabel(job, nowMs, toEpochMs(job.createdAt)),
+      waitReasons.get(job.id)?.reason,
+      resultsByJobId.get(job.id),
+    ]);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    return key;
+  });
   const batchId = group[0]?.batchId;
   const retryableFailures = group.filter(
     (item) => item.status === 'failed' && canRetryStudioJob(item),
@@ -827,6 +844,7 @@ function JobsGroupSection({
           key={job.id}
           job={job}
           showWorkflow={group.length === 1}
+          showCode={(counts.get(rowKeys[idx] ?? '') ?? 0) > 1}
           promptText={
             opening && tails[idx] ? t('jobs.row.variation', { text: tails[idx] }) : tails[idx]!
           }

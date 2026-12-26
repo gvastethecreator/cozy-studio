@@ -4,7 +4,7 @@ From 1.0.0-beta.1 or 0.3.0, install beta 2 by hand. Neither version offers beta 
 
 Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or [for agents](#for-agents) before you start.
 
-- **Back up first.** Beta 2 updates the database to schema 49. To go back, restore the old app and its matching data.
+- **Back up first.** Beta 2 updates the database to schema 50. To go back, restore the old app and its matching data.
 - **Keep your old checkout.** The public history changes again for beta 2. A checkout of beta 1 cannot fast-forward. Follow [Update a Git checkout](#update-a-git-checkout).
 
 ## For people
@@ -161,7 +161,7 @@ Keep the updated folders separate. Restore the full backed-up folders to their o
 
 ## Database changes
 
-Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `.studio/state/pre-migration/` first. The migrations do not delete images.
+Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 50. Studio saves a copy in `.studio/state/pre-migration/` first. The migrations do not delete images.
 
 | Version | Change                                                  |
 | ------- | ------------------------------------------------------- |
@@ -184,6 +184,7 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `
 | 47      | Faster Library reads                                    |
 | 48      | Recent styles for each workspace                        |
 | 49      | 3D model attachments for Library images                 |
+| 50      | Undo moves between workspaces                           |
 
 ## Extensions and style packs
 
@@ -223,7 +224,7 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 49. Studio saves a copy in `
 3. **Stop Studio.** Ask the user to stop it or stop the server you started by its PID. Confirm that `GET /api/health` at the recorded origin no longer connects.
 4. **Back up** the [actual folders](#back-up). Check file counts and the copy of `.studio/studio.sqlite`.
 5. **Install beta 2 manually.** Follow [Update a portable ZIP](#update-a-portable-zip) or [Update a Git checkout](#update-a-git-checkout). Stop before the launch step until the user has confirmed the paths.
-6. **Start once** with the launcher or command in that procedure. Wait for startup to finish. Confirm `GET /api/health` returns `ok: true` and `storage.schemaVersion: 49`. Check the [installed version and folders](#check-after-the-update).
+6. **Start once** with the launcher or command in that procedure. Wait for startup to finish. Confirm `GET /api/health` returns `ok: true` and `storage.schemaVersion: 50`. Check the [installed version and folders](#check-after-the-update).
 7. **Reload the MCP connection.** Call `studio_status` and compare `server.dataFolder` with step 2 before any write. Repeat the workspace counts. Check for a new `*-schema-v47.sqlite` backup (or `*-schema-v25.sqlite` from 0.3.0) in `.studio/state/pre-migration/`.
 8. **Check workflows with the user.** Call `studio_recipes` to check installed owners, `enabled` and `mcp`. The user reviews and enables extensions. Have them open earlier runs in Create. Animation Sequence and Sprite Atlas are UI-only. Report missing runs or images and keep both backups.
 

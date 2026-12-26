@@ -179,7 +179,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - If Studio loses the reply after you choose your data folder, it checks which folder it saved (first run).
 - A Git checkout of beta 1 cannot fast-forward across the second history replacement. Follow [Update a Git checkout](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-git-checkout). For a ZIP, follow [Update a portable ZIP](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#update-a-portable-zip).
 - Finish Animation Sequence and Sprite Atlas runs before updating. The first time you enable each official extension, Studio verifies a copy of your runs and keeps the originals. [Recover earlier runs](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#recover-earlier-runs) explains missing images and blocked copies.
-- Studio backs up the database and updates it from schema 47 to 49. To go back, restore the old app and your data backup together.
+- Studio backs up the database and updates it from schema 47 to 50. To go back, restore the old app and your data backup together.
 - Studio answers only its own page. If you serve the interface from another address, name that address in `STUDIO_UI_ORIGIN`.
 - Agents can check installed workflows with `studio_recipes`. Only the user can enable extensions. See the [agent checklist](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#for-agents).
 

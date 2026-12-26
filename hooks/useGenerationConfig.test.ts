@@ -255,6 +255,40 @@ describe('reference upload lifecycle', () => {
       ),
     );
     expect(result.current.generationConfig.attachments[1]).toEqual(detail);
+
+    const png = Uint8Array.from(
+      atob(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    vi.mocked(createReferenceHandoff)
+      .mockRejectedValueOnce(new Error('Incomplete PNG'))
+      .mockRejectedValueOnce(new Error('Trailing data'))
+      .mockResolvedValueOnce(handoff('complete'));
+    act(() => {
+      result.current.handlePastedFiles(
+        [new File([png.slice(0, -12)], 'cut.png', { type: 'image/png' })],
+        detail.id,
+      );
+    });
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(
+        'Could not read cut.png. Check the image or choose another file.',
+      ),
+    );
+    expect(result.current.generationConfig.attachments[1]).toEqual(detail);
+    act(() => {
+      result.current.handlePastedFiles(
+        [new File([png, 'extra data'], 'complete.png', { type: 'image/png' })],
+        detail.id,
+      );
+    });
+    await waitFor(() =>
+      expect(result.current.generationConfig.attachments[1]?.localPath).toBe(
+        'D:/library/complete.webp',
+      ),
+    );
     unmount();
   });
 });

@@ -79,6 +79,18 @@ export function buildGeneratedImageContextAttachment(
 }
 const LEGACY_DEFAULT_CODEX_EXECUTION_REASONING_EFFORT = 'low';
 
+// Walk chunk boundaries so trailing data is harmless and an IEND inside image data doesn't count.
+function hasPngEnd(buffer: ArrayBuffer) {
+  const view = new DataView(buffer);
+  let offset = 8; // PNG signature
+  while (offset + 12 <= view.byteLength) {
+    const length = view.getUint32(offset);
+    if (view.getUint32(offset + 4) === 0x49454e44) return length === 0; // IEND
+    offset += 12 + length;
+  }
+  return false;
+}
+
 function toWebpAttachmentName(name: string) {
   const trimmed = name.trim() || 'reference';
   const withoutExt = trimmed.replace(/\.[a-z0-9]+$/i, '');
@@ -542,7 +554,7 @@ export const useGenerationConfig = ({
               // partial preview into a new, apparently complete WebP.
               if (
                 rawDataUrl.startsWith('data:image/png;base64,iVBORw0KGgo') &&
-                (await file.slice(-8, -4).text()) !== 'IEND'
+                !hasPngEnd(await file.arrayBuffer())
               )
                 throw new Error('Incomplete PNG');
               const { dataUrl, width, height } = await createContextImageDataUrl(rawDataUrl);

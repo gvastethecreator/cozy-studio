@@ -17,7 +17,7 @@ import { useLatestRef } from '../hooks/useLatestRef';
 import { requestStudioOpen } from '../hooks/useStudioOpenRequest';
 import { useJobHistory } from '../hooks/useJobHistory';
 import { useConfirmedJobCounts } from '../hooks/useConfirmedJobCounts';
-import { useStudioJobsListClearedAt } from '../hooks/useStudioJobsListClearedAt';
+import type { StudioJobsListState } from '../hooks/useStudioJobsListClearedAt';
 import { useWorkerDiagnostics } from '../hooks/useWorkerDiagnostics';
 import {
   isStudioJobVisibleAfterAttentionClear,
@@ -45,6 +45,7 @@ import {
 } from './ui/menu';
 
 interface QueuePanelProps {
+  jobsList: StudioJobsListState;
   serverJobs?: StudioJob[];
   selectedJobId?: string | null;
   onInspectJob: (jobId: string) => void;
@@ -206,6 +207,7 @@ function QueueWorkerDetails({ worker }: { worker: ReturnType<typeof useWorkerDia
 }
 
 function useQueuePanelData(
+  jobsList: StudioJobsListState,
   serverJobs: StudioJob[],
   onClose: QueuePanelProps['onClose'],
   link: QueuePanelProps['link'],
@@ -241,8 +243,7 @@ function useQueuePanelData(
     view === 'failed' ? 'failed' : view === 'done' ? 'completed' : '',
   );
   const worker = useWorkerDiagnostics();
-  const { clearedAt, clearListedJobs, attentionClearedAt, showAllHistory } =
-    useStudioJobsListClearedAt();
+  const { clearedAt, clearListedJobs, attentionClearedAt, showAllHistory } = jobsList;
   const activeJobs = jobHistory.open.filter(isActiveJob);
   const reviewJobs = jobHistory.open.filter(
     (job) =>
@@ -575,6 +576,7 @@ function QueueJobList({
 
 export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
   ({
+    jobsList,
     serverJobs = EMPTY_SERVER_JOBS,
     selectedJobId,
     onInspectJob,
@@ -587,7 +589,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
   }) => {
     // Memoized: subscribe so job dates and labels follow the language.
     const { t } = useT();
-    const data = useQueuePanelData(serverJobs, onClose, link);
+    const data = useQueuePanelData(jobsList, serverJobs, onClose, link);
     const { panelRef, hasClose, workspaceFilter, jobHistory, worker, view, jobs, activeJobs } =
       data;
     const showsActive = view === 'all' || view === 'active';

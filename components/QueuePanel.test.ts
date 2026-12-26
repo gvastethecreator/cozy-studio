@@ -2,7 +2,8 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QueuePanel } from './QueuePanel';
+import { QueuePanel as ActivityPanel } from './QueuePanel';
+import { useStudioJobsListClearedAt } from '../hooks/useStudioJobsListClearedAt';
 import { QueueBatchCard } from './QueueBatchCard';
 import { useJobHistory } from '../hooks/useJobHistory';
 import type { CatalogImage } from '../packages/shared/src';
@@ -36,6 +37,14 @@ afterEach(() => {
 
 import { summarizePersistentJobs } from '../lib/persistentJobSummary';
 import type { ShellActivityJob } from '../lib/shellActivityJob';
+
+function QueuePanel({
+  clearOnStartup,
+  ...props
+}: Omit<React.ComponentProps<typeof ActivityPanel>, 'jobsList'> & { clearOnStartup?: boolean }) {
+  const jobsList = useStudioJobsListClearedAt(clearOnStartup);
+  return React.createElement(ActivityPanel, { ...props, jobsList });
+}
 
 function job(id: string, status: ShellActivityJob['status']): ShellActivityJob {
   return {
@@ -278,10 +287,17 @@ describe('QueuePanel views', () => {
     });
     render(
       React.createElement(QueuePanel, {
+        clearOnStartup: true,
         onInspectJob: vi.fn(),
         onCancelServerJobs: vi.fn(),
       }),
     );
+    expect(screen.queryByText('Review image')).toBeNull();
+    expect(screen.queryByText('Failed image')).toBeNull();
+    expect(screen.getByText('Completed image')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show cleared jobs' }));
+    expect(screen.getByText('Review image')).toBeTruthy();
+    expect(screen.getByText('Failed image')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear finished and review jobs' }));
     expect(screen.getByText('Running image')).toBeTruthy();
     expect(screen.queryByText('Review image')).toBeNull();

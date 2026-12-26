@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   readStudioJobsAttentionClearedAt,
@@ -42,10 +42,10 @@ export function useStudioJobsListClearedAt(clearReviewJobsOnStartup?: boolean) {
     writeStudioJobsAttentionClearedAt(0);
   }, []);
 
-  return {
-    clearedAt,
-    clearListedJobs,
-    attentionClearedAt,
-    showAllHistory,
-  };
+  return useMemo(
+    () => ({ clearedAt, clearListedJobs, attentionClearedAt, showAllHistory }),
+    [clearedAt, clearListedJobs, attentionClearedAt, showAllHistory],
+  );
 }
+
+export type StudioJobsListState = ReturnType<typeof useStudioJobsListClearedAt>;

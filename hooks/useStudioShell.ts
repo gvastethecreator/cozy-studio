@@ -364,9 +364,10 @@ export function useStudioShell(): StudioShellController {
 
   // Browser session logs are empty here so log-list updates never invalidate the shell.
   // Overlays that display logs subscribe to the log-list context and merge client-side.
-  const { attentionClearedAt: jobsAttentionClearedAt } = useStudioJobsListClearedAt(
+  const jobsList = useStudioJobsListClearedAt(
     studioSettings.data.settingsDomain.settings?.clearReviewJobsOnStartup,
   );
+  const jobsAttentionClearedAt = jobsList.attentionClearedAt;
   const studioRuntime = useStudioRuntime({
     logs: EMPTY_RUNTIME_LOGS,
     log,
@@ -1263,6 +1264,7 @@ export function useStudioShell(): StudioShellController {
       isModalOpen: modal.isModalOpen,
       isQueueOpen: viewState.queue.isOpen,
       setIsQueueOpen: viewState.queue.setIsOpen,
+      jobsList,
       studioJobs: studioRuntime.activity.studioJobs,
       selectedStudioJobId: activitySession.selection.selectedStudioJobId,
       retryPersistentJob: activitySession.selection.retryJob,
@@ -1276,6 +1278,7 @@ export function useStudioShell(): StudioShellController {
       modal.isModalOpen,
       viewState.queue.isOpen,
       viewState.queue.setIsOpen,
+      jobsList,
       studioRuntime.activity.studioJobs,
       activitySession.selection.selectedStudioJobId,
       activitySession.selection.retryJob,

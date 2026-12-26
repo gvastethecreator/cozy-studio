@@ -2,6 +2,7 @@ import { AnimatePresence } from '../../lib/gsapMotion';
 import React from 'react';
 
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
+import type { StudioJobsListState } from '../../hooks/useStudioJobsListClearedAt';
 import type { QueueLink } from '../../hooks/useJobsDeepLink';
 
 const QueuePanel = React.lazy(() =>
@@ -14,6 +15,7 @@ export interface StudioOperationsRailProps {
   isModalOpen: boolean;
   isQueueOpen: boolean;
   setIsQueueOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  jobsList: StudioJobsListState;
   studioJobs: StudioJob[];
   selectedStudioJobId: string | null;
   retryPersistentJob?: (jobId: string) => void;
@@ -30,6 +32,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
   isModalOpen,
   isQueueOpen,
   setIsQueueOpen,
+  jobsList,
   studioJobs,
   selectedStudioJobId,
   retryPersistentJob,
@@ -56,6 +59,7 @@ export const StudioOperationsRail: React.FC<StudioOperationsRailProps> = ({
             fallback={<div className="studio-panel jobs-rail-panel h-full w-full sm:w-[304px]" />}
           >
             <QueuePanel
+              jobsList={jobsList}
               serverJobs={studioJobs}
               selectedJobId={selectedStudioJobId}
               onRetryServerJob={retryPersistentJob}

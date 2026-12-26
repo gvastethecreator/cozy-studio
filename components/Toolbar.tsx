@@ -17,6 +17,7 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select';
+import { filterImageFiles } from '../hooks/useImageInputSurface';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useHelperSuggestions } from '../hooks/useHelpers';
 import { HelperButton } from './prompt/HelperPopover';
@@ -925,8 +926,8 @@ function useToolbarController(props: ToolbarProps) {
         }
         return;
       }
-      const files = Array.from(event.dataTransfer.files).filter((file) =>
-        file.type.startsWith('image/'),
+      const files = filterImageFiles(event.dataTransfer.files, () =>
+        addToast(translate('create.dropZone.unsupported'), 'warning'),
       );
       if (files.length) onFilesDrop(files);
     },
@@ -2212,20 +2213,13 @@ function ToolbarPromptInput({ model }: { model: ToolbarModel }) {
       }}
       onKeyDown={handleKeyDown}
       onPaste={(e) => {
-        const items = e.clipboardData?.items;
-        if (!items) return;
-        const files = Array.from(items as any as Iterable<DataTransferItem>).reduce<File[]>(
-          (acc, item) => {
-            if (!item.type.startsWith('image/')) return acc;
-            const file = item.getAsFile();
-            if (file !== null) acc.push(file);
-            return acc;
-          },
-          [],
+        if (!e.clipboardData.files.length) return;
+        e.stopPropagation();
+        const files = filterImageFiles(e.clipboardData.files, () =>
+          addToast(translate('create.dropZone.unsupported'), 'warning'),
         );
         if (files.length > 0) {
           e.preventDefault();
-          e.stopPropagation();
           onFilesDrop(files);
         }
       }}

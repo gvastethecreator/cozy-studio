@@ -6,8 +6,10 @@ interface UseImageInputSurfaceProps {
   enabled?: boolean;
 }
 
-function filterImageFiles(files: Iterable<File>) {
-  return Array.from(files).filter((file) => file.type.startsWith('image/'));
+export function filterImageFiles(files: FileList, onUnsupported?: () => void) {
+  const images = Array.from(files).filter((file) => file.type.startsWith('image/'));
+  if (images.length < files.length) onUnsupported?.();
+  return images;
 }
 
 // Text and link drags carry no files: the drop hint is only for files. `types` stays readable
@@ -71,16 +73,8 @@ export function useImageInputSurface({
   useEffect(() => {
     if (!enabled) return;
     const handleGlobalPaste = (event: ClipboardEvent) => {
-      const items = event.clipboardData?.items;
-      if (!items) return;
-
-      const files: File[] = [];
-      for (let index = 0; index < items.length; index += 1) {
-        if (!items[index].type.includes('image')) continue;
-        const file = items[index].getAsFile();
-        if (file) files.push(file);
-      }
-
+      if (!event.clipboardData) return;
+      const files = filterImageFiles(event.clipboardData.files, onUnsupported);
       if (files.length > 0) {
         onFiles(files);
       }
@@ -88,7 +82,7 @@ export function useImageInputSurface({
 
     window.addEventListener('paste', handleGlobalPaste);
     return () => window.removeEventListener('paste', handleGlobalPaste);
-  }, [enabled, onFiles]);
+  }, [enabled, onFiles, onUnsupported]);
 
   const handleDragOver = useCallback((event: React.DragEvent) => {
     // Every drag is cancelled here: without it a link or text dropped on the shell would make the
@@ -113,8 +107,7 @@ export function useImageInputSurface({
       dragDepth.current = 0;
       setIsDragging(false);
 
-      const files = filterImageFiles(event.dataTransfer.files as Iterable<File>);
-      if (files.length < event.dataTransfer.files.length) onUnsupported?.();
+      const files = filterImageFiles(event.dataTransfer.files, onUnsupported);
       if (files.length > 0) {
         onFiles(files);
       }

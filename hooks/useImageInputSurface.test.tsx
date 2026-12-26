@@ -92,4 +92,7 @@ it('cancels drags that carry no files without showing the drop hint', () => {
   fireEvent.drop(surface, { dataTransfer: { files: [image, new File(['text'], 'notes.txt')] } });
   expect(onUnsupported).toHaveBeenCalledOnce();
   expect(onFiles).toHaveBeenCalledWith([image]);
+  fireEvent.paste(surface, { clipboardData: { files: [new File(['text'], 'notes.txt'), image] } });
+  expect(onUnsupported).toHaveBeenCalledTimes(2);
+  expect(onFiles).toHaveBeenNthCalledWith(2, [image]);
 });

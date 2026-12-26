@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCredits } from '../lib/chatgptUsageCopy';
+import { providerBrandChipLabel } from '../lib/providerBrand';
 import { useT } from '../lib/i18n';
 import {
   registerWildcardCombinationConfirmer,
@@ -41,7 +42,9 @@ export function WildcardCombinationConfirmation() {
   const perImage = useChatgptCreditCost(plan?.providerId === 'chatgpt')?.find(
     (cost) => cost.imageModel === plan?.model,
   )?.perImage;
-  const details = plan ? [[plan.providerId, plan.model].filter(Boolean).join(' · ')] : [];
+  const details = plan
+    ? [[providerBrandChipLabel(plan.providerId), plan.model].filter(Boolean).join(' · ')]
+    : [];
   if (plan && plan.providerId !== 'dry_run')
     details.push(
       plan.providerId === 'chatgpt' && perImage != null

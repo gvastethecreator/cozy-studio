@@ -79,7 +79,7 @@ function isAllowedResultUrl(raw: string, baseUrl: string) {
   }
 }
 
-function retryDelaySeconds(response: Response) {
+function retryDelaySeconds(response: Pick<Response, 'status' | 'headers'>) {
   const value = response.headers.get('Retry-After')?.trim();
   if (response.status !== 429 || !value) return null;
   const date = new Date(value);

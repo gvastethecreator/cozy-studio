@@ -25,7 +25,7 @@ export function buildLegacyWorkspaceSnapshotFromCatalog(
       workspaceId: firstEntry.workspaceId || 'default',
       config: {
         ...config,
-        prompt: portablePrompt(config.prompt),
+        prompt: config.prompt && portablePrompt(config.prompt),
         recipeParams: isRecord(recipeParams) ? recipeParams : null,
         attachments: [],
       },

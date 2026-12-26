@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import type { LibraryFilters } from '../hooks/useLibraryUrlState';
 import { formatNumber, useT } from '../lib/i18n';
 import { formatCatalogSearchTag, parseCatalogSearch } from '../packages/shared/src';
-import { queryCatalog } from '../services/studio-api/catalog';
+import { CATALOG_ORGANIZATION_CHANGED, queryCatalog } from '../services/studio-api/catalog';
 import Tooltip from './StudioTooltip';
 
 export interface LibraryFilterChip {
@@ -125,7 +125,7 @@ export function useLibraryViewCounts(
   const [loaded, setLoaded] = useState<(LibraryViewCounts & { scopeKey: string }) | null>(null);
   useEffect(() => {
     if (!enabled) return;
-    let active = true;
+    let request = 0;
     const count = async (origin: 'all' | 'outputs') => {
       const page = await queryCatalog(
         scopeKey === '@trash'
@@ -136,15 +136,21 @@ export function useLibraryViewCounts(
       );
       return page.total;
     };
-    Promise.all([count('all'), count('outputs')]).then(
-      ([all, outputs]) => {
-        if (active) setLoaded({ scopeKey, all, outputs });
-      },
-      // Without counts the chips and Clear filters still work.
-      () => undefined,
-    );
+    // A change outside the filter leaves the result count (revision) unchanged.
+    const refresh = async () => {
+      const current = ++request;
+      try {
+        const [all, outputs] = await Promise.all([count('all'), count('outputs')]);
+        if (request === current) setLoaded({ scopeKey, all, outputs });
+      } catch {
+        // Without counts the chips and Clear filters still work.
+      }
+    };
+    void refresh();
+    window.addEventListener(CATALOG_ORGANIZATION_CHANGED, refresh);
     return () => {
-      active = false;
+      request++;
+      window.removeEventListener(CATALOG_ORGANIZATION_CHANGED, refresh);
     };
   }, [scopeKey, enabled, revision]);
   if (!enabled) return null;

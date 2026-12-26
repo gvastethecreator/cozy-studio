@@ -2207,6 +2207,11 @@ function StyleCompositionControls({
                 <StyleAdvancedControlsPanel
                   selectedStyles={selectedStyles}
                   selectedStyleLayers={selectedStyleLayers}
+                  preserveCamera={
+                    !intentionalStylesV1 &&
+                    referenceImages.length > 0 &&
+                    model.intentionalMode === 'preserve'
+                  }
                   onToggleStyleEnabled={toggleSelectedStyleEnabled}
                   onToggleField={toggleSelectedStyleField}
                   onUpdateFieldWeight={updateSelectedStyleFieldWeight}

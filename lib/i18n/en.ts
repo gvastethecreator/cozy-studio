@@ -5014,6 +5014,8 @@ export const en = {
   'styleBrowser.addedToPrompt': 'Style added to the workflow prompt.',
   'styleBrowser.uploadReferences': 'Upload reference images',
   'styleBrowser.loading.editor': 'Loading style editor',
+  'styleBrowser.advanced.preserveCamera':
+    'Preserve keeps the camera of the reference. Choose Reinterpret to change it.',
   'styleBrowser.advanced.title': 'Advanced layers',
   'styleBrowser.advanced.active': { one: '{count} active', other: '{count} active' },
   'styleBrowser.advanced.close': 'Close advanced layers',

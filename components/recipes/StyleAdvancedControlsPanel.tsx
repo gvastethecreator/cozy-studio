@@ -38,6 +38,7 @@ function styleSlotName(preset: StyleRuntimePreset) {
 interface StyleAdvancedControlsPanelProps {
   selectedStyles: SelectedStyleSlot[];
   selectedStyleLayers: SelectedStyleLayer[];
+  preserveCamera: boolean;
   onToggleStyleEnabled: (presetId: string) => void;
   onToggleField: (presetId: string, fieldId: StyleLayerFieldId) => void;
   onUpdateFieldWeight: (presetId: string, fieldId: StyleLayerFieldId, weight: number) => void;
@@ -47,6 +48,7 @@ interface StyleAdvancedControlsPanelProps {
 export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProps> = ({
   selectedStyles,
   selectedStyleLayers,
+  preserveCamera,
   onToggleStyleEnabled,
   onToggleField,
   onUpdateFieldWeight,
@@ -128,16 +130,23 @@ export const StyleAdvancedControlsPanel: React.FC<StyleAdvancedControlsPanelProp
               <div className="grid gap-2">
                 {STYLE_LAYER_FIELD_DEFINITIONS.map((field) => {
                   const fieldState = layer.fields[field.id];
-                  const fieldEnabled = enabled && fieldState.enabled;
+                  const cameraHint =
+                    preserveCamera && field.id === 'cameraComposition'
+                      ? t('styleBrowser.advanced.preserveCamera')
+                      : undefined;
+                  const fieldEnabled = enabled && fieldState.enabled && !cameraHint;
                   return (
                     <div
                       key={field.id}
+                      data-tooltip={cameraHint}
                       className="grid grid-cols-[4.9rem_minmax(0,1fr)] items-center gap-2 rounded-[var(--wb-radius)] border border-border bg-[color:var(--wb-well)] p-1.5"
                     >
                       <Button
                         variant="ghost"
                         type="button"
                         onClick={() => onToggleField(slot.preset.id, field.id)}
+                        disabled={!enabled || Boolean(cameraHint)}
+                        aria-description={cameraHint}
                         aria-pressed={fieldEnabled}
                         className={`h-7 rounded-[var(--wb-radius)] border px-2 text-left text-[length:var(--wbp-label)] font-semibold tracking-normal transition-colors ${
                           fieldEnabled

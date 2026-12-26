@@ -44,6 +44,7 @@ vi.mock('../services/studio-api/wildcards', async (original) => ({
   listWildcardIds: vi.fn(async () => ({ revision: 1, lists: [] })),
   resolveWildcardPrompt: vi.fn(async () => ({
     combinations: { count: 25, tooMany: true, limit: 16 },
+    issues: [],
   })),
 }));
 
@@ -239,13 +240,22 @@ describe('Toolbar composer chrome', () => {
     expect(props.onGenerate).not.toHaveBeenCalled();
 
     vi.mocked(resolveWildcardPrompt).mockResolvedValueOnce({
+      combinations: { count: 2, tooMany: false, limit: 16 },
+      issues: [{ code: 'wildcard_invalid', reason: 'Wildcard lists call each other.' }],
+    } as never);
+    typePrompt(document.querySelector('[data-prompt-editor]')!, 'A {red|blue} @{cycle}');
+    await screen.findByText(/Wildcard lists call each other/);
+    expect(generate()).toHaveProperty('disabled', true);
+    vi.mocked(resolveWildcardPrompt).mockResolvedValueOnce({
       combinations: { count: 6, tooMany: false, limit: 16 },
+      issues: [],
     } as never);
     typePrompt(
       document.querySelector('[data-prompt-editor]')!,
       'A {red|blue} {big|small|old} boat',
     );
     await waitFor(() => expect(generate().textContent).toContain('6 images'));
+    expect(generate()).toHaveProperty('disabled', false);
   });
 
   it('keeps prompt edits debounced and discards a pending edit when a saved prompt is loaded', () => {

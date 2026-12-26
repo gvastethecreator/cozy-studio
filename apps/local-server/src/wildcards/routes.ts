@@ -157,7 +157,7 @@ export async function rollWildcards(
     });
     return { index: position, text: result.text, picks: result.picks, issues: result.issues };
   });
-  const issues = results[0]?.issues ?? [];
+  const issues = results.find((result) => result.issues.length)?.issues ?? [];
   return {
     seed,
     template,

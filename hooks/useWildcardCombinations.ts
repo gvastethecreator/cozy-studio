@@ -11,6 +11,7 @@ export interface WildcardCombinationCount {
   tooMany: boolean;
   /** The most one batch holds. */
   limit: number;
+  issue?: string;
 }
 
 const COUNTING: WildcardCombinationCount = { count: null, tooMany: false, limit: 0 };
@@ -49,8 +50,8 @@ export function useWildcardCombinations(
     let timer = 0;
     const count = () =>
       resolveWildcardPrompt({ ...input.current, mode: 'everyCombination' }).then(
-        ({ combinations }) => {
-          if (current) setKnown({ key, ...combinations });
+        ({ combinations, issues }) => {
+          if (current) setKnown({ key, ...combinations, issue: issues[0]?.reason });
         },
         () => {
           if (current) timer = window.setTimeout(count, RETRY_MS);

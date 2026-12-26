@@ -474,6 +474,13 @@ function useToolbarController(props: ToolbarProps) {
           message: localizedServerText(gateway.locked, t('server.neon.absent')),
         }
       : null;
+  const wildcardBlock: typeof providerGenerateBlock = combinations?.issue
+    ? {
+        code: 'wildcard_invalid',
+        message: combinations.issue,
+        short: t('composer.require.checkPrompt'),
+      }
+    : null;
   const generateBlock = serverLost
     ? {
         code: 'studio_offline',
@@ -492,6 +499,7 @@ function useToolbarController(props: ToolbarProps) {
           ? { ...providerMismatch, short: t('create.block.incompatible') }
           : (providerGenerateBlock ??
             comfyModelBlock ??
+            wildcardBlock ??
             (combinations?.tooMany && combinations.count !== null
               ? {
                   code: 'wildcard_limit',
@@ -818,7 +826,7 @@ function useToolbarController(props: ToolbarProps) {
   const outputDetails: string[] = [];
   if (makesModel) {
     outputLabel = t('jobs.task.model_generate');
-  } else if (outputCount === null || combinations?.tooMany) {
+  } else if (outputCount === null || combinations?.tooMany || wildcardBlock) {
     outputLabel = t('create.output.everyCombination');
   } else if (isGoogleUpscale && !activeRecipe) {
     outputLabel = generationConfig.googleImageOptions?.previousInteractionId?.trim()

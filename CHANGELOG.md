@@ -8,6 +8,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- Every combination checks the whole batch for broken wildcard lists before you send it.
 - Agent imports explain the 40 million pixel limit when a reference is too large.
 - Create rejects unreadable drops and pastes and keeps the reference you tried to replace.
 - Closing a review returns keyboard focus to the button that opened it.

@@ -27,7 +27,7 @@ Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or
 | Images                                      | `Pictures\Cozy Studio`, or your folder | `Pictures\Cozy Studio`, or your folder                                            |
 | Local settings                              | `app\.env.local`                       | `.env.local`                                                                      |
 
-If Studio cannot verify the previous queue after an upgrade, restore or temporary file cleanup, it puts pending jobs in **Review**. Check for existing results first. Use **Resume** for a recoverable result. Otherwise, if you still need the image, choose **Mark as failed** and then **Retry**. A new request may cost money.
+If Studio cannot verify the previous queue after an upgrade, restore or temporary file cleanup, it puts pending jobs in **Jobs → To review**. Check for existing results first. Use **Resume** for a recoverable result. Otherwise, if you still need the image, choose **Mark as failed** and then **Retry**. A new request may cost money.
 
 The Library export in Settings is not a full backup: it saves one workspace.
 

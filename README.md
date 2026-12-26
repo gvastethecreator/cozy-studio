@@ -81,7 +81,7 @@ To add one later, open **Create → Workflow → Add workflows**. Use **Settings
 
 ## First image
 
-1. Sign in with ChatGPT from the welcome screen or **Settings → Providers**. Codex CLI is not required for this connection.
+1. Choose **Make images → Sign in with ChatGPT** in the setup guide, or open **Settings → Providers** and choose **Sign in** on the ChatGPT row. Codex CLI is not required for this connection.
 2. Open **Create** and choose **Default** in the workflow picker.
 3. Write a prompt. Optionally add a reference or open the style catalog and choose up to five styles.
 4. Check the provider and model in the Create footer, then select **Generate**.

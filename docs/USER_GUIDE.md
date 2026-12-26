@@ -391,7 +391,9 @@ A helper is a short guide for writing prompts: what to name, what to leave to th
 
 **Styles** opens on every installed style. The chips above the grid narrow it: your recent, favorite and own styles, the styles of this workspace, or a category of your packs. A category shows its groups in a second row. The search looks inside the chip you chose. **Packs** opens one pack or the pack settings. The style panel in Create works the same way.
 
-Each card shows its image, its name and whose work it follows. Select a card to open the style: its examples come first, then one sentence about it, and **Full prompt** holds the whole recipe with a copy button. **Use this style** adds it to your mix. The menu beside it uses the style as a prompt or makes your own copy. Select an example to see it large, with zoom, download, its prompt and any original metadata. Full cards show when they are installed. **Style prompt** marks the preset instructions when the image has no embedded original prompt.
+Cards show the style name and a preview when available. Select a card to open the style: its examples come first, then one sentence about it, and **Full prompt** holds the whole recipe with a copy button. **Use this style** adds it to your mix. The menu beside it uses the style as a prompt or makes your own copy. Choose **Use in Create** above the grid to open **Default** with your mix. Select an example to see it large, with zoom, download, its prompt and any original metadata. Full cards show when they are installed. **Style prompt** marks the preset instructions when the image has no embedded original prompt.
+
+With a reference, **Preserve** keeps its camera and framing. Choose **Reinterpret** to adjust **Camera** in **Advanced layers**. **Save mix** keeps your layers, intensities and exclusions for other workspaces.
 
 ### Backgrounds and transparency
 

@@ -75,7 +75,9 @@ After setup, an agent can drive Studio through the `cozy-studio-mcp` server: che
 
 ## Choose your workflows
 
-Default and Styles are built in. On first start, Studio downloads compatible starter workflows from the official catalog and installs them **turned off**. In **Review starter workflows**, uncheck any you don’t want, review the permissions and enable your selection. Choose **Skip** to leave them all off.
+Default and Styles are built in. Open **Styles** from the navigation rail and choose **Use in Create** after selecting a style.
+
+On first start, Studio downloads compatible starter workflows from the official catalog and installs them **turned off**. In **Review starter workflows**, uncheck any you don’t want, review the permissions and enable your selection. Choose **Skip** to leave them all off.
 
 To add one later, open **Create → Workflow → Add workflows**. Use **Settings → Extensions** to turn an installed workflow back on. Offline, you can use installed workflows with their available local resources. Downloads need a connection. See [Workflows](docs/USER_GUIDE.md#workflows) or [Upgrading](docs/UPGRADING.md#what-changes-on-the-first-start).
 
@@ -83,8 +85,8 @@ To add one later, open **Create → Workflow → Add workflows**. Use **Settings
 
 1. Choose **Make images → Sign in with ChatGPT** in the setup guide, or open **Settings → Providers** and choose **Sign in** on the ChatGPT row. Codex CLI is not required for this connection.
 2. Open **Create** and choose **Default** in the workflow picker.
-3. Write a prompt. Optionally add a reference or open the style catalog and choose up to five styles.
-4. Check the provider and model in the Create footer, then select **Generate**.
+3. Write a prompt. To use an existing image, choose **Add → From the Library** under **References**. Choose **Add a style** to mix up to five styles.
+4. Check the provider and model in the Create footer, then select **Generate 1 image**.
 5. Find the result in **Library** and in your images folder. Open the viewer to inspect the image, reuse its prompt or download it.
 
 The setup guide shows the images destination and what is still left to set up. If setup is blocked, see [Troubleshooting](docs/TROUBLESHOOTING.md) or ask an agent to use the [setup skill](skills/cozy-studio-setup/SKILL.md).

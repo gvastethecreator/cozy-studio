@@ -2773,6 +2773,7 @@ export const en = {
   'viewer.variationCancelled': 'Variation cancelled. Nothing was sent.',
   'viewer.editorLoadFailed': 'Could not load the image editor.',
   'viewer.editorLoading': 'Loading editor',
+  'composer.google.upscaleInputs': 'Upscale ignores the prompt, exclusions and styles.',
   'composer.google.upscaleChip': 'Upscale',
   'composer.google.svgChip': 'Layered SVG',
   'composer.google.chainChip': 'Continuing interaction',

@@ -2841,6 +2841,7 @@ export const es: Dictionary = {
   'viewer.variationCancelled': 'Variación cancelada. No se envió nada.',
   'viewer.editorLoadFailed': 'No se pudo cargar el editor de imágenes.',
   'viewer.editorLoading': 'Cargando el editor',
+  'composer.google.upscaleInputs': 'El escalado ignora el prompt, las exclusiones y los estilos.',
   'composer.google.upscaleChip': 'Escalado',
   'composer.google.svgChip': 'SVG por capas',
   'composer.google.chainChip': 'Continuando interacción',

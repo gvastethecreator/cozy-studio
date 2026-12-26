@@ -590,6 +590,11 @@ export function ToolbarActiveGoogleChips({
           </button>
         </span>
       ))}
+      {options.operation === 'upscale' && (
+        <span className="studio-muted text-xs" role="status">
+          {t('composer.google.upscaleInputs')}
+        </span>
+      )}
     </div>
   );
 }

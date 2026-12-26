@@ -53,7 +53,6 @@ export function portableParameter(value: unknown, depth = 0): unknown {
   );
 }
 
-/** Recipe parameters are data, never a portable source-asset reference. */
 // Catalog prompts can include the instructions Studio appended for a local provider.
 // A workspace archive must not carry the absolute paths of its inputs.
 export function portablePrompt(prompt: string) {
@@ -61,6 +60,7 @@ export function portablePrompt(prompt: string) {
   return start === -1 ? prompt : prompt.slice(0, start);
 }
 
+/** Recipe parameters are data, never a portable source-asset reference. */
 export function portableGenerationConfig(config: unknown): Record<string, unknown> {
   if (!isRecord(config)) return {};
   const result: Record<string, unknown> = {};

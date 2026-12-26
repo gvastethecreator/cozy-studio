@@ -10,7 +10,7 @@ import { moveCatalogImageFile, updateCatalogImageFileSize } from './catalog';
 import { moveImageToWorkspace } from './workspaceFolders';
 import { waitForCatalogColorAnalysis } from './catalogColors';
 import { createCatalogRoutes } from './catalogRoutes';
-import { createCatalogCommands } from './catalogCommands';
+import { createCatalogCommands, type CreateCatalogCommandsDependencies } from './catalogCommands';
 import {
   createDefaultCatalogStore,
   type QueryCatalogFilters,
@@ -143,8 +143,8 @@ function createRoutes(
     format: 'png' as const,
   }),
   openFolder?: (filePath: string) => Promise<void>,
-  updateImage: StudioCatalogStore['updateCatalogImage'] = (...args) =>
-    store.updateCatalogImage(...args),
+  updateImage: CreateCatalogCommandsDependencies['updateCatalogImage'] = (id, patch) =>
+    store.updateCatalogImage(id, patch),
 ) {
   return createCatalogRoutes({
     catalogStore: store,
@@ -796,16 +796,20 @@ describe('catalog routes', () => {
       ]),
     };
     // The app's move path, with a row write that fails for one image.
-    const routes = createRoutes(store, undefined, undefined, (id, patch) =>
+    const routes = createRoutes(store, undefined, undefined, (id, patch, operationId) =>
       moveImageToWorkspace(
         id,
         { ...patch, workspaceId: patch.workspaceId ?? null },
         {
           layout,
           getImage: (imageId) => store.getCatalogImage(imageId),
-          updateImage: (imageId, update) => {
+          updateImage: (imageId, update, originalPath) => {
             if (imageId === 'locked') throw new Error('database is locked');
-            return store.updateCatalogImage(imageId, update);
+            return store.updateCatalogImage(
+              imageId,
+              update,
+              operationId ? { operationId, originalPath } : undefined,
+            );
           },
           moveFile: moveCatalogImageFile,
         },

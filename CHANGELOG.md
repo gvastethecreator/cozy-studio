@@ -73,6 +73,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Generate** is dimmed while something is missing, and the line below says what (Create).
 - **Provider errors** give a short reason. Open the job for the details Studio can show (Activity).
 - If you cancel while Studio sends a request, it checks which images went through before you try again (Create).
+- After you restore a backup, waiting jobs go to **Review** instead of running again on their own. The first start after this update does the same with jobs left waiting (Activity).
+- Codex has 90 seconds to start on a busy computer. If its answer gets lost, Studio asks you to check before it sends the image again (Activity).
+- When Antigravity takes too long to list its models, Studio says so instead of asking you to install it and sign in (Settings → Providers).
 - **Smart collections by color** show their real number without opening them first. A “…” means Studio is still reading the colors (Library → Collections).
 - **Restore all** is the main button in the Trash, with Undo. Emptying it asks in one sentence (Trash).
 - **The Trash has its own selection.** Images you selected in the Library no longer appear there with **Delete permanently**, and it forgets its selection when you leave (Trash).

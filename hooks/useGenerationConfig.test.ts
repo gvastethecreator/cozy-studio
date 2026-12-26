@@ -9,6 +9,7 @@ import {
   prepareGenerationConfigForPersist,
   useGenerationConfig,
 } from './useGenerationConfig';
+import { createContextImageDataUrl } from '../utils/imageUtils';
 import { createReferenceHandoff } from '../services/studio-api/jobs';
 import manifest from '../apps/local-server/test-fixtures/extensions/example.fixture-workflow/extension.json';
 import type { CodeExtensionListWorkflow } from '../packages/shared/src/extensionApi/api';
@@ -240,6 +241,20 @@ describe('reference upload lifecycle', () => {
     expect(
       result.current.generationConfig.attachments.map((attachment) => attachment.name),
     ).toEqual(['Frame 0 (Anchor)', 'detail.webp']);
+    vi.mocked(createReferenceHandoff).mockRejectedValueOnce(new Error('Invalid image'));
+    vi.mocked(createContextImageDataUrl).mockRejectedValueOnce(new Error('Decode failed'));
+    act(() =>
+      result.current.handlePastedFiles(
+        [new File([], 'broken.png', { type: 'image/png' })],
+        detail.id,
+      ),
+    );
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(
+        'Could not read broken.png. Check the image or choose another file.',
+      ),
+    );
+    expect(result.current.generationConfig.attachments[1]).toEqual(detail);
     unmount();
   });
 });

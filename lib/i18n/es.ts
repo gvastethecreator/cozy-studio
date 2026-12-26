@@ -74,6 +74,7 @@ export const es: Dictionary = {
     'Studio actualizó sus rutas guardadas. Archivos de imagen que no están en la carpeta: {count}.',
   'image.copiedToClipboard': 'Imagen copiada al portapapeles',
   'create.dropZone.title': 'Suelta las imágenes para añadirlas',
+  'create.dropZone.unreadable': 'No se pudo leer {name}. Revisa la imagen o elige otro archivo.',
   'create.dropZone.unsupported': 'Se omitieron archivos. Suelta solo imágenes.',
   'create.dropZone.skipped': {
     one: 'Se omitió una imagen. El límite es {limit}. Prueba con menos imágenes.',

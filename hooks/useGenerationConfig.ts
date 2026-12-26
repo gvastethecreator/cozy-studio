@@ -487,6 +487,9 @@ export const useGenerationConfig = ({
         );
       }
       if (!filesToProcess.length) return;
+      const replaced = generationConfigRef.current.attachments.find(
+        (item) => item.id === replaceId && !item.isProcessing,
+      );
       if (replaceId) {
         const preview = uploadPreviews.current.get(replaceId);
         if (preview) URL.revokeObjectURL(preview);
@@ -535,18 +538,14 @@ export const useGenerationConfig = ({
               : null;
             if (!uploadPreviews.current.has(pendingAttachment.id)) return;
             if (!attachment) {
-              const contextImage = await createContextImageDataUrl(rawDataUrl).catch((error) => {
-                log(
-                  `WebP conversion failed for "${file.name}": ${formatErrorMessage(error)}. Using original image for handoff.`,
-                );
-                return {
-                  dataUrl: rawDataUrl,
-                  width: null,
-                  height: null,
-                  fileSizeBytes: rawDataUrl.length,
-                };
-              });
-              const dataUrl = contextImage.dataUrl;
+              // Browsers can display part of a truncated PNG. Don't turn that
+              // partial preview into a new, apparently complete WebP.
+              if (
+                rawDataUrl.startsWith('data:image/png;base64,iVBORw0KGgo') &&
+                (await file.slice(-8, -4).text()) !== 'IEND'
+              )
+                throw new Error('Incomplete PNG');
+              const { dataUrl, width, height } = await createContextImageDataUrl(rawDataUrl);
               if (!uploadPreviews.current.has(pendingAttachment.id)) return;
               const browserAttachment: Attachment = {
                 id: pendingAttachment.id,
@@ -555,9 +554,7 @@ export const useGenerationConfig = ({
                   : file.name,
                 dataUrl,
                 strength: pendingAttachment.strength,
-                ...(contextImage.width && contextImage.height
-                  ? { width: contextImage.width, height: contextImage.height }
-                  : {}),
+                ...(width && height ? { width, height } : {}),
               };
               attachment = browserAttachment;
               if (isInlineImageDataUrl(dataUrl)) {
@@ -592,10 +589,11 @@ export const useGenerationConfig = ({
           } catch (err) {
             if (!uploadPreviews.current.has(pendingAttachment.id)) return;
             log(`Failed to read attachment "${file.name}": ${formatErrorMessage(err)}`);
+            notifyRef.current?.(t('create.dropZone.unreadable', { name: file.name }));
             setGenerationConfig((prev) => ({
               ...prev,
-              attachments: prev.attachments.filter(
-                (current) => current.id !== pendingAttachment.id,
+              attachments: prev.attachments.flatMap((current) =>
+                current.id !== pendingAttachment.id ? [current] : replaced ? [replaced] : [],
               ),
             }));
           }

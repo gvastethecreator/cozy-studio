@@ -76,6 +76,7 @@ export const en = {
     'Studio updated its saved paths. Image files that are not in the folder: {count}.',
   'image.copiedToClipboard': 'Image copied to clipboard',
   'create.dropZone.title': 'Drop images to add them',
+  'create.dropZone.unreadable': 'Could not read {name}. Check the image or choose another file.',
   'create.dropZone.unsupported': 'Some files were skipped. Drop image files only.',
   'create.dropZone.skipped': {
     one: 'One image was skipped. The limit is {limit}. Try fewer images.',

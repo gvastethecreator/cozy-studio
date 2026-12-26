@@ -8,6 +8,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- Create rejects unreadable drops and pastes and keeps the reference you tried to replace.
 - Closing a review returns keyboard focus to the button that opened it.
 - Changing the language keeps your object mask, even while it’s being calculated.
 - Choose a provider for this draft in Create. Change the default separately in Settings.

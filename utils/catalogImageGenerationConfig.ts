@@ -1,4 +1,5 @@
 import type { CatalogImage, Job } from '../packages/shared/src/types';
+import { isCustomProviderId } from '../packages/shared/src/customProviders';
 import { parsePromptTransport } from '../packages/shared/src/promptTransport';
 import { getGenerationRequirement } from '../packages/shared/src/generationRequirements';
 import { isCodexHttpImageModel } from '../packages/shared/src/codexExecutionContract';
@@ -227,7 +228,11 @@ export function buildGenerationConfigFromCatalogImage(
 /** What a job asked for, as Create settings. A job from before saved specs has only its prompt. */
 export function buildGenerationConfigFromJob(job: Job): ImageGenerationConfig {
   const spec = job.sourceSpec;
-  return buildGenerationConfigFromCatalogImage({
+  const provider = job.providerId ?? spec?.providerId;
+  const model = job.execution?.model;
+  const options = job.execution?.providerOptions;
+  const image = options?.chatgpt ?? options?.codex;
+  const config = buildGenerationConfigFromCatalogImage({
     id: job.id,
     jobId: job.id,
     providerId: job.providerId,
@@ -244,9 +249,23 @@ export function buildGenerationConfigFromJob(job: Job): ImageGenerationConfig {
       imageSize: spec.output.imageSize,
       outputMimeType: spec.output.mimeType,
       outputBackground: spec.output.background,
-      executionModel: job.execution?.model,
+      executionModel: model,
+      codexImageModel: image?.imageModel ?? image?.image?.model,
+      googleImageModel: provider === 'google' ? model : undefined,
+      googleImageOptions: options?.google,
+      antigravityModel: provider === 'antigravity' ? model : undefined,
       executionReasoningEffort: job.execution?.reasoningEffort,
       executionSpeed: job.execution?.serviceTier ?? 'standard',
     },
   });
+  if (provider) {
+    config.draftProviderId = provider;
+    if (provider === 'neon') config.neonModel = model;
+    if (isCustomProviderId(provider)) {
+      config.customModel = model;
+      if (options?.workflowControls)
+        config.workflowControlValues = { [provider]: options.workflowControls };
+    }
+  }
+  return config;
 }

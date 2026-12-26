@@ -15,6 +15,9 @@ import { requestStudioOpen } from './useStudioOpenRequest';
 const loadStyleRuntimePack = vi.hoisted(() => vi.fn());
 vi.mock('../components/recipes/stylesData', () => ({ loadStyleRuntimePack }));
 
+const getStudioJobDetail = vi.hoisted(() => vi.fn());
+vi.mock('../services/studio-api/jobs', () => ({ getStudioJobDetail }));
+
 const getCatalogImageDetail = vi.hoisted(() => vi.fn());
 vi.mock('../services/studio-api/catalog', () => ({ getCatalogImageDetail }));
 
@@ -229,6 +232,24 @@ describe('useExtensionOpenRequests style handoff', () => {
 
     expect(loadSettings).toHaveBeenCalledTimes(1);
     expect(loadSettings.mock.calls[0][0]).toMatchObject({ prompt: 'new' });
+
+    getStudioJobDetail.mockResolvedValueOnce({
+      job: {
+        id: 'failed',
+        providerId: 'custom.fixture',
+        execution: { model: 'second' },
+        originalPrompt: 'sky',
+      },
+    });
+    act(() => {
+      requestStudioOpen({ kind: 'job', jobId: 'failed' });
+    });
+    await waitFor(() => expect(loadSettings).toHaveBeenCalledTimes(2));
+    expect(loadSettings.mock.calls[1][0]).toMatchObject({
+      prompt: 'sky',
+      draftProviderId: 'custom.fixture',
+      customModel: 'second',
+    });
     expect(addToast).not.toHaveBeenCalled();
   });
 });

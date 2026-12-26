@@ -515,6 +515,20 @@ export function renameCollectionWithFolder<Renamed>(
        WHERE folder_collection_id = ? AND is_deleted = 0 AND library_id = ?`,
     )
     .all(collectionId, layout.libraryId) as { id: string; file_path: string }[];
+  // Keep the recorded folder name until every file can follow it. Otherwise
+  // restoring a missing folder makes the next move nest it under the new name.
+  const missing = images.find(
+    (image) => isInside(oldDir, image.file_path) && !existsSync(image.file_path),
+  );
+  if (missing) {
+    const error =
+      'An image file is missing. Restore it to its original folder before renaming the collection.';
+    return {
+      error,
+      errorText: serverText('library.imageFileMissing'),
+      failed: [{ id: missing.id, message: error }],
+    };
+  }
   const operationId = createOperation(collection.workspace_id);
   const moved: { id: string; from: string; to: string }[] = [];
   const putBack = () => {
@@ -533,7 +547,7 @@ export function renameCollectionWithFolder<Renamed>(
     return failed;
   };
   for (const image of images) {
-    if (!isInside(oldDir, image.file_path) || !existsSync(image.file_path)) continue;
+    if (!isInside(oldDir, image.file_path)) continue;
     const target = freePath(path.join(newDir, path.relative(oldDir, image.file_path)));
     try {
       moveFile(image.id, target, operationId);

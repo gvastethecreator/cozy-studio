@@ -673,6 +673,13 @@ describe('File Move Log', () => {
         createOperation: (id) => createFileMoveOperation('collection-rename', id),
       });
 
+    const folder = path.join(root, 'Heroes', 'Sketches');
+    const outside = path.join(root, 'moved-outside-studio');
+    renameSync(folder, outside);
+    expect(rename()).toMatchObject({ errorText: { code: 'library.imageFileMissing' } });
+    expect(readCollectionFolderMembers(sketches)).toMatchObject({ folder: 'Sketches' });
+    renameSync(outside, folder);
+
     // One file cannot move: the moved ones go back and the collection keeps its name.
     expect(rename('b')).toMatchObject({ failed: [{ id: 'b', message: 'locked' }] });
     expect(where('a')).toEqual(['Heroes', 'Sketches', '2026-12-10', 'a.png']);

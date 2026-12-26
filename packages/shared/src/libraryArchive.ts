@@ -56,7 +56,7 @@ export function portableParameter(value: unknown, depth = 0): unknown {
 /** Recipe parameters are data, never a portable source-asset reference. */
 // Catalog prompts can include the instructions Studio appended for a local provider.
 // A workspace archive must not carry the absolute paths of its inputs.
-function portablePrompt(prompt: string) {
+export function portablePrompt(prompt: string) {
   const start = prompt.lastIndexOf(`\n\n${LOCAL_REFERENCE_HEADER}\n1. Reference image: `);
   return start === -1 ? prompt : prompt.slice(0, start);
 }

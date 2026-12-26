@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Workspace metadata JSON leaves out local paths and reference images.
 - Failed jobs point to the prompt or model settings to check before retrying.
 - Jobs in Review explain when the provider returned no image or an unreadable one.
 - An unreadable provider image no longer appears as a finished job with a broken tile.

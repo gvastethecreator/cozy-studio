@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogImage } from '../packages/shared/src';
+import { LOCAL_REFERENCE_HEADER } from '../packages/shared/src/promptTransport';
 import { createCatalogView } from './studioCatalogView';
 import { buildLegacyWorkspaceSnapshotFromCatalog } from './studioLegacyWorkspaceSnapshotExport';
 
@@ -38,13 +39,28 @@ function catalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage {
 describe('studioLegacyWorkspaceSnapshotExport', () => {
   it('builds legacy workspace snapshots from grouped Catalog Entries', () => {
     const view = createCatalogView([
-      catalogImage({ id: 'newer', batchId: 'batch-a', createdAt: '2026-05-24T00:00:02.000Z' }),
+      catalogImage({
+        id: 'newer',
+        batchId: 'batch-a',
+        generationConfig: {
+          prompt: `Summer\n\n${LOCAL_REFERENCE_HEADER}\n1. Reference image: C:/library/source.png`,
+          recipeParams: { count: 2, mask: 'C:/library/mask.png' },
+          attachments: [{ role: 'reference', dataUrl: 'data:image/png;base64,AAAA' }],
+        },
+        createdAt: '2026-05-24T00:00:02.000Z',
+      }),
       catalogImage({ id: 'older', batchId: 'batch-a', createdAt: '2026-05-24T00:00:01.000Z' }),
     ]);
 
     const batches = buildLegacyWorkspaceSnapshotFromCatalog(view);
 
     expect(batches).toHaveLength(1);
+    expect(batches[0].config).toMatchObject({
+      prompt: 'Summer',
+      recipeParams: { count: 2 },
+      attachments: [],
+    });
+    expect(JSON.stringify(batches)).not.toContain('C:/library/');
     expect(batches[0]).toEqual(
       expect.objectContaining({
         id: 'batch-a',

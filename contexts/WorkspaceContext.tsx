@@ -431,7 +431,7 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       }
       try {
         await deleteWorkspaceApi(id);
-        dispatch({ type: 'DELETE', id });
+        window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED, { detail: { deletedId: id } }));
       } catch (error) {
         runtimeLogger.error('Failed to delete workspace', error);
         const message =

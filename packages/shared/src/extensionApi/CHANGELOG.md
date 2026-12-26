@@ -2,6 +2,10 @@
 
 The version is `STUDIO_EXTENSION_API_VERSION` in `manifest.ts`. A minor version only adds; a major version may remove ([ADR 0016](../../../../docs/adr/0016-code-extensions.md)).
 
+## 1.44.0
+
+- Workflow UI parts can return a short localized fix from `generationIssue({ params, prompt, references, outputBackground })`. Studio shows it under Generate and blocks submission before confirmation. Return `null` when ready. Share the check with `buildSpec` for server and agent requests.
+
 ## 1.43.0
 
 - A workflow can declare `instructionFields` in its manifest. Studio resolves the active text inputs before the final server `buildSpec`. Use `conditionalInstructions: true` when the proposal must return an active subset of those paths. Keep the original prompt separate from generated copies. See [ADR 0021, slice 7](../../../../docs/adr/0021-wildcards-and-helpers.md#slice-7-workflow-instructions-extension-api-1430).

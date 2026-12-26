@@ -740,6 +740,14 @@ export interface ExtensionCreateKit {
 /** API 1.3.1: a workflow's Create part. `buildSpec` is the same pure function as on the server. */
 export interface ExtensionUiWorkflow {
   View: ExtensionComponent<ExtensionWorkflowViewProps>;
+  /** API 1.44.0. A short localized fix for the Studio Generate button, or null when ready.
+   * Pure and synchronous. Share the rule with buildSpec, which still checks every caller. */
+  generationIssue?(
+    draft: Pick<
+      ExtensionWorkflowViewProps,
+      'params' | 'prompt' | 'references' | 'outputBackground'
+    >,
+  ): string | null;
   buildSpec(
     input: WorkflowBuildInput,
   ): WorkflowSpecContribution | Promise<WorkflowSpecContribution>;

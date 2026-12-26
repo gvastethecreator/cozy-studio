@@ -56,7 +56,7 @@ export function ExtensionWorkflowView({
     extension.permissions.includes('workflows.contribute') &&
     (!workflow.views || !recipeAliasId || !!aliasView);
 
-  const { generateBlock } = useContext(RecipeWorkbenchContext);
+  const { generateBlock, setWorkflowIssue } = useContext(RecipeWorkbenchContext);
   const { loaded, enabled, loadKey, reset } = useExtensionUi(granted ? extension : undefined);
 
   // Like a built-in view, the slot keeps the recipe id and the checked params in Create's config.
@@ -72,7 +72,8 @@ export function ExtensionWorkflowView({
     params,
     config.outputBackground,
   );
-  const View = loaded?.parts?.workflows?.[workflow.recipeId]?.View;
+  const part = loaded?.parts?.workflows?.[workflow.recipeId];
+  const View = part?.View;
   const registeredMaps =
     !!View &&
     workflow.output?.fidelity === 'registered' &&
@@ -295,6 +296,32 @@ export function ExtensionWorkflowView({
       language,
     ],
   );
+
+  const check = dock !== 'workflow' && granted ? part?.generationIssue : undefined;
+  useLayoutEffect(() => {
+    if (!check || !setWorkflowIssue) return;
+    try {
+      const issue = check({
+        params,
+        prompt: config.prompt ?? '',
+        references: config.attachments.length,
+        outputBackground,
+      });
+      setWorkflowIssue(typeof issue === 'string' ? issue.trim() || null : null);
+    } catch {
+      setWorkflowIssue(t('extensions.view.noWorkflowView'));
+    }
+    return () => setWorkflowIssue(null);
+  }, [
+    check,
+    params,
+    config.prompt,
+    config.attachments.length,
+    outputBackground,
+    language,
+    setWorkflowIssue,
+    t,
+  ]);
 
   const reload = async () => {
     forgetExtensionUi(extension.id);

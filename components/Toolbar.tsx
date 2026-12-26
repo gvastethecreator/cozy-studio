@@ -485,6 +485,9 @@ function useToolbarController(props: ToolbarProps) {
           message: localizedServerText(gateway.locked, t('server.neon.absent')),
         }
       : null;
+  const workflowBlock: typeof providerGenerateBlock = workbench.workflowIssue
+    ? { code: 'workflow_input', message: workbench.workflowIssue }
+    : null;
   const wildcardBlock: typeof providerGenerateBlock = combinations?.issue
     ? {
         code: 'wildcard_invalid',
@@ -510,6 +513,7 @@ function useToolbarController(props: ToolbarProps) {
           ? { ...providerMismatch, short: t('create.block.incompatible') }
           : (providerGenerateBlock ??
             comfyModelBlock ??
+            workflowBlock ??
             wildcardBlock ??
             (combinations?.tooMany && combinations.count !== null
               ? {

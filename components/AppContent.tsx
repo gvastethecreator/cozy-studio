@@ -277,6 +277,7 @@ function useAppWorkbench() {
 type AppWorkbenchModel = ReturnType<typeof useAppWorkbench>;
 function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
   const { t } = useT();
+  const [workflowIssue, setWorkflowIssue] = useState<string | null>(null);
   const {
     controlsTarget,
     actionTarget,
@@ -407,6 +408,8 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       promptStore,
       primaryAction,
       setPrimaryAction,
+      workflowIssue,
+      setWorkflowIssue,
       generateBlock: selectionBlock?.message ?? generateBlock,
       generateBlockFix: selectionBlock
         ? {
@@ -434,6 +437,7 @@ function AppWorkspace({ model }: { model: AppWorkbenchModel }) {
       overlayTarget,
       primaryAction,
       promptStore,
+      workflowIssue,
       setCompare,
       setGenerateBlock,
       setPrimaryAction,

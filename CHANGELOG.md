@@ -8,6 +8,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- Workflows can show what to fix under Generate before you confirm a batch.
+
 - **Every combination** checks the whole batch for broken wildcard lists and names the provider before you confirm.
 - Agent imports explain the 40 million pixel limit when a reference is too large.
 - Create rejects unreadable drops and pastes and keeps the reference you tried to replace.

@@ -91,6 +91,8 @@ export const RecipeWorkbenchContext = createContext<{
   promptStore: WorkflowPromptStore;
   primaryAction?: WorkflowAction | null;
   setPrimaryAction?: (action: WorkflowAction | null) => void;
+  workflowIssue?: string | null;
+  setWorkflowIssue?: (issue: string | null) => void;
   /** Why the selected provider cannot run this workflow; set by the context-only composer. */
   generateBlock?: string | null;
   generateBlockFix?: GenerateBlockFix | null;

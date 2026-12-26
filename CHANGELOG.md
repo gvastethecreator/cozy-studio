@@ -47,6 +47,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Opening a second tab no longer hides new review and failure notices in the first tab.
 - Moving an image or sending it to Trash updates the Library and its counts in other tabs.
 - The top bar, the left bar and the status bar share one tone, with no lines, and frame your work in every theme. The frame curves where the bars meet, in line with the panels inside it. The status bar has more room above and below its text.
 - **Even spacing:** the gap between the bars, the panels and your images is the same on every side and in every view, and smaller than before. The result in Create is larger, and the panels in Library, Activity and Jobs are cards like those in Create. The column with the settings of a workflow is one of those cards too.

@@ -31,6 +31,7 @@ describe('studioJobsListClear', () => {
     rerender({ enabled: true });
     const cutoff = result.current.attentionClearedAt;
     expect(cutoff).toBeGreaterThan(0);
+    expect(readStudioJobsAttentionClearedAt()).toBe(0);
     expect(
       isStudioJobVisibleAfterAttentionClear(
         'needs_review',

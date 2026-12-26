@@ -26,9 +26,8 @@ export function useStudioJobsListClearedAt(clearReviewJobsOnStartup?: boolean) {
     if (clearReviewJobsOnStartup === undefined || appliedStartupPreference.current) return;
     appliedStartupPreference.current = true;
     if (clearReviewJobsOnStartup) {
-      writeStudioJobsAttentionClearedAt(
-        Math.max(sessionStartedAt, readStudioJobsAttentionClearedAt()),
-      );
+      // Startup belongs to this tab. Only an explicit clear should hide alerts in other tabs.
+      setAttentionClearedAt(Math.max(sessionStartedAt, readStudioJobsAttentionClearedAt()));
     }
   }, [clearReviewJobsOnStartup, sessionStartedAt]);
 

@@ -27,8 +27,28 @@ function useActionsClearance(overlay: Element | null, messages: readonly unknown
   const [bottom, setBottom] = useState<number | null>(null);
   useEffect(() => {
     if (!overlay) {
-      setBottom(null);
-      return;
+      // A completion notice under the pointer pauses its timer and covers Generate.
+      const footer = messages.length ? document.querySelector('.create-tool-footer') : null;
+      if (!footer) {
+        setBottom(null);
+        return;
+      }
+      const clearFooter = () => {
+        const bounds = footer.getBoundingClientRect();
+        const stack = document.querySelector('[data-name="toaster"]')?.getBoundingClientRect();
+        setBottom(
+          stack && bounds.right > stack.left && bounds.top > 0
+            ? Math.max(64, window.innerHeight - bounds.top + 8)
+            : null,
+        );
+      };
+      const resize = new ResizeObserver(clearFooter);
+      resize.observe(footer);
+      window.addEventListener('resize', clearFooter);
+      return () => {
+        resize.disconnect();
+        window.removeEventListener('resize', clearFooter);
+      };
     }
     const measure = () => {
       const actions = Array.from(overlay.querySelectorAll<HTMLElement>(DIALOG_ACTIONS))

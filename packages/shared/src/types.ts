@@ -808,6 +808,21 @@ export interface CatalogBatchCommandResult {
   skipped?: Array<{ id: string; reason: typeof ALREADY_IN_LIBRARY; duplicateOf: string }>;
 }
 
+export interface CatalogProgress {
+  action:
+    | CatalogBatchCommandResult['action']
+    | 'move'
+    | 'undo'
+    | 'rename'
+    | 'scan'
+    | 'import'
+    | 'export'
+    | 'hash'
+    | 'thumbnail';
+  done: number;
+  total?: number;
+}
+
 export interface CatalogBatchChangedEventPayload {
   action:
     | CatalogBatchCommandResult['action']
@@ -873,6 +888,12 @@ export type StudioEvent =
   | {
       type: 'catalog.created' | 'catalog.updated';
       payload: CatalogImage;
+      createdAt: string;
+      revision?: number;
+    }
+  | {
+      type: 'catalog.progress';
+      payload: CatalogProgress | null;
       createdAt: string;
       revision?: number;
     }

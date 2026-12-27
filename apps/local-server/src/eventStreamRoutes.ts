@@ -1,3 +1,4 @@
+import { catalogProgress } from './catalogBatch';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type { StudioEvent, UnknownStudioEvent } from '../../../packages/shared/src';
@@ -112,6 +113,13 @@ export function createEventStreamRoutes({
         const sinceValue = new URL(c.req.url).searchParams.get('since');
         const since = sinceValue && /^\d+$/.test(sinceValue) ? Number(sinceValue) : null;
         send(createServerConnectedEvent(readEventRevision(), since));
+        const progress = catalogProgress();
+        if (progress)
+          send({
+            type: 'catalog.progress',
+            payload: progress,
+            createdAt: new Date().toISOString(),
+          });
 
         while (!stream.aborted) {
           await stream.sleep(EVENT_STREAM_KEEPALIVE_MS);

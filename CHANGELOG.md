@@ -73,6 +73,8 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Activity and recovery
 
+- Jobs keeps the latest page in view as work finishes. Use **Load older jobs** to keep earlier pages open.
+
 - **Edit** and **Retry** in Activity now check that the original picture is still available.
 - If Studio loses the reply to a picture request, check **To review** before trying again.
 - Sending the same workflow step from two windows or retrying it while it runs no longer pays for it twice.

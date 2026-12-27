@@ -12,6 +12,7 @@ interface HistoryState {
   history: ShellActivityJob[];
   nextCursor: string | null;
   seenHistoryIds: string[];
+  loadedOlder: boolean;
   knownAtRequest: ShellActivityJob[];
   loading: boolean;
   error: string | null;
@@ -30,6 +31,7 @@ function emptyHistoryState(key: string): HistoryState {
     history: [],
     nextCursor: null,
     seenHistoryIds: [],
+    loadedOlder: false,
     knownAtRequest: [],
     loading: true,
     error: null,
@@ -104,11 +106,15 @@ export function useJobHistory(
         const latest = known.current;
         setState((previous) => {
           const sameFilter = previous.key === key;
+          // Without an explicit Load older, the first page slides forward. Otherwise
+          // every completion adds a card for as long as Jobs stays open.
+          const loadedOlder =
+            sameFilter && refresh !== 'gap' && Boolean(cursor || previous.loadedOlder);
           // A routine live update only refreshes the head, and only while it overlaps what is
           // loaded. Without one shared row, more than a page ended since the last read and the
           // older position no longer reaches the rows in between.
           const keepPosition =
-            sameFilter &&
+            loadedOlder &&
             refresh === 'live' &&
             page.history.some((row) => previous.seenHistoryIds.includes(row.id));
           const seenHistoryIds = [
@@ -130,7 +136,9 @@ export function useJobHistory(
           return {
             key,
             page,
-            history: page.nextCursor ? history : history.filter((job) => seen.has(job.id)),
+            loadedOlder,
+            history:
+              loadedOlder && page.nextCursor ? history : history.filter((job) => seen.has(job.id)),
             nextCursor: keepPosition && page.nextCursor ? previous.nextCursor : page.nextCursor,
             seenHistoryIds,
             knownAtRequest,

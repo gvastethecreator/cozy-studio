@@ -297,6 +297,11 @@ it('keeps the older position only while the head overlaps and replays a failed l
   const headPage = { ...emptyPage, history: [job('first')], nextCursor: 'page-2' };
   const crowd = Array.from({ length: 25 }, (_, index) => job(`crowd-${index}`));
   api.list
+    .mockResolvedValueOnce({
+      ...headPage,
+      history: [job('first'), job('displaced')],
+      nextCursor: 'old',
+    })
     .mockResolvedValueOnce(headPage)
     .mockResolvedValueOnce({ ...emptyPage, history: [job('older')], nextCursor: 'page-3' })
     .mockRejectedValueOnce(new Error('Offline'))
@@ -306,7 +311,11 @@ it('keeps the older position only while the head overlaps and replays a failed l
   const { result, rerender } = renderHook(({ jobs }) => useJobHistory(jobs, '', ''), {
     initialProps: { jobs: known },
   });
-  await waitFor(() => expect(result.current.history).toHaveLength(1));
+  await waitFor(() => expect(result.current.history).toHaveLength(2));
+  // Until someone asks for older jobs, a live head replaces the previous page.
+  rerender({ jobs: known.map((row) => ({ ...row, updatedAt: '2026-09-05T12:00:00.000Z' })) });
+  await waitFor(() => expect(result.current.nextCursor).toBe('page-2'));
+  expect(result.current.history.map((row) => row.id)).toEqual(['first']);
   act(() => result.current.loadMore());
   await waitFor(() => expect(result.current.history).toHaveLength(2));
   expect(result.current.nextCursor).toBe('page-3');
@@ -317,14 +326,14 @@ it('keeps the older position only while the head overlaps and replays a failed l
   await waitFor(() => expect(result.current.error).toBe('Offline'));
   act(() => result.current.retry());
   await waitFor(() => expect(result.current.error).toBeNull());
-  expect(api.list.mock.calls[3][0].cursor).toBeUndefined();
+  expect(api.list.mock.calls[4][0].cursor).toBeUndefined();
   expect(result.current.nextCursor).toBe('page-3');
 
   // More than a page of jobs ends before the next read: the head no longer overlaps what is
   // loaded, so the position resets and Load older can walk forward through the missing rows.
   rerender({ jobs: updated.map((row) => ({ ...row, updatedAt: '2026-09-07' })) });
   await waitFor(() => {
-    expect(api.list).toHaveBeenCalledTimes(5);
+    expect(api.list).toHaveBeenCalledTimes(6);
     expect(result.current.loading).toBe(false);
     expect(result.current.nextCursor).toBe('crowd-2');
   });

@@ -39,7 +39,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Emptying the Trash keeps thumbnails that other pictures still use.
 - Add references in Create while Studio moves pictures or empties the Trash.
 - Keep browsing while Studio moves, renames or restores pictures. The status bar shows progress across tabs.
-- After a restart, Studio removes unclaimed files left by an interrupted workspace ZIP import.
+- After a restart, Studio removes unclaimed files left by interrupted workspace imports and extension saves.
 - Large folder imports can finish without a timeout. Other tabs refresh their file lists too.
 - Undoing a rename keeps each title with its file even if Studio closes halfway through.
 - When you move or copy the Library, Settings follows the output folder inside it.

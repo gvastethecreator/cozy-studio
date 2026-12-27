@@ -1,8 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, realpathSync, unlinkSync } from 'node:fs';
-import { open } from 'node:fs/promises';
-import path from 'node:path';
+import { lstatSync } from 'node:fs';
+import { startArchiveJournal } from '../../archiveJournal';
 import type { CatalogImage, JobLibraryContext } from '../../../../../packages/shared/src';
 import { catalogImageName } from './catalogBackend';
 import { getCatalogImage, registerCatalogImage } from '../../catalog';
@@ -173,38 +172,26 @@ export function createLibrarySave({ getDb, readLibraryContext, publishEvent }: D
       const register = await prepareGeneratedOutput(review.bytes, review.sha256);
       stillShown();
       const context = readLibraryContext(review.workspaceId);
-      const { rootPath, libraryId } = destination(db, context);
+      const target = destination(db, context);
+      const { rootPath, libraryId } = target;
+      const operation = randomUUID();
       const filePath = captureWorkflowOutput(
         context,
         {
-          jobId: 'library-save-' + randomUUID(),
+          jobId: 'library-save-' + operation,
           recipeId: null,
           createdAt: new Date(),
           extension: '.png',
         },
         (key) => getOutputGeneration(key, db),
       );
-      mkdirSync(path.dirname(filePath), { recursive: true });
       if (!isPathInside(rootPath, filePath)) return deny();
-      const file = await open(filePath, 'wx', 0o600);
-      const created = await file.stat({ bigint: true });
+      const journal = startArchiveJournal(target.library, operation, target);
       let committed = false;
       try {
-        try {
-          if (!isPathInside(rootPath, filePath) || path.relative(filePath, realpathSync(filePath)))
-            return deny();
-          await file.writeFile(review.bytes);
-        } finally {
-          await file.close();
-        }
-        const written = lstatSync(filePath, { bigint: true });
-        if (
-          written.dev !== created.dev ||
-          written.ino !== created.ino ||
-          written.nlink !== 1n ||
-          written.size !== BigInt(review.bytes.length)
-        )
-          return deny();
+        journal.plan([filePath]);
+        const written = journal.place(filePath, review.bytes, review.sha256);
+        if (!written) return deny();
         const entry = db
           .transaction(() => {
             stillShown();
@@ -215,7 +202,7 @@ export function createLibrarySave({ getDb, readLibraryContext, publishEvent }: D
               !sameFileVersion(written, lstatSync(filePath, { bigint: true }))
             )
               return deny();
-            const row = register((input) => registerCatalogImage(input, db), {
+            const row = register((input) => registerCatalogImage(input, db, operation), {
               libraryId,
               filePath,
               width: review.width,
@@ -249,17 +236,7 @@ export function createLibrarySave({ getDb, readLibraryContext, publishEvent }: D
         publishEvent('catalog.created', entry);
         return { catalogId: entry.id };
       } finally {
-        if (!committed) {
-          const current = lstatSync(filePath, { bigint: true, throwIfNoEntry: false });
-          if (
-            current &&
-            current.dev === created.dev &&
-            current.ino === created.ino &&
-            current.nlink === 1n &&
-            isPathInside(rootPath, filePath)
-          )
-            unlinkSync(filePath);
-        }
+        journal.finish(db, committed);
       }
     },
   };

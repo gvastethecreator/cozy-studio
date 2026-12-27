@@ -21,13 +21,20 @@ import { log } from './logger';
 import { isPathInside } from './pathContainment';
 
 type Library = { id: string; path: string };
+const outputRoot = z.strictObject({
+  catalogId: z.uuid(),
+  libraryId: z.string(),
+  rootPath: z.string(),
+  directory: z.string(),
+});
 const header = z.strictObject({
   version: z.literal(1),
   library: z.string(),
   root: z.string(),
   directory: z.string(),
   journal: z.string(),
-  workspace: z.uuid(),
+  workspace: z.uuid().optional(),
+  output: outputRoot.optional(),
   pid: z.number().int().positive(),
 });
 const proof = z.strictObject({
@@ -62,9 +69,14 @@ function line(previous: string, payload: string) {
   return sha256Hex(Buffer.from(previous + payload)) + ' ' + payload + '\n';
 }
 
-export function startArchiveJournal(library: Library, workspace: string) {
+export function startArchiveJournal(
+  library: Library,
+  operation: string,
+  output?: { libraryId: string; rootPath: string },
+) {
   const root = library.path;
-  const file = path.join(directory(root), workspace + '.jsonl');
+  const destination = output?.rootPath ?? root;
+  const file = path.join(directory(root), operation + '.jsonl');
   if (!isPathInside(root, file)) throw new Error('Unsafe archive journal location.');
   mkdirSync(path.dirname(file), { recursive: true });
   inside(root, file);
@@ -82,7 +94,16 @@ export function startArchiveJournal(library: Library, workspace: string) {
       root,
       directory: identity(stat(root)),
       journal: identity(fstatSync(journal, { bigint: true })),
-      workspace,
+      ...(output
+        ? {
+            output: {
+              catalogId: operation,
+              libraryId: output.libraryId,
+              rootPath: destination,
+              directory: identity(stat(destination)),
+            },
+          }
+        : { workspace: operation }),
       pid: process.pid,
     });
   } catch (error) {
@@ -94,26 +115,39 @@ export function startArchiveJournal(library: Library, workspace: string) {
   return {
     plan(targets: string[]) {
       if (!targets.length) return;
-      append(targets.map((target) => path.relative(root, target)));
+      append(targets.map((target) => path.relative(destination, target)));
       fsyncSync(journal);
       for (const target of targets) planned.add(target);
     },
     place(target: string, bytes: Uint8Array, digest = sha256Hex(bytes)) {
-      if (!planned.delete(target) || !isPathInside(root, target))
+      if (!planned.delete(target) || !isPathInside(destination, target))
         throw new Error('Unsafe archive destination.');
       mkdirSync(path.dirname(target), { recursive: true });
-      inside(root, target);
-      const fd = openSync(target, 'wx');
+      inside(destination, target);
+      const fd = openSync(target, 'wx', output ? 0o600 : undefined);
       try {
+        if (output && path.relative(target, realpathSync(target)))
+          throw new Error('Output path changed.');
+        const created = fstatSync(fd, { bigint: true });
         append({
-          file: path.relative(root, target),
+          file: path.relative(destination, target),
           parent: identity(stat(path.dirname(target))),
-          owner: identity(fstatSync(fd, { bigint: true })),
+          owner: identity(created),
           size: bytes.length,
           digest,
         });
         writeFileSync(fd, bytes);
         fsyncSync(fd);
+        if (output) {
+          const written = stat(target);
+          if (
+            identity(written) !== identity(created) ||
+            written.nlink !== 1n ||
+            written.size !== BigInt(bytes.length)
+          )
+            throw new Error('Output file changed.');
+          return written;
+        }
       } finally {
         closeSync(fd);
       }
@@ -124,14 +158,14 @@ export function startArchiveJournal(library: Library, workspace: string) {
         if (committed) unlinkSync(file);
         else recover(database, library, file, true);
       } catch {
-        warn('Could not finish archive cleanup. Studio will check again at startup.');
+        warn('Could not finish file cleanup. Studio will check again at startup.');
       }
     },
   };
 }
 
 // Paths can be absolute or Library-relative. Keep ambiguous matches, including Trash and undo.
-function references(db: Database) {
+function references(db: Database, outputName?: string) {
   const names = new Set<string>();
   for (const query of [
     ...INPUT_REFERENCE_QUERIES,
@@ -149,6 +183,10 @@ function references(db: Database) {
     for (const row of db.query<Record<string, string | null>, []>(query).iterate()) {
       for (const [column, value] of Object.entries(row)) {
         if (!value || column === 'content_sha256') continue;
+        if (outputName) {
+          if (value.toLowerCase().includes(outputName)) names.add(outputName);
+          continue;
+        }
         for (const match of value.matchAll(
           /[0-9a-f]{64}|[0-9a-f-]{36}\.(?:png|jpg|webp|gif)|[0-9a-f]{12}\.512\.webp/gi,
         ))
@@ -181,7 +219,8 @@ function recover(db: Database, library: Library, file: string, own = false) {
     h.root !== root ||
     h.directory !== identity(stat(root)) ||
     h.journal !== identity(info) ||
-    path.basename(file) !== h.workspace + '.jsonl'
+    Boolean(h.output) === Boolean(h.workspace) ||
+    path.basename(file) !== (h.output?.catalogId ?? h.workspace) + '.jsonl'
   )
     throw new Error('Foreign journal.');
   if (!own) {
@@ -192,6 +231,8 @@ function recover(db: Database, library: Library, file: string, own = false) {
       if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
     }
   }
+  const output = h.output;
+  const destination = output?.rootPath ?? root;
   // Validate the entire journal before touching even its first file.
   const files: z.infer<typeof proof>[] = [];
   const planned = new Set<string>();
@@ -205,7 +246,10 @@ function recover(db: Database, library: Library, file: string, own = false) {
     if (!planned.delete(entry.file)) throw new Error('Unplanned import file.');
     const name = entry.file.replaceAll('\\', '/');
     const prefix = 'outputs/imports/' + h.workspace + '/';
-    if (!(
+    if (output) {
+      if (files.length || !isPathInside(destination, path.join(destination, entry.file)))
+        throw new Error('Invalid output plan.');
+    } else if (!(
       /^\.studio\/models\/[a-f0-9]{64}\.glb$/.test(name) ||
       /^\.studio\/thumbnails\/[a-f0-9]{12}\.512\.webp$/.test(name) ||
       (name.startsWith(prefix) &&
@@ -217,20 +261,36 @@ function recover(db: Database, library: Library, file: string, own = false) {
   db.transaction(() => {
     if (!db.query('SELECT 1 FROM libraries WHERE id=? AND path=?').get(library.id, root))
       throw new Error('Unknown Library.');
-    if (!db.query('SELECT 1 FROM workspaces WHERE id=?').get(h.workspace)) {
+    const committed = output
+      ? db.query('SELECT 1 FROM catalog_images WHERE id=?').get(output.catalogId)
+      : db.query('SELECT 1 FROM workspaces WHERE id=?').get(h.workspace!);
+    if (!committed) {
+      if (output) {
+        const authorized =
+          output.libraryId === library.id
+            ? path.relative(path.join(root, 'outputs'), destination) === '' &&
+              isPathInside(root, destination)
+            : db
+                .query("SELECT 1 FROM libraries WHERE id=? AND path=? AND kind='output'")
+                .get(output.libraryId, destination);
+        if (!authorized || identity(stat(destination)) !== output.directory)
+          throw new Error('Output folder unavailable.');
+      }
       if (planned.size)
         warn(
-          'An import stopped before all its writes were confirmed. Studio leaves unconfirmed paths alone.',
+          'A save stopped before all its writes were confirmed. Studio leaves unconfirmed paths alone.',
         );
       // The scan reads every job and image row, so skip it when nothing was written.
-      const used = files.length ? references(db) : new Set<string>();
+      const used = files.length
+        ? references(db, output ? path.basename(files[0].file).toLowerCase() : undefined)
+        : new Set<string>();
       for (const entry of files) {
-        const target = path.join(root, entry.file);
+        const target = path.join(destination, entry.file);
         if (identity(stat(path.dirname(target))) !== entry.parent)
           throw new Error('Import folder changed.');
         const before = lstatSync(target, { bigint: true, throwIfNoEntry: false });
         if (!before) continue;
-        inside(root, target);
+        inside(destination, target);
         if (
           !before.isFile() ||
           before.nlink !== 1n ||
@@ -242,7 +302,7 @@ function recover(db: Database, library: Library, file: string, own = false) {
           hashFileContentSync(target) !== entry.digest ||
           !sameFileVersion(before, stat(target))
         ) {
-          warn('Kept a changed or shared file from an interrupted workspace import.');
+          warn('Kept a changed or shared file from an interrupted save.');
           continue;
         }
         unlinkSync(target);
@@ -265,10 +325,12 @@ export function recoverArchiveImports(database: Database, library: Library) {
       try {
         recover(database, library, path.join(dir, name));
       } catch {
-        warn('Could not verify an interrupted workspace import. Its journal was kept.');
+        warn(
+          'Could not verify an interrupted save. Check the output folder and drive. Studio kept its journal.',
+        );
       }
     }
   } catch {
-    warn('Workspace import journals are unavailable. Check the Library drive.');
+    warn('File recovery journals are unavailable. Check the Library drive.');
   }
 }

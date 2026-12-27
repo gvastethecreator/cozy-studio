@@ -358,12 +358,12 @@ export function registerCatalogImage(
     model?: CatalogModelInput | null;
   },
   db?: Database,
+  id: string = randomUUID(),
 ) {
   const database = getDb(db);
   const library = input.libraryId ? getLibrary(input.libraryId, database) : ensureDefaultLibrary();
   if (!library) throw new Error('No studio library registered.');
   const contentSha256 = input.contentSha256 || hashFileContentSync(input.filePath);
-  const id = randomUUID();
   const createdAt = input.createdAt ?? now();
   const libraryContext = { libraryId: library.id, rootPath: library.path };
   const publicUrl = toPublicAssetUrl(input.filePath, libraryContext);

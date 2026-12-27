@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, realpathSync, unlinkSync } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { lstatSync } from 'node:fs';
+import { startArchiveJournal } from '../../archiveJournal';
 import path from 'node:path';
 import type { CatalogImage, Job, JobLibraryContext } from '../../../../../packages/shared/src';
 import type { ExtensionImageFile } from '../../../../../packages/shared/src/extensionApi/images';
@@ -107,12 +107,12 @@ export function destination(db: Database, context: JobLibraryContext) {
   if (!context.output) {
     const rootPath = path.join(library.path, 'outputs');
     if (!isPathInside(library.path, rootPath)) return deny();
-    return { rootPath, libraryId: library.id };
+    return { rootPath, libraryId: library.id, library };
   }
   const output = getLibrary(context.output.libraryId, db);
   if (output?.kind !== 'output' || path.relative(output.path, context.output.rootPath) !== '')
     return deny();
-  return context.output;
+  return { rootPath: output.path, libraryId: output.id, library };
 }
 
 /** Only a host-encoded file from this still-live child can be selected for an action. The
@@ -185,39 +185,26 @@ export function createWorkflowOutputCapture({
     if (existing) return existing;
 
     const context = readLibraryContext(owner.workspaceId);
-    const { rootPath, libraryId } = destination(db, context);
+    const target = destination(db, context);
+    const { rootPath, libraryId } = target;
+    const operation = randomUUID();
     const filePath = captureWorkflowOutput(
       context,
       {
-        jobId: 'capture-' + randomUUID(),
+        jobId: 'capture-' + operation,
         recipeId: owner.recipeId,
         createdAt: new Date(),
         extension: path.extname(image.file),
       },
       (key) => getOutputGeneration(key, db),
     );
-    mkdirSync(path.dirname(filePath), { recursive: true });
     if (!isPathInside(rootPath, filePath)) return deny();
-
-    const file = await open(filePath, 'wx', 0o600);
-    const created = await file.stat({ bigint: true });
+    const journal = startArchiveJournal(target.library, operation, target);
     let committed = false;
     try {
-      try {
-        if (!isPathInside(rootPath, filePath) || path.relative(filePath, realpathSync(filePath)))
-          return deny();
-        await file.writeFile(bytes);
-      } finally {
-        await file.close();
-      }
-      const written = lstatSync(filePath, { bigint: true });
-      if (
-        written.dev !== created.dev ||
-        written.ino !== created.ino ||
-        written.nlink !== 1n ||
-        written.size !== BigInt(bytes.length)
-      )
-        return deny();
+      journal.plan([filePath]);
+      const written = journal.place(filePath, bytes, output.digest);
+      if (!written) return deny();
       const result = db
         .transaction(() => {
           validate();
@@ -231,7 +218,7 @@ export function createWorkflowOutputCapture({
             return deny();
           const prior = previous(db, identity, owner.workspaceId);
           if (prior) return prior;
-          const entry = register((input) => registerCatalogImage(input, db), {
+          const entry = register((input) => registerCatalogImage(input, db, operation), {
             libraryId,
             filePath,
             width: image.width,
@@ -255,18 +242,7 @@ export function createWorkflowOutputCapture({
       publishEvent('catalog.created', result);
       return { catalogId: result.id };
     } finally {
-      if (!committed) {
-        // Roll back only our own exclusive creation. Never unlink another existing file.
-        const current = lstatSync(filePath, { bigint: true, throwIfNoEntry: false });
-        if (
-          current &&
-          current.dev === created.dev &&
-          current.ino === created.ino &&
-          current.nlink === 1n &&
-          isPathInside(rootPath, filePath)
-        )
-          unlinkSync(filePath);
-      }
+      journal.finish(db, committed);
     }
   }
 

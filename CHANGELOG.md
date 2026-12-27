@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- Studio respects provider requests to wait or stop retrying.
 - Studio waits for slow Replicate images without sending the request again.
 - **Settings → Providers** groups the provider in use, connected providers and those you can add. Each connection step shows what to do next.
 - **Neon AI Gateway** lists the models on your branch. Choose a size in Create to see the exact pixels for GPT Image 2.

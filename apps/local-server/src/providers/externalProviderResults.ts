@@ -224,6 +224,18 @@ function nameUnreachable(failure: ProviderFailure) {
     : failure;
 }
 
+export function retryDelaySeconds(response: Pick<Response, 'status' | 'headers'>) {
+  const value = response.headers.get('Retry-After')?.trim();
+  if (response.status !== 429 || !value) return null;
+  const date = new Date(value);
+  const seconds = /^\d+$/.test(value)
+    ? Number(value)
+    : date.toUTCString() === value
+      ? Math.ceil((date.getTime() - Date.now()) / 1000)
+      : null;
+  return seconds && Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
+}
+
 export function lostSubmission(cause: unknown) {
   return withServerText(
     new ProviderExecutionUncertainError('No reply. Check the provider’s history before retrying.', {
@@ -256,8 +268,10 @@ export function fetchExternalProviderWithRetry({
   return Effect.suspend(() => {
     const policy = normalizeExternalProviderRetryPolicy({ maxAttempts, retryDelayMs });
     let attempts = 0;
+    let retryAfterMs = 0;
     const request = Effect.gen(function* () {
       attempts += 1;
+      retryAfterMs = 0;
       if (submissionJobId) protectImageRequest(submissionJobId);
       const response = yield* providerFetch(fetch, input, init).pipe(
         Effect.mapError((error) => {
@@ -268,6 +282,13 @@ export function fetchExternalProviderWithRetry({
         }),
       );
       const { status } = response;
+      if (status === 429) {
+        const ms = Number(response.headers.get('retry-after-ms'));
+        retryAfterMs = Math.max(
+          Number.isFinite(ms) ? ms : 0,
+          (retryDelaySeconds(response) ?? 0) * 1000,
+        );
+      }
       const uncertain =
         submissionJobId &&
         (status === 408 ||
@@ -277,7 +298,11 @@ export function fetchExternalProviderWithRetry({
           (!unbilledServerErrors && (status === 500 || status === 503)));
       if (
         !response.ok &&
-        (uncertain || (isRetryableProviderStatus(status) && attempts < policy.maxAttempts))
+        (uncertain ||
+          (isRetryableProviderStatus(status) &&
+            attempts < policy.maxAttempts &&
+            response.headers.get('X-Fal-Needs-Retry') !== '0' &&
+            retryAfterMs <= 60_000))
       ) {
         yield* Effect.promise(async () => {
           await response.body?.cancel().catch(() => undefined);
@@ -299,9 +324,9 @@ export function fetchExternalProviderWithRetry({
             init?.signal?.aborted
           )
             return Effect.succeed(false);
-          return sleep(getExternalProviderRetryDelayMs(policy.retryDelayMs, attempts)).pipe(
-            Effect.as(true),
-          );
+          return sleep(
+            Math.max(retryAfterMs, getExternalProviderRetryDelayMs(policy.retryDelayMs, attempts)),
+          ).pipe(Effect.as(true));
         },
       }),
     );

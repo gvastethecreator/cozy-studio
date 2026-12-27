@@ -22,6 +22,7 @@ import type {
 import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
 import {
   fetchExternalProviderWithRetry,
+  retryDelaySeconds,
   isRecord,
   responseSnippet,
   storeHostedImageResult,
@@ -77,18 +78,6 @@ function isAllowedResultUrl(raw: string, baseUrl: string) {
   } catch {
     return false;
   }
-}
-
-function retryDelaySeconds(response: Pick<Response, 'status' | 'headers'>) {
-  const value = response.headers.get('Retry-After')?.trim();
-  if (response.status !== 429 || !value) return null;
-  const date = new Date(value);
-  const seconds = /^\d+$/.test(value)
-    ? Number(value)
-    : date.toUTCString() === value
-      ? Math.ceil((date.getTime() - Date.now()) / 1000)
-      : null;
-  return seconds && Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
 }
 
 /** Runs a custom `openai-images` provider (ADR 0017, level 2). */

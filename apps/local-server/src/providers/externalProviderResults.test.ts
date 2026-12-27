@@ -425,6 +425,7 @@ describe('external provider results', () => {
 
   it('interrupts a retry delay without sending another request', async () => {
     const controller = new AbortController();
+    let delay = 0;
     let attempts = 0;
     const exit = await Effect.runPromiseExit(
       Effect.scoped(
@@ -432,17 +433,22 @@ describe('external provider results', () => {
           label: 'cancelled request',
           fetch: async () => {
             attempts += 1;
-            return new Response('', { status: 503 });
+            return new Response('', { status: 429, headers: { 'Retry-After': '12' } });
           },
           input: 'https://provider.example',
           maxAttempts: 3,
           retryDelayMs: 1000,
-          sleep: () => Effect.sync(() => controller.abort()).pipe(Effect.andThen(Effect.never)),
+          sleep: (ms) =>
+            Effect.sync(() => {
+              delay = ms;
+              controller.abort();
+            }).pipe(Effect.andThen(Effect.never)),
         }),
       ),
       { signal: controller.signal },
     );
     expect(exit._tag).toBe('Failure');
     expect(attempts).toBe(1);
+    expect(delay).toBe(12000);
   });
 });

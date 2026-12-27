@@ -120,6 +120,25 @@ export async function ensureThumbnailVariant(
 
   const generation = (async () => {
     mkdirSync(path.dirname(thumbnailPath), { recursive: true });
+    // Sizes made before they were grouped by owner sit beside the stored thumbnails. Move, never redo.
+    // The default size is skipped: that file can be another entry's stored thumbnail.
+    const earlier = resolveLibraryPathFromRoot(
+      libraryDir,
+      'thumbnails',
+      path.basename(thumbnailPath),
+    );
+    if (
+      earlier !== thumbnailPath &&
+      maxEdge !== DEFAULT_THUMBNAIL_MAX_EDGE &&
+      existsSync(earlier)
+    ) {
+      try {
+        renameSync(earlier, thumbnailPath);
+        return thumbnailPath;
+      } catch {
+        // In use on Windows: make a new one.
+      }
+    }
     const partial = `${thumbnailPath}.${randomUUID()}.partial`;
     try {
       await encodeResizedWebpFromPath(sourceFilePath, partial, {

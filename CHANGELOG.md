@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- Studio flags retired OpenAI image models before sending a request.
 - Studio respects provider requests to wait or stop retrying.
 - Studio waits for slow Replicate images without sending the request again.
 - **Settings → Providers** groups the provider in use, connected providers and those you can add. Each connection step shows what to do next.

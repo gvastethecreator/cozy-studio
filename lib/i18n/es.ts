@@ -6662,6 +6662,7 @@ export const es: Dictionary = {
     'Usa una máscara PNG del tamaño de la primera imagen. Pinta de blanco la zona a editar.',
   'server.job.editFile': 'Usa una imagen local PNG, JPEG o WebP.',
   'server.job.editCount': 'Usa entre 1 y {max} imágenes y como máximo una máscara.',
+  'server.job.openaiRetired': 'OpenAI retiró este modelo. Elige otro en Ajustes.',
   'server.job.openaiText': 'Elige un modelo GPT Image para editar imágenes.',
   'server.job.planSize': 'El plan necesita entre 1 y 16 elementos.',
   'server.job.policy':

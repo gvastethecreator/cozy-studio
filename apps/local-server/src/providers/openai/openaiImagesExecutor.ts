@@ -50,10 +50,6 @@ const OPENAI_IMAGES_ENDPOINT = 'https://api.openai.com/v1/images/generations';
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 750;
 
-function legacySize(ratio: string | null) {
-  const [w, h] = (ratio ?? '1:1').split(':').map(Number);
-  return w > h ? '1536x1024' : w < h ? '1024x1536' : '1024x1024';
-}
 function asOpenaiPayload(value: unknown): HostedImageApiCompiledPayload {
   if (!isRecord(value) || value.apiFamily !== 'openai_image' || typeof value.prompt !== 'string') {
     throw new Error('Compiled OpenAI Images Provider Input payload is invalid.');
@@ -99,6 +95,17 @@ export function createOpenaiImagesExecutor({
         const startedAt = now();
         const model =
           payload.model?.trim() || env.OPENAI_IMAGE_MODEL?.trim() || DEFAULT_OPENAI_IMAGE_MODEL;
+        // OpenAI's retired public image endpoints. Compatible custom servers
+        // have their own model names and lifetimes.
+        if (
+          /^(?:gpt-image-1(?:-mini|\.5(?:-2025-12-16)?)?|chatgpt-image-latest|dall-e-[23])$/.test(
+            model,
+          )
+        )
+          throw withServerText(
+            new Error('OpenAI retired this model. Choose another in Settings.'),
+            serverText('job.openaiRetired'),
+          );
         const gifOutput = payload.output.mimeType === 'image/gif';
         const gifIssues = collectDirectGifJobIssues({
           providerId,
@@ -118,16 +125,10 @@ export function createOpenaiImagesExecutor({
         const size = gifOutput
           ? 'auto'
           : payload.output.aspectRatio || payload.output.imageSize
-            ? model.startsWith('gpt-image-1')
-              ? legacySize(payload.output.aspectRatio)
-              : resolveCodexHttpImageSize(payload.output)
+            ? resolveCodexHttpImageSize(payload.output)
             : null;
-        // GIFs require auto, and older models only accept three canvas shapes.
         const ratio = payload.output.aspectRatio;
-        const describeRatio =
-          ratio &&
-          (gifOutput ||
-            (model.startsWith('gpt-image-1') && !['1:1', '3:2', '2:3'].includes(ratio)));
+        const describeRatio = gifOutput && ratio;
         const requestBody = {
           model,
           prompt: describeRatio ? `${payload.prompt}\n\nAspect ratio: ${ratio}` : payload.prompt,

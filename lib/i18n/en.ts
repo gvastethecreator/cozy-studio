@@ -6462,6 +6462,7 @@ export const en = {
   'server.job.editMask': 'Use a PNG mask matching the first image. Paint the editable area white.',
   'server.job.editFile': 'Use a local PNG, JPEG or WebP image.',
   'server.job.editCount': 'Use 1 to {max} images and at most one mask.',
+  'server.job.openaiRetired': 'OpenAI retired this model. Choose another in Settings.',
   'server.job.openaiText': 'Choose a GPT Image model to edit images.',
   'server.job.planSize': 'A plan needs between 1 and 16 items.',
   'server.job.policy':

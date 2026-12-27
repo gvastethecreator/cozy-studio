@@ -411,6 +411,7 @@ export type ServerMessageCode =
   | 'job.onlyReview'
   | 'job.openaiModeration'
   | 'job.openaiImage'
+  | 'job.openaiRetired'
   | 'job.openaiText'
   | 'job.editMask'
   | 'job.editFile'

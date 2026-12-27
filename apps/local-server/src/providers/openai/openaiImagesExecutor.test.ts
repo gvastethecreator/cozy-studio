@@ -195,6 +195,20 @@ describe('OpenAI Images executor', () => {
         ),
       ),
     ).rejects.toThrow(/OpenAI declined the text.*artist.*ChatGPT/);
+    const retired = compileOpenaiImageApiInput(job);
+    retired.payload.model = 'gpt-image-1.5';
+    await expect(
+      Effect.runPromise(
+        Effect.scoped(
+          executor({
+            providerId: 'openai',
+            job,
+            compiledInput: retired,
+            preflight: getExternalProviderRuntimePreflight('openai', env)!,
+          }),
+        ),
+      ),
+    ).rejects.toThrow('retired');
     expect(calls).toHaveLength(3);
   });
 

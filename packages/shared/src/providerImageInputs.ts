@@ -9,9 +9,7 @@ import { GOOGLE_NANO_BANANA_3_MODEL, resolveGoogleMaxReferenceImages } from './g
 export const DEFAULT_REPLICATE_IMAGE_MODEL = 'black-forest-labs/flux-schnell';
 export const DEFAULT_FAL_IMAGE_MODEL = 'fal-ai/flux/schnell';
 export const supportsOpenaiEdits = (model: string) =>
-  /^gpt-image-(?:1(?:\.5|-mini)?|2(?:\.[56]-(?:flare|sunburst))?)(?:-\d{4}-\d{2}-\d{2})?$/.test(
-    model,
-  );
+  /^gpt-image-2(?:\.[56]-(?:flare|sunburst))?(?:-\d{4}-\d{2}-\d{2})?$/.test(model);
 
 export function providerImageInputs(id: string, model?: string | null) {
   const manifest = getProviderManifest(id);

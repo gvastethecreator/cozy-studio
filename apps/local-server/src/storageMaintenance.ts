@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import { serverText } from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
@@ -178,17 +179,16 @@ export async function findCatalogDuplicates(
     WHERE ${liveScope} AND dhash IS NULL ORDER BY created_at DESC, id ASC LIMIT ?`)
         .all(workspaceId, limit) as Array<{ id: string; file_path: string }>)
     : [];
-  for (const row of rows) {
+  for await (const row of catalogBatch('hash', rows)) {
     let hash = '';
     try {
       if (fileExists(row.file_path)) hash = await computeDHash(row.file_path);
     } catch {
       // Unreadable images remain visible in the scan's skipped count.
     }
-    db.query('UPDATE catalog_images SET dhash = ? WHERE id = ? AND dhash IS NULL').run(
-      hash,
-      row.id,
-    );
+    db.query(
+      'UPDATE catalog_images SET dhash = ? WHERE id = ? AND file_path = ? AND dhash IS NULL',
+    ).run(hash, row.id, row.file_path);
   }
   // Similar-only scans also need Content Identity to exclude byte-for-byte copies.
   const { pending: contentPending } = await backfillContentHashes(db, { workspaceId, limit });
@@ -465,7 +465,9 @@ export async function backfillMissingThumbnails(
     )
     .all(args.limit) as { id: string; filePath: string }[];
   const updateCatalog = args.write
-    ? db.query('UPDATE catalog_images SET thumbnail_path = ?, thumbnail_url = ? WHERE id = ?')
+    ? db.query(
+        'UPDATE catalog_images SET thumbnail_path = ?, thumbnail_url = ? WHERE id = ? AND file_path = ? AND is_deleted = 0 RETURNING id',
+      )
     : null;
   const updateAssets = args.write
     ? db.query(
@@ -478,7 +480,7 @@ export async function backfillMissingThumbnails(
   let wroteRows = 0;
   let errors = 0;
 
-  for (const row of rows) {
+  for await (const row of catalogBatch('thumbnail', rows)) {
     if (!dependencies.fileExists(row.filePath)) {
       missingSourceFiles += 1;
       continue;
@@ -491,11 +493,13 @@ export async function backfillMissingThumbnails(
       const thumbnailPath = await dependencies.ensureThumbnailVariant(row.filePath, {
         libraryDir: args.libraryDir,
       });
-      updateCatalog?.run(
+      const updated = updateCatalog?.get(
         thumbnailPath,
         toPublicAssetUrlForLibrary(args.libraryDir, thumbnailPath),
         row.id,
+        row.filePath,
       );
+      if (!updated) continue;
       updateAssets?.run(thumbnailPath, row.filePath);
       wroteRows += 1;
     } catch {

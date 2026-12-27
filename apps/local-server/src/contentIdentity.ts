@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, type BigIntStats } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -70,6 +71,14 @@ async function hashCandidate(database: ContentDatabase, row: ContentCandidate) {
     .run(hash, row.id, row.file_path, row.file_size_bytes);
 }
 
+// Read only the narrow size index before fetching long prompts and settings. A
+// sparse match would otherwise scan the entire table in one synchronous step.
+function candidateSizes(condition: string, scan: string) {
+  return scan
+    ? `rowid IN (SELECT rowid FROM catalog_images INDEXED BY idx_catalog_deleted_workspace_created_cover WHERE ${condition})`
+    : condition;
+}
+
 /**
  * Older rows may have no file size, so the same-size lookup below would never see them. Read the
  * size from disk once and keep it; a missing file is marked unreadable.
@@ -79,7 +88,7 @@ async function fillUnknownFileSizes(
   { outputsOnly, liveOnly }: { outputsOnly: boolean; liveOnly: boolean },
   scan: '' | 'NOT INDEXED',
 ) {
-  const scope = `content_sha256 IS NULL AND file_size_bytes IS NULL
+  const scope = `content_sha256 IS NULL AND ${candidateSizes('file_size_bytes IS NULL', scan)}
     ${outputsOnly ? "AND origin <> 'input'" : ''} ${liveOnly ? 'AND is_deleted = 0' : ''}`;
   const pending = database.query(
     `SELECT rowid, id, file_path FROM catalog_images ${scan} WHERE rowid > ? AND ${scope} ORDER BY rowid LIMIT ?`,
@@ -97,18 +106,18 @@ async function fillUnknownFileSizes(
       if (info?.isFile())
         database
           .query(
-            'UPDATE catalog_images SET file_size_bytes = ? WHERE id = ? AND file_size_bytes IS NULL',
+            'UPDATE catalog_images SET file_size_bytes = ? WHERE id = ? AND file_path = ? AND file_size_bytes IS NULL',
           )
-          .run(info.size, row.id);
+          .run(info.size, row.id, row.file_path);
       // A missing file is recorded as unreadable ('') so later imports do not stat it again;
       // a review with retrySkipped gives it another try.
       else
         database
           .query(
             `UPDATE catalog_images SET content_sha256 = ''
-             WHERE id = ? AND file_size_bytes IS NULL AND content_sha256 IS NULL`,
+             WHERE id = ? AND file_path = ? AND file_size_bytes IS NULL AND content_sha256 IS NULL`,
           )
-          .run(row.id);
+          .run(row.id, row.file_path);
     }
     cursor = rows[rows.length - 1]!.rowid;
   }
@@ -152,7 +161,7 @@ export async function prepareContentHashes(
   await fillUnknownFileSizes(database, { outputsOnly, liveOnly }, scan);
   for (let start = 0; start < sizes.length; start += 500) {
     const batch = sizes.slice(start, start + 500);
-    const scope = `content_sha256 IS NULL AND file_size_bytes IN (${batch.map(() => '?').join(', ')})
+    const scope = `content_sha256 IS NULL AND ${candidateSizes(`file_size_bytes IN (${batch.map(() => '?').join(', ')})`, scan)}
         ${outputsOnly ? "AND origin <> 'input'" : ''}
         ${liveOnly ? 'AND is_deleted = 0' : ''}`;
     const pending =
@@ -169,7 +178,7 @@ export async function prepareContentHashes(
     }
     if (
       cursor &&
-      database.query(`SELECT 1 FROM catalog_images WHERE ${scope} LIMIT 1`).get(...batch)
+      database.query(`SELECT 1 FROM catalog_images ${scan} WHERE ${scope} LIMIT 1`).get(...batch)
     )
       throw new Error('The Library changed during the duplicate check. Try again.');
   }
@@ -284,9 +293,14 @@ export async function backfillContentHashes(
   { workspaceId, limit = CONTENT_BACKFILL_LIMIT }: { workspaceId: string; limit?: number },
 ) {
   const scope = "COALESCE(workspace_id, 'default') = ?";
+  const many = database
+    .query(
+      `SELECT 1 FROM catalog_images WHERE ${scope} AND content_sha256 IS NULL LIMIT 1 OFFSET 1024`,
+    )
+    .get(workspaceId);
   const rows = database
     .query(
-      `SELECT id, file_path, file_size_bytes FROM catalog_images WHERE ${scope} AND content_sha256 IS NULL
+      `SELECT id, file_path, file_size_bytes FROM catalog_images ${many ? 'INDEXED BY idx_catalog_workspace_key_deleted_created_desc' : ''} WHERE ${scope} AND content_sha256 IS NULL
        ORDER BY is_deleted ASC, created_at DESC, id ASC LIMIT ?`,
     )
     .all(
@@ -294,7 +308,7 @@ export async function backfillContentHashes(
       Math.min(CONTENT_BACKFILL_LIMIT, Math.max(1, Math.floor(limit))),
     ) as ContentCandidate[];
   let hashedNow = 0;
-  for (const row of rows) {
+  for await (const row of catalogBatch('hash', rows)) {
     try {
       await hashCandidate(database, row);
       hashedNow += 1;

@@ -147,9 +147,6 @@ class BrowserStudioEventStream implements StudioEventStream {
     if (this.connection.phase === 'backoff') {
       globalThis.clearTimeout(this.connection.timer);
       this.connect();
-    } else if (this.connection.phase === 'open') {
-      // A suspended tab can keep its stream but miss the reads triggered by its events.
-      this.notifyRevisionGap();
     }
   };
 

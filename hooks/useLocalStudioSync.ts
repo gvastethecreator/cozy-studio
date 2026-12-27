@@ -190,12 +190,18 @@ export function useLocalStudioSync({
       dispatch({ type: 'connection_change', connected });
       refreshPolicy.onConnectionChange(connected);
     });
+    // HTTP reads can fail while the local stream stays open. Refresh the lists
+    // without invalidating selections, the viewer or older pages of jobs.
+    const refreshLists = () => {
+      refreshPolicy.onRevisionGap();
+      catalogRefreshPolicy.request({ kind: 'all' });
+    };
+    window.addEventListener('online', refreshLists);
     const unsubscribeRevisionGap =
       stream.onRevisionGap?.(() => {
-        refreshPolicy.onRevisionGap();
+        refreshLists();
         void refreshCodeExtensions();
         window.dispatchEvent(new Event(WORKSPACES_INVALIDATED));
-        catalogRefreshPolicy.request({ kind: 'all' });
       }) ?? (() => {});
     const unsubscribeProviderPaused =
       stream.onProviderPaused?.((payload) => onProviderPausedRef.current?.(payload)) ?? (() => {});
@@ -208,6 +214,7 @@ export function useLocalStudioSync({
       unsubscribeAppearance();
       unsubscribeLog();
       unsubscribeConnection();
+      window.removeEventListener('online', refreshLists);
       unsubscribeRevisionGap();
       stream.close();
       refreshPolicy.dispose();

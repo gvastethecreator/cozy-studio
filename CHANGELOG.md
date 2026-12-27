@@ -93,7 +93,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Jobs tell you when to sign in again after a session expires.
 - Studio stops after one attempt when your provider confirms you are out of credits or quota. Temporary limits still retry.
 - Jobs explain what to check when a provider refuses a prompt, needs payment or asks you to wait.
-- When the network returns, Studio catches up on jobs and images without a restart.
+- When the network returns, Studio catches up on jobs and images without clearing your selection or closing the viewer.
 - **To review** distinguishes a provider outage or lost reply from trouble saving an image. Check the provider’s history before retrying.
 - If a workflow step needs review, check it in **Jobs** before sending it again. An older review stops blocking the step once a later request succeeds.
 - If the disk fills up or disconnects, Studio pauses the queue and keeps returned images in memory. Free space or reconnect the drive to continue. **Closing Studio loses unsaved images.**

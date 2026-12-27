@@ -4770,6 +4770,7 @@ export const en = {
   'settings.organization.noMatchingTags': 'No matching tags.',
   'settings.organization.noMatchingCollections': 'No matching collections.',
   'settings.archive.preparing': 'Preparing archive…',
+  'settings.archive.interrupted': 'Download interrupted. Export again.',
   'settings.archive.exportFailed': 'Couldn’t export it.',
   'settings.archive.importFailed': 'Couldn’t import it.',
   'settings.archive.ready': {

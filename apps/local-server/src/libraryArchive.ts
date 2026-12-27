@@ -1,6 +1,6 @@
 import { catalogBatch, beginCatalogWrites, trackCatalogProgress } from './catalogBatch';
 import { randomUUID } from 'node:crypto';
-import { createReadStream, existsSync, statSync, unlinkSync } from 'node:fs';
+import { createReadStream, existsSync, openSync, statSync, unlinkSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { archiveEntries, readEntry } from './zipEntries';
 import type { Database } from 'bun:sqlite';
@@ -90,12 +90,33 @@ export async function exportLibraryArchive(
   const missing: LibraryArchiveManifest['missing'] = [];
   const modelFiles = new Set<string>();
   let totalBytes = 0;
-  const addStream = (file: string, filePath: string) => {
+  const current = database.query<{ file_path: string; library_id: string }, [string]>(
+    'SELECT file_path, library_id FROM catalog_images WHERE id = ?',
+  );
+  const addStream = (file: string, filePath: string, imageId?: string) => {
     // Opening streams only when consumed avoids one file descriptor and buffer per catalog row.
     const source = Readable.from(
       (async function* () {
-        yield* createReadStream(filePath);
-        if (file.startsWith('images/')) output.progress.done++;
+        // A client can pause between entries. Resolve the id and open the handle
+        // in one turn so a move cannot replace the path between those two steps.
+        try {
+          if (imageId) {
+            const row = current.get(imageId);
+            const library = row && getLibrary(row.library_id, database);
+            if (!row || !library || !isPathInside(library.path, row.file_path)) throw new Error();
+            filePath = row.file_path;
+          }
+          yield* createReadStream(filePath, { fd: openSync(filePath, 'r') });
+          if (imageId) {
+            if (!current.get(imageId)) throw new Error();
+            output.progress.done++;
+          }
+        } catch {
+          throw new LibraryArchiveError(
+            'An archive file became unavailable. Export the workspace again.',
+            500,
+          );
+        }
       })(),
     );
     sources.push(source);
@@ -132,7 +153,7 @@ export async function exportLibraryArchive(
     if (size > MAX_IMAGE_BYTES) reject('An image exceeds the 64 MiB archive limit.');
     totalBytes += size;
     const file = `images/${id}.${EXTENSIONS[mimeType]}`;
-    addStream(file, row.filePath);
+    addStream(file, row.filePath, id);
     // A Model Attachment travels as `models/<sha256>.glb`, once per file (ADR 0023).
     const model = getCatalogModel(id, database);
     const modelPath = model ? modelStorePath(library.path, model.sha256) : null;

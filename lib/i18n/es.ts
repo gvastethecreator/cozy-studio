@@ -4890,6 +4890,7 @@ export const es: Dictionary = {
   'settings.organization.noMatchingTags': 'No hay etiquetas que coincidan.',
   'settings.organization.noMatchingCollections': 'No hay colecciones que coincidan.',
   'settings.archive.preparing': 'Preparando el archivo…',
+  'settings.archive.interrupted': 'Descarga interrumpida. Vuelve a exportar.',
   'settings.archive.exportFailed': 'No se pudo exportar.',
   'settings.archive.importFailed': 'No se pudo importar.',
   'settings.archive.ready': {

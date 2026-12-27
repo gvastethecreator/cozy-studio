@@ -1,7 +1,6 @@
-import { finished } from 'node:stream/promises';
 import { serializeCatalogFileMoves } from './catalogFileMoves';
 import { errorServerText } from '../../../packages/shared/src/serverMessages';
-import { Readable } from 'node:stream';
+import { addAbortSignal, Readable } from 'node:stream';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { LIBRARY_ARCHIVE_MAX_BYTES } from '../../../packages/shared/src/libraryArchive';
@@ -20,39 +19,23 @@ export function createLibraryArchiveRoutes(
   const routes = new Hono();
   routes.get('/:id/export', async (c) => {
     try {
-      // ZIP sources open lazily. Keep their paths stable until the client has
-      // consumed the stream or disconnected, including while the manifest yields.
-      const response = Promise.withResolvers<Response>();
       const signal = c.req.raw.signal;
-      void serializeCatalogFileMoves(null, async () => {
+      const result = await serializeCatalogFileMoves(null, () => {
         signal.throwIfAborted();
-        const result = await exportLibraryArchive(c.req.param('id'), deps);
-        const abort = () => result.stream.destroy();
-        signal.addEventListener('abort', abort, { once: true });
-        try {
-          if (signal.aborted) {
-            abort();
-            signal.throwIfAborted();
-          }
-          response.resolve(
-            new Response(Readable.toWeb(result.stream) as ReadableStream<Uint8Array>, {
-              headers: {
-                'Content-Type': 'application/zip',
-                'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(result.filename).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)}`,
-                'X-Archive-Images': String(result.images),
-                'X-Archive-Missing': String(result.missing),
-                'Access-Control-Expose-Headers':
-                  'Content-Disposition, X-Archive-Images, X-Archive-Missing',
-                'Cache-Control': 'no-store',
-              },
-            }),
-          );
-          await finished(result.stream);
-        } finally {
-          signal.removeEventListener('abort', abort);
-        }
-      }).catch(response.reject);
-      return await response.promise;
+        return exportLibraryArchive(c.req.param('id'), deps);
+      });
+      addAbortSignal(signal, result.stream);
+      return new Response(Readable.toWeb(result.stream) as ReadableStream<Uint8Array>, {
+        headers: {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(result.filename).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)}`,
+          'X-Archive-Images': String(result.images),
+          'X-Archive-Missing': String(result.missing),
+          'Access-Control-Expose-Headers':
+            'Content-Disposition, X-Archive-Images, X-Archive-Missing',
+          'Cache-Control': 'no-store',
+        },
+      });
     } catch (error) {
       return c.json(
         { error: error instanceof Error ? error.message : 'Archive export failed.' },

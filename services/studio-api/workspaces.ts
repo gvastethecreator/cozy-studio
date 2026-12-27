@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import type { Workspace } from '../../types';
 import type {
   StudioWorkspace,
@@ -95,7 +96,10 @@ export async function exportLibraryArchive(workspaceId: string) {
   if (!response.ok)
     throw new Error(readLocalStudioErrorMessage(await response.text(), response.status));
   return {
-    blob: await response.blob(),
+    // Headers have already been sent if a source disappears during streaming.
+    blob: await response.blob().catch(() => {
+      throw new Error(t('settings.archive.interrupted'));
+    }),
     filename: readAttachmentFilename(response, 'library.zip'),
     images: Number(response.headers.get('X-Archive-Images') ?? 0),
     missing: Number(response.headers.get('X-Archive-Missing') ?? 0),

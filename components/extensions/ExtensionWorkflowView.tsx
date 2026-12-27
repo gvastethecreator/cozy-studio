@@ -301,11 +301,11 @@ export function ExtensionWorkflowView({
     ],
   );
 
-  const check = dock !== 'workflow' && granted ? part?.generationIssue : undefined;
+  const validator = dock !== 'workflow' && granted ? part : undefined;
   useLayoutEffect(() => {
-    if (!check || !setWorkflowIssue) return;
+    if (!validator?.generationIssue || !setWorkflowIssue) return;
     try {
-      const issue = check({
+      const issue = validator.generationIssue({
         params,
         prompt: config.prompt ?? '',
         references: config.attachments.length,
@@ -317,7 +317,7 @@ export function ExtensionWorkflowView({
     }
     return () => setWorkflowIssue(null);
   }, [
-    check,
+    validator,
     params,
     config.prompt,
     config.attachments.length,

@@ -304,10 +304,10 @@ process.on('message', (raw: unknown) => {
           switch (call.method) {
             case 'operate':
               if (!runs.operate) throw new Error('Update the workflow to use agent runs.');
-              const { operate } = runs;
+              const operate = runs.operate.bind(runs);
               return call.input.action === 'export'
-                ? activeExport.run(callId, () => operate.call(runs, call.input))
-                : operate.call(runs, call.input);
+                ? activeExport.run(callId, () => operate(call.input))
+                : operate(call.input);
             case 'validateDispatch':
               return await runs.validateDispatch(call.input);
             case 'onJobsAccepted':

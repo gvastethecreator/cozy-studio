@@ -1,3 +1,4 @@
+import { catalogBatch, beginCatalogWrites, trackCatalogProgress } from './catalogBatch';
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, statSync, unlinkSync } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -74,7 +75,10 @@ function reject(message: string): never {
   throw new LibraryArchiveError(message);
 }
 
-export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDependencies = {}) {
+export async function exportLibraryArchive(
+  workspaceId: string,
+  deps: LibraryArchiveDependencies = {},
+) {
   const database = getDb(deps.database);
   const workspace = getWorkspaceFromDb(database, workspaceId);
   if (!workspace) throw new LibraryArchiveError('Workspace not found.', 404);
@@ -91,6 +95,7 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
     const source = Readable.from(
       (async function* () {
         yield* createReadStream(filePath);
+        if (file.startsWith('images/')) output.progress.done++;
       })(),
     );
     sources.push(source);
@@ -109,7 +114,7 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
       .all(workspaceId)
       .map((row) => [row.id, row.name]),
   );
-  for (const id of ids) {
+  for await (const id of catalogBatch('scan', ids)) {
     const row = getCatalogImage(id, database)!;
     const library = getLibrary(row.libraryId, database);
     if (
@@ -205,8 +210,12 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
   )
     reject('Library archive exceeds the 1 GiB import limit.');
   zip.file('manifest.json', json);
-  const stream = zip.generateNodeStream({ streamFiles: true, compression: 'STORE' });
+  const stream = zip.generateNodeStream({ streamFiles: true, compression: 'STORE' }) as Readable;
+  const output = trackCatalogProgress('export', images.length);
+  stream.on('end', output.close);
+  stream.on('error', output.close);
   stream.on('close', () => {
+    output.close();
     for (const source of sources) source.destroy();
   });
   const slug =
@@ -337,8 +346,10 @@ export async function importLibraryArchive(
     const stored = models.get(model.file);
     return stored ? { ...stored, recipeId } : null;
   };
+  let writes: ReturnType<typeof beginCatalogWrites>;
+  let finalizing: ReturnType<typeof trackCatalogProgress> | undefined;
   try {
-    for (const image of manifest.images) {
+    for await (const image of catalogBatch('import', manifest.images)) {
       const entry = entries.get(image.file)!;
       if (entry.size > MAX_IMAGE_BYTES) {
         // Structure is already checked. Skipped payloads are never inflated or CRC-verified.
@@ -420,6 +431,9 @@ export async function importLibraryArchive(
       });
       keptByEntry.set(key, image.id);
     }
+    finalizing = trackCatalogProgress('import', manifest.images.length);
+    finalizing.progress.done = manifest.images.length;
+    writes = beginCatalogWrites(imported.length);
     await prepareContentHashes(
       database,
       imported.map((item) => item.size),
@@ -557,5 +571,8 @@ export async function importLibraryArchive(
       if (existsSync(file)) unlinkSync(file);
     }
     throw error;
+  } finally {
+    await writes?.close();
+    finalizing?.close();
   }
 }

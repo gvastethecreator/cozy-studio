@@ -342,6 +342,7 @@
 /* One style: its images first, one sentence, and the recipe folded away. */
 .style-detail-preview {
   container: style-detail / inline-size;
+  width: 100%;
   display: flex;
   flex-direction: column;
   height: 100%;

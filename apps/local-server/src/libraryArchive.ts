@@ -233,8 +233,8 @@ export async function exportLibraryArchive(
   zip.file('manifest.json', json);
   const stream = zip.generateNodeStream({ streamFiles: true, compression: 'STORE' }) as Readable;
   const output = trackCatalogProgress('export', images.length);
-  stream.on('end', output.close);
-  stream.on('error', output.close);
+  stream.on('end', () => output.close());
+  stream.on('error', () => output.close());
   stream.on('close', () => {
     output.close();
     for (const source of sources) source.destroy();

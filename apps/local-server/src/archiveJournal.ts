@@ -99,6 +99,8 @@ export function startArchiveJournal(
   if (!isPathInside(root, file)) throw new Error('Unsafe archive journal location.');
   mkdirSync(path.dirname(file), { recursive: true });
   inside(root, file);
+  // Studio owns the outputs folder inside the Library. An external one may be a missing drive.
+  if (output?.libraryId === library.id) mkdirSync(destination, { recursive: true });
   const rootId = identity(stat(root));
   const outputId = output && identity(stat(destination));
   const journal = openSync(file, 'wx');

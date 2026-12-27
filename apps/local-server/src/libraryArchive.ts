@@ -100,7 +100,8 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
   const folders = new Map(
     database
       .query<{ id: string; name: string }, [string]>(`SELECT image.id, folder.name
-    FROM catalog_images image JOIN catalog_collections folder ON folder.id = image.folder_collection_id
+    FROM catalog_collections folder
+    JOIN catalog_images image INDEXED BY idx_catalog_images_folder_collection ON image.folder_collection_id = folder.id
     WHERE folder.workspace_id = ? AND image.is_deleted = 0 AND EXISTS (
       SELECT 1 FROM catalog_collection_images other
       WHERE other.image_id = image.id AND other.collection_id != folder.id

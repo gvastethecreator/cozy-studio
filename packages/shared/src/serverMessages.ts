@@ -757,6 +757,8 @@ export type ServerMessageCode =
   | 'maintenance.writes'
   | 'library.offline'
   | 'library.diskFull'
+  | 'storage.full'
+  | 'storage.unavailable'
   | 'maintenance.compact'
   | 'maintenance.localPicker'
   | 'maintenance.purpose'
@@ -869,8 +871,25 @@ export function withServerText<E extends Error>(error: E, text: ServerText): E {
   return Object.assign(error, { text });
 }
 
+export function storageErrorCode(error: unknown) {
+  if (!(error instanceof Error) || !('code' in error)) return;
+  switch (error.code) {
+    case 'SQLITE_FULL':
+      return 'library.diskFull';
+    case 'ENOSPC':
+    case 'EDQUOT':
+      return 'storage.full';
+    case 'SQLITE_IOERR':
+    case 'ENODEV':
+    case 'EIO':
+      return 'storage.unavailable';
+  }
+}
+
 export function errorServerText(error: unknown): ServerText | undefined {
-  return error instanceof Error ? (error as Error & { text?: ServerText }).text : undefined;
+  if (error instanceof Error && 'text' in error && error.text) return error.text as ServerText;
+  const code = storageErrorCode(error);
+  return code && serverText(code);
 }
 
 export type ReadinessTexts = Partial<

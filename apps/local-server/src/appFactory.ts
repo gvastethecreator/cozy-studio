@@ -257,7 +257,11 @@ import type {
   Job,
   LocalCodexSessionResponse,
 } from '../../../packages/shared/src';
-import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
+import {
+  serverText,
+  storageErrorCode,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { outputTemplateText } from '../../../packages/shared/src/outputLayout';
 
 export interface StudioAppInstance {
@@ -364,13 +368,17 @@ export async function createStudioApp(
   app.use('*', async (c, next) => {
     const finish = trackRequest(`${c.req.method} ${routePath(c, -1)}`);
     await next().finally(finish);
-    if (c.error && 'code' in c.error && c.error.code === 'SQLITE_FULL')
+    const storageError = storageErrorCode(c.error);
+    if (storageError)
       c.res = c.json(
         {
-          error: 'The database disk is full. Free space on the data drive and try again.',
-          errorText: serverText('library.diskFull'),
+          error:
+            storageError === 'storage.unavailable'
+              ? 'Check the drive and retry.'
+              : 'Not enough space. Free space and retry.',
+          errorText: serverText(storageError),
         },
-        507,
+        storageError === 'storage.unavailable' ? 503 : 507,
       );
   });
   const readLocalCodexSession = options.dependencies?.readLocalCodexSession ?? getAccountSession;

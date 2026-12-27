@@ -29,6 +29,7 @@ import {
 import { getCatalogImage, restoreCatalogImage } from './catalog';
 import { prepareImageDHash } from './catalogDHash';
 import { localWildcardIndex } from './catalogWildcards';
+import { storageErrorCode } from '../../../packages/shared/src/serverMessages';
 import { placeManagedFile } from './managedFile';
 import { extractImageMetadata } from './metadataEmbedder';
 import { authoringSharp } from './sharpAuthoringAdapter';
@@ -850,7 +851,7 @@ export async function importExternalOutputSourceFiles({
     } catch (error) {
       skipped.push({
         sourceFile: relativePath,
-        reason: error instanceof Error ? error.message : String(error),
+        reason: storageErrorCode(error) ?? (error instanceof Error ? error.message : String(error)),
       });
     } finally {
       releaseImport?.();

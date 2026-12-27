@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Disk errors during imports, backups and updates now tell you what to check before retrying.
 - You can retry a portable update if the disk filled up while Studio wrote its version file.
 - Studio checks free space before a maintenance backup and only lists complete copies.
 - Studio retries an interrupted thumbnail instead of reusing a broken preview.

@@ -75,6 +75,9 @@ export function summarizeImportOperationResult(
 }
 
 const SKIP_REASON_KEYS = {
+  'storage.full': 'server.storage.full',
+  'library.diskFull': 'server.library.diskFull',
+  'storage.unavailable': 'server.storage.unavailable',
   already_imported: 'settings.importSources.reason.already_imported',
   already_in_library: 'settings.importSources.reason.already_in_library',
   path_outside_source: 'settings.importSources.reason.path_outside_source',

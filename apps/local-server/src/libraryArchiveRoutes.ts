@@ -1,3 +1,4 @@
+import { errorServerText } from '../../../packages/shared/src/serverMessages';
 import { Readable } from 'node:stream';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -53,7 +54,10 @@ export function createLibraryArchiveRoutes(
       return c.json(result, 201);
     } catch (error) {
       return c.json(
-        { error: error instanceof Error ? error.message : 'Invalid Library archive.' },
+        {
+          error: error instanceof Error ? error.message : 'Invalid Library archive.',
+          errorText: errorServerText(error),
+        },
         error instanceof LibraryArchiveError ? error.status : 500,
       );
     }

@@ -243,13 +243,14 @@ export function createFalImageExecutor({
           );
         }
         if (queued) {
-          // Endpoint subpaths belong only on submit. Reads use owner/app and the request id.
-          const app = saved?.app ?? model.split('/').slice(0, 2).join('/');
+          // Endpoint subpaths belong only on submit. Reads use [namespace/]owner/app and the request id.
+          const depth = /^(workflows|comfy)\//.test(model) ? 3 : 2;
+          const app = saved?.app ?? model.split('/').slice(0, depth).join('/');
           const requestId = saved?.requestId ?? (isRecord(json) ? json.request_id : null);
           if (
             typeof requestId !== 'string' ||
             !/^[a-zA-Z0-9_-]+$/.test(requestId) ||
-            !/^[\w-]+\/[\w.-]+$/.test(app) ||
+            !/^[\w-]+(\/[\w-]+)?\/[\w.-]+$/.test(app) ||
             app.endsWith('/..') ||
             app.endsWith('/.')
           )

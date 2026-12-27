@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- A brush smaller than a pixel now marks the pixel you click in the mask editor.
 - Animated WebP images now supply their first frame for thumbnails, references and controls.
 - Duplicate Review and imported workspace ZIPs use the orientation shown in the viewer.
 - Changing the computer clock no longer cuts short or prolongs the wait for Studio to reopen.

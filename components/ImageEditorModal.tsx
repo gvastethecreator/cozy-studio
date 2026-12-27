@@ -520,8 +520,13 @@ function useImageEditor({
       2;
     strokeAreaRef.current = growMaskArea(null, x, y, radius);
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
+    // A subpixel dab otherwise disappears at the binary mask's alpha threshold.
+    if (radius < 0.5) {
+      ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+    } else {
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.beginPath();
     ctx.moveTo(x, y);
   }
@@ -546,7 +551,7 @@ function useImageEditor({
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#ff4d8d';
-    ctx.lineWidth = brushSize * scale;
+    ctx.lineWidth = Math.max(1, brushSize * scale);
     strokeAreaRef.current = growMaskArea(strokeAreaRef.current, x, y, ctx.lineWidth / 2);
     ctx.lineTo(x, y);
     ctx.stroke();

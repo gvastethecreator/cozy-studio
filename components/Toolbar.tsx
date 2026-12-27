@@ -1620,6 +1620,8 @@ function ToolbarBlockAction({ model }: { model: ToolbarModel }) {
       </Button>
     );
   }
+  // Offline has no repair button. Loading its chunk while disconnected would break Create.
+  if (model.generateBlock?.code === 'studio_offline') return null;
   if (model.generateBlock?.code === 'wildcard_limit')
     return (
       <Button

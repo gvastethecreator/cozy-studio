@@ -72,6 +72,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- If an update runs out of disk space, Studio clears its unfinished copy before you retry.
 - Studio checks the exact size of an update before installing it.
 - A stalled model or extension download stops after a minute without data so you can try again.
 - Studio now identifies a full disk during a model download.

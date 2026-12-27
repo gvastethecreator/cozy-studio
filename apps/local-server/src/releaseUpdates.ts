@@ -667,12 +667,20 @@ export function createReleaseUpdates({
       const root = dirname(appRoot);
       for (const name of ['app.next', 'app.next.tmp', 'app.previous', 'app.failed'])
         removeAppCopy(join(root, name), appRoot, getProtectedRoots());
-      await stageArchive(bytes, join(root, 'app.next.tmp'), {
-        target: current.target,
-        version: version!,
-      });
-      assertUnblocked(force);
-      renameSync(join(root, 'app.next.tmp'), join(root, 'app.next'));
+      const staging = join(root, 'app.next.tmp');
+      try {
+        await stageArchive(bytes, staging, { target: current.target, version: version! });
+        assertUnblocked(force);
+        renameSync(staging, join(root, 'app.next'));
+      } catch (error) {
+        removeAppCopy(staging, appRoot, getProtectedRoots());
+        if ((error as NodeJS.ErrnoException)?.code === 'ENOSPC')
+          throw withServerText(
+            new Error('Not enough space. Free up space and retry.'),
+            serverText('storage.full'),
+          );
+        throw error;
+      }
       scheduleRestart();
     })()
       .catch((error: Error) => {

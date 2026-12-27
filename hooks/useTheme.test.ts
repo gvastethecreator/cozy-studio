@@ -93,6 +93,10 @@ describe('accent palettes', () => {
     expect(
       JSON.parse(window.localStorage.getItem('cozy-studio-theme-boot-3') ?? '{}'),
     ).toMatchObject({ appearance: 'light', theme: 'warm-paper' });
+    const key = 'cozy-studio-appearance';
+    window.localStorage.setItem(key, '"dark"');
+    fireEvent(window, new StorageEvent('storage', { key, storageArea: window.localStorage }));
+    expect(root.classList.contains('dark')).toBe(true);
     view.unmount();
     // A size the person chose stays, and the migration runs once.
     window.localStorage.setItem('cozy-studio-font-size', '16');

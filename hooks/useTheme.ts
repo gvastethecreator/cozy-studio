@@ -477,50 +477,54 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+function useAppearanceStorage<T>(key: string, initialValue: T) {
+  return useLocalStorage(key, initialValue, true);
+}
+
 function useThemeState(): ThemeContextValue {
   useState(migrateAppearanceDefaults);
   const [preview, setPreview] = useState<AppearancePreferences | null>(null);
-  const [storedMotion, setStoredMotion] = useLocalStorage<MotionPreference>(
+  const [storedMotion, setStoredMotion] = useAppearanceStorage<MotionPreference>(
     'cozy-studio-motion',
     'system',
   );
-  const [storedZoomSensitivity, setStoredZoomSensitivity] = useLocalStorage<number>(
+  const [storedZoomSensitivity, setStoredZoomSensitivity] = useAppearanceStorage<number>(
     'cozy-studio-zoom-sensitivity',
     1,
   );
-  const [storedSurfaceBrightness, setStoredSurfaceBrightness] = useLocalStorage<number>(
+  const [storedSurfaceBrightness, setStoredSurfaceBrightness] = useAppearanceStorage<number>(
     'cozy-studio-surface-brightness',
     DEFAULT_APPEARANCE_TUNING.surfaceBrightness,
   );
-  const [storedSurfaceContrast, setStoredSurfaceContrast] = useLocalStorage<number>(
+  const [storedSurfaceContrast, setStoredSurfaceContrast] = useAppearanceStorage<number>(
     'cozy-studio-surface-contrast',
     DEFAULT_APPEARANCE_TUNING.surfaceContrast,
   );
-  const [storedSurfaceSaturation, setStoredSurfaceSaturation] = useLocalStorage<number>(
+  const [storedSurfaceSaturation, setStoredSurfaceSaturation] = useAppearanceStorage<number>(
     'cozy-studio-surface-saturation',
     DEFAULT_APPEARANCE_TUNING.surfaceSaturation,
   );
-  const [storedSurfaceTint, setStoredSurfaceTint] = useLocalStorage<number>(
+  const [storedSurfaceTint, setStoredSurfaceTint] = useAppearanceStorage<number>(
     'cozy-studio-surface-tint',
     DEFAULT_APPEARANCE_TUNING.surfaceTint,
   );
-  const [storedSpacing, setStoredSpacing] = useLocalStorage<SurfaceSpacingPreset>(
+  const [storedSpacing, setStoredSpacing] = useAppearanceStorage<SurfaceSpacingPreset>(
     'cozy-studio-spacing',
     DEFAULT_APPEARANCE_TUNING.spacing,
   );
-  const [storedFontSize, setStoredFontSize] = useLocalStorage<number>(
+  const [storedFontSize, setStoredFontSize] = useAppearanceStorage<number>(
     'cozy-studio-font-size',
     DEFAULT_APPEARANCE_TUNING.fontSize,
   );
-  const [storedUiSounds, setStoredUiSounds] = useLocalStorage<boolean>(
+  const [storedUiSounds, setStoredUiSounds] = useAppearanceStorage<boolean>(
     'cozy-studio-ui-sounds',
     DEFAULT_APPEARANCE_TUNING.uiSounds,
   );
-  const [storedUiSoundsVolume, setStoredUiSoundsVolume] = useLocalStorage<number>(
+  const [storedUiSoundsVolume, setStoredUiSoundsVolume] = useAppearanceStorage<number>(
     'cozy-studio-ui-sounds-volume',
     DEFAULT_APPEARANCE_TUNING.uiSoundsVolume,
   );
-  const [storedPalette, setStoredPalette] = useLocalStorage<string>(
+  const [storedPalette, setStoredPalette] = useAppearanceStorage<string>(
     STORAGE_KEY,
     ACCENT_PALETTES[0].name,
   );
@@ -533,11 +537,11 @@ function useThemeState(): ThemeContextValue {
     if (ACCENT_PALETTES.some((entry) => entry.name === storedPalette)) return;
     setStoredPalette(ACCENT_PALETTES[0].name);
   }, [setStoredPalette, storedPalette]);
-  const [storedAppearance, setAppearance] = useLocalStorage<AppearanceMode>(
+  const [storedAppearance, setAppearance] = useAppearanceStorage<AppearanceMode>(
     APPEARANCE_STORAGE_KEY,
     readStoredAppearanceMode(),
   );
-  const [rawStoredTheme, setStoredTheme] = useLocalStorage<SurfaceThemeId>(
+  const [rawStoredTheme, setStoredTheme] = useAppearanceStorage<SurfaceThemeId>(
     SURFACE_THEME_STORAGE_KEY,
     DEFAULT_SURFACE_THEME,
   );

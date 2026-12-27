@@ -185,6 +185,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Settings
 
+- Confirmed appearance changes reach other open tabs. Previews stay in the tab you’re editing.
 - **Delete everything and start over** replaces "Rebuild". It lists what it deletes, the sessions included, and what it keeps. You type a word to confirm, and you can export a copy first (Settings → Maintenance).
 - After you import files, the folder says that they are all imported. It said that the folder had no images (Settings → Library).
 - **Google** now shows the Untested label, because no image with a real key is on record. **Upscale** explains that it ignores the prompt, exclusions and styles (Settings → Providers, Create).

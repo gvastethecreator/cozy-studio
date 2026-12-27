@@ -77,11 +77,12 @@ async function hashCandidate(database: ContentDatabase, row: ContentCandidate) {
 async function fillUnknownFileSizes(
   database: ContentDatabase,
   { outputsOnly, liveOnly }: { outputsOnly: boolean; liveOnly: boolean },
+  scan: '' | 'NOT INDEXED',
 ) {
   const scope = `content_sha256 IS NULL AND file_size_bytes IS NULL
     ${outputsOnly ? "AND origin <> 'input'" : ''} ${liveOnly ? 'AND is_deleted = 0' : ''}`;
   const pending = database.query(
-    `SELECT rowid, id, file_path FROM catalog_images WHERE rowid > ? AND ${scope} ORDER BY rowid LIMIT ?`,
+    `SELECT rowid, id, file_path FROM catalog_images ${scan} WHERE rowid > ? AND ${scope} ORDER BY rowid LIMIT ?`,
   );
   let cursor = 0;
   for (;;) {
@@ -128,16 +129,34 @@ export async function prepareContentHashes(
     !database.query('SELECT 1 FROM catalog_images WHERE content_sha256 IS NULL LIMIT 1').get()
   )
     return;
+  // A few missing hashes are cheap to find by hash. In an older Library that index
+  // visits almost every full row per import and sorts them again for each page.
+  const manyPending = database
+    .query('SELECT 1 FROM catalog_images WHERE content_sha256 IS NULL LIMIT 1 OFFSET 1024')
+    .get();
+  if (manyPending && sizes.length <= 500) {
+    // Reject unrelated sizes from the existing narrow index. Unknown sizes must
+    // still go through the disk check. Never reuse this answer across imports.
+    const candidate = database
+      .query(`SELECT 1 FROM catalog_images INDEXED BY idx_catalog_deleted_workspace_created_cover
+      WHERE (file_size_bytes IS NULL OR file_size_bytes IN (${sizes.map(() => '?').join(', ')}))
+      AND content_sha256 IS NULL
+      ${outputsOnly ? "AND origin <> 'input'" : ''} ${liveOnly ? 'AND is_deleted = 0' : ''} LIMIT 1`)
+      .get(...sizes);
+    if (!candidate) return;
+  }
+  const scan = manyPending ? 'NOT INDEXED' : '';
   const { last } = database.query('SELECT max(rowid) AS last FROM catalog_images').get() as {
     last: number;
   };
-  await fillUnknownFileSizes(database, { outputsOnly, liveOnly });
+  await fillUnknownFileSizes(database, { outputsOnly, liveOnly }, scan);
   for (let start = 0; start < sizes.length; start += 500) {
     const batch = sizes.slice(start, start + 500);
     const scope = `content_sha256 IS NULL AND file_size_bytes IN (${batch.map(() => '?').join(', ')})
         ${outputsOnly ? "AND origin <> 'input'" : ''}
         ${liveOnly ? 'AND is_deleted = 0' : ''}`;
-    const pending = database.query(`SELECT rowid, id, file_path, file_size_bytes FROM catalog_images
+    const pending =
+      database.query(`SELECT rowid, id, file_path, file_size_bytes FROM catalog_images ${scan}
       WHERE rowid > ? AND rowid <= ? AND ${scope} ORDER BY rowid LIMIT ?`);
     let cursor = 0;
     while (cursor < last) {

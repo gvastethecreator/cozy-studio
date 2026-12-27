@@ -1400,6 +1400,21 @@ export function moveCatalogImageFile(
     database
       .query('UPDATE catalog_images SET file_path = ?, public_url = ? WHERE id = ?')
       .run(targetPath, publicUrl, id);
+    // Style cards store the Library URL, including the file name. Keep unrelated assets intact.
+    const cards = database
+      .query<{ id: string; assets_json: string }, [string]>(
+        'SELECT id,assets_json FROM user_style_presets WHERE instr(assets_json,?) > 0',
+      )
+      .all(image.publicUrl);
+    for (const card of cards) {
+      const assets = parseJson<Record<string, unknown> | null>(card.assets_json, null);
+      if (!assets) continue;
+      for (const key of ['previewImage', 'referenceImage', 'defaultImage'])
+        if (assets[key] === image.publicUrl) assets[key] = publicUrl;
+      database
+        .query('UPDATE user_style_presets SET assets_json = ? WHERE id = ?')
+        .run(JSON.stringify(assets), card.id);
+    }
     options.onRepoint?.();
     // A job that used this file as a source keeps finding it on retry and in its details. Only a
     // job created after the image can name it.

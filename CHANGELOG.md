@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Animated WebP pictures use their first frame for thumbnails and references.
 - If a selection is too large for one ZIP, Studio asks you to download fewer images at a time.
 - Workspaces with long names that start alike get separate folders.
+- Your style cards keep their pictures when you rename the files.
 - Long file and folder names keep whole emoji.
 - When a restored file needs a new name, its job points to the restored copy.
 - Emptying Trash keeps files and previews still used by another picture.

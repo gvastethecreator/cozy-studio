@@ -54,6 +54,7 @@ describe('live recipe prompt quality evaluation', () => {
       checkedAt: '2026-05-26T00:00:00.000Z',
       libraryDir: 'D:/AI-Studio-Library',
       runtime: {
+        portable: false,
         platform: 'win32',
         arch: 'x64',
         bunVersion: '1.3.13',

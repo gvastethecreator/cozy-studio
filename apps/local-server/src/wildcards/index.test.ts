@@ -1,4 +1,4 @@
-import type { GenerationTaskSpec } from '../../../../packages/shared/src/generationContracts';
+import { createGenerationTaskSpec } from '../../../../packages/shared/src/generationContracts';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -118,11 +118,11 @@ describe('wildcard index with pack lists', () => {
   it('leaves out a source turned off and keeps one pick for a whole batch', async () => {
     const { index, settings } = setup();
     await index.refresh();
-    const request = {
+    const request: CreateJobRequest = {
       kind: 'dry_run',
       prompt: 'a print of @{subjects/harbor-scenes}',
       wildcards: { mode: 'perBatch' },
-    } as unknown as CreateJobRequest;
+    };
     const picks = [0, 3].map((item) => {
       const result = applyWildcards(request, { reader: index, seed: 7, index: item });
       if (!result.ok) throw new Error('unexpected wildcard error');
@@ -138,10 +138,12 @@ describe('wildcard index with pack lists', () => {
           ...request,
           prompt: token,
           wildcards: { mode: 'everyCombination', confirmJobs: 4 },
-          sourceSpec: {
+          sourceSpec: createGenerationTaskSpec({
+            id: 'wildcard-test',
+            task: 'image_generate',
             prompt: token,
             recipeParams: { selected: 1, items: ['@{missing}', token] },
-          } as GenerationTaskSpec,
+          }),
         },
         { reader: index, seed: 7, index: position, paths: ['items[selected]'], batchSize: 4 },
       );

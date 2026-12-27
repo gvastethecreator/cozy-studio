@@ -8,6 +8,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- Relight can reopen the original reference from a beta 1 image.
 - Create opens sooner the first time you switch to it.
 - Workflows can show what to fix under Generate before you confirm a batch.
 - Studio keeps a workspace and its images while a job there is still open, and says why. A deleted workspace no longer comes back empty.

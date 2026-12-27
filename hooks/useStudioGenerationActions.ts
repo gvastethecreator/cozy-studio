@@ -8,7 +8,9 @@ import {
   resolveStudioGenerateRecipeId,
 } from '../lib/studioGenerationRequest';
 import type { Attachment, ImageGenerationConfig, RecipeId } from '../types';
-import { fetchImageBlob } from '../utils/fileUtils';
+import { currentCodeExtensions } from '../lib/codeExtensionState';
+import { findExtensionWorkflow } from '../lib/workflowExtensions';
+import { fetchImageBlob, readAsDataUrl } from '../utils/fileUtils';
 import { isInlineImageDataUrl } from '../lib/browserPersistenceBudget';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import { useLatestRef } from './useLatestRef';
@@ -260,6 +262,7 @@ export function useStudioGenerationActions({
       const notify: typeof addToast = (...args) => {
         if (!options?.quiet) addToast(...args);
       };
+      let restoredInput: string | undefined;
       if (options?.restoreOriginalReferences) {
         if (!nextConfig.attachments.length) {
           notify(t('genActions.refsGone'), 'warning');
@@ -278,6 +281,18 @@ export function useStudioGenerationActions({
             const blob = await fetchImageBlob(url.startsWith('/') ? toStudioAssetUrl(url) : url);
             if (!blob.type.startsWith('image/'))
               throw new Error('Original reference is not an image.');
+            // A stored original can predate its Catalog Entry. Pixel editors need
+            // the selected input itself, never permission to read an arbitrary URL.
+            if (
+              attachment === nextConfig.attachments[0] &&
+              !attachment.catalogImageId &&
+              nextConfig.recipeId &&
+              url.startsWith(toStudioAssetUrl('/library/')) &&
+              findExtensionWorkflow(await currentCodeExtensions(), nextConfig.recipeId)?.workflow
+                .sourcePixels
+            ) {
+              restoredInput = await readAsDataUrl(blob);
+            }
           }
         } catch {
           notify(t('genActions.refsUnreadable'), 'warning');
@@ -287,14 +302,13 @@ export function useStudioGenerationActions({
       if (request !== restoreRequest.current || currentScope.current !== scope) return false;
 
       const detectedRecipe = nextConfig.recipeId ?? null;
-      setRecipeDraft(
-        detectedRecipe,
-        buildRecipeRestoreConfig(
-          nextConfig,
-          generationConfigRef.current.attachments,
-          options?.restoreOriginalReferences,
-        ),
+      const draft = buildRecipeRestoreConfig(
+        nextConfig,
+        generationConfigRef.current.attachments,
+        options?.restoreOriginalReferences,
       );
+      if (restoredInput) draft.attachments[0].dataUrl = restoredInput;
+      setRecipeDraft(detectedRecipe, draft);
       if (detectedRecipe) {
         onRecipeSelection(detectedRecipe);
       } else {

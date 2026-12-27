@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import { DEFAULT_GENERATION_CONFIG } from '../constants';
 import { selectProviderReadiness } from '../lib/providerReadiness';
 import { prepareStudioGenerationRequest } from '../lib/studioGenerationRequest';
@@ -10,6 +11,12 @@ import {
   buildRecipeRestoreConfig,
   useStudioGenerationActions,
 } from './useStudioGenerationActions';
+
+vi.mock('../lib/codeExtensionState', () => ({
+  currentCodeExtensions: async () => [
+    { state: 'enabled', workflows: [{ recipeId: 'relight', sourcePixels: 'input' }] },
+  ],
+}));
 
 describe('prepareStudioGenerationRequest', () => {
   it('copies execution attachments and preserves the composer attachment state', () => {
@@ -321,6 +328,24 @@ describe('useStudioGenerationActions attachment reuse helpers', () => {
         null,
         expect.objectContaining({ attachments: [source] }),
       );
+      const original = { ...source, dataUrl: toStudioAssetUrl('/library/old/input.webp') };
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        blob: async () => new Blob(['pixels'], { type: 'image/webp' }),
+      });
+      await act(async () => {
+        await result.current.handleLoadRecipe(
+          { ...config, recipeId: 'relight', attachments: [original] },
+          { restoreOriginalReferences: true },
+        );
+      });
+      expect(setRecipeDraft).toHaveBeenLastCalledWith(
+        'relight',
+        expect.objectContaining({
+          attachments: [{ ...source, dataUrl: 'data:image/webp;base64,cGl4ZWxz' }],
+        }),
+      );
+      expect(original.dataUrl).toBe(toStudioAssetUrl('/library/old/input.webp'));
       await act(async () => {
         await result.current.handleGenerate('Use the restored image', config);
         await result.current.handleExecuteEdit(source, '', 'Change the background');

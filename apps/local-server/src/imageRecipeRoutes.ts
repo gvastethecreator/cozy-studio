@@ -31,16 +31,18 @@ const MIME_TYPES: Record<string, string> = {
 export interface ImageRecipeRoutesDependencies {
   getCatalogImage: (id: string) => CatalogImage | null;
   /** Live Catalog Entries whose recorded file size is exactly `bytes`. */
-  listCatalogImagesBySize: (bytes: number, limit: number) => CatalogImage[];
+  listCatalogImagesBySize: (bytes: number, limit: number, sha256: string) => CatalogImage[];
 }
 
-export function listCatalogImagesBySize(bytes: number, limit: number) {
+export function listCatalogImagesBySize(bytes: number, limit: number, sha256: string) {
+  // Rank known matches before the scan limit. The file itself is still verified below.
   const rows = getDb()
     .query(
       `SELECT id FROM catalog_images INDEXED BY idx_catalog_deleted_workspace_created_cover
-       WHERE is_deleted = 0 AND file_size_bytes = ? ORDER BY created_at DESC, rowid LIMIT ?`,
+       WHERE is_deleted = 0 AND file_size_bytes = ?
+       ORDER BY CASE WHEN content_sha256 = ? THEN 0 ELSE 1 END, created_at DESC, rowid LIMIT ?`,
     )
-    .all(bytes, limit) as { id: string }[];
+    .all(bytes, sha256, limit) as { id: string }[];
   return rows
     .map((row) => getCatalogImage(row.id))
     .filter((image): image is CatalogImage => image !== null);
@@ -70,7 +72,7 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
   function inspect(recipe: ImageRecipeMetadata | null, workspaceId: string | undefined) {
     const references = (recipe?.references ?? []).map((reference) => {
       const candidates = deps
-        .listCatalogImagesBySize(reference.bytes, MAX_HASH_CANDIDATES)
+        .listCatalogImagesBySize(reference.bytes, MAX_HASH_CANDIDATES, reference.sha256)
         .sort(
           (left, right) =>
             Number(right.workspaceId === workspaceId) - Number(left.workspaceId === workspaceId),

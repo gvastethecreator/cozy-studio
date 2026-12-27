@@ -26,6 +26,7 @@ import {
   portableStudioUrl,
   resolvePortableLibraryDir,
 } from './portableLaunch';
+import { answeringServer, publishPortablePort } from './portableLinux';
 import { runPortableStart } from './portable-start';
 import JSZip from 'jszip';
 import { assertPortableZipInstallable, buildPortable } from './build-portable';
@@ -145,6 +146,32 @@ describe('portable launchers', () => {
 
     expect(started.url).toBe('http://127.0.0.1:17229');
     expect(opened).toBe('http://127.0.0.1:17229');
+
+    const root = mkdtempSync(path.join(tmpdir(), 'studio-reopen-'));
+    try {
+      for (const key of ['LOCALAPPDATA', 'HOME', 'XDG_DATA_HOME']) vi.stubEnv(key, root);
+      const library = path.join(root, 'library');
+      publishPortablePort(library, process.pid, opened);
+      const health = (libraryDir: string) =>
+        Response.json({ ok: true, runtime: { cwd: root }, libraryDir });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValueOnce(health(root)).mockResolvedValueOnce(health(library)),
+      );
+      expect(await answeringServer(library)).toBeUndefined();
+      const openBrowser = vi.fn();
+      const again = await runPortableStart({
+        env: { STUDIO_LIBRARY_DIR: library },
+        cwd: root,
+        openBrowser,
+      });
+      expect(again.child).toBeNull();
+      expect(openBrowser).toHaveBeenCalledWith(opened);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    }
     // Without portable.json the checkout is not an unpacked portable, so Start is the plain script.
     expect(showTrayIcon).toHaveBeenCalledWith({
       flavor: 'portable',

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import {
   closeSync,
@@ -5,6 +6,7 @@ import {
   mkdirSync,
   openSync,
   readSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -19,13 +21,25 @@ import {
 import { version } from '../package.json';
 import { portableStudioUrl } from './portableLaunch';
 
-// The global discovery file can belong to a different installation. Keep this one
-// outside app/ so another click can find the current server across a swap.
-const discovery = (cwd: string) => path.join(cwd, '..', '.local', 'portable');
+// The MCP discovery file can belong to another Library. This is only a hint,
+// never a lock. The running server must confirm the folder before we use it.
+function libraryPath(library: string) {
+  let folder = path.resolve(library);
+  try {
+    folder = realpathSync.native(folder);
+  } catch {
+    // The startup page can be waiting for a disconnected drive.
+  }
+  return process.platform === 'win32' ? folder.toLowerCase() : folder;
+}
 
-export function publishPortablePort(cwd: string, pid: number, url: string) {
-  const dir = discovery(cwd);
-  // Only the lock owner publishes. A stale PID may have been reused after a reboot.
+function discovery(library: string) {
+  const key = createHash('sha256').update(libraryPath(library)).digest('hex');
+  return path.join(resolveStudioDataRoot(), 'instances', key);
+}
+
+export function publishPortablePort(library: string, pid: number, url: string) {
+  const dir = discovery(library);
   const stale = readStudioServerDiscovery(dir);
   if (stale) removeStudioServerDiscovery(dir, stale.pid);
   writeStudioServerDiscovery(dir, {
@@ -72,14 +86,14 @@ function desktopEntry(launcher: string, install: boolean) {
   console.log(`Installed ${file}`);
 }
 
-async function answeringServer(cwd: string) {
-  const server = readStudioServerDiscovery(discovery(cwd));
+export async function answeringServer(library: string, cwd?: string) {
+  const server = readStudioServerDiscovery(discovery(library));
   if (!server || server.port < 1 || server.port > 65535) return;
   const url = portableStudioUrl(server.port);
   try {
     const response = await fetch(`${url}/api/health`, {
       redirect: 'error',
-      signal: AbortSignal.timeout(1000),
+      signal: AbortSignal.timeout(5000),
     });
     const body = (await response.json()) as {
       ok?: boolean;
@@ -91,7 +105,9 @@ async function answeringServer(cwd: string) {
       response.ok &&
       body.ok &&
       typeof body.libraryDir === 'string' &&
-      (body.runtime?.cwd === cwd || body.libraryLocation)
+      (body.runtime?.cwd || body.libraryLocation) &&
+      (!cwd || body.runtime?.cwd === cwd || body.libraryLocation) &&
+      libraryPath(library) === libraryPath(body.libraryDir)
     )
       return url;
   } catch {
@@ -107,7 +123,7 @@ export async function launchLinuxPortable(
 ) {
   const cwd = process.cwd();
   if (args.length === 1 && args[0] === '--stop') {
-    const url = await answeringServer(cwd);
+    const url = await answeringServer(library, cwd);
     if (!url) throw new Error('No Studio is answering for this folder.');
     const response = await fetch(`${url}/api/updates/stop`, {
       method: 'POST',
@@ -129,6 +145,12 @@ export async function launchLinuxPortable(
   if (args.length)
     throw new Error('Use --foreground, --stop, --install-desktop-entry or --remove-desktop-entry.');
   if (!path.isAbsolute(library)) throw new Error('STUDIO_LIBRARY_DIR must be absolute.');
+  const running = await answeringServer(library);
+  if (running) {
+    console.log(`Cozy Studio: ${running}`);
+    open(running);
+    return;
+  }
   const log = path.join(library, 'logs', 'portable.log');
   mkdirSync(path.dirname(log), { recursive: true });
   const fd = openSync(log, 'a+', 0o600);
@@ -150,13 +172,13 @@ export async function launchLinuxPortable(
     while (Date.now() < deadline) {
       if (failure) throw failure;
       // 73 means the other launcher holds the folder lock. Wait for its server.
-      if (child.signalCode || (child.exitCode !== null && child.exitCode !== 73)) break;
-      const url = await answeringServer(cwd);
+      const url = await answeringServer(library);
       if (url) {
         console.log(`Cozy Studio: ${url}`);
         open(url);
         return;
       }
+      if (child.signalCode || (child.exitCode !== null && child.exitCode !== 73)) break;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     const end = fstatSync(fd).size;

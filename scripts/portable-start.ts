@@ -15,7 +15,7 @@ import {
 import { PORTABLE_STUDIO_LIBRARY_FOLDER_NAME } from '../packages/shared/src/onboardingContracts';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
 import { showStudioTrayIcon, type StudioTrayIconOptions } from './studioTrayIcon';
-import { launchLinuxPortable, publishPortablePort } from './portableLinux';
+import { answeringServer, launchLinuxPortable, publishPortablePort } from './portableLinux';
 
 export interface PortableStartDependencies {
   env?: NodeJS.ProcessEnv;
@@ -116,6 +116,15 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
   const cwd = dependencies.cwd ?? path.resolve(import.meta.dirname, '..');
   const { env, unpackedPortable } = portableEnvironment(cwd, dependencies);
 
+  const libraryDir = env.STUDIO_LIBRARY_DIR!;
+  const open = env.STUDIO_PORTABLE_BACKGROUND !== '1' && env.STUDIO_PORTABLE_RESTART !== '1';
+  const running = await answeringServer(libraryDir);
+  if (running) {
+    console.log(`Cozy Studio is already open: ${running}`);
+    if (open) (dependencies.openBrowser ?? openLocalBrowser)(running);
+    return { url: running, libraryDir, child: null };
+  }
+
   const distDir = resolveUiDistDir(env, cwd);
   const distReady = dependencies.distReady ?? uiDistIsReady;
   if (!distReady(distDir)) {
@@ -203,10 +212,14 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
     });
 
     // The page shows the progress from here on, so it opens before Studio is ready.
-    if (process.platform === 'linux' && env.STUDIO_PORTABLE_BACKGROUND !== undefined && child.pid) {
-      child.once('exit', publishPortablePort(cwd, child.pid, url));
+    if (child.pid) {
+      try {
+        child.once('exit', publishPortablePort(libraryDir, child.pid, url));
+      } catch {
+        console.warn('Could not save the local address for reopening this Library.');
+      }
     }
-    if (env.STUDIO_PORTABLE_BACKGROUND !== '1' && env.STUDIO_PORTABLE_RESTART !== '1') {
+    if (open) {
       (dependencies.openBrowser ?? openLocalBrowser)(url);
     }
     // No limit: a large database takes as long as it takes. An exit before this rolls an update back.
@@ -239,10 +252,11 @@ if (import.meta.main) {
       );
     } else {
       const started = await runPortableStart();
-      if (!hasEnded(started.child)) {
-        await new Promise((resolve) => started.child.once('exit', resolve));
+      const { child } = started;
+      if (child) {
+        if (!hasEnded(child)) await new Promise((resolve) => child.once('exit', resolve));
+        process.exitCode = child.exitCode ?? 1;
       }
-      process.exitCode = started.child.exitCode ?? 1;
     }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

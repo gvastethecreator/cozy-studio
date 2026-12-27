@@ -66,7 +66,20 @@ export async function rgb(workspace: string, id: string, edge: unknown) {
     throw Error('Invalid size');
   const row = entry(workspace, id);
   if (!row || !(await fingerprint(row))) return null;
-  return authoringSharp(row.file, { limitInputPixels: 64 * 1024 * 1024 })
+  // Resize in the decoder pipeline, before materializing RGB. Progressive and interlaced
+  // images can still buffer a full frame, so keep the original ceiling for those.
+  const image = authoringSharp(row.file, { limitInputPixels: 100_000_000, sequentialRead: true });
+  const meta = await image.metadata().catch(() => null);
+  if (!meta) return null;
+  if (
+    meta.width * meta.height > 64 * 1024 * 1024 &&
+    (meta.isProgressive ||
+      meta.depth !== 'uchar' ||
+      (meta.pages ?? 1) > 1 ||
+      !['png', 'jpeg', 'webp'].includes(meta.format))
+  )
+    return null;
+  return image
     .rotate()
     .resize(edge, edge, { fit: 'fill', kernel: 'linear' })
     .removeAlpha()

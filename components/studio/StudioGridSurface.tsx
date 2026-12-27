@@ -6,7 +6,7 @@ import type { CatalogTrashSummaryFacet } from '../../packages/shared/src';
 import type { WorkspaceAccent } from '../../packages/shared/src/workspaceContracts';
 import type { AspectRatio, GeneratedImage, GeneratedImageWithConfig, Workspace } from '../../types';
 import { getCatalogRegenerateIssue } from '../../utils/catalogImageGenerationConfig';
-import { downloadMultipleImagesAsZip } from '../../utils/fileUtils';
+import { downloadMultipleImagesAsZip, ZipSizeError } from '../../utils/fileUtils';
 import { useToastUi } from '../../contexts/GlobalContext';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { t } from '../../lib/i18n';
@@ -176,11 +176,12 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
         running: false,
         failedImages: result.failedImages,
       });
-    } catch {
+    } catch (error) {
+      const tooLarge = error instanceof ZipSizeError;
       setExportState({
-        message: t('grid.zipFailed'),
+        message: tooLarge ? error.message : t('grid.zipFailed'),
         running: false,
-        failedImages: images,
+        failedImages: tooLarge ? [] : images,
       });
     } finally {
       exportLock.current = false;

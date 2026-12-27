@@ -27,7 +27,7 @@ import {
   downloadConvertedCatalogImage,
 } from '../services/studio-api/imageConversion';
 import { TaskDialog, useTaskDialog } from '@/components/ui/task-dialog';
-import { downloadBlob } from '../utils/fileUtils';
+import { checkZipSize, downloadBlob } from '../utils/fileUtils';
 import { formatBytes, formatPercent, t } from '../lib/i18n';
 import { WidgetNotice, WidgetRow, WidgetRows } from './shell/widgetParts';
 import { SettingsInfo } from './settings/SettingsLayout';
@@ -462,6 +462,11 @@ export default function ImageConversionModal({
       if (completed.length === 1) {
         downloadBlob(completed[0].blob!, completed[0].filename!);
       } else {
+        // One directory and one file per converted image.
+        checkZipSize(
+          completed.reduce((sum, item) => sum + item.blob!.size, 0),
+          completed.length * 2,
+        );
         const { default: JSZip } = await import('jszip');
         const zip = new JSZip();
         // One folder per selection position preserves original filenames without ZIP collisions.

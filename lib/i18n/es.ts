@@ -5362,6 +5362,7 @@ export const es: Dictionary = {
   'grid.zipEmpty': 'Sin ZIP. Imágenes no disponibles: {count}.',
   'grid.zipPartial': 'ZIP listo ({count}/{total}). Reintenta para guardar el resto en otro ZIP.',
   'grid.zipReady': { one: 'ZIP listo: {count} imagen.', other: 'ZIP listo: {count} imágenes.' },
+  'grid.zipTooLarge': 'ZIP demasiado grande. Selecciona menos imágenes.',
   'grid.zipFailed': 'No se pudo crear el ZIP. Vuelve a intentarlo.',
   'grid.retryMissing': 'Reintentar las imágenes que faltan',
   'subscriptionDiagnostic.classification': 'Causa',

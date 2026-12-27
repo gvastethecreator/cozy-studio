@@ -5230,6 +5230,7 @@ export const en = {
   'grid.zipEmpty': 'No ZIP. Images unavailable: {count}.',
   'grid.zipPartial': 'ZIP ready ({count}/{total}). Retry puts the rest in a new ZIP.',
   'grid.zipReady': { one: 'ZIP ready: {count} image.', other: 'ZIP ready: {count} images.' },
+  'grid.zipTooLarge': 'ZIP too large. Select fewer images.',
   'grid.zipFailed': 'Could not create ZIP. Try again.',
   'grid.retryMissing': 'Retry missing images',
   'subscriptionDiagnostic.classification': 'Cause',

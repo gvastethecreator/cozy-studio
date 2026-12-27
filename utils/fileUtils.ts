@@ -89,11 +89,26 @@ export const generateSmartFilename = (
   );
 };
 
+export class ZipSizeError extends Error {
+  constructor() {
+    super(t('grid.zipTooLarge'));
+  }
+}
+
+// JSZip writes classic ZIP offsets. Allow for headers, UTF-8 names and their Unicode extras.
+export function checkZipSize(bytes: number, entries: number) {
+  if (entries >= 0xffff || bytes + entries * 4096 >= 0xffffffff) throw new ZipSizeError();
+}
+
 export const downloadMultipleImagesAsZip = async (
   images: GeneratedImageWithConfig[],
   zipFilename: string = 'assets.zip',
   onProgress?: (progress: { completed: number; total: number }) => void,
 ): Promise<{ requested: number; exported: number; failedImages: GeneratedImageWithConfig[] }> => {
+  checkZipSize(
+    images.reduce((sum, image) => sum + (image.fileSizeBytes ?? 0), 0),
+    images.length,
+  );
   let completed = 0;
   const files = await Promise.all(
     images.map(async (img, index) => {
@@ -124,6 +139,10 @@ export const downloadMultipleImagesAsZip = async (
     failedImages,
   };
   if (result.exported === 0) return result;
+  checkZipSize(
+    files.reduce((sum, file) => sum + (file?.blob.size ?? 0), 0),
+    result.exported,
+  );
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const nameKey = (name: string) => name.normalize('NFC').toLowerCase();

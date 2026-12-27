@@ -242,6 +242,9 @@ describe('download filenames', () => {
         ),
     );
     const { createObjectURL } = stubDownloadLink();
+    await expect(
+      downloadMultipleImagesAsZip([{ ...image, fileSizeBytes: 2 ** 32 }]),
+    ).rejects.toThrow(/ZIP/);
     archive.generateAsync.mockRejectedValueOnce(new Error('Encoding failed'));
     await expect(downloadMultipleImagesAsZip([image])).rejects.toThrow('Encoding failed');
     expect(createObjectURL).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import path from 'node:path';
 import type { Database } from 'bun:sqlite';
 import type {
@@ -87,7 +88,7 @@ function restoreTags(db: Database, snapshot: Snapshot, image: CatalogImage) {
   }
 }
 
-export function undoWorkspaceMoves(
+export async function undoWorkspaceMoves(
   moves: CatalogMoveReference[],
   {
     getCatalogImage,
@@ -102,7 +103,7 @@ export function undoWorkspaceMoves(
     renamedCollections: [],
   };
   // Unwind shared tag updates in reverse order.
-  for (const { id, operationId } of [...moves].reverse()) {
+  for await (const { id, operationId } of catalogBatch('undo', [...moves].reverse())) {
     const skip = (reason: CatalogMoveUndoResult['skipped'][number]['reason']) =>
       result.skipped.push({ id, reason });
     const row = db

@@ -67,8 +67,6 @@ import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { getLibrary as getLibraryDefault } from './libraries';
 import { getWorkspace } from './db/workspaces';
-import { peekDefaultDb } from './db/connection';
-import { storageVolume } from './studioStorage';
 import { isPathInside } from './pathContainment';
 import { isLocalStudioAction } from './localApiSecurity';
 import { openContainingFolder as openContainingFolderDefault } from './openContainingFolder';
@@ -81,13 +79,17 @@ interface CatalogCommandsBoundary {
   ): CatalogCommandResult;
   softDelete(id: string): CatalogCommandResult;
   restore(id: string): CatalogCommandResult;
-  moveImages(input: CatalogMoveInput): CatalogMoveResult;
-  archiveByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
+  moveImages(input: CatalogMoveInput): CatalogMoveResult | Promise<CatalogMoveResult>;
+  archiveByFilter(
+    filters: CatalogCommandFilter,
+  ): CatalogBatchCommandResult | Promise<CatalogBatchCommandResult>;
   restoreByFilter(
     filters: CatalogCommandFilter,
     options?: { keepDuplicates?: boolean },
-  ): CatalogBatchCommandResult;
-  purgeByFilter(filters: CatalogCommandFilter): CatalogBatchCommandResult;
+  ): CatalogBatchCommandResult | Promise<CatalogBatchCommandResult>;
+  purgeByFilter(
+    filters: CatalogCommandFilter,
+  ): CatalogBatchCommandResult | Promise<CatalogBatchCommandResult>;
 }
 
 export interface CreateCatalogRoutesDependencies {
@@ -276,39 +278,6 @@ async function readCatalogCommandFilter(
     isDeleted: typeof raw.isDeleted === 'boolean' ? raw.isDeleted : undefined,
   } satisfies CatalogCommandFilter;
   return { filter, keepDuplicates: keepDuplicates === true };
-}
-
-// Each file needs its own durable move record. Keep those commits separate, but
-// avoid flushing the same index pages every few pictures on a slow disk.
-// Only synchronous commands may change the connection's checkpoint interval.
-function runCatalogBatch<T>(count: number | undefined, run: () => T): T {
-  const db = peekDefaultDb();
-  if (!db?.filename || db.filename === ':memory:' || (count !== undefined && count < 32))
-    return run();
-  let freeBytes: number;
-  try {
-    // 8192 standard SQLite pages take 32 MiB. Leave room for other writes.
-    freeBytes = storageVolume(path.dirname(db.filename)).libraryFreeBytes;
-  } catch {
-    return run();
-  }
-  if (freeBytes < 128 * 1024 * 1024) return run();
-  const { wal_autocheckpoint: previous } = db
-    .query<{ wal_autocheckpoint: number }, []>('PRAGMA wal_autocheckpoint')
-    .get()!;
-  if (!previous || previous >= 8192) return run();
-  db.run('PRAGMA wal_autocheckpoint = 8192');
-  try {
-    return run();
-  } finally {
-    db.run(`PRAGMA wal_autocheckpoint = ${previous}`);
-    // Do the remaining work here instead of stalling the next unrelated write.
-    try {
-      db.run('PRAGMA wal_checkpoint(PASSIVE)');
-    } catch {
-      // The moves already committed. The normal checkpoint will retry on a later write.
-    }
-  }
 }
 
 export function createCatalogRoutes({
@@ -666,15 +635,15 @@ export function createCatalogRoutes({
     routes.post(`/commands/${action}`, async (c) => {
       try {
         const { filter, keepDuplicates } = await readCatalogCommandFilter(c.req, action);
-        if (action === 'restore' && !keepDuplicates && checkRestoreDuplicates())
-          await catalogStore.prepareRestoreHashes(filter);
-        return c.json(
-          runCatalogBatch(filter.ids?.length, () =>
+        return await serializeCatalogFileMoves(null, async () => {
+          if (action === 'restore' && !keepDuplicates && checkRestoreDuplicates())
+            await catalogStore.prepareRestoreHashes(filter);
+          const result =
             action === 'restore'
-              ? catalogCommands.restoreByFilter(filter, { keepDuplicates })
-              : catalogCommands[`${action}ByFilter`](filter),
-          ),
-        );
+              ? await catalogCommands.restoreByFilter(filter, { keepDuplicates })
+              : await catalogCommands[`${action}ByFilter`](filter);
+          return c.json(result);
+        });
       } catch (error) {
         return c.json(
           {
@@ -919,7 +888,7 @@ export function createCatalogRoutes({
       // A selection can leave several workspaces and enter another one.
       const result = await serializeCatalogFileMoves(null, () => {
         if (input.workspaceId !== 'default' && !getWorkspace(input.workspaceId)) return null;
-        return runCatalogBatch(input.imageIds.length, () => catalogCommands.moveImages(input));
+        return catalogCommands.moveImages(input);
       });
       return result
         ? c.json(result)
@@ -944,9 +913,7 @@ export function createCatalogRoutes({
     const { previewImageIds, moves } = input.data;
     if (previewImageIds) return c.json(previewWorkspaceMoves(previewImageIds));
     const result = await serializeCatalogFileMoves(null, () =>
-      runCatalogBatch(moves!.length, () =>
-        undoWorkspaceMoves(moves!, { getCatalogImage, moveCatalogImageFile }),
-      ),
+      undoWorkspaceMoves(moves!, { getCatalogImage, moveCatalogImageFile }),
     );
     if (result.restored.length)
       publishEvent?.('catalog.batch_changed', {
@@ -1145,16 +1112,20 @@ export function createCatalogRoutes({
     }
   });
 
-  routes.delete('/:id', (c) => {
-    const result = catalogCommands.softDelete(c.req.param('id'));
+  routes.delete('/:id', async (c) => {
+    const result = await serializeCatalogFileMoves(null, () =>
+      catalogCommands.softDelete(c.req.param('id')),
+    );
     if (!result.ok) return jsonNotFound(c);
     return c.json(result.image);
   });
 
   routes.post('/:id/restore', async (c) => {
-    if (checkRestoreDuplicates())
-      await catalogStore.prepareRestoreHashes({ ids: [c.req.param('id')] });
-    const result = catalogCommands.restore(c.req.param('id'));
+    const result = await serializeCatalogFileMoves(null, async () => {
+      if (checkRestoreDuplicates())
+        await catalogStore.prepareRestoreHashes({ ids: [c.req.param('id')] });
+      return catalogCommands.restore(c.req.param('id'));
+    });
     if (!result.ok && result.reason === ALREADY_IN_LIBRARY) {
       return c.json(
         {
@@ -1170,28 +1141,30 @@ export function createCatalogRoutes({
     return c.json(result.image);
   });
 
-  routes.post('/:id/embed', async (c) => {
-    const image = catalogStore.getCatalogImage(c.req.param('id'));
-    if (!image) return jsonNotFound(c);
-    const job = image.jobId ? getJob(image.jobId) : null;
-    const metadata = job
-      ? jobImageMetadata(job)
-      : ((await extractMetadata(image.filePath)) ?? catalogImageMetadata(image));
-    const result = await embedMetadata(image.filePath, {
-      negativePrompt: image.negativePrompt,
-      aspectRatio: image.aspectRatio,
-      imageSize: image.imageSize,
-      recipeId: image.recipeId,
-      batchId: image.batchId,
-      generatedAt: image.createdAt,
-      studioVersion: STUDIO_VERSION,
-      ...metadata,
-      libraryId: image.libraryId,
-      catalogId: image.id,
-    });
-    updateCatalogImageFileSize(image.id, result.bytesWritten);
-    return c.json(result);
-  });
+  routes.post('/:id/embed', (c) =>
+    serializeCatalogFileMoves(null, async () => {
+      const image = catalogStore.getCatalogImage(c.req.param('id'));
+      if (!image) return jsonNotFound(c);
+      const job = image.jobId ? getJob(image.jobId) : null;
+      const metadata = job
+        ? jobImageMetadata(job)
+        : ((await extractMetadata(image.filePath)) ?? catalogImageMetadata(image));
+      const result = await embedMetadata(image.filePath, {
+        negativePrompt: image.negativePrompt,
+        aspectRatio: image.aspectRatio,
+        imageSize: image.imageSize,
+        recipeId: image.recipeId,
+        batchId: image.batchId,
+        generatedAt: image.createdAt,
+        studioVersion: STUDIO_VERSION,
+        ...metadata,
+        libraryId: image.libraryId,
+        catalogId: image.id,
+      });
+      updateCatalogImageFileSize(image.id, result.bytesWritten);
+      return c.json(result);
+    }),
+  );
 
   return routes;
 }

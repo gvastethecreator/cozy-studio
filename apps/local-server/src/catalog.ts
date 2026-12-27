@@ -41,6 +41,7 @@ import {
 import { removeThumbnailSizes } from './libraryAssetVariants';
 import { currentModelStorePath } from './models/modelStore';
 import {
+  serializeCatalogFileMoves,
   beginFilePurge,
   beginFileMove,
   deletePurgedEntry,
@@ -316,6 +317,9 @@ function storedGenerationConfig(config: Record<string, unknown> | null, prompt: 
   return JSON.stringify(prompt && config?.prompt === prompt ? { ...config, prompt: '' } : config);
 }
 
+// A finished generation can add a shared thumbnail between two purge slices.
+let thumbnailRevision = 0;
+
 export function registerCatalogImage(
   input: {
     libraryId?: string | null;
@@ -412,6 +416,7 @@ export function registerCatalogImage(
         contentSha256,
         input.dhash ?? null,
       );
+    if (input.thumbnailPath) thumbnailRevision++;
     if (input.model) insertCatalogModel(database, id, input.model, createdAt);
     recordCatalogTagUse(workspaceId, input.tags ?? [], database);
     if (input.collectionName) {
@@ -455,7 +460,9 @@ export async function registerReferenceInput(
   await prepareContentHashes(database, [input.fileSizeBytes, input.sourceByteLength ?? 0]);
   const dhash = await prepareImageDHash(input.filePath, database, input.contentSha256);
   // The duplicate check and the insert share one transaction (one entry per workspace and image).
-  return database.transaction(() => registerReferenceInputUnsafe(input, database, dhash))();
+  return serializeCatalogFileMoves(null, () =>
+    database.transaction(() => registerReferenceInputUnsafe(input, database, dhash))(),
+  );
 }
 
 function registerReferenceInputUnsafe(
@@ -1691,10 +1698,10 @@ export function restoreCatalogImage(id: string, db?: Database) {
   return getCatalogImage(id, database);
 }
 
-export function purgeCatalogImage(
+export async function purgeCatalogImage(
   id: string,
   db?: Database,
-  batch: { thumbnailUses?: Map<string, number> } = {},
+  batch: { thumbnailUses?: Map<string, number>; revision?: number } = {},
 ) {
   const database = getDb(db);
   const image = getCatalogImage(id, database);
@@ -1702,15 +1709,31 @@ export function purgeCatalogImage(
   if (!image?.isDeleted) return null;
   const sharedFiles = isSharedReferenceFile(image, database) ? [] : [image.filePath];
 
-  // file_path is indexed. Count thumbnail references just once per synchronous purge batch.
-  if (!batch.thumbnailUses) {
-    batch.thumbnailUses = new Map();
-    for (const row of database
-      .query<{ thumbnail_path: string; uses: number }, []>(
-        'SELECT thumbnail_path, count(*) AS uses FROM catalog_images WHERE thumbnail_path IS NOT NULL GROUP BY thumbnail_path',
-      )
-      .all())
-      batch.thumbnailUses.set(row.thumbnail_path, row.uses);
+  // Purges own the file queue. A new generation can append a row between
+  // pages, so walk through the last row before using the counts. Only a new
+  // thumbnail between deletions invalidates this batch's remaining counts.
+  if (!batch.thumbnailUses || batch.revision !== thumbnailRevision) {
+    const uses = new Map<string, number>();
+    const page = database.query<{ cursor: number; thumbnail_path: string | null }, [number]>(
+      'SELECT rowid AS cursor, thumbnail_path FROM catalog_images WHERE rowid > ? ORDER BY rowid LIMIT 96',
+    );
+    let cursor = 0;
+    let start = performance.now();
+    for (;;) {
+      const rows = page.all(cursor);
+      for (const row of rows) {
+        if (row.thumbnail_path)
+          uses.set(row.thumbnail_path, (uses.get(row.thumbnail_path) ?? 0) + 1);
+        cursor = row.cursor;
+      }
+      if (rows.length < 96) break;
+      if (performance.now() - start >= 24) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 1));
+        start = performance.now();
+      }
+    }
+    batch.thumbnailUses = uses;
+    batch.revision = thumbnailRevision;
   }
   const { thumbnailUses } = batch;
   let purgeId: number | undefined;

@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import {
   serverText,
   withServerText,
@@ -335,8 +336,7 @@ async function applyCollectionFolderMovesUnlocked(
   if (!plan.moves.length) return result;
   const current = { ...layout, collectionFolders: readCollectionFolderNames(getDb(db)) };
   const operationId = createOperation(workspaceId);
-  for (const [index, move] of plan.moves.entries()) {
-    if (index % 200 === 199) await new Promise((resolve) => setImmediate(resolve));
+  for await (const move of catalogBatch('move', plan.moves)) {
     const from = path.join(layout.rootPath, move.from);
     // A file that another move took in the meantime gets the next free name.
     const target = freePath(path.join(layout.rootPath, move.to));

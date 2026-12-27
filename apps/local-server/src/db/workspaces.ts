@@ -328,11 +328,15 @@ export function setWorkspaceAppearanceInDb(
  * Deletes a workspace with its Library: its live images move to the trash through
  * `trashImages`, then its tags, collections and row go in one transaction.
  */
-export function deleteWorkspaceFromDb(
+export async function deleteWorkspaceFromDb(
   database: Database,
   id: string,
-  trashImages: (workspaceId: string) => Pick<CatalogBatchCommandResult, 'failed'>,
-): DeleteWorkspaceResult {
+  trashImages: (
+    workspaceId: string,
+  ) =>
+    | Pick<CatalogBatchCommandResult, 'failed'>
+    | Promise<Pick<CatalogBatchCommandResult, 'failed'>>,
+): Promise<DeleteWorkspaceResult> {
   if (isDefaultWorkspaceId(id)) {
     return { ok: false, status: 400, error: 'The default workspace cannot be deleted.' };
   }
@@ -340,21 +344,23 @@ export function deleteWorkspaceFromDb(
   if (!existing) {
     return { ok: false, status: 404, error: 'Workspace not found' };
   }
-  const active = database
-    .query(
-      "SELECT 1 FROM jobs WHERE workspace_id = ? AND status IN ('queued', 'running', 'needs_review') LIMIT 1",
-    )
-    .get(id);
-  if (active) {
-    return {
-      ok: false,
-      status: 409,
-      error: 'Finish or resolve the jobs in this workspace before deleting it.',
-      code: 'workspace_has_jobs',
-    };
-  }
+  const hasActiveJob = () =>
+    database
+      .query(
+        "SELECT 1 FROM jobs WHERE workspace_id = ? AND status IN ('queued', 'running', 'needs_review') LIMIT 1",
+      )
+      .get(id);
+  const busy: DeleteWorkspaceResult = {
+    ok: false,
+    status: 409,
+    error: 'Finish or resolve the jobs in this workspace before deleting it.',
+    code: 'workspace_has_jobs',
+  };
+  if (hasActiveJob()) return busy;
   // File moves cannot join a SQLite transaction, so they run first. A failure keeps the workspace.
-  const { failed } = trashImages(id);
+  const { failed } = await trashImages(id);
+  // A generation may have started while the files moved.
+  if (hasActiveJob()) return busy;
   if (failed.length > 0) {
     return {
       ok: false,

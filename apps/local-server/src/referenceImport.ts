@@ -1,3 +1,4 @@
+import { serializeCatalogFileMoves } from './catalogFileMoves';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -436,7 +437,7 @@ async function persistReference(
     database,
     stored.sha256,
   );
-  return database.transaction(() => {
+  const commit = database.transaction(() => {
     const raced = readReceipt(database, requestId);
     if (raced) {
       if (raced.request_hash !== hash) throw new ReferenceImportConflictError();
@@ -488,5 +489,6 @@ async function persistReference(
     const saved = readReceipt(database, requestId);
     if (!saved) throw new Error('Reference import could not be saved.');
     return toResult(saved, reusable.note);
-  })();
+  });
+  return serializeCatalogFileMoves(null, commit);
 }

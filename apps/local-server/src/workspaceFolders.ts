@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import { serverText, type ServerText } from '../../../packages/shared/src/serverMessages';
 import { existsSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
@@ -138,8 +139,7 @@ async function applyWorkspaceFoldersUnlocked(
     movedCount: 0,
     failed: [],
   };
-  for (const [index, image] of images.entries()) {
-    if (index % 200 === 199) await new Promise((resolve) => setImmediate(resolve));
+  for await (const image of catalogBatch('move', images)) {
     const target = workspaceFolderTarget(image, layout);
     if (!target) continue;
     result.matchedCount += 1;

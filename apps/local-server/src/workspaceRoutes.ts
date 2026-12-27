@@ -78,9 +78,13 @@ export interface WorkspaceRoutesDependencies {
   getCatalogWorkspace: typeof getCatalogWorkspace;
   createCatalogWorkspace: typeof createCatalogWorkspace;
   updateCatalogWorkspace: typeof updateCatalogWorkspace;
-  deleteCatalogWorkspace: (id: string) => DeleteWorkspaceResult | boolean;
+  deleteCatalogWorkspace: (
+    id: string,
+  ) => DeleteWorkspaceResult | boolean | Promise<DeleteWorkspaceResult>;
   /** Moves the workspace's live images to the Trash through the soft-delete path. */
-  trashWorkspaceImages: (workspaceId: string) => CatalogBatchCommandResult;
+  trashWorkspaceImages: (
+    workspaceId: string,
+  ) => CatalogBatchCommandResult | Promise<CatalogBatchCommandResult>;
   reorderCatalogWorkspaces: (ids: readonly string[]) => ReturnType<typeof reorderWorkspacesInDb>;
   setWorkspaceAppearance: (
     id: string,
@@ -281,8 +285,8 @@ export function createWorkspaceRoutes(
       400,
     );
   });
-  routes.delete('/:id', (c) => {
-    const result = deleteWorkspace(c.req.param('id'));
+  routes.delete('/:id', async (c) => {
+    const result = await serializeCatalogFileMoves(null, () => deleteWorkspace(c.req.param('id')));
     if (result === true || (result && typeof result === 'object' && result.ok)) {
       dependencies.onWorkspaceChanged?.({ deletedId: c.req.param('id') });
       return c.json({ ok: true });

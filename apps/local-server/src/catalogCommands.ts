@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import {
   errorServerText,
   MAX_CATALOG_SELECT_IDS,
@@ -35,7 +36,7 @@ export interface CreateCatalogCommandsDependencies {
   purgeCatalogImage: (
     id: string,
     batch: { thumbnailUses?: Map<string, number> },
-  ) => CatalogImage | null;
+  ) => CatalogImage | null | Promise<CatalogImage | null>;
   publishEvent: (type: string, payload: unknown) => void;
   /** The live entry of the restore workspace that already holds an archived image's bytes. */
   findRestoreDuplicate?: (id: string) => string | null;
@@ -81,7 +82,7 @@ export function createCatalogCommands({
   publishEvent,
   findRestoreDuplicate = () => null,
 }: CreateCatalogCommandsDependencies) {
-  function runBatchCommand({
+  async function runBatchCommand({
     action,
     filters,
     run,
@@ -89,18 +90,18 @@ export function createCatalogCommands({
   }: {
     action: CatalogBatchCommandResult['action'];
     filters: CatalogCommandFilter;
-    run: (id: string) => CatalogImage | null;
+    run: (id: string) => CatalogImage | null | Promise<CatalogImage | null>;
     /** True for an id `run` left unchanged on purpose: it is neither changed nor failed. */
     isSkipped?: (id: string) => boolean;
-  }): CatalogBatchCommandResult {
+  }): Promise<CatalogBatchCommandResult> {
     const ids = listCatalogImageIds(filters);
     const failed: CatalogBatchCommandResult['failed'] = [];
     let changedCount = 0;
     const relocatedIds: string[] = [];
 
-    for (const id of ids) {
+    for await (const id of catalogBatch(action, ids)) {
       try {
-        const image = run(id);
+        const image = await run(id);
         if (!image) {
           failed.push({ id, reason: 'not_found' });
           continue;
@@ -155,7 +156,7 @@ export function createCatalogCommands({
      * Moves each image on its own through updateCatalogImage, so one failure stops only that image.
      * The caller checks that the workspace exists.
      */
-    moveImages({ workspaceId, imageIds }: CatalogMoveInput): CatalogMoveResult {
+    async moveImages({ workspaceId, imageIds }: CatalogMoveInput): Promise<CatalogMoveResult> {
       const operationId = crypto.randomUUID();
       const known = new Set(listCatalogImageIds({ ids: imageIds }));
       const live = new Set(listCatalogImageIds({ ids: imageIds, isDeleted: false }));
@@ -167,7 +168,7 @@ export function createCatalogCommands({
         failed: [],
         retryImageIds: [],
       };
-      for (const id of imageIds) {
+      for await (const id of catalogBatch('move', imageIds)) {
         const reason = !known.has(id)
           ? 'not_found'
           : !live.has(id)
@@ -199,7 +200,7 @@ export function createCatalogCommands({
         } satisfies CatalogBatchChangedEventPayload);
       return result;
     },
-    archiveByFilter(filters: CatalogCommandFilter) {
+    async archiveByFilter(filters: CatalogCommandFilter): Promise<CatalogBatchCommandResult> {
       if (!hasScopeFilter(filters)) {
         return {
           ok: true,
@@ -219,14 +220,14 @@ export function createCatalogCommands({
      * An archived image whose bytes are already a live entry of its workspace stays in the Trash
      * and is reported in `skipped`. `keepDuplicates` restores it anyway (Undo of an archive).
      */
-    restoreByFilter(
+    async restoreByFilter(
       filters: CatalogCommandFilter,
       { keepDuplicates = false }: { keepDuplicates?: boolean } = {},
-    ): CatalogBatchCommandResult {
+    ): Promise<CatalogBatchCommandResult> {
       let rehomedCount = 0;
       const skipped: NonNullable<CatalogBatchCommandResult['skipped']> = [];
       const skippedIds = new Set<string>();
-      const result = runBatchCommand({
+      const result = await runBatchCommand({
         action: 'restore',
         filters: { ...filters, isDeleted: filters.isDeleted ?? true },
         run: (id) => {
@@ -250,7 +251,7 @@ export function createCatalogCommands({
         ...(skipped.length > 0 && { skipped }),
       };
     },
-    purgeByFilter(filters: CatalogCommandFilter) {
+    async purgeByFilter(filters: CatalogCommandFilter) {
       const batch = {};
       return runBatchCommand({
         action: 'purge',

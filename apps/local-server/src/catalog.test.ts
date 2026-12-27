@@ -17,7 +17,7 @@ const testDb = vi.hoisted(() => ({ current: undefined as Database | undefined })
 vi.mock('./db/connection', () => ({ getDb: (db?: Database) => db ?? testDb.current }));
 
 describe('buildCatalogWorkspaceClause', () => {
-  it('filters and sorts the complete catalog before paging, with stable ties', () => {
+  it('filters and sorts the complete catalog before paging, with stable ties', async () => {
     const database = openTestDatabase();
     testDb.current = database;
     try {
@@ -139,8 +139,8 @@ describe('buildCatalogWorkspaceClause', () => {
       ).toEqual(['old']);
       database.run("UPDATE catalog_images SET title = 'Árbol [café] 🌳' WHERE id = 'new'");
       expect(queryCatalog({ q: 'a\u0301rbol [CAFÉ] 🌳' }, database).total).toBe(1);
-      expect(purgeCatalogImage('new')).toBeNull();
-      expect(purgeCatalogImage('deleted')?.id).toBe('deleted');
+      expect(await purgeCatalogImage('new')).toBeNull();
+      expect((await purgeCatalogImage('deleted'))?.id).toBe('deleted');
       expect(
         database.query("SELECT id FROM catalog_images WHERE id IN ('new', 'deleted')").all(),
       ).toEqual([{ id: 'new' }]);

@@ -82,7 +82,7 @@ export interface StudioCatalogStore {
   purgeCatalogImage(
     id: string,
     batch: { thumbnailUses?: Map<string, number> },
-  ): CatalogImage | null;
+  ): CatalogImage | null | Promise<CatalogImage | null>;
   listCollections(workspaceId: string): CatalogCollection[];
   listFacets(workspaceId: string | null): CatalogFacets;
   listTrashFacets?(): CatalogTrashSummaryFacet;

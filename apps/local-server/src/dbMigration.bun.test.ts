@@ -1208,7 +1208,7 @@ describe('catalog image origin migration', () => {
 
       // Purging a trashed Input removes its DB row while keeping the shared reference file.
       softDeleteCatalogImage(inputEntry.id, database);
-      expect(purgeCatalogImage(inputEntry.id, database)?.id).toBe(inputEntry.id);
+      expect((await purgeCatalogImage(inputEntry.id, database))?.id).toBe(inputEntry.id);
       expect(getCatalogImage(inputEntry.id, database)).toBeNull();
       expect(existsSync(refPath)).toBe(true);
 

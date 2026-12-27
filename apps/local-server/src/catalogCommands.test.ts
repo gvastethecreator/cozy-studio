@@ -91,7 +91,7 @@ describe('catalogCommands', () => {
     expect(events).toEqual(['catalog.updated', 'catalog.updated']);
   });
 
-  it('runs full-scope catalog commands from filter-selected ids', () => {
+  it('runs full-scope catalog commands from filter-selected ids', async () => {
     const first = catalogImage({ id: 'image-1', workspaceId: 'workspace-a' });
     const second = catalogImage({ id: 'image-2', workspaceId: 'workspace-a' });
     const images = new Map([
@@ -113,7 +113,7 @@ describe('catalogCommands', () => {
       publishEvent: (type, payload) => events.push({ type, payload }),
     });
 
-    expect(commands.archiveByFilter({ workspaceId: 'workspace-a' })).toMatchObject({
+    expect(await commands.archiveByFilter({ workspaceId: 'workspace-a' })).toMatchObject({
       ok: true,
       action: 'archive',
       matchedCount: 2,
@@ -133,7 +133,7 @@ describe('catalogCommands', () => {
     ]);
   });
 
-  it('publishes one event and omits ids only for oversized batches', () => {
+  it('publishes one event and omits ids only for oversized batches', async () => {
     const ids = Array.from({ length: 200 }, (_, index) => `image-${index}`);
     const events: Array<{ type: string; payload: unknown }> = [];
     const commands = createCatalogCommands({
@@ -147,7 +147,10 @@ describe('catalogCommands', () => {
       publishEvent: (type, payload) => events.push({ type, payload }),
     });
 
-    expect(commands.archiveByFilter({ ids })).toMatchObject({ changedCount: 200, failed: [] });
+    expect(await commands.archiveByFilter({ ids })).toMatchObject({
+      changedCount: 200,
+      failed: [],
+    });
     expect(events).toEqual([
       {
         type: 'catalog.batch_changed',
@@ -161,7 +164,7 @@ describe('catalogCommands', () => {
     ]);
     events.length = 0;
     ids.push(...Array.from({ length: 1801 }, (_, index) => 'more-' + index));
-    commands.archiveByFilter({ ids });
+    await commands.archiveByFilter({ ids });
     expect(events).toEqual([
       {
         type: 'catalog.batch_changed',
@@ -170,7 +173,7 @@ describe('catalogCommands', () => {
     ]);
   });
 
-  it('publishes one event for partial success and none when no image changes', () => {
+  it('publishes one event for partial success and none when no image changes', async () => {
     const events: Array<{ type: string; payload: unknown }> = [];
     const commands = createCatalogCommands({
       listCatalogImageIds: (filters) => filters.ids ?? ['ok', 'missing'],
@@ -183,20 +186,22 @@ describe('catalogCommands', () => {
       publishEvent: (type, payload) => events.push({ type, payload }),
     });
 
-    expect(commands.archiveByFilter({ ids: ['ok', 'missing'] })).toMatchObject({
+    expect(await commands.archiveByFilter({ ids: ['ok', 'missing'] })).toMatchObject({
       changedCount: 1,
       failed: [{ id: 'missing', reason: 'not_found' }],
     });
     expect(events).toHaveLength(1);
     expect(events[0].payload).toMatchObject({ relocatedIds: ['ok'] });
-    expect(commands.restoreByFilter({ ids: ['ok', 'missing'] }).restoredIds).toEqual(['ok']);
+    expect((await commands.restoreByFilter({ ids: ['ok', 'missing'] })).restoredIds).toEqual([
+      'ok',
+    ]);
 
     events.length = 0;
-    expect(commands.archiveByFilter({ ids: ['missing'] })).toMatchObject({ changedCount: 0 });
+    expect(await commands.archiveByFilter({ ids: ['missing'] })).toMatchObject({ changedCount: 0 });
     expect(events).toEqual([]);
   });
 
-  it('does not archive the whole catalog without an explicit scope', () => {
+  it('does not archive the whole catalog without an explicit scope', async () => {
     const commands = createCatalogCommands({
       listCatalogImageIds: () => ['image-1'],
       getCatalogImage: () => null,
@@ -208,7 +213,7 @@ describe('catalogCommands', () => {
       publishEvent: () => {},
     });
 
-    expect(commands.archiveByFilter({})).toEqual({
+    expect(await commands.archiveByFilter({})).toEqual({
       ok: true,
       action: 'archive',
       matchedCount: 0,

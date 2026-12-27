@@ -215,7 +215,7 @@ describe('updateWorkspaceInDb', () => {
 });
 
 describe('deleteWorkspaceFromDb', () => {
-  it('trashes the images first, then deletes the tags, collections and row of one workspace', () => {
+  it('trashes the images first, then deletes the tags, collections and row of one workspace', async () => {
     const database = openTestDatabase();
     const at = '2026-11-02T00:00:00.000Z';
     database
@@ -260,14 +260,14 @@ describe('deleteWorkspaceFromDb', () => {
     const kept = state();
     const trash = vi.fn(() => ({ failed: [] }));
 
-    expect(deleteWorkspaceFromDb(database, 'default', trash)).toMatchObject({ status: 400 });
-    expect(deleteWorkspaceFromDb(database, 'missing', trash)).toMatchObject({ status: 404 });
+    expect(await deleteWorkspaceFromDb(database, 'default', trash)).toMatchObject({ status: 400 });
+    expect(await deleteWorkspaceFromDb(database, 'missing', trash)).toMatchObject({ status: 404 });
     database
       .query(
         "INSERT INTO jobs (id, workspace_id, kind, status, original_prompt, final_prompt_used, created_at, updated_at) VALUES ('job', 'ws-a', 'image_generate', 'running', 'test', 'test', ?, ?)",
       )
       .run(at, at);
-    expect(deleteWorkspaceFromDb(database, 'ws-a', trash)).toMatchObject({
+    expect(await deleteWorkspaceFromDb(database, 'ws-a', trash)).toMatchObject({
       status: 409,
       code: 'workspace_has_jobs',
     });
@@ -275,7 +275,7 @@ describe('deleteWorkspaceFromDb', () => {
     expect(trash).not.toHaveBeenCalled();
 
     const failed = [{ id: 'image-a', reason: 'operation_failed' as const }];
-    expect(deleteWorkspaceFromDb(database, 'ws-a', () => ({ failed }))).toMatchObject({
+    expect(await deleteWorkspaceFromDb(database, 'ws-a', () => ({ failed }))).toMatchObject({
       ok: false,
       status: 500,
       failed,
@@ -283,14 +283,14 @@ describe('deleteWorkspaceFromDb', () => {
     expect(state()).toEqual(kept);
 
     // The trash ran, but a live image is still in the workspace.
-    expect(deleteWorkspaceFromDb(database, 'ws-a', trash)).toMatchObject({ status: 409 });
+    expect(await deleteWorkspaceFromDb(database, 'ws-a', trash)).toMatchObject({ status: 409 });
     expect(state()).toEqual(kept);
 
     trash.mockImplementation(() => {
       database.run("UPDATE catalog_images SET is_deleted = 1 WHERE workspace_id = 'ws-a'");
       return { failed: [] };
     });
-    expect(deleteWorkspaceFromDb(database, 'ws-a', trash)).toEqual({ ok: true });
+    expect(await deleteWorkspaceFromDb(database, 'ws-a', trash)).toEqual({ ok: true });
     expect(trash).toHaveBeenLastCalledWith('ws-a');
     expect(state()).toEqual({
       workspaces: [{ id: 'default' }, { id: 'ws-b' }],

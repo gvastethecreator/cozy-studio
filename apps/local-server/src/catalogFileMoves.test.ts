@@ -183,7 +183,7 @@ describe('File Move Log', () => {
     expect(workspaceFolderTarget(getCatalogImage('a')!, layout())).toBeNull();
   });
 
-  it('files an image in its Folder Collection and repoints every path a move leaves behind', () => {
+  it('files an image in its Folder Collection and repoints every path a move leaves behind', async () => {
     const database = testDb.current!;
     createWorkspaceInDb(database, { id: 'ws', name: 'Heroes' });
     createWorkspaceInDb(database, { id: 'other', name: 'Villains' });
@@ -296,16 +296,18 @@ describe('File Move Log', () => {
     ]);
     database.run("UPDATE catalog_collections SET name='Studies' WHERE name='Sketches'");
     const ref = { id: 'a', operationId };
-    expect(undoWorkspaceMoves([ref], { getCatalogImage, moveCatalogImageFile })).toMatchObject({
+    expect(
+      await undoWorkspaceMoves([ref], { getCatalogImage, moveCatalogImageFile }),
+    ).toMatchObject({
       restored: ['a'],
       renamedCollections: [{ from: 'Sketches', to: 'Studies' }],
     });
     expect(folderCollection()).toBe('Studies');
     expect(getCatalogImage('a')).toMatchObject({ workspaceId: 'ws', filePath });
     expect(existsSync(filePath)).toBe(true);
-    expect(undoWorkspaceMoves([ref], { getCatalogImage, moveCatalogImageFile }).skipped).toEqual([
-      { id: 'a', reason: 'changed' },
-    ]);
+    expect(
+      (await undoWorkspaceMoves([ref], { getCatalogImage, moveCatalogImageFile })).skipped,
+    ).toEqual([{ id: 'a', reason: 'changed' }]);
   });
 
   it('moves a file with its Folder Collection when organizing, on undo and with Use as folder', () => {
@@ -473,9 +475,11 @@ describe('File Move Log', () => {
     };
 
     const first = applyWorkspaceFolders(() => ({ layout, images: firstImages }), moveFile);
-    expect(calls).toHaveLength(199);
+    // Start the next request while the first still owns the file queue.
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(calls).toHaveLength(100);
     const second = applyWorkspaceFolders(() => ({ layout, images: secondImages }), moveFile);
-    expect(calls).toHaveLength(199);
+    expect(calls).toHaveLength(100);
 
     seedImage('undo', 'undo.png');
     const operationId = createFileMoveOperation('workspace-folders', null);

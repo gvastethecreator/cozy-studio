@@ -58,6 +58,7 @@ import {
 } from './styleTabRouting';
 import { USER_STYLE_PACK_ID } from './userStyleRuntimeAdapter';
 import { getStyleCollectionIcon } from './styleNavigationPresentation';
+import { WORKSPACE_STYLE_COLLECTION_ID } from './workspaceStyleScope';
 import type { StylesBrowserViewModel } from './StylesBrowser';
 import { useT, type TranslationKey } from '../../lib/i18n';
 import { EmptyState } from '../EmptyState';
@@ -612,6 +613,7 @@ function StyleCatalogEmptyState({
     | 'styleRuntimeError'
     | 'retryStylePacks'
     | 'styleCollectionsLoadError'
+    | 'projectStyles'
     | 'recentStyles'
     | 'retryStyleCollections'
     | 'showFavoritesOnly'
@@ -753,11 +755,22 @@ function StyleCatalogEmptyState({
         ]}
       />
     );
+  const missingPack =
+    !normalizedStyleSearchQuery &&
+    getStyleCollectionIdFromTabId(currentPackId) === WORKSPACE_STYLE_COLLECTION_ID
+      ? model.projectStyles.scope.find(
+          ({ packId }) => packId !== USER_STYLE_PACK_ID && !getInstalledStylePackSummary(packId),
+        )
+      : undefined;
   return (
     <EmptyState
       className={pageClass}
       icon={<Search />}
-      title={t('emptyState.styles.noMatches')}
+      title={
+        missingPack
+          ? t('projectStyles.packUnavailable', { pack: missingPack.packId })
+          : t('emptyState.styles.noMatches')
+      }
       detail={
         normalizedStyleSearchQuery
           ? t('emptyState.styles.noMatchesQuery', { query: searchQuery.trim() })
@@ -811,6 +824,7 @@ function StyleCatalogGroups({
     | 'styleRuntimeError'
     | 'retryStylePacks'
     | 'styleCollectionsLoadError'
+    | 'projectStyles'
     | 'recentStyles'
     | 'retryStyleCollections'
     | 'showFavoritesOnly'

@@ -2531,6 +2531,7 @@ export const en = {
   'projectStyles.loadingCategories': 'Loading categories…',
   'projectStyles.categoriesError': 'Could not load the categories.',
   'projectStyles.presetLinks': { one: '{count} single style', other: '{count} single styles' },
+  'projectStyles.packUnavailable': 'Missing pack: {pack}',
   'projectStyles.missingPack': '{pack} is not installed. Install it in Settings → Styles.',
   'projectStyles.cancel': 'Cancel',
   'projectStyles.save': 'Save',

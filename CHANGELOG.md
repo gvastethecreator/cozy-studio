@@ -100,6 +100,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- An empty Project styles view names the missing pack.
 - Favorites now says when your saved styles are unavailable.
 - A local ZIP with an unreadable card leaves the previous style pack in place.
 - Reinstalling a style pack refreshes its helpers and wildcard lists right away.

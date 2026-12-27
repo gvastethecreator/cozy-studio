@@ -2597,6 +2597,7 @@ export const es: Dictionary = {
   'projectStyles.loadingCategories': 'Cargando categorías…',
   'projectStyles.categoriesError': 'No se pudieron cargar las categorías.',
   'projectStyles.presetLinks': { one: '{count} estilo suelto', other: '{count} estilos sueltos' },
+  'projectStyles.packUnavailable': 'Falta el paquete {pack}',
   'projectStyles.missingPack': '{pack} no está instalado. Instálalo en Ajustes → Estilos.',
   'projectStyles.cancel': 'Cancelar',
   'projectStyles.save': 'Guardar',

@@ -457,7 +457,11 @@ export function useStudioSettings({
   );
 
   /** A folder that cannot be opened says so in its own row, not as an error of all Settings. */
+  const folderReads = useRef(new Map<string, symbol>());
   const loadOutputSourceFiles = useCallback(async (sourceId: string) => {
+    // A reconnect scan can finish after the import's final scan.
+    const read = Symbol();
+    folderReads.current.set(sourceId, read);
     setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: true }));
     let listing: OutputSourceListing;
     try {
@@ -472,7 +476,8 @@ export function useStudioSettings({
       const error = cause instanceof Error ? cause.message : String(cause);
       listing = { files: [], importedCount: 0, hasMore: false, error };
     }
-    if (!isMountedRef.current) return;
+    if (!isMountedRef.current || folderReads.current.get(sourceId) !== read) return;
+    folderReads.current.delete(sourceId);
     setOutputSourceFiles((current) => ({ ...current, [sourceId]: listing }));
     setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: false }));
   }, []);

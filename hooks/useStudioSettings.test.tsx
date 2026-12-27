@@ -185,8 +185,15 @@ it('finishes the current folder batch, then stops and reads back the remaining f
   api.capabilities.mockResolvedValue({ providers: [] });
   api.preflight.mockResolvedValue({});
   const files = Array.from({ length: 16 }, (_, i) => ({ relativePath: i + '.png' }));
+  let stale!: () => void;
   api.files
     .mockResolvedValueOnce({ files })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          stale = () => resolve({ files });
+        }),
+    )
     .mockResolvedValue({ files: files.slice(8), alreadyImportedCount: 8 });
   let finish!: () => void;
   api.import.mockImplementation(
@@ -203,11 +210,15 @@ it('finishes the current folder batch, then stops and reads back the remaining f
     running = domain().importAllNewOutputSourceFiles('folder');
   });
   act(() => domain().outputSourceFiles.folder.progress!.stop!());
+  act(() => {
+    void domain().loadOutputSourceFiles('folder');
+  });
   expect(domain().importingOutputSources.folder).toBe(true);
   await act(async () => {
     finish();
     await running;
   });
+  await act(async () => stale());
   expect(api.import).toHaveBeenCalledTimes(1);
   expect(domain().outputSourceFiles.folder.importedCount).toBe(8);
   expect(domain().importingOutputSources.folder).toBe(false);

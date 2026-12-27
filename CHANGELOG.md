@@ -187,6 +187,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Settings
 
+- Folder counts stay current when a reconnect scan finishes after an import.
 - Folder imports show progress, stop after the current batch and recheck the folder after a disconnect.
 - Confirmed appearance changes reach other open tabs. Previews stay in the tab you’re editing.
 - **Delete everything and start over** replaces "Rebuild". It lists what it deletes, the sessions included, and what it keeps. You type a word to confirm, and you can export a copy first (Settings → Maintenance).

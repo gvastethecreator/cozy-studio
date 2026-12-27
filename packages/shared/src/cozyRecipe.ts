@@ -149,6 +149,8 @@ export interface ImageRecipeMetadata extends Omit<
 }
 
 export interface ImageRecipeReferenceMatch extends CozyRecipeReference {
+  /** Existing local job guide, only for the paired workflow editor. */
+  jobGuideUrl?: string;
   catalogImage: CatalogImage | null;
 }
 

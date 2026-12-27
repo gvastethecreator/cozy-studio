@@ -8,7 +8,7 @@ import {
   type ImageRecipeMetadata,
 } from '../../../packages/shared/src/cozyRecipe';
 import { serverText, type ServerMessageCode } from '../../../packages/shared/src/serverMessages';
-import type { CatalogImage } from '../../../packages/shared/src/types';
+import { isRecord, type CatalogImage } from '../../../packages/shared/src/types';
 import { getCatalogImage } from './catalog';
 import { getCatalogModel } from './catalogModels';
 import { currentModelStorePath } from './models/modelStore';
@@ -69,8 +69,47 @@ function attachmentHeader(filename: string) {
 export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
   const routes = new Hono();
 
-  function inspect(recipe: ImageRecipeMetadata | null, workspaceId: string | undefined) {
-    const references = (recipe?.references ?? []).map((reference) => {
+  function inspect(
+    recipe: ImageRecipeMetadata | null,
+    workspaceId: string | undefined,
+    output?: CatalogImage,
+  ) {
+    // Only the local output knows which original was edited. Never infer it from
+    // re-encoded bytes or let portable metadata name a Library entry.
+    const assets =
+      output?.jobId &&
+      output.origin === 'generated' &&
+      recipe?.workflow &&
+      output.recipeId === recipe.recipeId &&
+      output.generationConfig?.attachments;
+    const local = Array.isArray(assets) ? assets : [];
+    const input = local[0];
+    const id = isRecord(input) && input.role === 'input' && input.sourceCatalogId;
+    const original = typeof id === 'string' && id ? deps.getCatalogImage(id) : null;
+    const live =
+      original &&
+      !original.isDeleted &&
+      original.sourceExists !== false &&
+      original.workspaceId === workspaceId
+        ? original
+        : null;
+    const references = (recipe?.references ?? []).map((reference, index) => {
+      if (id && index === 0 && reference.role === 'input')
+        return { ...reference, catalogImage: live };
+      if (id && index === 1 && reference.role === 'reference') {
+        const guide = local[1];
+        const url = isRecord(guide) && guide.sourceUrl;
+        const verified =
+          live &&
+          isRecord(guide) &&
+          guide.role === 'reference' &&
+          typeof url === 'string' &&
+          url.startsWith('/library/') &&
+          url.includes('/.studio/inputs/' + reference.sha256 + '.') &&
+          typeof guide.localPath === 'string' &&
+          fileSha256(guide.localPath, reference.bytes) === reference.sha256;
+        return { ...reference, catalogImage: null, ...(verified && { jobGuideUrl: url }) };
+      }
       const candidates = deps
         .listCatalogImagesBySize(reference.bytes, MAX_HASH_CANDIDATES, reference.sha256)
         .sort(
@@ -136,7 +175,9 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
       );
     }
     const recipe = extractImageMetadata(bytes, path.extname(image.filePath));
-    return c.json(inspect(recipe, c.req.query('workspace_id') ?? image.workspaceId ?? undefined));
+    return c.json(
+      inspect(recipe, c.req.query('workspace_id') ?? image.workspaceId ?? undefined, image),
+    );
   });
 
   routes.get('/:id/original', (c) => {

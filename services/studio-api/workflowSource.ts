@@ -2,6 +2,10 @@ import type { Attachment } from '../../types';
 import { getCatalogImageDetail } from './catalog';
 import { toStudioAssetUrl } from './assetUrls';
 
+// This host-only link is never serialized with the attachment.
+export const jobGuide = Symbol('reviewed guide');
+export type WorkflowSource = Attachment & { [jobGuide]?: string };
+
 // Match the extension image processor. Enforce the byte budget even on chunked responses.
 const MAX_BYTES = 32 * 1024 * 1024;
 const MAX_PIXELS = 16 * 1024 * 1024;
@@ -12,7 +16,7 @@ function checkSize(width: number, height: number) {
 }
 
 async function selectedBlob(
-  source: Attachment,
+  source: WorkflowSource,
   workspaceId: string,
   signal: AbortSignal,
   expectedJobId?: string,
@@ -32,7 +36,7 @@ async function selectedBlob(
     )
       throw new Error();
     checkSize(image.width ?? 0, image.height ?? 0);
-    url = toStudioAssetUrl(image.publicUrl);
+    url = toStudioAssetUrl(source[jobGuide] ?? image.publicUrl);
   } else if (
     !url.startsWith(`blob:${location.origin}/`) &&
     (!/^data:image\/(png|jpeg|webp);base64,/i.test(url) ||

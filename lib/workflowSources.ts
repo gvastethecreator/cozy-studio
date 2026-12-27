@@ -1,5 +1,9 @@
 import type { WorkflowPixelSource } from '../packages/shared/src/extensionApi/api';
-import { readWorkflowSource } from '../services/studio-api/workflowSource';
+import {
+  jobGuide,
+  readWorkflowSource,
+  type WorkflowSource,
+} from '../services/studio-api/workflowSource';
 import type { Attachment } from '../types';
 import type { ExtensionWorkflowClaim } from './workflowExtensions';
 
@@ -11,19 +15,19 @@ type PairedInput = Attachment & {
     owner: string;
     recipe: string;
     inputId: string;
-    guide: Attachment;
+    guide: WorkflowSource;
   };
 };
 
 export function pairWorkflowGuide(
   input: Attachment,
-  guide: Attachment,
+  guide: WorkflowSource,
   claim: ExtensionWorkflowClaim,
 ) {
   if (
     !input.catalogImageId ||
     !guide.catalogImageId ||
-    input.catalogImageId === guide.catalogImageId
+    (input.catalogImageId === guide.catalogImageId) !== !!guide[jobGuide]
   )
     return false;
   (input as PairedInput)[restored] = {
@@ -49,7 +53,7 @@ export function restoredWorkflowGuide(input: PairedInput, claim: ExtensionWorkfl
 /** Each mounted editor has one lifetime. A cancelled read cannot resume after a remount. */
 export function workflowPixelScope(
   input: Attachment,
-  guide: Attachment | undefined,
+  guide: WorkflowSource | undefined,
   workspaceId: string,
   current: () => boolean,
 ) {
@@ -91,6 +95,7 @@ export function workflowPixelScope(
     };
   }
   return {
+    savedGuideUrl: guide?.[jobGuide],
     pixels: Object.freeze({
       input: Object.freeze(handle(input)),
       ...(guide && { guide: Object.freeze(handle(guide)) }),

@@ -478,6 +478,8 @@ async function buildLocalJobRequest({
       })
     )
       throw new Error(t('extensions.run.badEdit'));
+    if (approval.sourceCatalogId && requestAssets[0])
+      requestAssets[0].sourceCatalogId = approval.sourceCatalogId;
     applyWorkflowContribution(
       requestSpec,
       approval.workflow,

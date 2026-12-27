@@ -77,6 +77,8 @@ export interface GenerationTaskAssetRef {
   name: string;
   dataUrl?: string;
   catalogId?: string;
+  /** Local provenance of a reviewed edit, never a substitute for its encoded bytes. */
+  sourceCatalogId?: string;
   localPath?: string;
   sourceUrl?: string;
   strength?: number;

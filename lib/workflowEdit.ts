@@ -36,6 +36,7 @@ export interface EditApproval {
   params: Record<string, unknown>;
   aspectRatio: ImageGenerationConfig['aspectRatio'];
   attachments: Attachment[];
+  sourceCatalogId?: string;
   current(): boolean;
   /** Host-only receipt from this exact one-image batch. */
   onResult?(jobId: string, catalogId: string): void;
@@ -222,6 +223,9 @@ export async function prepareWorkflowEdit(
     '1:1' as ImageGenerationConfig['aspectRatio'],
   );
   const attachments = [png(base, 'input'), ...(extra ? [png(extra, mask ? 'mask' : 'guide')] : [])];
+  // The exact guide has already been encoded once. Keep those bytes on a repeat.
+  if (guide && 'restoredId' in guide && scope.savedGuideUrl)
+    attachments[1].dataUrl = scope.savedGuideUrl;
   const contribution = await proposeWorkflowSpec(claim, {
     recipeId: workflow.recipeId,
     task: 'image_edit',
@@ -243,6 +247,7 @@ export async function prepareWorkflowEdit(
     params,
     aspectRatio,
     attachments,
+    sourceCatalogId: source.catalogImageId,
     current,
   };
   const overrides: Partial<ImageGenerationConfig> = {

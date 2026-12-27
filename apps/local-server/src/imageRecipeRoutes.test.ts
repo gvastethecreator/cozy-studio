@@ -79,7 +79,7 @@ describe('imageRecipeRoutes', () => {
       negativePrompt: 'blurry',
       model: 'fixture-model',
       recipeId: 'example.fixture-workflow/sketch',
-      workflow: null,
+      workflow: { extensionId: 'example.fixture-workflow', version: '1.0.0', paramsVersion: 1 },
       aspectRatio: '16:9',
       imageSize: '2K',
       styles: [
@@ -95,7 +95,7 @@ describe('imageRecipeRoutes', () => {
         },
       ],
       references: [
-        { role: 'reference', sha256: refHash, bytes: refBytes.length },
+        { role: 'input', sha256: refHash, bytes: refBytes.length },
         { role: 'reference', sha256: '0'.repeat(64), bytes: 123 },
       ],
     });
@@ -162,6 +162,22 @@ describe('imageRecipeRoutes', () => {
     const fromCatalog = (await catalogRes.json()) as ImageRecipeInspection;
     expect(fromCatalog.recipe).toEqual(inspected.recipe);
     expect(fromCatalog.references[0]?.catalogImage?.id).toBe('ref-b');
+
+    // A reviewed edit binds to its source even when an identical picture is available.
+    catalog.set('out-1', {
+      ...outputImage,
+      jobId: 'job',
+      recipeId: inspected.recipe!.recipeId,
+      generationConfig: { attachments: [{ role: 'input', sourceCatalogId: refImageB.id }] },
+    });
+    catalog.set(refImageB.id, { ...refImageB, isDeleted: true });
+    const blocked = (await (await routes.request('/out-1/recipe')).json()) as ImageRecipeInspection;
+    expect(blocked.references[0]?.catalogImage).toBeNull();
+    catalog.set(refImageB.id, refImageB);
+    const restored = (await (
+      await routes.request('/out-1/recipe')
+    ).json()) as ImageRecipeInspection;
+    expect(restored.references[0]?.catalogImage?.id).toBe(refImageB.id);
 
     catalog.set('out-1', { ...outputImage, isDeleted: true });
     const trashed = await routes.request('/out-1/recipe');

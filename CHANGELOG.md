@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Studio checks free space before a maintenance backup and only lists complete copies.
 - Studio retries an interrupted thumbnail instead of reusing a broken preview.
 - Interrupted imports no longer leave a broken image in the Library.
 - ChatGPT’s network timeout no longer interrupts a local save. You can cancel while waiting for disk space.

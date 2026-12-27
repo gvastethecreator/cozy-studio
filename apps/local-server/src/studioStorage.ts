@@ -13,13 +13,19 @@ export interface StudioStorage {
 
 const sizeOf = (path: string) => (existsSync(path) ? statSync(path).size : 0);
 
-export function readStudioStorage(libraryDir: string, database: Database): StudioStorage {
-  const disk = statfsSync(realpathSync.native(libraryDir));
-  const file = database.filename;
-  const onDisk = file && file !== ':memory:';
+export function storageVolume(dir: string) {
+  const disk = statfsSync(realpathSync.native(dir));
   return {
     libraryFreeBytes: disk.bavail * disk.bsize,
     libraryTotalBytes: disk.blocks * disk.bsize,
+  };
+}
+
+export function readStudioStorage(libraryDir: string, database: Database): StudioStorage {
+  const file = database.filename;
+  const onDisk = file && file !== ':memory:';
+  return {
+    ...storageVolume(libraryDir),
     databaseBytes: onDisk ? sizeOf(file) + sizeOf(`${file}-wal`) : 0,
     schemaVersion: readSchemaVersion(database),
   };

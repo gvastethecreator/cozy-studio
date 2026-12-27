@@ -1,7 +1,7 @@
 import { serverText } from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync } from 'node:fs';
-import { copyFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
+import { copyFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 import type {
@@ -14,6 +14,7 @@ import type {
   StorageMaintenanceMode,
   StorageMaintenanceThumbnailBackfillResult,
 } from '../../../packages/shared/src';
+import { storageVolume } from './studioStorage';
 import { getSettings } from './config';
 import { ensureThumbnailVariant } from './libraryAssetVariants';
 import { catalogUntaggedClause } from './catalogUntaggedClause';
@@ -568,14 +569,29 @@ async function createBackup(
     'state',
     `storage-backup-${new Date().toISOString().replace(/[:.]/g, '-')}`,
   );
-  mkdirSync(backupDir, { recursive: true });
+  const parent = path.dirname(backupDir);
+  mkdirSync(parent, { recursive: true });
 
   const files = [options.dbPath, `${options.dbPath}-wal`, `${options.dbPath}-shm`].filter(
     existsSync,
   );
-  // Asynchronous: the database can be hundreds of MB, and a synchronous copy stops every request.
-  for (const file of files) {
-    await copyFile(file, path.join(backupDir, path.basename(file)));
+  const required = files.reduce((sum, file) => sum + statSync(file).size, 0);
+  if (storageVolume(parent).libraryFreeBytes < required)
+    throw Object.assign(new Error('Not enough space for the backup. Free space and retry.'), {
+      code: 'ENOSPC',
+    });
+
+  const partial = backupDir + '.partial';
+  mkdirSync(partial);
+  try {
+    // Asynchronous: the database can be hundreds of MB, and a synchronous copy stops every request.
+    for (const file of files) {
+      await copyFile(file, path.join(partial, path.basename(file)));
+    }
+    await rename(partial, backupDir);
+  } catch (error) {
+    await rm(partial, { recursive: true, force: true });
+    throw error;
   }
 
   return {

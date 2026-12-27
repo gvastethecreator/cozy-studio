@@ -1,6 +1,6 @@
 import { catalogBatch, beginCatalogWrites, trackCatalogProgress } from './catalogBatch';
 import { randomUUID } from 'node:crypto';
-import { createReadStream, existsSync, openSync, statSync, unlinkSync } from 'node:fs';
+import { createReadStream, existsSync, openSync, statSync, readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { archiveEntries, readEntry } from './zipEntries';
 import type { Database } from 'bun:sqlite';
@@ -36,14 +36,15 @@ import { getDb } from './db/connection';
 import { createWorkspaceInDb, getWorkspaceFromDb, updateWorkspaceInDb } from './db/workspaces';
 import { ensureDefaultLibrary, getLibrary } from './libraries';
 import { resolveLibraryPathFromRoot } from './library';
-import { ensureThumbnailVariant, resolveLibraryThumbnailPath } from './libraryAssetVariants';
+import { resolveThumbnailMaxEdge, resolveLibraryThumbnailPath } from './libraryAssetVariants';
 import { safePath } from './localExtensionInstall';
 import { isPathInside } from './pathContainment';
-import { placeManagedFile } from './managedFile';
+import { startArchiveJournal } from './archiveJournal';
+import { encodeResizedWebpFromBytes } from './imagePipeline';
 import { mimeFromSignature } from './referenceImport';
 import { getCatalogModel, type CatalogModelInput } from './catalogModels';
 import { checkGlb } from './models/glbCheck';
-import { modelStorePath, storeModel } from './models/modelStore';
+import { modelStorePath } from './models/modelStore';
 
 const MAX_MANIFEST_BYTES = 32 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
@@ -305,7 +306,20 @@ export async function importLibraryArchive(
     ...new Set(linkedStyles.filter((ref) => !styleScopeSet.has(ref)).map((ref) => ref.packId)),
   ];
   const workspaceId = randomUUID();
-  const written: string[] = [];
+  const targets = new Map(
+    manifest.images.map((image) => [
+      image.id,
+      resolveLibraryPathFromRoot(
+        library.path,
+        'outputs',
+        'imports',
+        workspaceId,
+        `${randomUUID()}.${EXTENSIONS[image.mimeType]}`,
+      ),
+    ]),
+  );
+  const journal = startArchiveJournal(library, workspaceId);
+  let committed = false;
   const imported: {
     image: LibraryArchiveManifest['images'][number];
     filePath: string;
@@ -349,9 +363,9 @@ export async function importLibraryArchive(
         else if (!check.ok) skipped.push({ file: model.file, reason: check.message });
         else {
           const target = modelStorePath(library.path, model.sha256);
-          const existed = existsSync(target);
-          storeModel(library.path, bytes);
-          if (!existed) written.push(target);
+          if (!existsSync(target)) journal.place(target, bytes, model.sha256);
+          else if (!isPathInside(library.path, target) || !readFileSync(target).equals(bytes))
+            reject('Existing model does not match the archive.');
           stored = {
             sha256: model.sha256,
             sizeBytes: bytes.length,
@@ -370,6 +384,19 @@ export async function importLibraryArchive(
   let writes: ReturnType<typeof beginCatalogWrites>;
   let finalizing: ReturnType<typeof trackCatalogProgress> | undefined;
   try {
+    const modelPaths = new Set(
+      manifest.images.flatMap(({ model }) =>
+        model ? [modelStorePath(library.path, model.sha256)] : [],
+      ),
+    );
+    journal.plan([...targets.values(), ...modelPaths]);
+    // A thumbnail's cache key includes the original's write time. Keep only a few previews in memory.
+    const previews = new Map<string, Uint8Array>();
+    function flushPreviews() {
+      journal.plan([...previews.keys()]);
+      for (const [target, bytes] of previews) journal.place(target, bytes);
+      previews.clear();
+    }
     for await (const image of catalogBatch('import', manifest.images)) {
       const entry = entries.get(image.file)!;
       if (entry.size > MAX_IMAGE_BYTES) {
@@ -414,27 +441,22 @@ export async function importLibraryArchive(
         skipped.push({ file: image.file, reason });
         continue;
       }
-      const filePath = resolveLibraryPathFromRoot(
-        library.path,
-        'outputs',
-        'imports',
-        workspaceId,
-        `${randomUUID()}.${EXTENSIONS[image.mimeType]}`,
-      );
+      const filePath = targets.get(image.id)!;
       if (!isPathInside(library.path, filePath) || existsSync(filePath))
         reject('Unsafe import destination.');
-      placeManagedFile(filePath, bytes);
-      written.push(filePath);
+      journal.place(filePath, bytes, contentSha256);
       const thumbnail = resolveLibraryThumbnailPath(filePath, { libraryDir: library.path });
       if (!isPathInside(library.path, thumbnail)) reject('Unsafe thumbnail destination.');
-      const thumbnailExisted = existsSync(thumbnail);
-      let thumbnailPath: string | null = null;
-      try {
-        thumbnailPath = await ensureThumbnailVariant(filePath, { libraryDir: library.path });
-      } catch {
-        /* Originals remain usable without thumbnails. */
-      } finally {
-        if (!thumbnailExisted && existsSync(thumbnail)) written.push(thumbnail);
+      let thumbnailPath: string | null = thumbnail;
+      if (!existsSync(thumbnail)) {
+        const preview = await encodeResizedWebpFromBytes(bytes, {
+          maxEdge: resolveThumbnailMaxEdge(),
+          quality: 82,
+        }).catch(() => null);
+        if (preview) {
+          previews.set(thumbnail, preview.bytes);
+          if (previews.size >= 8) flushPreviews();
+        } else thumbnailPath = null;
       }
       imported.push({
         image,
@@ -452,6 +474,7 @@ export async function importLibraryArchive(
       });
       keptByEntry.set(key, image.id);
     }
+    flushPreviews();
     finalizing = trackCatalogProgress('import', manifest.images.length);
     finalizing.progress.done = manifest.images.length;
     writes = beginCatalogWrites(imported.length);
@@ -579,6 +602,7 @@ export async function importLibraryArchive(
       }
       return created;
     })();
+    committed = true;
     return {
       workspace,
       imported: imported.length,
@@ -587,12 +611,8 @@ export async function importLibraryArchive(
       skippedStylePacks,
       ...(duplicates.length > 0 && { duplicates }),
     };
-  } catch (error) {
-    for (const file of written) {
-      if (existsSync(file)) unlinkSync(file);
-    }
-    throw error;
   } finally {
+    journal.finish(database, committed);
     await writes?.close();
     finalizing?.close();
   }

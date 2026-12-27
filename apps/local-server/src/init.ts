@@ -16,6 +16,7 @@ import { ensureDefaultWorkspace } from './db/workspaces';
 import { ensureLibrary, resolveLibraryPath } from './library';
 import { ensureDefaultLibrary, listLibraries, registerOutputDirectory } from './libraries';
 import { log } from './logger';
+import { recoverArchiveImports } from './archiveJournal';
 import { recoverCatalogFileMoves } from './catalogFileMoves';
 import { resolveExtensionInstallDir } from './extensionStore';
 import { captureRemovedWorkflows } from './removedWorkflows';
@@ -53,7 +54,7 @@ export function initStudio() {
     })
     .immediate();
   loadCustomProviders(getDb());
-  ensureDefaultLibrary();
+  recoverArchiveImports(getDb(), ensureDefaultLibrary());
   const defaultWorkspace = ensureDefaultWorkspace();
   // A file move that a crash interrupted goes back to the path its catalog row names.
   const moves = recoverCatalogFileMoves();

@@ -199,7 +199,7 @@ export function readCatalogMaintenanceStats(db: SqliteDatabase) {
 
 // Match the content-addressed filename even in serialized Windows paths and old job attempts.
 // Never restrict this search to one workspace, live entries or a particular job status.
-const INPUT_REFERENCE_QUERIES = [
+export const INPUT_REFERENCE_QUERIES = [
   'SELECT file_path, public_url, thumbnail_path, thumbnail_url, deleted_from_path, content_sha256, generation_config FROM catalog_images',
   'SELECT file_path, public_url, thumbnail_path FROM assets',
   'SELECT source_spec_json, execution_json, finalization_source_path, finalization_file_path FROM jobs',

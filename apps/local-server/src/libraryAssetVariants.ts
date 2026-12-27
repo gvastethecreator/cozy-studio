@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, statSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { getSettings } from './config';
 import { encodeResizedWebpFromPath } from './imagePipeline';
@@ -78,10 +78,17 @@ export async function ensureThumbnailVariant(
 
   const generation = (async () => {
     mkdirSync(path.dirname(thumbnailPath), { recursive: true });
-    await encodeResizedWebpFromPath(sourceFilePath, thumbnailPath, {
-      maxEdge,
-      quality: 82,
-    });
+    const partial = `${thumbnailPath}.${randomUUID()}.partial`;
+    try {
+      await encodeResizedWebpFromPath(sourceFilePath, partial, {
+        maxEdge,
+        quality: 82,
+      });
+      renameSync(partial, thumbnailPath);
+    } catch (error) {
+      rmSync(partial, { force: true });
+      throw error;
+    }
     return thumbnailPath;
   })();
 

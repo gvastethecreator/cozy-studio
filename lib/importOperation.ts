@@ -91,6 +91,8 @@ export function describeImportSkipReason(reason: string) {
 
 /** What Settings shows of an import folder: its images, or why Studio could not open it. */
 export interface OutputSourceListing {
+  /** Counts only completed requests. Stop leaves the current request running. */
+  progress?: { completed: number; stop?: () => void };
   files: ExternalOutputSourceFile[];
   /** Images imported before that are not among `files`. */
   importedCount: number;

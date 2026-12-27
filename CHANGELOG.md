@@ -186,6 +186,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Settings
 
+- Folder imports show progress, stop after the current batch and recheck the folder after a disconnect.
 - Confirmed appearance changes reach other open tabs. Previews stay in the tab you’re editing.
 - **Delete everything and start over** replaces "Rebuild". It lists what it deletes, the sessions included, and what it keeps. You type a word to confirm, and you can export a copy first (Settings → Maintenance).
 - After you import files, the folder says that they are all imported. It said that the folder had no images (Settings → Library).

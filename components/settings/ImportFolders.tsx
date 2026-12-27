@@ -419,6 +419,8 @@ function FolderRow({
 }) {
   const { t } = useT();
   const busy = isScanning || isImporting;
+  const progress = isImporting ? listing?.progress : undefined;
+  const total = selectedCount || newCount;
   // Imported in this visit, and those from before that the listing leaves out.
   const importedCount = listing ? listing.importedCount + listing.files.length - newCount : 0;
   const state: { tone: RowTone; text: string } = !listing
@@ -449,7 +451,14 @@ function FolderRow({
       state={
         <span role="status">
           <RowState tone={failed ? 'warning' : state.tone}>
-            {failed ? t('settings.importSources.unreadable') : state.text} · {source.path}
+            {progress
+              ? total < progress.completed || (!selectedCount && listing?.hasMore)
+                ? t('settings.importSources.processed', { count: String(progress.completed) })
+                : `${progress.completed} / ${total}`
+              : failed
+                ? t('settings.importSources.unreadable')
+                : state.text}{' '}
+            · {source.path}
           </RowState>
         </span>
       }
@@ -459,20 +468,28 @@ function FolderRow({
             variant={selectedCount > 0 ? 'default' : 'secondary'}
             size="sm"
             type="button"
-            disabled={busy}
-            data-tooltip={selectedCount > 0 ? undefined : t('settings.importSources.importNewHint')}
-            onClick={onImport}
+            disabled={busy && !progress?.stop}
+            data-tooltip={
+              progress
+                ? t('settings.importSources.stopHint')
+                : selectedCount > 0
+                  ? undefined
+                  : t('settings.importSources.importNewHint')
+            }
+            onClick={progress ? progress.stop : onImport}
           >
             {isImporting ? (
               <LoaderCircle size={14} className="animate-spin" />
             ) : (
               <Upload aria-hidden="true" />
             )}
-            {selectedCount === 0 && listing?.hasMore
-              ? t('settings.importSources.importAll')
-              : t('settings.importSources.importCount', {
-                  count: String(selectedCount || newCount),
-                })}
+            {progress
+              ? t(progress.stop ? 'settings.importSources.stop' : 'settings.importSources.stopping')
+              : selectedCount === 0 && listing?.hasMore
+                ? t('settings.importSources.importAll')
+                : t('settings.importSources.importCount', {
+                    count: String(selectedCount || newCount),
+                  })}
           </Button>
         ) : (
           <Button

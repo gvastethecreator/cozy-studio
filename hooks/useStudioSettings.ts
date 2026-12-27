@@ -39,12 +39,12 @@ import { createStudioEventStream } from '../services/studioEventSource';
 
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import {
-  markImportedOutputSourceFiles,
   summarizeImportOperationResult,
   describeImportSkipReason,
   countImportDuplicates,
   countNewImports,
   describeImportDuplicates,
+  markImportedOutputSourceFiles,
   type OutputSourceListing,
 } from '../lib/importOperation';
 import { setLanguage, t } from '../lib/i18n';
@@ -477,21 +477,76 @@ export function useStudioSettings({
     setLoadingOutputSourceFiles((current) => ({ ...current, [sourceId]: false }));
   }, []);
 
+  const runningImports = useRef(new Map<string, AbortController>());
+  const interruptedImports = useRef(new Set<string>());
+
+  // Signal the loop, not the HTTP request. Studio finishes a batch once it has received it.
+  const startImport = useCallback((sourceId: string) => {
+    interruptedImports.current.delete(sourceId);
+    const controller = new AbortController();
+    runningImports.current.set(sourceId, controller);
+    const progress = (completed: number) => {
+      setOutputSourceFiles((current) => {
+        const listing = current[sourceId];
+        if (!listing) return current;
+        const stop = () => {
+          controller.abort();
+          progress(completed);
+        };
+        return {
+          ...current,
+          [sourceId]: {
+            ...listing,
+            progress: { completed, stop: controller.signal.aborted ? undefined : stop },
+          },
+        };
+      });
+    };
+    progress(0);
+    return { signal: controller.signal, progress };
+  }, []);
+
+  const finishImport = useCallback(
+    async (sourceId: string, rescan = true) => {
+      runningImports.current.delete(sourceId);
+      if (!isMountedRef.current) return;
+      if (rescan) await loadOutputSourceFiles(sourceId);
+      setImportingOutputSources((current) => ({ ...current, [sourceId]: false }));
+    },
+    [loadOutputSourceFiles],
+  );
+
   const importOutputSourceFiles = useCallback(
     async (sourceId: string, files: string[], workspaceId?: string | null) => {
       if (files.length === 0) return;
+      if (runningImports.current.has(sourceId)) return;
+      const { signal, progress } = startImport(sourceId);
       setImportingOutputSources((current) => ({ ...current, [sourceId]: true }));
       setDomainError('outputSources', null);
 
       try {
-        const result = await importExternalOutputSourceFiles(sourceId, { files, workspaceId });
+        const result = await importExternalOutputSourceFiles(sourceId, {
+          files: files.slice(0, 8),
+          workspaceId,
+        });
+        for (let offset = 8; offset < files.length && !signal.aborted; offset += 100) {
+          progress(offset);
+          const next = await importExternalOutputSourceFiles(sourceId, {
+            files: files.slice(offset, offset + 100),
+            workspaceId,
+          });
+          result.imported.push(...next.imported);
+          result.skipped.push(...next.skipped);
+          result.alreadyInLibraryCount =
+            (result.alreadyInLibraryCount ?? 0) + (next.alreadyInLibraryCount ?? 0);
+        }
         if (isMountedRef.current) {
           const summary = summarizeImportOperationResult(result);
           setOutputSourceFiles((current) => {
             const listing = current[sourceId];
             if (!listing) return current;
             const files = markImportedOutputSourceFiles(listing.files, summary);
-            return { ...current, [sourceId]: { ...listing, files } };
+            return { ...current, [sourceId]: { ...listing, files, progress: undefined } };
           });
           if (summary.skippedCount > 0) {
             const message = `${summary.toast.message}; ${t('settings.importSources.skippedCount', {
@@ -508,6 +563,7 @@ export function useStudioSettings({
           }
         }
       } catch (importError) {
+        interruptedImports.current.add(sourceId);
         const message =
           importError instanceof Error
             ? importError.message
@@ -517,16 +573,16 @@ export function useStudioSettings({
           addToast?.(message, 'error');
         }
       } finally {
-        if (isMountedRef.current) {
-          setImportingOutputSources((current) => ({ ...current, [sourceId]: false }));
-        }
+        await finishImport(sourceId, interruptedImports.current.has(sourceId));
       }
     },
-    [addToast, setDomainError],
+    [addToast, finishImport, setDomainError, startImport],
   );
 
   const importAllNewOutputSourceFiles = useCallback(
     async (sourceId: string, workspaceId?: string | null) => {
+      if (runningImports.current.has(sourceId)) return;
+      const { signal, progress } = startImport(sourceId);
       setImportingOutputSources((current) => ({ ...current, [sourceId]: true }));
       setDomainError('outputSources', null);
 
@@ -536,17 +592,20 @@ export function useStudioSettings({
         let importedCount = 0;
         let result = await importExternalOutputSourceFiles(sourceId, {
           importAllNew: true,
+          limit: 8,
           workspaceId,
         });
         importedCount += countNewImports(result);
         const duplicates = countImportDuplicates(result);
         for (
           let batch = 1;
-          batch < 200 &&
+          !signal.aborted &&
+          batch <= 200 &&
           (result.remainingCount ?? 0) > 0 &&
           result.imported.length + (result.alreadyInLibraryCount ?? 0) > 0;
           batch += 1
         ) {
+          progress(importedCount + duplicates.restored + duplicates.alreadyInLibrary);
           result = await importExternalOutputSourceFiles(sourceId, {
             importAllNew: true,
             workspaceId,
@@ -554,7 +613,6 @@ export function useStudioSettings({
           importedCount += countNewImports(result);
           countImportDuplicates(result, duplicates);
         }
-        await loadOutputSourceFiles(sourceId);
         if (isMountedRef.current) {
           const already = result.alreadyImportedCount ?? 0;
           const base =
@@ -572,6 +630,7 @@ export function useStudioSettings({
           );
         }
       } catch (importError) {
+        interruptedImports.current.add(sourceId);
         const message =
           importError instanceof Error
             ? importError.message
@@ -581,12 +640,10 @@ export function useStudioSettings({
           addToast?.(message, 'error');
         }
       } finally {
-        if (isMountedRef.current) {
-          setImportingOutputSources((current) => ({ ...current, [sourceId]: false }));
-        }
+        await finishImport(sourceId);
       }
     },
-    [addToast, loadOutputSourceFiles, setDomainError],
+    [addToast, finishImport, setDomainError, startImport],
   );
 
   const refreshMaintenanceAudit = useCallback(async () => {
@@ -729,6 +786,16 @@ export function useStudioSettings({
         if (next.helpers) publishHelperSettings(next.helpers);
       });
     const unsubscribe = stream.onAuthUpdated(reloadProviders);
+    const offConnection = stream.onConnectionChange?.((online) => {
+      if (online) {
+        for (const id of interruptedImports.current) void loadOutputSourceFiles(id);
+      } else {
+        for (const [id, controller] of runningImports.current) {
+          interruptedImports.current.add(id);
+          controller.abort();
+        }
+      }
+    });
     const unsubscribeGap = stream.onRevisionGap?.(() => {
       reloadSettings();
       reloadProviders();
@@ -736,6 +803,11 @@ export function useStudioSettings({
     // A change from another window or an agent (studio_update_settings) reaches this page too.
     const unsubscribeSettings =
       stream.onEvent?.((event) => {
+        // A lost response can arrive as a completion event after the first rescan.
+        if (event.type === 'output-source.imported') {
+          const { sourceId } = event.payload as { sourceId: string };
+          if (interruptedImports.current.delete(sourceId)) void loadOutputSourceFiles(sourceId);
+        }
         if (event.type === 'settings.updated') reloadSettings();
         // A model that finished downloading makes its provider usable, also with its list closed.
         const { state } = (event.payload ?? {}) as { state?: string };
@@ -743,11 +815,12 @@ export function useStudioSettings({
       }) ?? (() => {});
     return () => {
       unsubscribe();
+      offConnection?.();
       unsubscribeSettings();
       unsubscribeGap?.();
       stream.close();
     };
-  }, [readResource, refreshProviders]);
+  }, [loadOutputSourceFiles, readResource, refreshProviders]);
 
   // How to repeat what failed. A failed save keeps its Save button, so it needs none.
   const retryError = domainErrors.settings

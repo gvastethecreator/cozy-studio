@@ -10,6 +10,8 @@ const api = vi.hoisted(() => ({
   capabilities: vi.fn(),
   preflight: vi.fn(),
   sources: vi.fn(),
+  files: vi.fn(),
+  import: vi.fn(),
 }));
 vi.mock('../services/studio-api/settings', () => ({
   getEditableStudioSettings: api.settings,
@@ -23,8 +25,8 @@ vi.mock('../services/studio-api/providers', () => ({
 vi.mock('./useComfyServer', () => ({ useComfyServer: () => null }));
 vi.mock('../services/studio-api/outputSources', () => ({
   getExternalOutputSources: api.sources,
-  importExternalOutputSourceFiles: vi.fn(),
-  listExternalOutputSourceFiles: vi.fn(),
+  importExternalOutputSourceFiles: api.import,
+  listExternalOutputSourceFiles: api.files,
   registerExternalOutputSource: vi.fn(),
 }));
 vi.mock('../services/studioEventSource', () => ({
@@ -175,4 +177,38 @@ it('ignores a second maintenance action while one is running', async () => {
   });
   expect(compact).toHaveBeenCalledTimes(1);
   expect(prune).not.toHaveBeenCalled();
+});
+
+it('finishes the current folder batch, then stops and reads back the remaining files', async () => {
+  api.settings.mockResolvedValue(createDefaultEditableStudioSettings());
+  api.sources.mockResolvedValue({ registry: { sources: [] }, candidates: [] });
+  api.capabilities.mockResolvedValue({ providers: [] });
+  api.preflight.mockResolvedValue({});
+  const files = Array.from({ length: 16 }, (_, i) => ({ relativePath: i + '.png' }));
+  api.files
+    .mockResolvedValueOnce({ files })
+    .mockResolvedValue({ files: files.slice(8), alreadyImportedCount: 8 });
+  let finish!: () => void;
+  api.import.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ imported: files.slice(0, 8), skipped: [], remainingCount: 8 });
+      }),
+  );
+  const { result } = renderHook(() => useStudioSettings());
+  const domain = () => result.current.data.outputSourcesDomain;
+  await act(() => domain().loadOutputSourceFiles('folder'));
+  let running!: Promise<void>;
+  act(() => {
+    running = domain().importAllNewOutputSourceFiles('folder');
+  });
+  act(() => domain().outputSourceFiles.folder.progress!.stop!());
+  expect(domain().importingOutputSources.folder).toBe(true);
+  await act(async () => {
+    finish();
+    await running;
+  });
+  expect(api.import).toHaveBeenCalledTimes(1);
+  expect(domain().outputSourceFiles.folder.importedCount).toBe(8);
+  expect(domain().importingOutputSources.folder).toBe(false);
 });

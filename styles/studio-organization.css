@@ -719,7 +719,7 @@
   opacity: 0.35;
 }
 .library-card-frame > button:focus-visible {
-  outline-offset: -2px !important;
+  --focus-ring-offset: calc(-1 * var(--focus-ring-width));
 }
 .library-card[data-selected='true'] .library-card-frame {
   padding: 6px;

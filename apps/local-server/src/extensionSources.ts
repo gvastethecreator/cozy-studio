@@ -123,6 +123,14 @@ export function createGitHubExtensionSourceClient({
     const response = await fetchImpl(url, {
       headers: headers(accept),
       signal,
+    }).catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      throw withServerText(
+        new ExtensionSourceError(
+          'Cannot reach the extension source. Check your connection and try again.',
+        ),
+        serverText('extension.sourceUnreachable'),
+      );
     });
     if (!response.ok) {
       const reason =

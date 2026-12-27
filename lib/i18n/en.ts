@@ -5825,6 +5825,8 @@ export const en = {
   'server.download.openFolder': 'Opening folders is unavailable.',
   'server.comfyLaunch.localLog': 'Open the log from Studio on this computer.',
   'server.extension.sourceHttp': 'The extension source returned HTTP {status}.',
+  'server.extension.sourceUnreachable':
+    'Cannot reach the source. Check your connection and try again.',
   'server.extension.sourceMissing':
     'Source not found. For a private repository, check COZY_STYLES_GITHUB_TOKEN.',
   'server.extension.assetMissing': 'The release file is missing.',

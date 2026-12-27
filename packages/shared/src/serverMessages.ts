@@ -652,6 +652,7 @@ export type ServerMessageCode =
   | 'comfyLaunch.localLog'
   | 'extension.sourceHttp'
   | 'extension.sourceMissing'
+  | 'extension.sourceUnreachable'
   | 'extension.assetMissing'
   | 'extension.outside'
   | 'extension.empty'

@@ -102,6 +102,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- When extension sources are offline, Settings shows one message in your language.
 - An empty Project styles view names the missing pack.
 - Favorites now says when your saved styles are unavailable.
 - After an interrupted installation, Studio clears its unfinished files on the next start.

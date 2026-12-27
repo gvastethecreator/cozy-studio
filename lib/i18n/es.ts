@@ -5980,6 +5980,8 @@ export const es: Dictionary = {
   'server.download.openFolder': 'No se pueden abrir carpetas desde aquí.',
   'server.comfyLaunch.localLog': 'Abre el registro desde Studio en este equipo.',
   'server.extension.sourceHttp': 'El origen de la extensión respondió con HTTP {status}.',
+  'server.extension.sourceUnreachable':
+    'No se pudo conectar. Revisa tu conexión y vuelve a intentarlo.',
   'server.extension.sourceMissing':
     'No se encontró el origen. Si el repositorio es privado, revisa COZY_STYLES_GITHUB_TOKEN.',
   'server.extension.assetMissing': 'No se encontró el archivo de esta versión.',

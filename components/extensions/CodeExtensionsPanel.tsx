@@ -701,8 +701,16 @@ function useInstallableCodeExtensions(
     try {
       const { sources } = await listAvailableExtensions();
       const errors = sources.filter((source) => source.error);
-      if (errors.length)
-        setFailure(errors.map((source) => source.label + ' · ' + source.error).join(' · '));
+      if (errors.length) {
+        const offline =
+          errors.length === sources.length &&
+          errors.every((source) => source.errorText?.code === 'extension.sourceUnreachable');
+        setFailure(
+          offline
+            ? errors[0].error
+            : errors.map((source) => source.label + ' · ' + source.error).join(' · '),
+        );
+      }
       setItems(
         sources.flatMap((source) =>
           source.extensions

@@ -702,6 +702,7 @@ export const en = {
   'emptyState.styles.noCustom': 'No custom styles yet',
   'emptyState.styles.noMatches': 'No matching styles',
   'emptyState.styles.noMatchesQuery': 'No results for “{query}”.',
+  'emptyState.styles.favoritesUnavailable': 'Favorite styles unavailable here',
   'emptyState.styles.noFavorites': 'No favorite styles yet',
   'emptyState.styles.showAll': 'Browse all styles',
   'emptyState.styles.loadError': 'Could not load styles',

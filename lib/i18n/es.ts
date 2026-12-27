@@ -722,6 +722,7 @@ export const es: Dictionary = {
   'emptyState.styles.noCustom': 'Aún no tienes estilos propios',
   'emptyState.styles.noMatches': 'Ningún estilo coincide',
   'emptyState.styles.noMatchesQuery': 'No hay resultados para «{query}».',
+  'emptyState.styles.favoritesUnavailable': 'Favoritos no disponibles aquí',
   'emptyState.styles.noFavorites': 'Aún no hay estilos favoritos',
   'emptyState.styles.showAll': 'Ver todos los estilos',
   'emptyState.styles.loadError': 'No se pudieron cargar los estilos',

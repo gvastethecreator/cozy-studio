@@ -263,6 +263,7 @@ export function PagedStyleCatalog({
           <PagedStyleCatalogEmpty
             query={query.trim()}
             favoritesOnly={favoritesOnly}
+            hasFavorites={favorites.length > 0}
             hasStyles={Boolean(index.presets.length || extraIndex?.presets.length)}
             onClearSearch={onClearSearch}
             onShowAll={onShowAll}
@@ -318,6 +319,7 @@ export function PagedStyleCatalog({
 function PagedStyleCatalogEmpty({
   query,
   favoritesOnly,
+  hasFavorites,
   hasStyles,
   onClearSearch,
   onShowAll,
@@ -325,6 +327,7 @@ function PagedStyleCatalogEmpty({
 }: {
   query: string;
   favoritesOnly: boolean;
+  hasFavorites: boolean;
   hasStyles: boolean;
   onClearSearch?: () => void;
   onShowAll?: () => void;
@@ -366,7 +369,13 @@ function PagedStyleCatalogEmpty({
   return (
     <EmptyState
       icon={favoritesOnly ? <IconStarFilled /> : <IconSearch />}
-      title={favoritesOnly ? t('emptyState.styles.noFavorites') : t('emptyState.styles.noMatches')}
+      title={
+        !favoritesOnly
+          ? t('emptyState.styles.noMatches')
+          : hasFavorites
+            ? t('emptyState.styles.favoritesUnavailable')
+            : t('emptyState.styles.noFavorites')
+      }
       actions={
         onShowAll
           ? [{ label: t('emptyState.styles.showAll'), variant: 'ghost', onClick: onShowAll }]

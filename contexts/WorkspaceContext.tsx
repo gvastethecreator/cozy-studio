@@ -17,6 +17,7 @@ import { runtimeLogger } from '../utils/runtimeLogger';
 import { set } from '../utils/idb';
 import {
   WORKSPACE_CHANGED,
+  WORKSPACES_INVALIDATED,
   mapStudioWorkspaceToUi,
   createWorkspace as createWorkspaceApi,
   deleteWorkspace as deleteWorkspaceApi,
@@ -323,6 +324,24 @@ export const WorkspaceProvider: React.FC<{ children: ReactNode }> = ({ children 
       cancelled = true;
     };
   }, [retryVersion]);
+
+  // Re-read missed creates, renames and deletes without changing this tab's active workspace.
+  useEffect(() => {
+    let cancelled = false;
+    const reload = () => {
+      void loadDurableWorkspacesFromApi().then(
+        ({ workspaces }) => {
+          if (!cancelled) dispatch({ type: 'HYDRATE', workspaces });
+        },
+        (error: unknown) => runtimeLogger.error('Unable to refresh workspaces', error),
+      );
+    };
+    window.addEventListener(WORKSPACES_INVALIDATED, reload);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(WORKSPACES_INVALIDATED, reload);
+    };
+  }, [state.workspaces]);
 
   // An agent can create a workspace while this window is open. Add only that workspace, so a
   // pending optimistic create or delete in this window keeps its state.

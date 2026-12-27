@@ -5,7 +5,7 @@ import {
   notifyCatalogOrganizationChanged,
   notifyCatalogTagAppearanceChanged,
 } from '../services/studio-api/catalog';
-import { WORKSPACE_CHANGED } from '../services/studio-api/workspaces';
+import { WORKSPACE_CHANGED, WORKSPACES_INVALIDATED } from '../services/studio-api/workspaces';
 import { listStudioJobs } from '../services/studio-api/jobs';
 import { listStudioLogs } from '../services/studio-api/logs';
 import {
@@ -191,6 +191,7 @@ export function useLocalStudioSync({
     const unsubscribeRevisionGap =
       stream.onRevisionGap?.(() => {
         refreshPolicy.onRevisionGap();
+        window.dispatchEvent(new Event(WORKSPACES_INVALIDATED));
         catalogRefreshPolicy.request({ kind: 'all' });
       }) ?? (() => {});
     const unsubscribeProviderPaused =

@@ -355,7 +355,7 @@ export function createReplicateImageExecutor({
                 const poll = yield* fetchExternalProviderWithRetry({
                   label: 'Replicate prediction',
                   fetch: fetchFn,
-                  input: `${REPLICATE_API_BASE}/predictions/${id}`,
+                  input: `${REPLICATE_API_BASE}/predictions/${predictionId}`,
                   init: { headers, signal: job.signal, redirect: 'error' },
                   maxAttempts,
                   retryDelayMs,
@@ -366,7 +366,7 @@ export function createReplicateImageExecutor({
                 return yield* providerBody(() => poll.response.json());
               }),
             );
-            if (!isRecord(result) || result.id !== id)
+            if (!isRecord(result) || result.id !== predictionId)
               return yield* Effect.fail(new Error('Unexpected prediction'));
           }
           return result;

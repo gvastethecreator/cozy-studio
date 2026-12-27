@@ -1019,8 +1019,7 @@ export const en = {
   'settings.tip.libraryArchive':
     'Exports original images, tags and collections up to 1 GiB. Import creates a workspace.',
   'settings.row.workspaceMetadata': 'Export workspace metadata',
-  'settings.tip.workspaceMetadata':
-    'Settings only, without images. Use workspace export for backups.',
+  'settings.tip.workspaceMetadata': 'Metadata only. Studio can’t import this JSON.',
   'settings.row.stylePacks': 'Style packs',
   'settings.tip.stylePacks': 'Open a pack to manage its styles for Styles and Create.',
   'settings.group.codeExtensions': 'Extensions',
@@ -4687,8 +4686,8 @@ export const en = {
   'studio.reset.kept.extensions':
     'Wildcard lists, helpers, extensions and the keys of the other providers',
   'studio.reset.word': 'DELETE',
-  'studio.reset.export': 'Export a copy first',
-  'studio.reset.exportTip': 'Opens Settings, where you save one workspace at a time as a ZIP.',
+  'studio.reset.export': 'Export one workspace',
+  'studio.reset.exportTip': 'ZIP excludes styles, lists, settings, jobs and projects.',
   'studio.reset.done': 'Studio is empty and ready.',
   'studio.reset.failed': 'Could not delete the data and start over.',
   'codex.localSessionAvailable': 'Local Codex session available',
@@ -4799,7 +4798,8 @@ export const en = {
   'settings.archive.importTip': 'A ZIP of a workspace, up to 1 GiB. It becomes a new workspace.',
   'settings.archive.export': 'Export',
   'settings.archive.exportNamed': 'Export {name}',
-  'settings.archive.exportTip': 'A ZIP with the original images, tags and collections.',
+  'settings.archive.exportTip':
+    'Originals, tags and collections. No styles, lists, jobs or projects.',
   'settings.archive.zipLabel': 'Workspace archive ZIP',
   'settings.antigravity.terminalOpened':
     'Opened a terminal running "{command}". Finish Google sign-in there, then press Refresh status.',

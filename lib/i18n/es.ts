@@ -1042,8 +1042,7 @@ export const es: Dictionary = {
   'settings.tip.libraryArchive':
     'Exporta originales, etiquetas y colecciones hasta 1 GiB. La importación crea un espacio.',
   'settings.row.workspaceMetadata': 'Exportar metadatos del espacio',
-  'settings.tip.workspaceMetadata':
-    'Solo ajustes, sin imágenes. Exporta el espacio para hacer una copia de seguridad.',
+  'settings.tip.workspaceMetadata': 'Solo metadatos. Studio no puede importar este JSON.',
   'settings.row.stylePacks': 'Packs de estilos',
   'settings.tip.stylePacks': 'Abre un pack para gestionar sus estilos en Estilos y Crear.',
   'settings.group.codeExtensions': 'Extensiones',
@@ -4804,8 +4803,8 @@ export const es: Dictionary = {
   'studio.reset.kept.extensions':
     'Las listas de comodines, las guías, las extensiones y las claves de los demás proveedores',
   'studio.reset.word': 'BORRAR',
-  'studio.reset.export': 'Exportar una copia antes',
-  'studio.reset.exportTip': 'Abre Ajustes, donde guardas un espacio cada vez en un ZIP.',
+  'studio.reset.export': 'Exportar un espacio',
+  'studio.reset.exportTip': 'El ZIP omite estilos, listas, ajustes, tareas y proyectos.',
   'studio.reset.done': 'Studio está vacío y listo.',
   'studio.reset.failed': 'No se pudo borrar todo y empezar de cero.',
   'codex.localSessionAvailable': 'Sesión local de Codex disponible',
@@ -4921,7 +4920,7 @@ export const es: Dictionary = {
   'settings.archive.export': 'Exportar',
   'settings.archive.exportNamed': 'Exportar {name}',
   'settings.archive.exportTip':
-    'Un ZIP con las imágenes originales, las etiquetas y las colecciones.',
+    'Originales, etiquetas y colecciones. Sin estilos, listas, tareas ni proyectos.',
   'settings.archive.zipLabel': 'ZIP de archivo del espacio',
   'settings.antigravity.terminalOpened':
     'Se abrió una terminal que ejecuta «{command}». Termina ahí el inicio de sesión de Google y pulsa Actualizar estado.',

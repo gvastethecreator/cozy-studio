@@ -29,7 +29,7 @@ Read the [changelog](../CHANGELOG.md) and the steps [for people](#for-people) or
 
 A waiting job can run automatically after a restart or restore if Studio recognizes the queue. If Studio cannot verify the previous queue after an upgrade, restore or temporary file cleanup, it puts pending jobs in **Jobs → To review**. Check for existing results first. Use **Resume** for a recoverable result. Otherwise, if you still need the image, choose **Mark as failed** and then **Retry**. A new request may cost money.
 
-The Library export in Settings is not a full backup: it saves one workspace.
+A workspace ZIP saves originals, attached models, tags, collections and portable settings. Back up the Library folder for jobs, your styles, mixes, helpers and wildcards. Keep the other folders above too. Extension projects, chats and plans live in `ExtensionData` under the Studio app data folder. The JSON metadata export is for reading only.
 
 For a default Git checkout on Windows, in PowerShell:
 

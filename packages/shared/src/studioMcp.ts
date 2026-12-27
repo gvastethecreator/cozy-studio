@@ -189,7 +189,13 @@ const generationInput = z.strictObject({
   recipeId: z.string().min(1).max(100).optional(),
   recipeParams: z.record(z.string(), z.json()).optional(),
   negativePrompt: z.string().max(16000).optional(),
-  referenceIds: z.array(id).max(16).default([]),
+  referenceIds: z
+    .array(id)
+    .max(16)
+    .default([])
+    .describe(
+      'Use at most imageInputs.maxInputImages from studio_providers. A separate mask does not count.',
+    ),
   maskReferenceId: id
     .optional()
     .describe(

@@ -8,6 +8,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- Agent requests with too many references for a custom provider stop before a job enters the queue.
 - You can paint and erase a mask with the arrow keys and Space.
 - Reuse finds older originals even when many newer images have the same file size.
 - If original inputs cannot be restored, you can still load the prompt and settings from the notice.

@@ -422,9 +422,13 @@ async function buildGenerationRequest(
   // Built-in workflows check their provider when Studio builds the spec.
   const workflowProviderId = input.providerId ?? settings.defaultProviderId;
   const workflowProvider = getProviderManifest(workflowProviderId);
+  const custom = getCustomProviderRecord(workflowProviderId)?.descriptor;
+  if (custom && input.referenceIds.length > custom.capabilities.maxInputImages)
+    return {
+      error: `This provider accepts at most ${custom.capabilities.maxInputImages} images in referenceIds. Choose fewer images or another provider.`,
+    };
   const maskedApi =
-    ['openai', 'replicate', 'fal'].includes(workflowProviderId) ||
-    getCustomProviderRecord(workflowProviderId)?.descriptor.kind === 'openai-images';
+    ['openai', 'replicate', 'fal'].includes(workflowProviderId) || custom?.kind === 'openai-images';
   const modelTask = (input.task ?? workflow?.workflow.tasks.default) === 'model_generate';
   const modelWorkflow = modelTask && workflow?.workflow.tasks.supported.includes('model_generate');
   const extension = workflowProvider?.origin === 'extension' ? workflowProvider : null;
@@ -542,9 +546,9 @@ async function buildGenerationRequest(
           'Choose a supported Neon model, size, ratio and reference count from studio_providers.',
       };
     execution = { model: model.id };
-  } else if (input.model && getCustomProviderRecord(input.providerId)) {
+  } else if (input.model && custom) {
     // A custom provider offers only the models its descriptor declares.
-    const { models } = getCustomProviderRecord(input.providerId)!.descriptor;
+    const { models } = custom;
     if (!models.includes(input.model))
       return { error: `This custom provider offers: ${models.join(', ')}.` };
     execution = { model: input.model };

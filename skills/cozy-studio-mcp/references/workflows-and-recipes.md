@@ -78,7 +78,7 @@ Open these workflows in Create when the requested operation needs the editor. Ch
 
 Direct generation for a UI-only workflow returns HTTP 400. Follow the saved-run hint when runOperations are available. Otherwise open the workflow in Create.
 
-Check `imageInputs.maxInputImages` and `imageInputs.mask` on the plan. For OpenAI edits pass the base first in `referenceIds`, then any references (16 total). For a selection add a matching black and white PNG as `maskReferenceId` with `preservePng: true` at import. White marks the edit. Replicate and fal depend on model fields. Replicate checks the schema before prediction, so a plan alone cannot confirm a field.
+Check `imageInputs.maxInputImages` and `imageInputs.mask` in `studio_providers` before planning. For a custom provider, both planning and sending reject extra references. Ask which to keep. For OpenAI edits pass the base first in `referenceIds`, then any references (16 total). For a selection add a matching black and white PNG as `maskReferenceId` with `preservePng: true` at import. White marks the edit. Replicate and fal depend on model fields. Replicate checks the schema before prediction, so a plan alone cannot confirm a field.
 
 A single masked edit is not UI-only: send `studio_generate` with `task: "image_edit"`, one base `referenceIds` entry and `maskReferenceId` on Nano Banana 3 (see `docs/mcp/contract.md`).
 

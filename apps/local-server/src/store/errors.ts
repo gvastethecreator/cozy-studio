@@ -19,6 +19,7 @@ export const STORE_ERROR_STATUS = {
   expired: 401,
   denied: 403,
   missing: 404,
+  sealed: 409,
   changed: 409,
   limited: 429,
   unavailable: 502,

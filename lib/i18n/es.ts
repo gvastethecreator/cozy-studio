@@ -3193,6 +3193,7 @@ export const es: Dictionary = {
   'store.error.expired': 'Terminó la conexión con la tienda. Vuelve a iniciar sesión.',
   'store.error.denied': 'La tienda no permitió esto.',
   'store.error.missing': 'La tienda ya no lo tiene.',
+  'store.error.sealed': 'Abre primero este pack en tu colección de la tienda.',
   'store.error.changed': 'Cambió en la tienda. Inténtalo de nuevo.',
   'store.error.limited': 'Demasiados intentos. Espera 15 minutos.',
   'store.error.unavailable': 'La tienda tiene un problema. Inténtalo más tarde.',

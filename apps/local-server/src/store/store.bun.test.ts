@@ -356,6 +356,7 @@ describe('packs of the store', () => {
     const row = { grant_id: 'g1', extension: 'example.pack-a', code: 'AAA', slug: 'fixture' };
     const index = { hold: null as Promise<void> | null, asked: 0 };
     const album = { ...index };
+    const download = { sealed: false };
     const token = (kind: string) => kind.padEnd(43, 'x');
     const secrets = createProviderSecretStore({
       os: null,
@@ -393,6 +394,7 @@ describe('packs of the store', () => {
           case '/releases/g1':
             return Response.json(release);
           case '/downloads':
+            if (download.sealed) return Response.json({ reason: 'sealed' }, { status: 409 });
             return Response.json({ ...layer, ticket: 'once' });
           case '/downloads/file':
             return new Response(new Uint8Array(archive));
@@ -403,7 +405,7 @@ describe('packs of the store', () => {
     })!;
     const installed = async () =>
       (await extensionStore.list({ refresh: true })).extensions.map(({ manifest }) => manifest.id);
-    return { dir, installDir, index, album, service, installed };
+    return { dir, installDir, index, album, service, installed, download };
   }
 
   it('forgets the lists with the connection, also when their answer arrives later', async () => {
@@ -435,10 +437,14 @@ describe('packs of the store', () => {
 
   it('activates a finished download only while Studio accepts writes', async () => {
     let open = true;
-    const { service, installed } = await ownedPack((run) => {
+    const { service, installed, download } = await ownedPack((run) => {
       if (!open) throw new StoreError('busy', 'Maintenance.');
       return run();
     });
+    download.sealed = true;
+    expect(await code((await service.install('g1')).done)).toBe('sealed');
+    expect(await installed()).toEqual([]);
+    download.sealed = false;
     const { done } = await service.install('g1');
     // The download goes on without its request, so the answer at the start is not enough.
     open = false;

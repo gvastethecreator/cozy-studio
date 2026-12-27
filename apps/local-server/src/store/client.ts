@@ -1,3 +1,4 @@
+import { isRecord } from '../../../../packages/shared/src/types';
 import { StoreError } from './errors';
 import type { StoreErrorCode } from '../../../../packages/shared/src/store';
 
@@ -62,7 +63,16 @@ export async function readLimited(response: Response, limit: number) {
 /** The answer as JSON, or the reason of a refusal. The size limit applies before the parser runs. */
 export async function readStoreJson(response: Response): Promise<unknown> {
   if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined);
+    if (response.status === 409) {
+      const reason: unknown = await readLimited(response, 4096)
+        .then((bytes) => JSON.parse(bytes.toString('utf8')))
+        .catch(() => null);
+      if (isRecord(reason) && reason.reason === 'sealed')
+        throw new StoreError(
+          'sealed',
+          'Only the person can open this pack in their store collection first.',
+        );
+    } else await response.body?.cancel().catch(() => undefined);
     throw storeStatusError(response.status);
   }
   try {

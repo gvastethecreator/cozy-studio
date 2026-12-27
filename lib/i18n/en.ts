@@ -3114,6 +3114,7 @@ export const en = {
   'store.error.expired': 'The connection with the store ended. Sign in again.',
   'store.error.denied': 'The store did not allow this.',
   'store.error.missing': 'The store no longer has it.',
+  'store.error.sealed': 'Open this pack in your store collection first.',
   'store.error.changed': 'It changed in the store. Try again.',
   'store.error.limited': 'Too many tries. Wait 15 minutes.',
   'store.error.unavailable': 'The store has a problem. Try later.',

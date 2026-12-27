@@ -200,6 +200,7 @@ export type StoreErrorCode =
   | 'expired'
   | 'denied'
   | 'missing'
+  | 'sealed'
   | 'changed'
   | 'limited'
   | 'unavailable'

@@ -5,7 +5,20 @@ import {
 } from '../../../packages/shared/src/serverMessages';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  rmdir,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -154,6 +167,53 @@ interface ReplaceOptions {
   lockTarget?: string;
 }
 
+// A stage name can outlive its directory. Bind the receipt to the exact folder
+// created by this swap, before any extraction, and keep it outside the package.
+async function stageIdentity(folder: string) {
+  const info = await lstat(folder, { bigint: true });
+  if (!info.isDirectory() || !info.ino || !info.birthtimeNs) return null;
+  return JSON.stringify([
+    path.resolve(folder),
+    String(info.dev),
+    String(info.ino),
+    String(info.birthtimeNs),
+  ]);
+}
+
+async function recordStage(folder: string) {
+  const identity = await stageIdentity(folder);
+  if (!identity) return false;
+  await writeFile(folder + '.owner', identity, { flag: 'wx', flush: true });
+  return true;
+}
+
+async function plainTree(folder: string): Promise<boolean> {
+  for (const entry of await readdir(folder)) {
+    const child = path.join(folder, entry);
+    const info = await lstat(child);
+    if (info.isDirectory() ? !(await plainTree(child)) : !info.isFile() || info.nlink !== 1)
+      return false;
+  }
+  return true;
+}
+
+async function discardInterruptedStage(folder: string) {
+  const receipt = folder + '.owner';
+  const info = await lstat(receipt);
+  if (!info.isFile() || info.nlink !== 1 || info.size > 8192) return;
+  const recorded = await readFile(receipt, 'utf8');
+  if (recorded !== (await stageIdentity(folder)) || path.relative(folder, await realpath(folder)))
+    return;
+  if (
+    !(await plainTree(folder)) ||
+    recorded !== (await stageIdentity(folder)) ||
+    path.relative(folder, await realpath(folder))
+  )
+    return;
+  await rm(folder, { recursive: true });
+  await unlink(receipt);
+}
+
 /** Extracts into a staging folder, then swaps it in; the previous folder survives any failure. */
 export function replaceFolder(
   finalDir: string,
@@ -169,11 +229,16 @@ export function replaceFolder(
     const operation = `${process.pid}-${randomUUID()}`;
     const stageDir = `${finalDir}.stage-${operation}`;
     const previousDir = `${finalDir}.previous-${operation}`;
+    let created = false;
+    let recorded = false;
     let movedPrevious = false;
     let installedStage = false;
     let unlock: (() => void) | undefined;
     try {
-      await mkdir(stageDir, { recursive: true });
+      await mkdir(path.dirname(stageDir), { recursive: true });
+      await mkdir(stageDir);
+      created = true;
+      recorded = await recordStage(stageDir);
       await fill(stageDir);
       unlock = await waitForLock(lockTarget);
       await beforeSwap?.();
@@ -195,11 +260,13 @@ export function replaceFolder(
         if (movedPrevious) await rename(previousDir, finalDir);
       } finally {
         unlock?.();
-        await rm(stageDir, { recursive: true, force: true });
+        if (created) await rm(stageDir, { recursive: true, force: true });
+        if (recorded) await unlink(stageDir + '.owner');
       }
       throw error;
     }
     try {
+      if (recorded) await unlink(stageDir + '.owner');
       // It gives up its name first: a copy called previous is always whole, never half deleted.
       if (movedPrevious) await rename(previousDir, stageDir);
       await rm(stageDir, { recursive: true, force: true });
@@ -221,7 +288,7 @@ function isRunning(pid: number) {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return (error as NodeJS.ErrnoException).code !== 'ESRCH';
   }
 }
 
@@ -246,6 +313,7 @@ async function readLeftovers(parent: string) {
       folder,
       name: match[1],
       previous: match[3] !== undefined,
+      pid: Number(match[2] ?? match[3]),
       active: await isActive(folder, Number(match[2] ?? match[3])),
     });
   }
@@ -278,30 +346,39 @@ async function isSameOrMissing(folder: string, other: string) {
 /**
  * Finishes the swaps that a crash or a power cut stopped halfway in `parent`: a folder whose final
  * name is missing gets its previous copy back. That needs exactly one previous copy, complete, and
- * no other process at work on it. In every other case all the copies stay; this never deletes.
+ * no other process at work on it. Only a recorded, abandoned stage may be discarded.
  */
 export async function recoverInterruptedSwaps(
   parent: string,
   isComplete: (folder: string, name: string) => Promise<boolean>,
   lockTarget?: string,
 ) {
+  if (path.relative(parent, await realpath(parent))) return;
   const names = new Set((await readLeftovers(parent)).map(({ name }) => name));
   for (const name of names) {
     const finalDir = path.join(parent, name);
-    if (existsSync(finalDir)) continue;
     let unlock: (() => void) | null = null;
     try {
       unlock = await tryLock(lockTarget ?? finalDir);
-      if (!unlock || existsSync(finalDir)) continue;
+      if (!unlock) continue;
       const leftovers = (await readLeftovers(parent)).filter((leftover) => leftover.name === name);
       const copies = leftovers.filter(({ previous }) => previous);
-      if (copies.length === 0 || leftovers.some(({ active }) => active)) continue;
-      if (copies.length > 1 || !(await isComplete(copies[0].folder, name))) {
-        console.warn(`[extensions:install] ${name}: no single complete previous copy; all stay`);
-        continue;
+      if (leftovers.some(({ active }) => active)) continue;
+      if (!existsSync(finalDir) && copies.length) {
+        if (copies.length > 1 || !(await isComplete(copies[0].folder, name))) {
+          console.warn(`[extensions:install] ${name}: no single complete previous copy; all stay`);
+          continue;
+        }
+        await rename(copies[0].folder, finalDir);
+        console.warn(`[extensions:install] ${name}: restored after an interrupted install`);
       }
-      await rename(copies[0].folder, finalDir);
-      console.warn(`[extensions:install] ${name}: restored after an interrupted install`);
+      for (const stage of leftovers) {
+        if (stage.previous || isRunning(stage.pid) || !existsSync(stage.folder + '.owner'))
+          continue;
+        await discardInterruptedStage(stage.folder).catch((error) =>
+          console.warn('[extensions:install] Could not verify or remove staging folder', error),
+        );
+      }
     } catch (error) {
       console.warn(`[extensions:install] ${name}: recovery failed; the copies stay`, error);
     } finally {

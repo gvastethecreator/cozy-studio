@@ -236,6 +236,8 @@ To use extensions built on this machine, add their build folder (for example `co
 
 ## Providers
 
+On a new installation, if ChatGPT is signed out, Studio uses the first image provider you connect as the default. It never selects Codex automatically. Choosing a default in Settings takes precedence, even if you choose ChatGPT before signing in. Existing installations keep their choice.
+
 Use the provider control in the Create footer to choose the provider for the next image job. It shows readiness, and Studio Settings saves the choice. A connected session confirms authentication, not available quota.
 
 ### ChatGPT (recommended)

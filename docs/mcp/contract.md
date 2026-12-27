@@ -395,6 +395,8 @@ With `summary: true`, `studio_jobs` ignores the other arguments and returns the 
 - `duplicateImports`: `{sameWorkspace?, otherWorkspace?, trash?}`, what `studio_import_from_source` and the Settings folder import do with bytes the Library already holds. `sameWorkspace`: `link` (default, skip and link to the image) or `import` (copy anyway; a Trash restore then also goes ahead next to a live copy). `otherWorkspace`: `import` (default, copy and name the other image) or `skip` (leave the file out). `trash`: `restore` (default, bring the archived image back) or `import` (copy again). Reference imports and Library Archive imports keep their own rules.
 - `wildcards`: `{enabled?, disabledSources?, batchMode?}`. `enabled` shows the `@` menu in prompts; tokens resolve either way. `disabledSources` lists wildcard source ids (from `studio_wildcards`) to leave out; the list replaces the saved list. `batchMode` is `perImage` (default) or `perBatch`, the mode for jobs that do not name one.
 
+On a new installation with ChatGPT signed out, the first image provider the user connects becomes the Create default unless they already chose one. Codex is never selected automatically. Read `isDefault` in `studio_providers`. Connecting another provider does not change it.
+
 Provider settings (`defaultProviderId`, `providerDefaults`), the output folder (`outputDirectory`), `mcpAccess` and `mcpAllowedImportRoots` stay user-only.
 
 ### Packs and updates

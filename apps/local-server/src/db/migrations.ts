@@ -4,7 +4,7 @@ import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { workspaceOutputSlugMap } from '../outputOrganization';
 import { getDb } from './connection';
-import { FIRST_LANGUAGE_PENDING, setSettingValue } from './settings';
+import { FIRST_PROVIDER_PENDING, FIRST_LANGUAGE_PENDING, setSettingValue } from './settings';
 import { ensureDefaultWorkspaceRow } from './workspaces';
 
 /**
@@ -1085,6 +1085,7 @@ export function migrateDatabase(
       ensureDefaultWorkspaceRow(database);
       // Only a new database is eligible. Existing defaults are user settings too.
       setSettingValue(FIRST_LANGUAGE_PENDING, '1', now(), database);
+      setSettingValue(FIRST_PROVIDER_PENDING, '1', now(), database);
     }
     const record = database.query(
       'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',

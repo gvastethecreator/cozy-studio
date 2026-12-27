@@ -42,6 +42,7 @@ export function createProviderRoutes({
   readChatgptCreditSpend,
   readChatgptCreditCosts = () => [],
   readAntigravityUsageStatus = async () => UNKNOWN_ANTIGRAVITY_USAGE,
+  onConnected,
   refreshAntigravityRuntime,
   launchAntigravityLogin = () =>
     applyOnboardingHostAction({ action: 'antigravity_login', consent: true }),
@@ -57,6 +58,7 @@ export function createProviderRoutes({
   readChatgptCreditSpend: () => ChatgptCreditSpendPolicy;
   readChatgptCreditCosts?: () => ChatgptModelCreditCost[];
   readAntigravityUsageStatus?: (options?: { force?: boolean }) => Promise<AntigravityUsageStatus>;
+  onConnected?: (providerId: string) => void;
   refreshAntigravityRuntime?: () => Promise<unknown>;
   launchAntigravityLogin?: () => OnboardingHostActionResult;
   secretStore?: ProviderSecretStore;
@@ -82,6 +84,7 @@ export function createProviderRoutes({
     createCustomProviderRoutes({
       secretStore: () => secretStore,
       presets: providerPresets,
+      onConnected,
       readComfyServerUrl,
     }),
   );
@@ -154,7 +157,9 @@ export function createProviderRoutes({
   routes.post('/:id/test', async (c) => {
     const slot = findProviderApiKeySlot(c.req.param('id'), 'api_key');
     if (!slot || !('test' in slot) || !slot.test) return c.notFound();
-    return c.json(await slot.test(env, secretStore));
+    const result = await slot.test(env, secretStore);
+    if (result.ok) onConnected?.(c.req.param('id'));
+    return c.json(result);
   });
   routes.get('/secrets', async (c) => {
     c.header('Cache-Control', 'no-store');
@@ -293,6 +298,8 @@ export function createProviderRoutes({
       readProviderRuntimeSnapshot({ settledFor: SETTLED_PROVIDERS }),
       readAntigravityUsageStatus({ force: true }),
     ]);
+    if (snapshot.capabilities.providers.some((p) => p.providerId === 'antigravity' && p.canExecute))
+      onConnected?.('antigravity');
     return c.json({
       capabilities: snapshot.capabilities,
       preflights: snapshot.preflights,

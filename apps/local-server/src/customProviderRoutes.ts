@@ -121,12 +121,14 @@ export function createCustomProviderRoutes({
   secretStore,
   fetch: fetchFn = fetch,
   presets,
+  onConnected,
   readComfyServerUrl = async () => null,
 }: {
   secretStore: () => ProviderSecretStore;
   fetch?: typeof fetch;
   /** Without it, Studio lists no presets. */
   presets?: ProviderPresetSource;
+  onConnected?: (providerId: string) => void;
   /** The running ComfyUI Studio found, else the saved URL; a new preset provider points at it. */
   readComfyServerUrl?: () => Promise<string | null>;
 }) {
@@ -435,7 +437,7 @@ export function createCustomProviderRoutes({
         ? null
         : (secretStore().read(record.descriptor.id, PROVIDER_API_KEY_SLOT)?.value ?? null);
     const { descriptor } = record;
-    return c.json(
+    const result =
       descriptor.kind === 'comfy-workflow'
         ? await testCustomComfyWorkflow(
             descriptor,
@@ -443,8 +445,9 @@ export function createCustomProviderRoutes({
             apiKey,
             fetchFn,
           )
-        : await testCustomProviderConnection(descriptor, apiKey, fetchFn),
-    );
+        : await testCustomProviderConnection(descriptor, apiKey, fetchFn);
+    if (result.ok && descriptor.tasks.includes('image_generation')) onConnected?.(descriptor.id);
+    return c.json(result);
   });
 
   return routes;

@@ -93,7 +93,15 @@ import {
   syncCollectionFolderFiles,
   type CollectionFolderMembers,
 } from './collectionFolders';
-import { FIRST_LANGUAGE_PENDING, getSettingValue, setSettingValue } from './db/settings';
+import type { SubscriptionAuthUpdatedEventPayload } from '../../../packages/shared/src/subscriptionAuth';
+import type { ProviderCredentialsUpdatedEventPayload } from '../../../packages/shared/src/workerContracts';
+import { readProviderCapabilities } from './providerCapabilities';
+import {
+  FIRST_PROVIDER_PENDING,
+  FIRST_LANGUAGE_PENDING,
+  getSettingValue,
+  setSettingValue,
+} from './db/settings';
 import {
   ensureDefaultWorkspace,
   getWorkspace,
@@ -215,7 +223,7 @@ import { createExtensionCatalogBackend } from './extensions/host/catalogBackend'
 import { createExtensionHost } from './extensions/host/extensionHost';
 import { createCredentialBroker } from './extensions/host/credentialBroker';
 import { createExtensionProviderRegistry } from './providers/extension';
-import { withExtensionProviders } from './providers/registry';
+import { getProviderAdapter, withExtensionProviders } from './providers/registry';
 import { createExternalGenerationProvider } from './providers/externalProvider';
 import { createExtensionPromptBackends } from './extensions/host/promptBackends';
 import { createExtensionProxyRoutes } from './extensions/host/proxyRoutes';
@@ -928,10 +936,14 @@ export async function createStudioApp(
             destination,
           );
         const next =
-          input.language && pending
+          (input.language && pending) ||
+          (input.defaultProviderId && settingsStorage.getSetting(FIRST_PROVIDER_PENDING))
             ? getDb().transaction(() => {
                 const saved = save();
-                settingsStorage.setSetting(FIRST_LANGUAGE_PENDING, '', updatedAt);
+                if (input.language)
+                  settingsStorage.setSetting(FIRST_LANGUAGE_PENDING, '', updatedAt);
+                if (input.defaultProviderId)
+                  settingsStorage.setSetting(FIRST_PROVIDER_PENDING, '', updatedAt);
                 return saved;
               })()
             : save();
@@ -941,6 +953,48 @@ export async function createStudioApp(
       },
     }),
   );
+
+  // A connection is an explicit action. A status read or an existing installation
+  // must never select a provider. Consume the choice even when it is ChatGPT.
+  function connectedProvider(id: string) {
+    if (id === 'codex' || id === 'dry_run' || !settingsStorage.getSetting(FIRST_PROVIDER_PENDING))
+      return;
+    const settings = readEditableStudioSettings(settingsStorage);
+    const { providers } = readProviderCapabilities(settings);
+    const chatgpt = providers.find((p) => p.providerId === 'chatgpt');
+    // The Antigravity refresh route already checked its live CLI report.
+    if (id !== 'antigravity' && !providers.some((p) => p.providerId === id && p.canExecute)) return;
+    const updatedAt = new Date().toISOString();
+    getDb().transaction(() => {
+      if (
+        id !== 'chatgpt' &&
+        chatgpt?.subscriptionAuthState === 'logged_out' &&
+        !chatgpt.canExecute &&
+        settings.defaultProviderId === 'chatgpt'
+      ) {
+        updateEditableStudioSettings(settingsStorage, { defaultProviderId: id }, updatedAt);
+      }
+      settingsStorage.setSetting(FIRST_PROVIDER_PENDING, '', updatedAt);
+    })();
+    publishEvent('settings.updated', { updatedAt });
+  }
+  const unsubscribeFirstProvider = subscribeEvents((event) => {
+    if (event.type === 'auth.updated') {
+      const auth = event.payload as SubscriptionAuthUpdatedEventPayload;
+      if (auth.status === 'logged_in' && auth.source === 'sign_in')
+        connectedProvider(
+          auth.providerId === 'codex'
+            ? 'chatgpt'
+            : auth.providerId === 'xai'
+              ? 'grok'
+              : auth.providerId,
+        );
+    } else if (event.type === 'provider.credentials_updated') {
+      const credentials = event.payload as ProviderCredentialsUpdatedEventPayload;
+      if (credentials.ready && !getProviderAdapter(credentials.providerId)?.apiKey?.test)
+        connectedProvider(credentials.providerId);
+    }
+  });
 
   const readProviderRuntimeSnapshot = createProviderRuntimeSnapshotReader({
     readSettings: () => readEditableStudioSettings(settingsStorage),
@@ -984,6 +1038,7 @@ export async function createStudioApp(
   app.route(
     '/api/providers',
     createProviderRoutes({
+      onConnected: connectedProvider,
       extensionSecrets,
       providerPresets: extensionHost,
       // A new preset provider points at the running ComfyUI, else the URL saved in Settings.
@@ -1540,6 +1595,7 @@ export async function createStudioApp(
           extensionProviders.close();
           readiness.dispose();
           unsubscribeWorkflowRuns();
+          unsubscribeFirstProvider();
           const results = await Promise.allSettled([
             Promise.resolve()
               .then(() => workerController.shutdown())

@@ -69,6 +69,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- On a fresh install with ChatGPT signed out, Create uses the first image provider you connect. Studio never picks Codex for you.
 - Nano Banana 3 checks the size of your picture before sending a masked edit.
 - Studio flags retired OpenAI image models before sending a request.
 - Studio respects provider requests to wait or stop retrying.

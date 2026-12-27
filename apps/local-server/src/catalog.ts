@@ -41,7 +41,6 @@ import {
 import { removeThumbnailSizes } from './libraryAssetVariants';
 import { currentModelStorePath } from './models/modelStore';
 import {
-  serializeCatalogFileMoves,
   beginFilePurge,
   beginFileMove,
   deletePurgedEntry,
@@ -453,16 +452,20 @@ export async function registerReferenceInput(
     /** SHA-256 and size of the bytes the user sent, before the store encoded them. */
     sourceSha256?: string | null;
     sourceByteLength?: number | null;
+    restoreFile?: () => Promise<unknown>;
   },
   db?: Database,
 ): Promise<(CatalogImage & ContentDuplicateNote) | null> {
   const database = getDb(db);
   await prepareContentHashes(database, [input.fileSizeBytes, input.sourceByteLength ?? 0]);
   const dhash = await prepareImageDHash(input.filePath, database, input.contentSha256);
-  // The duplicate check and the insert share one transaction (one entry per workspace and image).
-  return serializeCatalogFileMoves(null, () =>
-    database.transaction(() => registerReferenceInputUnsafe(input, database, dhash))(),
-  );
+  // A purge rechecks the row in its own synchronous slice. Do not wait for the
+  // rest of the batch to file or restore an input.
+  if (!existsSync(input.filePath)) {
+    await input.restoreFile?.();
+    if (!existsSync(input.filePath)) throw new Error('Reference image could not be saved.');
+  }
+  return database.transaction(() => registerReferenceInputUnsafe(input, database, dhash))();
 }
 
 function registerReferenceInputUnsafe(
@@ -1704,11 +1707,6 @@ export async function purgeCatalogImage(
   batch: { thumbnailUses?: Map<string, number>; revision?: number } = {},
 ) {
   const database = getDb(db);
-  const image = getCatalogImage(id, database);
-  // Only trashed images can be purged; this guard covers every caller.
-  if (!image?.isDeleted) return null;
-  const sharedFiles = isSharedReferenceFile(image, database) ? [] : [image.filePath];
-
   // Purges own the file queue. A new generation can append a row between
   // pages, so walk through the last row before using the counts. Only a new
   // thumbnail between deletions invalidates this batch's remaining counts.
@@ -1735,6 +1733,12 @@ export async function purgeCatalogImage(
     batch.thumbnailUses = uses;
     batch.revision = thumbnailRevision;
   }
+  const image = getCatalogImage(id, database);
+  // A reference can restore this entry while the thumbnail count yields.
+  // No awaits between this read and the last deletion.
+  if (!image?.isDeleted) return null;
+  const sharedFiles = isSharedReferenceFile(image, database) ? [] : [image.filePath];
+
   const { thumbnailUses } = batch;
   let purgeId: number | undefined;
   for (const filePath of new Set([image.thumbnailPath, ...sharedFiles])) {

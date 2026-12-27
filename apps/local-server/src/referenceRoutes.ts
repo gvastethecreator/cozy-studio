@@ -37,6 +37,7 @@ interface ReferenceRoutesDependencies {
     contentSha256?: string;
     sourceSha256?: string;
     sourceByteLength?: number;
+    restoreFile: () => Promise<unknown>;
   }) => Promise<({ id: string } & ContentDuplicateNote) | null>;
 }
 
@@ -118,7 +119,7 @@ export function createReferenceRoutes({
         handoffId,
         references: [],
       };
-      for (const reference of processed.persistedRefs) {
+      for (const [index, reference] of processed.persistedRefs.entries()) {
         // The entry points at the same stored file that jobs read, so nothing is copied. Bytes
         // the workspace already holds link to that entry instead (`duplicateOf`).
         const entry = workspaceId
@@ -133,6 +134,12 @@ export function createReferenceRoutes({
               contentSha256: reference.sha256,
               sourceSha256: reference.sourceSha256,
               sourceByteLength: reference.sourceByteLength,
+              restoreFile: () =>
+                processReferences(
+                  'Reference handoff.',
+                  [decodedBody.value.references[index]!],
+                  readLibraryDir(),
+                ),
             })
           : null;
         response.references.push({

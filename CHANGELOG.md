@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- If the disk fills up or disconnects briefly, Studio retries saving the image without asking the provider to generate it again.
 - Checking provider availability on Windows no longer blocks Studio while a command starts or stops.
 - Activity and Settings open sooner when you point to their buttons or reach them with the keyboard.
 - Shift+Tab leaves the prompt without inserting a wildcard suggestion.

@@ -1,5 +1,5 @@
 import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Effect } from 'effect';
 import {
@@ -16,6 +16,7 @@ import {
 } from './providerEffect';
 export { ExternalProviderImageError } from './providerEffect';
 import type { CompiledProviderInput } from '../../../../packages/shared/src';
+import { ProviderExecutionUncertainError } from '../workerErrors';
 import type { TurnResult } from '../codex/turn';
 import { resolveLibraryPath } from '../library';
 import { isAbortError } from './subscriptionHttpError';
@@ -47,6 +48,43 @@ export interface ExternalProviderFileDependencies {
   mkdir: typeof mkdirSync;
   writeFile: typeof writeFileSync;
   now: () => number;
+}
+
+// A provider may already have charged for these bytes. Only repeat the local write.
+function saveReturnedImage(files: ExternalProviderFileDependencies, file: string, bytes: Buffer) {
+  return Effect.gen(function* () {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        files.mkdir(path.dirname(file), { recursive: true });
+        files.writeFile(file, bytes, { flag: 'wx' });
+        return;
+      } catch (cause) {
+        const { code, syscall } = cause as NodeJS.ErrnoException;
+        const full = code === 'ENOSPC' || code === 'EDQUOT';
+        if (!full && code !== 'ENOENT' && code !== 'ENODEV' && code !== 'EIO') throw cause;
+        // Exclusive creation means a failed write can only leave our own partial file.
+        if (syscall === 'write') {
+          try {
+            unlinkSync(file);
+          } catch {
+            // The drive may already be gone.
+          }
+        }
+        if (attempt === 3) {
+          throw withServerText(
+            new ProviderExecutionUncertainError(
+              full
+                ? 'Image not saved. Free disk space and check the provider’s history before retrying.'
+                : 'Image not saved. Reconnect the Library drive and check the provider’s history before retrying.',
+              { cause },
+            ),
+            serverText(full ? 'job.reviewDiskFull' : 'job.reviewDrive'),
+          );
+        }
+        yield* Effect.sleep(1000 * 2 ** attempt);
+      }
+    }
+  });
 }
 
 export interface StoreHostedImageResultInput extends ExternalProviderRetryOptions {
@@ -546,8 +584,7 @@ export function storeHostedImageResult({
         'assets',
         `${safeJobId}-${providerSlug}-${fileTimestamp ?? files.now()}${ext}`,
       );
-      files.mkdir(path.dirname(outputPath), { recursive: true });
-      files.writeFile(outputPath, validated.buffer);
+      yield* saveReturnedImage(files, outputPath, validated.buffer);
 
       const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
         providerId,
@@ -615,8 +652,7 @@ export function storeInlineImageResult({
         'assets',
         `${safeJobId}-${providerSlug}-${files.now()}${ext}`,
       );
-      files.mkdir(path.dirname(outputPath), { recursive: true });
-      files.writeFile(outputPath, validated.buffer);
+      yield* saveReturnedImage(files, outputPath, validated.buffer);
 
       const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
         providerId,
@@ -709,16 +745,16 @@ export function storeInlineImageResults({
       // Validate every result before writing any output. Names encode the provider's stable output order.
       const safeJobId = sanitizeFilePart(job.id);
       const timestamp = files.now();
-      const assets = validated.map((image, index) => {
+      const assets = [];
+      for (const [index, image] of validated.entries()) {
         const ext = extensionFromMime(image.mimeType) ?? '.png';
         const sourcePath = files.resolveLibraryPath(
           'assets',
           `${safeJobId}-${providerSlug}-${timestamp}-${index + 1}${ext}`,
         );
-        files.mkdir(path.dirname(sourcePath), { recursive: true });
-        files.writeFile(sourcePath, image.buffer);
-        return { type: 'file' as const, sourcePath, mimeType: image.mimeType };
-      });
+        yield* saveReturnedImage(files, sourcePath, image.buffer);
+        assets.push({ type: 'file' as const, sourcePath, mimeType: image.mimeType });
+      }
       const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
         providerId,
         model,

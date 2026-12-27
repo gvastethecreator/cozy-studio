@@ -437,6 +437,8 @@ export type ServerMessageCode =
   | 'job.queueReview'
   | 'job.reviewNoImage'
   | 'job.reviewUnreadable'
+  | 'job.reviewDiskFull'
+  | 'job.reviewDrive'
   | 'job.reviewRemote'
   | 'job.save'
   | 'job.seed'

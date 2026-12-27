@@ -6484,6 +6484,10 @@ export const en = {
     'The provider returned no image. Check the provider’s history before trying again.',
   'server.job.reviewUnreadable':
     'Studio could not read the returned image. Check the original result with the provider before retrying.',
+  'server.job.reviewDiskFull':
+    'Image not saved. Free disk space and check the provider’s history before retrying.',
+  'server.job.reviewDrive':
+    'Image not saved. Reconnect the Library drive and check the provider’s history before retrying.',
   'server.job.reviewRemote':
     'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.',
   'server.job.save':

@@ -317,8 +317,9 @@ describe('external provider results', () => {
     });
   });
 
-  it('keeps a stored inline image when its transcript cannot be written', () => {
-    const result = Effect.runSync(
+  it('retries a local write after disk full and keeps the image if the transcript fails', async () => {
+    let writes = 0;
+    const result = await Effect.runPromise(
       Effect.scoped(
         storeInlineImageResult({
           providerId: 'chatgpt',
@@ -336,12 +337,14 @@ describe('external provider results', () => {
             mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
             writeFile: ((filePath) => {
               if (String(filePath).includes('transcripts')) throw new Error('EBUSY');
+              if (++writes === 1) throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
             }) as typeof import('node:fs').writeFileSync,
             now: () => 1200,
           },
         }),
       ),
     );
+    expect(writes).toBe(2);
     expect(result.assets[0]?.sourcePath).toBe(
       'D:/studio-library/assets/job-transcript-chatgpt-http-1200.png',
     );

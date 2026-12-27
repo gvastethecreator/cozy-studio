@@ -200,7 +200,7 @@ export function buildJobRecipe(
     styles: recipeStyles(
       params,
       !input.recipeId || input.recipeId === 'styles'
-        ? readString(params?.presetId) ?? spec?.stylePresetId
+        ? (readString(params?.presetId) ?? spec?.stylePresetId)
         : spec?.stylePresetId,
       input.context.packVersions,
     ),

@@ -3889,7 +3889,8 @@ export const es: Dictionary = {
     'Esta imagen se hizo con una versión más nueva de {name}; solo se restauraron los ajustes que encajan.',
   'imageRecipe.missingStylePacks': 'pack(s) de estilos {packs}',
   'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
-  'imageRecipe.unmatchedReferences': 'Sin cambios. No se puede recuperar: {details}.',
+  'imageRecipe.unmatchedReferences': 'No disponible: {details}.',
+  'imageRecipe.settingsOnly': 'Prompt y ajustes',
   // Wildcards
   'wildcards.menu.label': 'Comodines',
   'wildcards.menu.lists': 'Listas',

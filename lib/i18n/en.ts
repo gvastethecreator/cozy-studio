@@ -3795,7 +3795,8 @@ export const en = {
     'This image was made with a newer version of {name}; only the settings that fit were restored.',
   'imageRecipe.missingStylePacks': 'style pack(s) {packs}',
   'imageRecipe.missingStylePresets': 'style preset(s) {presets}',
-  'imageRecipe.unmatchedReferences': 'Setup unchanged. Cannot restore: {details}.',
+  'imageRecipe.unmatchedReferences': 'Unavailable: {details}.',
+  'imageRecipe.settingsOnly': 'Prompt & settings',
   // Wildcards
   'wildcards.menu.label': 'Wildcards',
   'wildcards.menu.lists': 'Lists',

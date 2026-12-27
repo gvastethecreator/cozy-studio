@@ -606,12 +606,20 @@ export function useLoadImageRecipe({
 
       const { warnings } = plan;
       // Never substitute the current draft's images for missing originals.
+      const offerSettings = (message: string) => {
+        addToast(message, 'warning', 12_000, {
+          label: t('imageRecipe.settingsOnly'),
+          run: async () => {
+            if (restore.current.activeWorkspaceId !== activeWorkspaceId) return;
+            await restore.current.handleLoadRecipe({ ...plan.config, attachments: [] });
+          },
+        });
+      };
       if (warnings.unmatchedReferences.length) {
-        addToast(
+        offerSettings(
           t('imageRecipe.unmatchedReferences', {
             details: [...new Set(warnings.unmatchedReferences)].join(', '),
           }),
-          'warning',
         );
         return false;
       }
@@ -620,7 +628,7 @@ export function useLoadImageRecipe({
         quiet: true,
       });
       if (!restored) {
-        if (plan.restoreOriginalReferences) addToast(t('genActions.refsUnreadable'), 'warning');
+        if (plan.restoreOriginalReferences) offerSettings(t('genActions.refsUnreadable'));
         return false;
       }
 

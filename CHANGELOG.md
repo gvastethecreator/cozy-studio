@@ -8,6 +8,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- If original inputs cannot be restored, you can still load the prompt and settings from the notice.
 - Reusing a setup names unavailable inputs and leaves your draft intact instead of substituting its images.
 - Turning off an open workflow keeps the draft visible and stops generation until you enable it again.
 - Create stays open through a lost connection and reconnects without a page reload.

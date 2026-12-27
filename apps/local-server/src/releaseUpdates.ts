@@ -10,6 +10,7 @@ import {
   realpathSync,
   renameSync,
   rmSync,
+  rmdirSync,
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -396,7 +397,17 @@ async function stageArchive(bytes: Buffer, dir: string, expected: PortableManife
       serverText('update.stagedMismatch'),
     );
   mkdirSync(dir);
-  writeFileSync(join(dir, 'portable.json'), manifest, { flag: 'wx' });
+  const marker = join(dir, 'portable.json');
+  try {
+    writeFileSync(marker, manifest, { flag: 'wx' });
+  } catch (error) {
+    // A broken marker would make removeAppCopy reject every subsequent update.
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+      rmSync(marker, { force: true });
+      rmdirSync(dir);
+    }
+    throw error;
+  }
   let totalBytes = manifestBytes;
   for (const entry of files) {
     const rel = entry.name.slice(prefix.length);

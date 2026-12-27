@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- You can retry a portable update if the disk filled up while Studio wrote its version file.
 - Studio checks free space before a maintenance backup and only lists complete copies.
 - Studio retries an interrupted thumbnail instead of reusing a broken preview.
 - Interrupted imports no longer leave a broken image in the Library.

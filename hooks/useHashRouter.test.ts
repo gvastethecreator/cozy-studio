@@ -174,7 +174,10 @@ describe('resolveHashRouterState', () => {
         resolveHashRouterState(studioRoute, '#recipe-example.fixture-workflow%2Fsketch')
           .activeRecipeId,
       ).toBe(synthetic.recipeId);
+      const hash = '#recipe-' + synthetic.recipeId;
+      const open = resolveHashRouterState(studioRoute, hash);
       setExtensionRecipes([{ state: 'disabled', workflows: [...workflows, synthetic] }]);
+      expect(resolveHashRouterState(open, hash)).toEqual(open);
       expect(resolveHashRouterState(studioRoute, '#recipe-' + synthetic.recipeId).view).toBe(
         'recipes',
       );

@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { isBareWorkflowRecipeId } from '../packages/shared/src/extensionApi/manifest';
 import {
   enabledExtensionWorkflow,
+  getExtensionRecipe,
   isRegisteredRecipeId,
   isStoredRecipeId,
   matchExtensionRecipeId,
@@ -151,6 +152,15 @@ export function resolveHashRouterState(
 
   if (hash.startsWith('recipe-')) {
     const target = recipeTarget(hash.slice('recipe-'.length));
+    // Refreshing the extension list must not navigate away from a paused draft.
+    if (
+      target &&
+      previous.view === 'recipe' &&
+      previous.activeRecipeId === target.id &&
+      previous.activeRecipeAliasId === target.aliasId &&
+      getExtensionRecipe(target.id)?.enabled === false
+    )
+      return previous;
     if (!target || !canUseRecipe(target.id)) return { ...DEFAULT_ROUTE, view: 'recipes' };
 
     return {

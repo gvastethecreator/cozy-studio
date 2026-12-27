@@ -43,7 +43,7 @@ const { satisfies } = createRequire(import.meta.url)('semver') as {
 };
 const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024;
 export const LOCAL_EXTENSION_BODY_LIMIT = Math.ceil((MAX_ARCHIVE_BYTES * 4) / 3) + 64 * 1024;
-const CARD_CONCURRENCY = 8;
+const CARD_CONCURRENCY = 4;
 const MAX_EXPANDED_BYTES = 512 * 1024 * 1024;
 
 function reject(message: string): never {

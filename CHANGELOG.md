@@ -53,6 +53,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - If a selection is too large for one ZIP, Studio asks you to download fewer images at a time.
 - Workspaces with long names that start alike get separate folders.
 - Your style cards keep their pictures when you rename the files.
+- Find accented names and prompts even when the accents were typed differently.
 - Tags and collections follow the alphabet of your language after recent items.
 - Long file and folder names keep whole emoji.
 - When a restored file needs a new name, its job points to the restored copy.

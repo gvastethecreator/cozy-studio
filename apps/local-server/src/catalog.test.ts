@@ -137,6 +137,8 @@ describe('buildCatalogWorkspaceClause', () => {
           database,
         ).images.map((image) => image.id),
       ).toEqual(['old']);
+      database.run("UPDATE catalog_images SET title = 'Árbol [café] 🌳' WHERE id = 'new'");
+      expect(queryCatalog({ q: 'a\u0301rbol [CAFÉ] 🌳' }, database).total).toBe(1);
       expect(purgeCatalogImage('new')).toBeNull();
       expect(purgeCatalogImage('deleted')?.id).toBe('deleted');
       expect(

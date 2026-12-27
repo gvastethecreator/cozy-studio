@@ -565,6 +565,27 @@ export function getCatalogImageByJobId(jobId: string, filePath?: string | null) 
   return row ? mapCatalogImage(row, { includeGenerationConfig: true }) : null;
 }
 
+function catalogTextPatterns(text: string) {
+  const forms = new Set([text, text.normalize('NFC'), text.normalize('NFD')]);
+  return [...forms].map((value) => {
+    const nonAscii = value.replace(/[a-z]/gi, '');
+    if (nonAscii.toLowerCase() === nonAscii.toUpperCase())
+      return { op: 'LIKE', pattern: `%${value}%` };
+    // Keep the existing LIKE wildcards. A literal GLOB metacharacter belongs in a class.
+    const glob = Array.from(value, (char) => {
+      if (char === '%') return '*';
+      if (char === '_') return '?';
+      if ('[*?'.includes(char)) return `[${char}]`;
+      const upper = char.toUpperCase(),
+        lower = char.toLowerCase();
+      return upper !== lower && upper.length === 1 && lower.length === 1
+        ? `[${lower}${upper}]`
+        : char;
+    }).join('');
+    return { op: 'GLOB', pattern: `*${glob}*` };
+  });
+}
+
 const SAFE_GENERATION_CONFIG =
   "CASE WHEN json_valid(generation_config) THEN generation_config ELSE '{}' END";
 const CATALOG_PROVIDER = `COALESCE((SELECT provider_id FROM jobs WHERE jobs.id = catalog_images.job_id), json_extract(${SAFE_GENERATION_CONFIG}, '$.providerId'))`;
@@ -631,12 +652,20 @@ function pushFilterClauses(
       params.push(tag);
     }
     if (search.text) {
-      // An imported image is also found by its source and its file name there.
-      clauses.push(`(prompt LIKE ? OR tags LIKE ? OR title LIKE ? OR (origin = 'imported' AND
-        json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.sourceLabel') || ' ' ||
-        json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.relativePath') LIKE ?))`);
-      const like = `%${search.text}%`;
-      params.push(like, like, like, like);
+      // LIKE folds ASCII only. For accented words match both composed and combining forms.
+      const patterns = catalogTextPatterns(search.text);
+      clauses.push(
+        '(' +
+          patterns
+            .map(({ op, pattern }) => {
+              params.push(pattern, pattern, pattern, pattern);
+              return `(prompt ${op} ? OR tags ${op} ? OR title ${op} ? OR (origin = 'imported' AND
+          json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.sourceLabel') || ' ' ||
+          json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.relativePath') ${op} ?))`;
+            })
+            .join(' OR ') +
+          ')',
+      );
     }
   }
   if (filters.providerId) {

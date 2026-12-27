@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { normalizeWorkspaceId } from '../packages/shared/src/workspaceContracts';
 import { useLatestRef } from './useLatestRef';
 import {
   COZY_RECIPE_INSPECT_MAX_BYTES,
@@ -379,7 +380,9 @@ export async function buildImageRecipeRestorePlan(
       image.isDeleted ||
       reference.role === 'mask' ||
       reference.role === 'control' ||
-      (editor && deps.workspaceId && image.workspaceId !== deps.workspaceId) ||
+      (editor &&
+        deps.workspaceId &&
+        normalizeWorkspaceId(image.workspaceId) !== deps.workspaceId) ||
       matchedAttachments.length >= maxAttachments
     ) {
       unmatchedReferences.push(label);

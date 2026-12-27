@@ -1,3 +1,4 @@
+import { liveEditSource } from '../../packages/shared/src/generationContracts';
 import type { Attachment } from '../../types';
 import { getCatalogImageDetail } from './catalog';
 import { toStudioAssetUrl } from './assetUrls';
@@ -27,10 +28,8 @@ async function selectedBlob(
     signal.throwIfAborted();
     if (
       image.id !== source.catalogImageId ||
-      image.workspaceId !== workspaceId ||
+      !liveEditSource(image, workspaceId) ||
       (expectedJobId !== undefined && image.jobId !== expectedJobId) ||
-      image.isDeleted ||
-      image.sourceExists === false ||
       !image.publicUrl.startsWith('/library/') ||
       (image.fileSizeBytes ?? 0) > MAX_BYTES
     )

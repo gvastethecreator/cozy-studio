@@ -1,3 +1,4 @@
+import { normalizeWorkspaceId } from './workspaceContracts';
 import { getGenerationRequirement } from './generationRequirements';
 import { isRecord, type CatalogImage } from './types';
 
@@ -77,7 +78,7 @@ export function liveEditSource(image: CatalogImage | null, workspaceId: string |
     image &&
     !image.isDeleted &&
     image.sourceExists !== false &&
-    image.workspaceId === workspaceId
+    normalizeWorkspaceId(image.workspaceId) === workspaceId
     ? image
     : null;
 }

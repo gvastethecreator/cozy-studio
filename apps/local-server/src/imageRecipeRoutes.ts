@@ -1,3 +1,4 @@
+import { normalizeWorkspaceId } from '../../../packages/shared/src/workspaceContracts';
 import { liveEditSource } from '../../../packages/shared/src/generationContracts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -171,7 +172,11 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
     }
     const recipe = extractImageMetadata(bytes, path.extname(image.filePath));
     return c.json(
-      inspect(recipe, c.req.query('workspace_id') ?? image.workspaceId ?? undefined, image),
+      inspect(
+        recipe,
+        c.req.query('workspace_id') ?? normalizeWorkspaceId(image.workspaceId),
+        image,
+      ),
     );
   });
 

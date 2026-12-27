@@ -179,6 +179,15 @@ describe('imageRecipeRoutes', () => {
     ).json()) as ImageRecipeInspection;
     expect(restored.references[0]?.catalogImage?.id).toBe(refImageB.id);
 
+    // Older Library rows without a workspace belong to Default.
+    catalog.set(refImageB.id, { ...refImageB, workspaceId: null });
+    const inspectIn = async (id: string) =>
+      (await (
+        await routes.request('/out-1/recipe?workspace_id=' + id)
+      ).json()) as ImageRecipeInspection;
+    expect((await inspectIn('default')).references[0]?.catalogImage?.id).toBe(refImageB.id);
+    expect((await inspectIn('ws-b')).references[0]?.catalogImage).toBeNull();
+
     catalog.set('out-1', { ...outputImage, isDeleted: true });
     const trashed = await routes.request('/out-1/recipe');
     expect(trashed.status).toBe(404);

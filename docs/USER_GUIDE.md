@@ -101,9 +101,9 @@ To rename items, choose tag colors or collection emojis, open Settings → **Lib
 
 In the viewer, choose **Download** under **Export** to save the image file. The right panel also holds the complete prompt and its copy button. In Create, double-click the image to fit it in the canvas. In the viewer, double-click a point in the fitted image to zoom in there. Double-click again to see the whole image. Click the zoom percentage to return to **100%**, one image pixel per screen pixel.
 
-**Use as reference** adds an image to the references. A result in Create goes first. In the image viewer, **Reuse prompt and settings** keeps the current references, and **Reuse with the original references** brings back those of the result. If the originals cannot be read, the current references stay. Check the provider and model in Create before generating. Reuse keeps the current provider and your current model for Neon and custom providers.
+**Use as reference** adds an image to the references. A result in Create goes first. In the image viewer, **Reuse prompt and settings** keeps the current references, and **Reuse with the original references** brings back those of the result. If an original is missing, Studio leaves your draft alone. Choose **Prompt & settings** in the notice to continue without restoring the missing inputs. Check the provider and model in Create before generating. Reuse keeps the current provider and your current model for Neon and custom providers.
 
-Closing the image editor keeps its instruction and mask for that image and workflow during the current tab session. **Discard draft** clears that edit. While you paint, Ctrl+Z (⌘Z on macOS) undoes the last step and Ctrl+Shift+Z repeats it; in the prompt box the keys undo your typing. This draft does not survive a reload of the tab.
+Closing the image editor keeps its instruction and mask for that image and workflow during the current tab session. **Discard draft** clears that edit. With the mask in focus, move the brush with the arrow keys. Hold Shift for smaller steps and Space to paint or erase. While you paint, Ctrl+Z (⌘Z on macOS) undoes the last step and Ctrl+Shift+Z repeats it; in the prompt box the keys undo your typing. This draft does not survive a reload of the tab.
 
 If a creation draft or reference cannot be saved, a notice offers a retry and a local copy. Keep that copy before you close the tab if saving still fails.
 
@@ -113,7 +113,7 @@ While images are generating, the Generate button shows the animated Cozy cup. Ho
 
 Open Settings → **Workspaces**, open a workspace with its arrow and select **Export**. It downloads one ZIP with the original images, prompts, favorites, dates, tags, tag colors and collections. Missing files are listed in the archive.
 
-**Import**, above the list of workspaces, accepts a Studio Library ZIP up to 1 GiB and opens a new workspace. The source workspace stays as it was. Invalid images and images above 64 MiB are skipped with a reason. Imported files get new IDs; references to local files, jobs and provider credentials are not restored. The metadata-only legacy workspace export remains export-only.
+**Import**, above the list of workspaces, accepts a Studio Library ZIP up to 1 GiB and opens a new workspace. The source workspace stays as it was. Studio skips unreadable images and pictures over 64 MiB or 40 megapixels. It lists the reason for each skipped file. Imported files get new IDs; references to local files, jobs and provider credentials are not restored. The metadata-only legacy workspace export remains export-only.
 
 ### Check the health of your Library
 
@@ -373,7 +373,7 @@ A wildcard list is a text file with one entry per line. In the Create prompt, ty
 - **Settings > Wildcards & helpers** turns the `@` menu off, turns sources on or off, and sets **Batch picks**: **Per image** (each image picks again) or **Per batch** (the whole batch shares one pick).
 - The negative prompt takes tokens too.
 - More ways to write a prompt: `@{head/haircuts*2}` takes two different entries (`*1-3` takes one to three); `@{head/*}` picks from every list in a folder; `@{$hero=heroes/archetypes}` picks once and each `@{$hero}` repeats it; `{red|blue}` and `{3::red|blue}` pick an inline option.
-- While the prompt has wildcards, a dice control beside the batch count sets how they pick: **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. A prompt over 16 combinations says so.
+- You can also use wildcards in Styles and workflow fields that support them. The dice control beside the batch count sets how Studio picks the words. Choose **Each image**, **Whole batch** or **Every combination**. Every combination makes one image per combination and asks first, with the count and, for ChatGPT, the credit estimate. The limit is 16 images across all active fields.
 - The dice button beside it previews the prompt: three sample prompts with the picked words tinted, and a button to roll again. It is only a sample and costs nothing; the real run picks again. With **Whole batch** it shows the one shared pick, and with **Every combination** the first combinations.
 - A list marked as a template in its collection's `collection.json` (`"kind": "template"`) holds whole prompts. Type `@` and the start of its name, then choose a template to insert its text as chips you can edit. In **All wildcards…**, **Save prompt as template** adds the current prompt to `templates/saved` in your **My Wildcards** collection.
 - Each image keeps its template, its resolved prompt and its picks. **Reuse prompt and settings** restores the template for new picks (when the image came from a workflow extension that is not installed or is off, the warning has a **Get** or **Enable** button that opens Settings → Extensions on it; nothing installs or turns on by itself); the toast's **Same picks** restores the exact values.
@@ -410,6 +410,8 @@ PNG keeps full alpha. Animation Sequence export can keep alpha or apply an expli
 **Activity** shows one card per request. Filter it by **Everything**, **In progress**, **To review**, **Failed** or **Finished**, and by workspace. **Concurrent jobs** shows the active slots and provider limits.
 
 **Jobs** separates **Active**, **To review**, **Failed** and **Done**, with a workspace filter for each view. Active holds only queued and running jobs. Jobs that need review stay in **To review** and do not show as loading images in the gallery. Each job has its batch progress and retry. Queued jobs show why they wait. Providers take turns, and jobs of one provider keep their arrival order.
+
+**Waiting for space** means Studio has the picture in memory but cannot save it. Keep Studio open. Free space or reconnect the drive. Studio saves the picture and resumes the queue automatically. Closing Studio or canceling the job loses the unsaved picture. Check the provider’s history before you retry.
 
 If a provider rejects your sign-in, for example when the ChatGPT session expires, Studio pauses that provider's queue instead of failing each job. A notice asks you to sign in again, and Active shows the pause. After you sign in in Settings → Providers, the paused jobs start again.
 

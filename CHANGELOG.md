@@ -17,6 +17,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and styles
 
+- Scroll through all the workflow settings even in a short window.
 - Add several references at once from the Library. When you drop or paste files, Create tells you which ones the model can use.
 - **Reuse with the original references** finds older originals even when hundreds of newer files have the same size.
 - **Reuse prompt and settings** keeps your exclusions separate from a style’s and restores the controls of your own ComfyUI workflow.

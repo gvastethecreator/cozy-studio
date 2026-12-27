@@ -704,6 +704,12 @@
   .workflow-dock-stage {
     flex-basis: 250px;
   }
+  .workflow-dock-main[data-advanced] {
+    overflow-y: auto;
+  }
+  .workflow-dock-main[data-advanced] .workflow-dock-stage {
+    min-height: min(180px, 65%);
+  }
   .dock-advanced,
   .dock-advanced[data-open] {
     width: 100%;

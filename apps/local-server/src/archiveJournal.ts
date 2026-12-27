@@ -3,6 +3,7 @@ import {
   closeSync,
   fstatSync,
   fsyncSync,
+  ftruncateSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -55,6 +56,24 @@ function warn(message: string) {
   }
 }
 
+function sameCreatedFile(created: BigIntStats, current: BigIntStats) {
+  return created.dev === current.dev && created.ino === current.ino && current.nlink === 1n;
+}
+
+function discardIncomplete(file: string, created: BigIntStats | undefined) {
+  try {
+    const current = lstatSync(file, { bigint: true, throwIfNoEntry: false });
+    if (!current) return;
+    if (created?.ino && sameCreatedFile(created, current)) {
+      unlinkSync(file);
+      return;
+    }
+  } catch {
+    // Keep the original write error.
+  }
+  warn('Could not safely remove an incomplete file. Check the output folder and drive.');
+}
+
 function inside(root: string, file: string) {
   if (
     !isPathInside(root, file) ||
@@ -80,27 +99,40 @@ export function startArchiveJournal(
   if (!isPathInside(root, file)) throw new Error('Unsafe archive journal location.');
   mkdirSync(path.dirname(file), { recursive: true });
   inside(root, file);
+  const rootId = identity(stat(root));
+  const outputId = output && identity(stat(destination));
   const journal = openSync(file, 'wx');
+  let journalInfo: BigIntStats | undefined;
+  let placed = false;
+  let length = 0;
   let previous = '';
   function append(value: unknown) {
     const record = line(previous, JSON.stringify(value));
-    writeFileSync(journal, record);
+    try {
+      writeFileSync(journal, record);
+    } catch (error) {
+      // Keep earlier proofs readable if a later line was only partially written.
+      if (length) ftruncateSync(journal, length);
+      throw error;
+    }
+    length += Buffer.byteLength(record);
     previous = record.slice(0, 64);
   }
   try {
+    journalInfo = fstatSync(journal, { bigint: true });
     append({
       version: 1,
       library: library.id,
       root,
-      directory: identity(stat(root)),
-      journal: identity(fstatSync(journal, { bigint: true })),
+      directory: rootId,
+      journal: identity(journalInfo),
       ...(output
         ? {
             output: {
               catalogId: operation,
               libraryId: output.libraryId,
               rootPath: destination,
-              directory: identity(stat(destination)),
+              directory: outputId,
             },
           }
         : { workspace: operation }),
@@ -108,6 +140,7 @@ export function startArchiveJournal(
     });
   } catch (error) {
     closeSync(journal);
+    discardIncomplete(file, journalInfo);
     throw error;
   }
   // A plan can cover many files. It grants no ownership, even for an existing identical model.
@@ -125,37 +158,41 @@ export function startArchiveJournal(
       mkdirSync(path.dirname(target), { recursive: true });
       inside(destination, target);
       const fd = openSync(target, 'wx', output ? 0o600 : undefined);
+      let created: BigIntStats | undefined;
+      let complete = false;
       try {
-        if (output && path.relative(target, realpathSync(target)))
-          throw new Error('Output path changed.');
-        const created = fstatSync(fd, { bigint: true });
-        append({
-          file: path.relative(destination, target),
-          parent: identity(stat(path.dirname(target))),
-          owner: identity(created),
-          size: bytes.length,
-          digest,
-        });
-        writeFileSync(fd, bytes);
-        fsyncSync(fd);
-        if (output) {
-          const written = stat(target);
-          if (
-            identity(written) !== identity(created) ||
-            written.nlink !== 1n ||
-            written.size !== BigInt(bytes.length)
-          )
-            throw new Error('Output file changed.');
-          return written;
+        try {
+          created = fstatSync(fd, { bigint: true });
+          if (output && path.relative(target, realpathSync(target))) return;
+          append({
+            file: path.relative(destination, target),
+            parent: identity(stat(path.dirname(target))),
+            owner: identity(created),
+            size: bytes.length,
+            digest,
+          });
+          writeFileSync(fd, bytes);
+          fsyncSync(fd);
+        } finally {
+          closeSync(fd);
         }
+        const written = output ? stat(target) : undefined;
+        if (
+          written &&
+          (!sameCreatedFile(created, written) || written.size !== BigInt(bytes.length))
+        )
+          return;
+        complete = true;
+        placed = true;
+        return written;
       } finally {
-        closeSync(fd);
+        if (!complete) discardIncomplete(target, created);
       }
     },
     finish(database: Database, committed: boolean) {
       try {
         closeSync(journal);
-        if (committed) unlinkSync(file);
+        if (committed || !placed) unlinkSync(file);
         else recover(database, library, file, true);
       } catch {
         warn('Could not finish file cleanup. Studio will check again at startup.');

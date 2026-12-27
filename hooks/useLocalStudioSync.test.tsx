@@ -89,7 +89,7 @@ it('ignores an old running snapshot when a later refresh already confirmed compl
 
   // Closing the example panel must not discard the archive that closed it.
   const refreshLibrary = vi.fn();
-  act(() =>
+  await act(() =>
     api.catalog.mock.calls[0][0]({
       type: 'catalog.batch_changed',
       batch: { action: 'archive', changedCount: 2100, scope: { kind: 'all' } },

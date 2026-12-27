@@ -36,7 +36,10 @@ export const runCliProbe: CliProbeRunner = (command, args, options) => {
       workerData: { command, args, options },
     });
     worker.once('message', resolve);
-    worker.once('error', (error) => resolve({ status: null, stdout: '', stderr: '', error }));
+    worker.once('error', (cause) => {
+      const error = cause instanceof Error ? cause : new Error(String(cause));
+      resolve({ status: null, stdout: '', stderr: '', error });
+    });
   });
 };
 

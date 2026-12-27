@@ -706,6 +706,15 @@ export async function createStudioApp(
         await extensionProviders.refresh();
       try {
         await next();
+        // A pack can replace the same version or uncover a local copy with the same id.
+        if (
+          c.res.ok &&
+          (c.req.path === '/api/extensions/install-local' ||
+            c.req.path === '/api/extensions/install' ||
+            (c.req.method === 'DELETE' && c.req.path.startsWith('/api/extensions/')))
+        ) {
+          await Promise.all([wildcardIndex.refresh(true), helperIndex.refresh(true)]);
+        }
       } finally {
         if (
           c.req.method !== 'GET' &&

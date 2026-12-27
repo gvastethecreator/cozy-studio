@@ -100,6 +100,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- Reinstalling a style pack refreshes its helpers and wildcard lists right away.
 - Workflow checks can use their own settings when explaining why Generate is unavailable.
 - If an update runs out of disk space, Studio clears its unfinished copy before you retry.
 - Studio checks the exact size of an update before installing it.

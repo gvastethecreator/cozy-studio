@@ -350,7 +350,7 @@ After an update, **Keep your workflows** offers previously enabled workflows for
 
 ### Examples once enabled
 
-- Visual Perception makes segmentation, depth, normals and G-buffer sheets from an image. For **Points and boxes** and **Described objects**, press on the picture to add a point, or drag to draw a box. Drag a mark's number to move it; with the number in focus, the arrow keys move it, Shift with the arrows resizes a box, and Delete removes it.
+- Visual Perception makes segmentation, depth, normals and G-buffer sheets from an image. Add a reference and choose **Masks**. Select **Points & boxes** to mark the image directly. If you use **By prompt**, select **Open point and box annotator** to add marks. Click the picture to add a point or drag to draw a box. Drag a mark’s number to move it. With the number in focus, the arrow keys move it, Shift with the arrows resizes a box, and Delete removes it.
 - Relight changes the key light of an image.
 - Camera View composes a subject from a described camera angle and takes no reference image.
 - Timeline Frame prepares neighboring storyboard frames. **Before** and **After** say on which side of the selected frame the new one goes, and the strip shows its place. Animation Sequence owns frame sequences and GIF export. Sprite Atlas assembles frames into a sheet for games.

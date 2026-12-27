@@ -8,6 +8,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Create and extensions
 
+- The guide shows how to mark objects in Visual Perception with **Points & boxes** or **By prompt**.
 - Relight can reopen the original reference from a beta 1 image.
 - Create opens sooner the first time you switch to it.
 - Workflows can show what to fix under Generate before you confirm a batch.

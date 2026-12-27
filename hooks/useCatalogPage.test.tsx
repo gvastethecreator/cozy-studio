@@ -67,6 +67,7 @@ it('counts the entire active workspace before confirming archive and refuses an 
       clearWorkspace,
       addToast,
       deleteWorkspace: vi.fn(),
+      onDeleted: vi.fn(),
       resetStudio: vi.fn(),
       emptyTrash,
     }),

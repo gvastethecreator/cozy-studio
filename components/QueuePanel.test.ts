@@ -114,6 +114,7 @@ describe('QueuePanel views', () => {
       history: [failed],
       nextCursor: 'older',
       seenHistoryIds: [],
+      loadedOlder: false,
       knownAtRequest: [],
       workspaces: [],
       loading: false,
@@ -186,6 +187,7 @@ describe('QueuePanel views', () => {
       history: [],
       nextCursor: null,
       seenHistoryIds: [],
+      loadedOlder: false,
       knownAtRequest: [],
       workspaces: [],
       loading: false,
@@ -216,6 +218,7 @@ describe('QueuePanel views', () => {
       history: [job('failed', 'failed')],
       nextCursor: null,
       seenHistoryIds: ['failed'],
+      loadedOlder: false,
       knownAtRequest: [],
       workspaces: [],
       loading: false,
@@ -278,6 +281,7 @@ describe('QueuePanel views', () => {
       ],
       nextCursor: null,
       seenHistoryIds: ['failed', 'completed'],
+      loadedOlder: false,
       knownAtRequest: [],
       workspaces: [],
       loading: false,
@@ -387,6 +391,7 @@ function historyState(overrides: Partial<ReturnType<typeof useJobHistory>> = {})
     history: [],
     nextCursor: null,
     seenHistoryIds: [],
+    loadedOlder: false,
     knownAtRequest: [],
     workspaces: [],
     loading: false,
@@ -394,7 +399,7 @@ function historyState(overrides: Partial<ReturnType<typeof useJobHistory>> = {})
     loadMore: vi.fn(),
     retry: vi.fn(),
     ...overrides,
-  } as ReturnType<typeof useJobHistory>;
+  } satisfies ReturnType<typeof useJobHistory>;
 }
 
 function batch(id: string, retryable: Array<{ jobId: string; attempt: number }>) {

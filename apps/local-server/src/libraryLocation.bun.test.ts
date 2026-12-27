@@ -117,6 +117,10 @@ describe('a data folder that was moved or copied', () => {
         "INSERT INTO libraries (id, name, path, created_at, kind) VALUES (?, 'Out', ?, 'x', 'output')",
         [id, folder],
       );
+    rows.run(
+      "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('editable_studio_settings', ?, 'x')",
+      [JSON.stringify({ outputDirectory: path.join(before, 'outputs') })],
+    );
     register('old-outputs', path.join(before, 'outputs'));
     register('new-outputs', path.join(after, 'outputs'));
     rows.close();
@@ -132,6 +136,11 @@ describe('a data folder that was moved or copied', () => {
     ]);
     expect(readdirSync(path.join(after, '.studio', 'state', 'pre-relocation'))).toHaveLength(1);
     const repaired = new Database(databaseOf(after));
+    expect(
+      repaired.query("SELECT value FROM settings WHERE key = 'editable_studio_settings'").get(),
+    ).toEqual({
+      value: JSON.stringify({ outputDirectory: path.join(after, 'outputs') }),
+    });
     expect(
       repaired.query("SELECT path FROM libraries WHERE id LIKE '%-outputs' ORDER BY id").all(),
     ).toEqual([

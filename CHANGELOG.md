@@ -32,6 +32,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Library and workspaces
 
+- When you move or copy the Library, Settings follows the output folder inside it.
 - When two pictures are identical, the image editor remembers which one you chose.
 - Reuse a workflow edit with its original picture and saved guide. If the picture is in Trash, restore it first.
 - Combine tags, collections and colors while the menus stay open. The count shows how many images match.

@@ -252,6 +252,7 @@ const PATH_FIELDS = new Set([
   'filePath',
   'pendingSourcePaths',
   'preferredOutputPath',
+  'outputDirectory',
   'folder',
 ]);
 

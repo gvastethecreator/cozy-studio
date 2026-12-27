@@ -5,7 +5,11 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { optionalMcpFeatures, studioMcpTools } from '../packages/shared/src/studioMcp';
+import {
+  optionalMcpFeatures,
+  studioMcpTools,
+  catalogFileTools,
+} from '../packages/shared/src/studioMcp';
 import { advertisedMcpSchema } from '../packages/shared/src/mcpSchemaPatterns';
 import { COMFY_START_TIMEOUT_SECONDS } from '../packages/shared/src/extensionApi/comfyLauncher';
 import { resolveStudioDataRoot } from '../apps/local-server/src/config';
@@ -43,8 +47,6 @@ const slowTools = new Set([
   'studio_updates',
   'studio_apply_update',
   'studio_library_health',
-  'studio_find_duplicates',
-  'studio_import_from_source',
 ]);
 const networkTools = new Set([
   'studio_run',
@@ -242,13 +244,14 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
     name.endsWith('_start') &&
     !Object.hasOwn(studioMcpTools, name) &&
     (await readListing()).tools.some((tool) => tool.name === name && tool.comfyStart);
+  const fileOperation = catalogFileTools.has(name);
   const seconds = launching ? COMFY_START_TIMEOUT_SECONDS : slowTools.has(name) ? 120 : 30;
   const base = studioBase();
   const clientName = server.getClientVersion()?.name;
   const progressToken = extra._meta?.progressToken;
   const started = Date.now();
   const progress =
-    launching && progressToken !== undefined
+    (launching || fileOperation) && progressToken !== undefined
       ? setInterval(() => {
           void extra
             .sendNotification({
@@ -256,7 +259,9 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
               params: {
                 progressToken,
                 progress: Math.floor((Date.now() - started) / 1000),
-                message: 'Waiting for ComfyUI to answer…',
+                message: launching
+                  ? 'Waiting for ComfyUI to answer…'
+                  : `Waiting for Studio to finish ${name}. Do not repeat the request.`,
               },
             })
             .catch(() => undefined);
@@ -270,9 +275,11 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
         ...(clientName ? { 'X-Cozy-Mcp-Client': clientName.slice(0, 80) } : {}),
       },
       body: JSON.stringify({ name, arguments: params.arguments ?? {} }),
-      signal: launching
-        ? AbortSignal.any([extra.signal, AbortSignal.timeout(seconds * 1000)])
-        : AbortSignal.timeout(seconds * 1000),
+      signal: fileOperation
+        ? extra.signal
+        : launching
+          ? AbortSignal.any([extra.signal, AbortSignal.timeout(seconds * 1000)])
+          : AbortSignal.timeout(seconds * 1000),
       redirect: 'error',
     });
     const text = await response.text();
@@ -285,6 +292,10 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
         : `Something other than this Studio answered at ${base.origin}, found from ${base.source} (HTTP ${response.status}). Restart Studio from the updated installation, or check COZY_STUDIO_API_URL.`,
     );
   } catch (error) {
+    if (fileOperation && !requestIdTools.has(name))
+      return failure(
+        `Lost the answer to ${name}. Studio may still be working. Check studio_catalog or studio_output_sources before continuing. Do not repeat the request automatically.`,
+      );
     if (launching)
       return failure('ComfyUI start was interrupted. Check studio_comfy before starting again.');
     if (!(error instanceof Error && error.name === 'TimeoutError')) {

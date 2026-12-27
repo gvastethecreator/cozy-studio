@@ -126,6 +126,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Settings → Workspaces** shows picture counts and linked styles. Open a workspace to rename, export or delete it.
 - **Settings → Maintenance** shows disk use and checks free space before a backup. **Delete everything and start over** lists what you will lose before you confirm.
 - **Settings → Agents** has connection instructions, access levels and import folders. If you copied the Codex settings from beta 1, copy them again for the longer ComfyUI startup time.
+- Agents can follow long Library operations without resending a move.
 - Agents can plan, resume and export supported workflows. Review the cost before starting a run.
 - Press **?** to search the keyboard shortcuts.
 

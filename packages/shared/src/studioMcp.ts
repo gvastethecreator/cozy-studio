@@ -1064,6 +1064,21 @@ export const studioMcpTools = {
 
 export type StudioMcpToolName = keyof typeof studioMcpTools;
 
+export const catalogFileTools: ReadonlySet<string> = new Set<StudioMcpToolName>([
+  'studio_output_sources',
+  'studio_import_from_source',
+  'studio_import_reference',
+  'studio_import_reference_file',
+  'studio_find_duplicates',
+  'studio_move_images',
+  'studio_undo_move',
+  'studio_restore_images',
+  'studio_rename_images',
+  'studio_undo_rename',
+  'studio_organize_images',
+  'studio_undo_organize',
+]);
+
 export const STUDIO_MCP_ACCESS_LABELS: Record<StudioMcpAccess, string> = {
   off: 'Off',
   read: 'Read only',

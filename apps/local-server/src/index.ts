@@ -237,6 +237,7 @@ if (import.meta.main) {
       }
 
       return studio.app.fetch(req, {
+        waitForCatalogFiles: () => server.timeout(req, 0),
         waitForComfyStart: () => server.timeout(req, COMFY_START_TIMEOUT_SECONDS),
       });
     },

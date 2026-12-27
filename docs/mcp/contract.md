@@ -44,7 +44,9 @@ args = ["/absolute/path/to/cozy-studio/scripts/studio-mcp.ts"]
 tool_timeout_sec = 210
 ```
 
-The bridge waits 30 seconds for a call, and 120 seconds for `studio_run`, `studio_install_extension`, `studio_updates`, `studio_apply_update`, `studio_library_health`, `studio_find_duplicates` and `studio_import_from_source`. The tool of an extension that starts ComfyUI gets 180 seconds. Keep the client tool timeout above 120 seconds, or above 180 when agents start ComfyUI.
+For source scans and imports, duplicate checks, moves, restores, renames, organization and their undo tools, the bridge waits for Studio to finish. Supply a progress token to receive elapsed seconds every 20 seconds and reset the client timeout on progress. After a disconnect, check `studio_catalog` or `studio_output_sources` before continuing. Never repeat a move automatically.
+
+The bridge waits 30 seconds for a call, and 120 seconds for `studio_run`, `studio_install_extension`, `studio_updates`, `studio_apply_update` and `studio_library_health`. The tool of an extension that starts ComfyUI gets 180 seconds. Keep the client tool timeout above 120 seconds, or above 180 when agents start ComfyUI.
 
 Use an absolute `bun` executable when the client does not search `PATH`. The bridge opens no listening port. In a source checkout, `bun run mcp` starts the same script from a shell. For a portable install, use the bundled Bun and script paths from Settings > Agents.
 

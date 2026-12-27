@@ -69,6 +69,7 @@ import {
 } from '../../../packages/shared/src/onboardingContracts';
 import {
   studioMcpTools,
+  catalogFileTools,
   STUDIO_MCP_ACCESS_LABELS,
   STUDIO_REFERENCE_IMPORT_MAX_BASE64_CHARS,
   canCallStudioMcpTool,
@@ -970,7 +971,7 @@ export function createMcpRoutes({
   extensionHost,
   storeDoor,
 }: Dependencies) {
-  const routes = new Hono<ComfyStartEnv>();
+  const routes = new Hono<ComfyStartEnv & { Bindings: { waitForCatalogFiles?: () => void } }>();
   const MCP_WINDOW_MS = 10 * 60_000;
   const recentCalls: Array<{ at: number; denied: boolean }> = [];
   let lastCallAt: string | null = null;
@@ -1172,6 +1173,7 @@ export function createMcpRoutes({
       );
     }
     recordMcpCall({ tool: name, result: 'ok', client: clientHeader });
+    if (catalogFileTools.has(name)) c.env?.waitForCatalogFiles?.();
     const args = parsed.data as Record<string, unknown>;
     const get = (path: string) => request(path);
     const send = (method: string, path: string, payload: unknown = {}) =>

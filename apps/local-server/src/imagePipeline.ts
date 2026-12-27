@@ -26,13 +26,28 @@ function getBunImage() {
   return Image;
 }
 
+// Bun.Image reads still WebP. Animated WebP stores its frames inside a VP8X
+// container, so decode just the first frame for Studio's still-image inputs.
+async function stillSource(source: string | Uint8Array) {
+  if (typeof source === 'string' && !/\.webp$/i.test(source)) return source;
+  const header =
+    typeof source === 'string'
+      ? await Bun.file(source).slice(0, 21).bytes()
+      : source.subarray(0, 21);
+  if (!((header[20] ?? 0) & 2) || Buffer.from(header).toString('latin1', 8, 16) !== 'WEBPVP8X')
+    return source;
+  const { authoringSharp } = await import('./sharpAuthoringAdapter');
+  const bytes = typeof source === 'string' ? await Bun.file(source).bytes() : source;
+  return authoringSharp(bytes).autoOrient().png().toBuffer();
+}
+
 export async function encodeResizedWebpFromPath(
   sourcePath: string,
   destinationPath: string,
   options: ResizeWebpOptions,
 ) {
   const Image = getBunImage();
-  await new Image(sourcePath)
+  await new Image(await stillSource(sourcePath))
     .resize(options.maxEdge, options.maxEdge, {
       fit: 'inside',
       withoutEnlargement: true,
@@ -44,7 +59,7 @@ export async function encodeResizedWebpFromPath(
 /** Lossless PNG of the image, upright; for masks and control guides. */
 export async function encodePngFromBytes(bytes: Uint8Array): Promise<EncodedWebp> {
   const Image = getBunImage();
-  const image = new Image(bytes).png();
+  const image = new Image(await stillSource(bytes)).png();
   const encoded = await image.bytes();
   return { bytes: encoded, width: image.width ?? null, height: image.height ?? null };
 }
@@ -54,7 +69,7 @@ export async function encodeResizedWebpFromBytes(
   options: ResizeWebpOptions,
 ): Promise<EncodedWebp> {
   const Image = getBunImage();
-  const image = new Image(bytes)
+  const image = new Image(await stillSource(bytes))
     .resize(options.maxEdge, options.maxEdge, {
       fit: 'inside',
       withoutEnlargement: true,

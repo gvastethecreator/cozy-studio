@@ -3417,7 +3417,7 @@ export const en = {
   'statusBar.runtime.open': 'Open runtime status: {label}',
   'statusBar.serverOffline': 'Studio server offline',
   'statusBar.serverOfflineTooltip':
-    'Restart Cozy Studio to reconnect this window to the local server.',
+    'Studio reconnects automatically. If it stays offline, check that Studio is running.',
   'statusBar.serverReconnected': 'Studio server is back online.',
   'statusBar.restart.action': 'Restart Studio',
   'statusBar.restart.noLauncher': 'Studio was started without the Studio launcher.',

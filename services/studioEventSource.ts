@@ -140,7 +140,18 @@ class BrowserStudioEventStream implements StudioEventStream {
 
   constructor(private readonly apiBase = getStudioApiBase()) {
     this.connect();
+    globalThis.addEventListener?.('online', this.handleOnline);
   }
+
+  private handleOnline = () => {
+    if (this.connection.phase === 'backoff') {
+      globalThis.clearTimeout(this.connection.timer);
+      this.connect();
+    } else if (this.connection.phase === 'open') {
+      // A suspended tab can keep its stream but miss the reads triggered by its events.
+      this.notifyRevisionGap();
+    }
+  };
 
   onJobUpdate(jobIdOrWildcard: string, callback: Listener<Job>) {
     const listeners = this.jobListeners.get(jobIdOrWildcard) ?? new Set<Listener<Job>>();
@@ -215,6 +226,7 @@ class BrowserStudioEventStream implements StudioEventStream {
   }
 
   close() {
+    globalThis.removeEventListener?.('online', this.handleOnline);
     const connection = this.connection;
     this.connection = { phase: 'closed' };
     if ('source' in connection) connection.source.close();
@@ -257,6 +269,10 @@ class BrowserStudioEventStream implements StudioEventStream {
     };
   }
 
+  private notifyRevisionGap() {
+    this.revisionGapListeners.forEach((listener) => notifyListener(listener, undefined));
+  }
+
   private emitConnection(connected: boolean) {
     for (const listener of this.connectionListeners) notifyListener(listener, connected);
   }
@@ -269,7 +285,7 @@ class BrowserStudioEventStream implements StudioEventStream {
       const restarted = bootId && this.bootId && bootId !== this.bootId;
       if (bootId) this.bootId = bootId;
       if (restarted || reconciled === false) {
-        this.revisionGapListeners.forEach((listener) => notifyListener(listener, undefined));
+        this.notifyRevisionGap();
       }
       // A backend restart begins a new in-memory revision epoch. The connected
       // frame is authoritative after reconciliation, even when it is lower.
@@ -280,7 +296,7 @@ class BrowserStudioEventStream implements StudioEventStream {
     if (typeof event.revision === 'number') {
       if (this.lastRevision !== null && event.revision <= this.lastRevision) return;
       if (this.lastRevision !== null && event.revision > this.lastRevision + 1) {
-        this.revisionGapListeners.forEach((listener) => notifyListener(listener, undefined));
+        this.notifyRevisionGap();
       }
       this.lastRevision = event.revision;
     }

@@ -3502,7 +3502,7 @@ export const es: Dictionary = {
   'statusBar.runtime.open': 'Abrir estado del entorno: {label}',
   'statusBar.serverOffline': 'Servidor de Studio desconectado',
   'statusBar.serverOfflineTooltip':
-    'Reinicia Cozy Studio para reconectar esta ventana al servidor local.',
+    'Studio se reconecta solo. Si sigue sin conexión, comprueba que Studio esté abierto.',
   'statusBar.serverReconnected': 'El servidor de Studio vuelve a estar conectado.',
   'statusBar.restart.action': 'Reiniciar Studio',
   'statusBar.restart.noLauncher': 'Studio se inició sin el lanzador de Studio.',

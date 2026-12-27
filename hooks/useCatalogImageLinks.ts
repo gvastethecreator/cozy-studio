@@ -10,6 +10,8 @@ import {
 interface CatalogLinks {
   viewer: GeneratedImage | null;
   closeViewer: () => void;
+  editorId?: string;
+  closeEditor: () => void;
   example?: GeneratedImage;
   closeResults: () => void;
   draft: React.RefObject<ImageGenerationConfig>;
@@ -42,6 +44,7 @@ export function useCatalogImageLinks(links: CatalogLinks) {
     )
       links.closeViewer();
     if (action === 'restore') return;
+    checkEditor(ids);
     if (example && affected(example)) links.closeResults();
 
     // A draft may reference another workspace. For compact events check
@@ -49,23 +52,20 @@ export function useCatalogImageLinks(links: CatalogLinks) {
     if (action !== 'move') checkReferences(ids);
   });
 
+  const closeEditorIfCurrent = useEffectEvent((id: string) => {
+    if (links.editorId === id) links.closeEditor();
+  });
+
+  const checkEditor = useEffectEvent((ids?: string[]) => {
+    const id = links.editorId;
+    if (id) onUnavailable(id, ids, () => closeEditorIfCurrent(id));
+  });
+
   const checkReferences = useEffectEvent((ids?: string[]) => {
     for (const attachment of links.draft.current.attachments) {
       const id = attachment.catalogImageId;
       if (!id) continue;
-      if (ids) {
-        if (ids.includes(id)) links.removeReference(attachment.id);
-        continue;
-      }
-      void getCatalogImageDetail(id).then(
-        (entry) => {
-          if (entry.isDeleted) links.removeReference(attachment.id);
-        },
-        (error) => {
-          if (error instanceof StudioApiError && error.status === 404)
-            links.removeReference(attachment.id);
-        },
-      );
+      onUnavailable(id, ids, () => links.removeReference(attachment.id));
     }
   });
 
@@ -73,6 +73,7 @@ export function useCatalogImageLinks(links: CatalogLinks) {
     // The refreshed list may put a different image at the same position.
     if (links.viewer) links.closeViewer();
     if (links.example) links.closeResults();
+    checkEditor();
     checkReferences();
   });
 
@@ -86,4 +87,19 @@ export function useCatalogImageLinks(links: CatalogLinks) {
       stream.close();
     };
   }, []);
+}
+
+function onUnavailable(id: string, ids: string[] | undefined, remove: () => void) {
+  if (ids) {
+    if (ids.includes(id)) remove();
+    return;
+  }
+  void getCatalogImageDetail(id).then(
+    (entry) => {
+      if (entry.isDeleted) remove();
+    },
+    (error) => {
+      if (error instanceof StudioApiError && error.status === 404) remove();
+    },
+  );
 }

@@ -796,6 +796,9 @@ export function useStudioShell(): StudioShellController {
   useCatalogImageLinks({
     viewer: modal.isModalOpen ? activeCarouselImage : null,
     closeViewer: handleCloseModal,
+    editorId: viewState.editor.isOpen ? viewState.editor.image?.catalogImageId : undefined,
+    // Do not reopen the viewer on an image that just left the Library.
+    closeEditor: viewState.editor.close,
     example: similarity?.example,
     closeResults: () => setSimilarity(null),
     draft: config.generationConfigRef,

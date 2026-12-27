@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
+import type { CatalogImage } from '../packages/shared/src';
 import type { GeneratedImage, ImageGenerationConfig } from '../types';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import { StudioApiError } from '../services/studio-api/http';
@@ -15,6 +16,7 @@ interface CatalogLinks {
   example?: GeneratedImage;
   closeResults: () => void;
   draft: React.RefObject<ImageGenerationConfig>;
+  refreshReference: (entry: CatalogImage) => void;
   removeReference: (id: string) => void;
 }
 
@@ -49,7 +51,7 @@ export function useCatalogImageLinks(links: CatalogLinks) {
 
     // A draft may reference another workspace. For compact events check
     // just those linked entries, never infer deletion from the current page.
-    if (action !== 'move') checkReferences(ids);
+    checkReferences(ids, action === 'move');
   });
 
   const closeEditorIfCurrent = useEffectEvent((id: string) => {
@@ -58,14 +60,19 @@ export function useCatalogImageLinks(links: CatalogLinks) {
 
   const checkEditor = useEffectEvent((ids?: string[]) => {
     const id = links.editorId;
-    if (id) onUnavailable(id, ids, () => closeEditorIfCurrent(id));
+    if (id) checkSource(id, ids, () => closeEditorIfCurrent(id));
   });
 
-  const checkReferences = useEffectEvent((ids?: string[]) => {
+  const checkReferences = useEffectEvent((ids?: string[], moved = false) => {
     for (const attachment of links.draft.current.attachments) {
       const id = attachment.catalogImageId;
-      if (!id) continue;
-      onUnavailable(id, ids, () => links.removeReference(attachment.id));
+      if (!id || (moved && ids && !ids.includes(id))) continue;
+      checkSource(
+        id,
+        moved ? undefined : ids,
+        () => links.removeReference(attachment.id),
+        links.refreshReference,
+      );
     }
   });
 
@@ -89,7 +96,12 @@ export function useCatalogImageLinks(links: CatalogLinks) {
   }, []);
 }
 
-function onUnavailable(id: string, ids: string[] | undefined, remove: () => void) {
+function checkSource(
+  id: string,
+  ids: string[] | undefined,
+  remove: () => void,
+  refresh?: (entry: CatalogImage) => void,
+) {
   if (ids) {
     if (ids.includes(id)) remove();
     return;
@@ -97,6 +109,7 @@ function onUnavailable(id: string, ids: string[] | undefined, remove: () => void
   void getCatalogImageDetail(id).then(
     (entry) => {
       if (entry.isDeleted) remove();
+      else refresh?.(entry);
     },
     (error) => {
       if (error instanceof StudioApiError && error.status === 404) remove();

@@ -803,6 +803,17 @@ export function useStudioShell(): StudioShellController {
     closeResults: () => setSimilarity(null),
     draft: config.generationConfigRef,
     removeReference: config.handleRemoveAttachment,
+    refreshReference: (entry) => {
+      const { dataUrl, localPath, sourceUrl } = buildGeneratedImageContextAttachment(
+        materializeCatalogEntryImageWithConfig(entry),
+      );
+      config.setGenerationConfig((current) => ({
+        ...current,
+        attachments: current.attachments.map((item) =>
+          item.catalogImageId === entry.id ? { ...item, dataUrl, localPath, sourceUrl } : item,
+        ),
+      }));
+    },
   });
 
   useCatalogModalDetailHydration({

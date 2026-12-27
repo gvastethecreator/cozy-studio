@@ -32,7 +32,10 @@ export interface CreateCatalogCommandsDependencies {
   ) => CatalogImage | null;
   softDeleteCatalogImage: (id: string) => CatalogImage | null;
   restoreCatalogImage: (id: string) => CatalogImage | null;
-  purgeCatalogImage: (id: string) => CatalogImage | null;
+  purgeCatalogImage: (
+    id: string,
+    batch: { thumbnailUses?: Map<string, number> },
+  ) => CatalogImage | null;
   publishEvent: (type: string, payload: unknown) => void;
   /** The live entry of the restore workspace that already holds an archived image's bytes. */
   findRestoreDuplicate?: (id: string) => string | null;
@@ -248,10 +251,11 @@ export function createCatalogCommands({
       };
     },
     purgeByFilter(filters: CatalogCommandFilter) {
+      const batch = {};
       return runBatchCommand({
         action: 'purge',
         filters: { ...filters, isDeleted: true },
-        run: purgeCatalogImage,
+        run: (id) => purgeCatalogImage(id, batch),
       });
     },
   };

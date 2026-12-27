@@ -1644,34 +1644,45 @@ export function restoreCatalogImage(id: string, db?: Database) {
   return getCatalogImage(id, database);
 }
 
-/** True when another catalog row (live or trashed) still points at this file as image or thumbnail. */
-function isFileUsedByOtherEntry(filePath: string, id: string, database: Database) {
-  return Boolean(
-    database
-      .query(
-        'SELECT 1 FROM catalog_images WHERE id != ? AND (file_path = ? OR thumbnail_path = ?) LIMIT 1',
-      )
-      .get(id, filePath, filePath),
-  );
-}
-
-export function purgeCatalogImage(id: string, db?: Database) {
+export function purgeCatalogImage(
+  id: string,
+  db?: Database,
+  batch: { thumbnailUses?: Map<string, number> } = {},
+) {
   const database = getDb(db);
   const image = getCatalogImage(id, database);
   // Only trashed images can be purged; this guard covers every caller.
   if (!image?.isDeleted) return null;
   const sharedFiles = isSharedReferenceFile(image, database) ? [] : [image.filePath];
 
-  // Input entries of one reference in different workspaces share the thumbnail file.
-  const mayShareFiles = image.origin === 'input';
+  // file_path is indexed. Count thumbnail references just once per synchronous purge batch.
+  if (!batch.thumbnailUses) {
+    batch.thumbnailUses = new Map();
+    for (const row of database
+      .query<{ thumbnail_path: string; uses: number }, []>(
+        'SELECT thumbnail_path, count(*) AS uses FROM catalog_images WHERE thumbnail_path IS NOT NULL GROUP BY thumbnail_path',
+      )
+      .all())
+      batch.thumbnailUses.set(row.thumbnail_path, row.uses);
+  }
+  const { thumbnailUses } = batch;
   let purgeId: number | undefined;
-  for (const filePath of [image.thumbnailPath, ...sharedFiles]) {
-    if (filePath && !(mayShareFiles && isFileUsedByOtherEntry(filePath, id, database))) {
-      if (filePath === image.thumbnailPath) removeThumbnailSizes(filePath);
-      if (!existsSync(filePath)) continue;
-      if (filePath === image.filePath) purgeId = beginFilePurge(id, filePath, database);
-      rmSync(filePath, { force: true });
-    }
+  for (const filePath of new Set([image.thumbnailPath, ...sharedFiles])) {
+    if (
+      !filePath ||
+      (thumbnailUses.get(filePath) ?? 0) > (filePath === image.thumbnailPath ? 1 : 0)
+    )
+      continue;
+    if (
+      database
+        .query('SELECT 1 FROM catalog_images WHERE file_path = ? AND id != ? LIMIT 1')
+        .get(filePath, id)
+    )
+      continue;
+    if (filePath === image.thumbnailPath) removeThumbnailSizes(filePath);
+    if (!existsSync(filePath)) continue;
+    if (filePath === image.filePath) purgeId = beginFilePurge(id, filePath, database);
+    rmSync(filePath, { force: true });
   }
 
   const model = getCatalogModel(id, database);
@@ -1680,6 +1691,8 @@ export function purgeCatalogImage(id: string, db?: Database) {
     deletePurgedEntry(database, id, image.filePath);
     if (purgeId !== undefined) finishFileMove(purgeId, 'done', database);
   })();
+  if (image.thumbnailPath)
+    thumbnailUses.set(image.thumbnailPath, (thumbnailUses.get(image.thumbnailPath) ?? 1) - 1);
   // The Model Store file goes only when no other entry names it (ADR 0023).
   if (model && !isModelFileUsed(model.sha256, database))
     rmSync(currentModelStorePath(model.sha256), { force: true });

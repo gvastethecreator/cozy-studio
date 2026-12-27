@@ -79,7 +79,10 @@ export interface StudioCatalogStore {
   prepareRestoreHashes(filters: CatalogCommandFilter): Promise<void>;
   /** The live entry that already holds an archived image's bytes in its workspace. */
   findRestoreDuplicate(id: string): string | null;
-  purgeCatalogImage(id: string): CatalogImage | null;
+  purgeCatalogImage(
+    id: string,
+    batch: { thumbnailUses?: Map<string, number> },
+  ): CatalogImage | null;
   listCollections(workspaceId: string): CatalogCollection[];
   listFacets(workspaceId: string | null): CatalogFacets;
   listTrashFacets?(): CatalogTrashSummaryFacet;
@@ -165,7 +168,7 @@ export async function createDefaultCatalogStore(): Promise<StudioCatalogStore> {
     restoreCatalogImage,
     prepareRestoreHashes: (filters) => catalog.prepareCatalogRestore(filters),
     findRestoreDuplicate: (id) => catalog.findRestoreDuplicate(id),
-    purgeCatalogImage,
+    purgeCatalogImage: (id, uses) => purgeCatalogImage(id, undefined, uses),
     // ponytail: one COUNT per smart collection per list.
     listCollections: (workspaceId) => listCatalogCollections(workspaceId).map(withLiveCount),
     listFacets: catalog.listCatalogFacets,

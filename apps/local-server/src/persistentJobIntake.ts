@@ -312,7 +312,18 @@ export function createPersistentJobIntake({
 
   function stepConflict(jobs: ReturnType<typeof readStep>, retry?: Job) {
     const latest = jobs[0];
-    if (jobs.some((job) => job.status === 'needs_review')) return STEP_REVIEW;
+    // A later successful dispatch replaces an old review, never a sibling variant.
+    const review = jobs.findIndex((job) => job.status === 'needs_review');
+    if (
+      review >= 0 &&
+      !jobs
+        .slice(0, review)
+        .some(
+          (job) =>
+            job.status === 'completed' && (!job.batchId || job.batchId !== jobs[review].batchId),
+        )
+    )
+      return STEP_REVIEW;
     if (retry && latest && (latest.batchId ?? latest.id) !== (retry.batchId ?? retry.id))
       return STEP_CHANGED;
     if (

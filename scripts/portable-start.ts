@@ -183,7 +183,9 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
     }
     const { url } = startup;
     if (!url) {
-      throw new Error('local-server did not report a listening URL before the deadline.');
+      throw new Error(
+        'Studio timed out waiting for a listening URL. Reopen Studio. If it happens again, check the startup messages above.',
+      );
     }
 
     if (hasEnded(child)) throw new Error('local-server exited during startup.');

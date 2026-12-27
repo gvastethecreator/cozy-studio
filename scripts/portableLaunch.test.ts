@@ -374,7 +374,7 @@ describe('portable launchers', () => {
             once() {},
           }) as never,
       }),
-    ).rejects.toThrow(/listening URL/);
+    ).rejects.toThrow(/listening URL.*Reopen Studio/);
     expect(opened).toBe(false);
   });
 

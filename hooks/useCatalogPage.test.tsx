@@ -75,7 +75,7 @@ it('counts the entire active workspace before confirming archive and refuses an 
   expect(api.query).toHaveBeenCalledWith({ workspaceId: 'default', deleted: false, limit: 1 });
   expect(result.current.pendingConfirmation?.details).toContain('6840 images will move to Trash.');
   expect(result.current.pendingConfirmation?.description).toBe(
-    'Moves all active images in this workspace to Trash, including hidden results.',
+    'Includes all active images, even those hidden by filters.',
   );
   expect(clearWorkspace).not.toHaveBeenCalled();
   await act(() => result.current.confirmPendingAction());

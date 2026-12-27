@@ -122,7 +122,7 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
   const { env, unpackedPortable } = portableEnvironment(cwd, dependencies);
 
   const libraryDir = env.STUDIO_LIBRARY_DIR!;
-  const deadline = Date.now() + 35_000;
+  const deadline = performance.now() + 35_000;
   for (;;) {
     const release = claimLibrary(libraryDir);
     try {
@@ -137,7 +137,7 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
       release?.();
       throw error;
     }
-    if (Date.now() >= deadline)
+    if (performance.now() >= deadline)
       throw new Error('Studio is opening this Library. Wait a moment and open it again.');
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
@@ -216,7 +216,7 @@ async function openOrStart(
   try {
     const waitMs =
       dependencies.waitMs ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
-    const now = dependencies.now ?? Date.now;
+    const now = dependencies.now ?? (() => performance.now());
     const deadline = now() + (dependencies.listenDeadlineMs ?? 30_000);
     while (!startup.url && now() < deadline) {
       if (spawnError) throw spawnError;

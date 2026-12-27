@@ -146,14 +146,14 @@ async function probeServer(library: string, cwd?: string) {
 // only a different instance can confirm that the hand-off finished. A download can take
 // minutes and its page shows the progress, so it opens at once.
 export async function answeringServer(library: string, cwd?: string) {
-  const deadline = Date.now() + 35_000;
+  const deadline = performance.now() + 35_000;
   let server = await probeServer(library, cwd);
   let retiring: string | undefined;
   if (!server) return;
   for (;;) {
     if (server?.phase === 'restarting') retiring = server.instanceId;
     if (server && (!retiring || server.instanceId !== retiring)) return server.url;
-    if (Date.now() >= deadline)
+    if (performance.now() >= deadline)
       throw new Error('Studio is restarting. Wait a moment and open it again.');
     await new Promise((resolve) => setTimeout(resolve, 250));
     server = await probeServer(library, cwd);
@@ -213,8 +213,8 @@ export async function launchLinuxPortable(
       failure = error;
     });
     child.unref();
-    const deadline = Date.now() + 35_000;
-    while (Date.now() < deadline) {
+    const deadline = performance.now() + 35_000;
+    while (performance.now() < deadline) {
       if (failure) throw failure;
       // 73 means the other launcher holds the folder lock. Wait for its server.
       const url = await answeringServer(library);

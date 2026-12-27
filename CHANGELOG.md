@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Changing the computer clock no longer cuts short or prolongs the wait for Studio to reopen.
 - On first use, Studio follows your browser’s first supported language. Existing Libraries keep their language.
 - Library cards leave more room for the file format beside a single provider icon.
 - Provider keys and the viewer’s relighting control now follow the Spanish language setting.

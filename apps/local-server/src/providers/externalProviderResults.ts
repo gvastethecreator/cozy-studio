@@ -56,13 +56,13 @@ function saveReturnedImage(files: ExternalProviderFileDependencies, file: string
     for (let attempt = 0; ; attempt++) {
       try {
         files.mkdir(path.dirname(file), { recursive: true });
-        files.writeFile(file, bytes, { flag: 'wx' });
+        files.writeFile(file, bytes);
         return;
       } catch (cause) {
         const { code, syscall } = cause as NodeJS.ErrnoException;
         const full = code === 'ENOSPC' || code === 'EDQUOT';
         if (!full && code !== 'ENOENT' && code !== 'ENODEV' && code !== 'EIO') throw cause;
-        // Exclusive creation means a failed write can only leave our own partial file.
+        // The name carries the job id, so a partial file here is always this image.
         if (syscall === 'write') {
           try {
             unlinkSync(file);

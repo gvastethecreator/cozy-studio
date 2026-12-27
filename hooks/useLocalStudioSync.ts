@@ -5,6 +5,7 @@ import {
   notifyCatalogOrganizationChanged,
   notifyCatalogTagAppearanceChanged,
 } from '../services/studio-api/catalog';
+import { refreshCodeExtensions } from '../lib/codeExtensionState';
 import { WORKSPACE_CHANGED, WORKSPACES_INVALIDATED } from '../services/studio-api/workspaces';
 import { listStudioJobs } from '../services/studio-api/jobs';
 import { listStudioLogs } from '../services/studio-api/logs';
@@ -172,6 +173,7 @@ export function useLocalStudioSync({
     // Patch workspace edits in open windows without reloading the catalog.
     const unsubscribeAppearance =
       stream.onEvent?.((event) => {
+        if (event.type === 'extensions.changed') void refreshCodeExtensions();
         if (event.type === 'workspace.changed') {
           window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED, { detail: event.payload }));
           return;
@@ -191,6 +193,7 @@ export function useLocalStudioSync({
     const unsubscribeRevisionGap =
       stream.onRevisionGap?.(() => {
         refreshPolicy.onRevisionGap();
+        void refreshCodeExtensions();
         window.dispatchEvent(new Event(WORKSPACES_INVALIDATED));
         catalogRefreshPolicy.request({ kind: 'all' });
       }) ?? (() => {});

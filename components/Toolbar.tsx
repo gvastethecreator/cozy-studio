@@ -22,7 +22,7 @@ import { filterImageFiles } from '../hooks/useImageInputSurface';
 import { useLatestRef } from '../hooks/useLatestRef';
 import { useHelperSuggestions } from '../hooks/useHelpers';
 import { HelperButton } from './prompt/HelperPopover';
-import { enabledExtensionWorkflow } from '../lib/recipeIds';
+import { enabledExtensionWorkflow, getExtensionRecipe } from '../lib/recipeIds';
 import { useCodeExtensions } from '../lib/codeExtensionState';
 import { canUseRecipe } from '../lib/recipeIdentity';
 import { storedWorkflowTitle } from '../lib/libraryCardTitle';
@@ -504,9 +504,12 @@ function useToolbarController(props: ToolbarProps) {
     : unavailable
       ? {
           code: 'workflow_unavailable',
-          message: t('extensions.view.workflowMissing', {
-            name: storedWorkflowTitle(activeRecipe) ?? activeRecipe,
-          }),
+          message:
+            getExtensionRecipe(activeRecipe)?.enabled === false
+              ? t('extensions.view.workflowPaused')
+              : t('extensions.view.workflowMissing', {
+                  name: storedWorkflowTitle(activeRecipe) ?? activeRecipe,
+                }),
         }
       : (gatewayBlock ??
         (providerMismatch

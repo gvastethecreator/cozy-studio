@@ -154,15 +154,26 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
   const { t, language } = useT();
   const workflowId = activeRecipe === 'styles' || activeRecipe === 'default' ? null : activeRecipe;
   const installed = findInstalledExtensionWorkflow(extensions, workflowId);
-  const claim = installed?.extension.state === 'enabled' ? installed : null;
+  const live = installed?.extension.state === 'enabled' ? installed : null;
+  // Keep only the already open form, never open a disabled workflow from a route.
+  const [open, setOpen] = React.useState({ live, workspaceId });
+  const paused =
+    installed?.extension.state === 'disabled' &&
+    open.live?.extension.id === installed.extension.id &&
+    open.live.extension.version === installed.extension.version &&
+    open.live.workflow.recipeId === workflowId &&
+    open.workspaceId === workspaceId;
+  const claim = paused ? open.live : live;
+  if (open.live?.workflow !== claim?.workflow || open.workspaceId !== workspaceId)
+    setOpen({ live: claim, workspaceId });
   const panel =
     (claim || activeRecipe === 'styles') && !getRecipeComposerLayout(activeRecipe).ownsBatchStatus
       ? JSON.stringify([workspaceId, activeRecipe, activeRecipeAliasId, claim?.extension.id])
       : undefined;
   const generateFromPanel = useCallback<WorkflowViewProps['onGenerate']>(
     (prompt, config, options) =>
-      handleGenerate(prompt, config, { ...options, workflowPanel: panel }),
-    [handleGenerate, panel],
+      paused ? undefined : handleGenerate(prompt, config, { ...options, workflowPanel: panel }),
+    [handleGenerate, panel, paused],
   );
   // An extension workflow without an enabled owner has no view; say what is missing.
   if (workflowId && !claim) {
@@ -218,6 +229,7 @@ export const RecipeRouter: React.FC<RecipeRouterProps> = ({
           <ErrorBoundary key={claim.extension.id} fallbackMessage={t('errorBoundary.workflow')}>
             <ExtensionWorkflowView
               claim={claim}
+              paused={paused}
               recipeAliasId={activeRecipeAliasId}
               workspaceId={workspaceId}
               config={generationConfig}

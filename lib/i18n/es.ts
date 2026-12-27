@@ -1111,6 +1111,7 @@ export const es: Dictionary = {
   'extensions.view.compareFailed':
     'Elige al menos dos imágenes disponibles de la Biblioteca para comparar.',
   'extensions.view.noWorkflowView': 'Esta extensión no tiene vista en Crear para este flujo.',
+  'extensions.view.workflowPaused': 'Desactivado · Ajustes → Extensiones',
   'extensions.view.workflowOff': '{name} está desactivado',
   'extensions.view.workflowMissing': 'El flujo {name} no está disponible',
   'extensions.view.workflowOffHint':

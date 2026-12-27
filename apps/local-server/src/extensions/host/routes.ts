@@ -4,6 +4,7 @@ import { Hono, type Context } from 'hono';
 import type { CodeExtensionsResponse } from '../../../../../packages/shared/src/extensionApi/api';
 import { COMFY_INSTALL_ID_PATTERN } from '../../../../../packages/shared/src/extensionApi/comfyLauncher';
 import { ComfyLaunchError, type ComfyLauncher } from './comfyLauncher';
+import { publishEvent } from '../../events';
 import type { ExtensionHost } from './extensionHost';
 import { RuntimeError } from './runtime/errors';
 import type { ExtensionRuntimeManager } from './runtime/manager';
@@ -316,14 +317,14 @@ export function createExtensionHostRoutes(
     )
       return c.json({ error: 'Send the version and permissions the user approved' }, 400);
     try {
-      return c.json(
-        await host.enable(id, {
-          version: body.version,
-          permissions: body.permissions,
-          workflowSha256: body.workflowSha256,
-          providerApprovalId: body.providerApprovalId,
-        }),
-      );
+      const extension = await host.enable(id, {
+        version: body.version,
+        permissions: body.permissions,
+        workflowSha256: body.workflowSha256,
+        providerApprovalId: body.providerApprovalId,
+      });
+      publishEvent('extensions.changed', { id });
+      return c.json(extension);
     } catch (error) {
       return answerError(c, error);
     }
@@ -334,6 +335,7 @@ export function createExtensionHostRoutes(
       if (!ID.test(id)) return c.json({ error: 'Unknown extension' }, 404);
       try {
         await host[action](id);
+        if (action === 'disable') publishEvent('extensions.changed', { id });
         return c.body(null, 204);
       } catch (error) {
         return answerError(c, error);

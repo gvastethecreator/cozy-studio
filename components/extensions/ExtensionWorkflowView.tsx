@@ -32,6 +32,7 @@ import { forgetExtensionUi, WorkflowPixelEditor, WorkflowSlot } from './hostRunt
 
 export function ExtensionWorkflowView({
   claim,
+  paused,
   config,
   updateConfig,
   setConfig,
@@ -41,7 +42,7 @@ export function ExtensionWorkflowView({
   isGenerating,
   workspaceId,
   activeProviderId,
-}: { claim: ExtensionWorkflowClaim } & WorkflowViewProps) {
+}: { claim: ExtensionWorkflowClaim; paused?: boolean } & WorkflowViewProps) {
   const { t, language } = useT();
   const { extension, workflow } = claim;
   const dock = workflow.composer?.dock;
@@ -145,7 +146,10 @@ export function ExtensionWorkflowView({
     loadKey,
     workspaceId,
     canSubmit:
-      !!(run || draft || (ready && workflow.reviewedEdit)) && !isGenerating && !generateBlock,
+      !paused &&
+      !!(run || draft || (ready && workflow.reviewedEdit)) &&
+      !isGenerating &&
+      !generateBlock,
     provider: activeProviderId,
     config,
     onGenerate,
@@ -368,6 +372,7 @@ export function ExtensionWorkflowView({
   return (
     <ReviewPanel
       className="relative h-full min-h-0"
+      inert={paused}
       data-extension-workflow={workflow.recipeId}
       data-extension-id={extension.id}
     >

@@ -1083,6 +1083,7 @@ export const en = {
   'extensions.view.crashed': '{name} stopped with an error',
   'extensions.view.compareFailed': 'Choose at least two available Library images to compare.',
   'extensions.view.noWorkflowView': 'This extension has no Create view for this workflow.',
+  'extensions.view.workflowPaused': 'Off · Enable in Settings → Extensions',
   'extensions.view.workflowOff': '{name} is turned off',
   'extensions.view.workflowMissing': 'Workflow {name} is not available',
   'extensions.view.workflowOffHint':

@@ -36,7 +36,7 @@ import {
 } from '../../../packages/shared/src/workspaceContracts';
 import type { publishEvent } from './events';
 import { checkUnclaimedWorkflow, type instructionWorkflow } from './extensions/host/workflowIntake';
-import type { RunApproval } from './extensions/host/workflowRuns';
+import type { RunApproval, RunJobList } from './extensions/host/workflowRuns';
 import { validateManagedGenerationAssets } from './managedAssetPolicy';
 import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
 import { resolveBootstrapProviderExecutionOptions } from './providers/providerExecutionDefaults';
@@ -125,6 +125,7 @@ export interface PersistentJobIntakeDependencies {
     workspaceId: string,
     model?: string | null,
   ) => Promise<{ issue: { code: string; message: string } | null; run?: RunApproval } | null>;
+  listRunJobs?: RunJobList;
   runRetryGuard?: (job: Job) => Promise<(() => boolean) | undefined>;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
@@ -280,6 +281,7 @@ export function createPersistentJobIntake({
   logJobCreated,
   enqueueJob,
   checkExtensionWorkflow = async () => null,
+  listRunJobs,
   runRetryGuard,
   onJobsAccepted = async () => {},
   wildcards,
@@ -499,6 +501,27 @@ export function createPersistentJobIntake({
       };
     }
 
+    // The editor can reopen a blocked step with a fresh dispatch id after a restart.
+    const item = sourceSpec?.recipeParams?.runItemId;
+    if (extensionWorkflow?.run && listRunJobs && typeof item === 'string') {
+      let after: string | undefined;
+      do {
+        const page = listRunJobs(extensionWorkflow.run.owner, after);
+        if (page.jobs.some((job) => job.runItemId === item && job.status === 'needs_review'))
+          return {
+            ok: false,
+            error: {
+              status: 409,
+              body: {
+                code: 'workflow_step_needs_review',
+                error: 'Review this step in Jobs before sending it again.',
+                errorText: serverText('job.stepReview'),
+              },
+            },
+          };
+        after = page.next ?? undefined;
+      } while (after);
+    }
     if (extensionWorkflow?.run?.singleDispatch) {
       const params = sourceSpec?.recipeParams;
       if (

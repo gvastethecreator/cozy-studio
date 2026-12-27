@@ -459,6 +459,7 @@ describe('persistentJobIntake', () => {
   it('applies the ChatGPT credits policy before references are saved', async () => {
     const processReferences = vi.fn(async () => ({ augmentedPrompt: 'x', persistedRefs: [] }));
     let policy: 'ask' | 'use' | 'stop' = 'ask';
+    let reviewItem = 'b';
     const run = {
       owner: {
         recipeId: 'example',
@@ -483,6 +484,20 @@ describe('persistentJobIntake', () => {
       }),
       checkExtensionWorkflow: async (spec) =>
         spec.recipeId === 'example' ? { issue: null, run } : null,
+      listRunJobs: (owner) => ({
+        jobs: [
+          {
+            ...owner,
+            id: 'prior',
+            runItemId: reviewItem,
+            attempt: 1,
+            status: 'needs_review',
+            providerId: 'chatgpt',
+            catalogId: null,
+          },
+        ],
+        next: null,
+      }),
       readChatgptUsageStatus: async () => ({
         state: 'credits',
         windowPercentLeft: 0,
@@ -553,6 +568,11 @@ describe('persistentJobIntake', () => {
     });
     expect(processReferences).toHaveBeenCalledTimes(2);
     expect((await intake.prepareJob({ ...single, confirmCreditSpend: true }, batch)).ok).toBe(true);
+    reviewItem = 'a';
+    expect(await intake.prepareJob({ ...single, confirmCreditSpend: true }, batch)).toMatchObject({
+      ok: false,
+      error: { status: 409, body: { code: 'workflow_step_needs_review' } },
+    });
     expect(processReferences).toHaveBeenCalledTimes(3);
   });
 

@@ -385,6 +385,7 @@ export type ServerMessageCode =
   | 'job.creditLimit'
   | 'job.exhausted'
   | 'job.extensionReview'
+  | 'job.stepReview'
   | 'job.falImage'
   | 'job.filter'
   | 'job.gif'

@@ -6621,6 +6621,7 @@ export const es: Dictionary = {
     'ChatGPT informó de un límite de uso aunque quedan créditos. Revisa los créditos en ChatGPT y vuelve a intentarlo. {detail}',
   'server.job.exhausted':
     'Agotaste el uso y los créditos de ChatGPT. Espera a que se renueve el límite o añade créditos y vuelve a intentarlo. {detail}',
+  'server.job.stepReview': 'Comprueba este paso en Trabajos → Revisar antes de volver a enviarlo.',
   'server.job.extensionReview':
     'Es posible que la extensión ya haya enviado el trabajo. Revisa el resultado antes de crear otra solicitud.',
   'server.job.falImage': 'La respuesta de fal.ai no incluyó la URL de la imagen.',

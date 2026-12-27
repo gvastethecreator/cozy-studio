@@ -3123,10 +3123,10 @@ export const en = {
     'Use Default to create or edit images. For more options, open Workflow and choose Add workflows.',
   'settings.guide.referencesTitle': 'Add your references',
   'settings.guide.referencesBody':
-    'Attach an image and describe your changes. Each workspace keeps its references and each workflow its settings.',
+    'If you see References, attach an image. Each workspace keeps its references and each workflow its settings.',
   'settings.guide.outputTitle': 'Set the output',
   'settings.guide.outputBody':
-    'Choose size and background. For transparency, use Remove background if supported and PNG for soft edges.',
+    'Options vary. For transparency, use Remove background if supported and PNG for soft edges.',
   'settings.guide.reuseTitle': 'Find and reuse results',
   'settings.guide.reuseBody': 'Restore image settings from workspace history or the Library.',
   'settings.guide.filesLink': 'Output folders and filenames',

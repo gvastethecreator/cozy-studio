@@ -85,8 +85,8 @@ To add one later, open **Create → Workflow → Add workflows**. Use **Settings
 
 1. Choose **Make images → Sign in with ChatGPT** in the setup guide, or open **Settings → Providers** and choose **Sign in** on the ChatGPT row. Codex CLI is not required for this connection.
 2. Open **Create** and choose **Default** in the workflow picker.
-3. Write a prompt. To use an existing image, choose **Add → From the Library** under **References**. Choose **Add a style** to mix up to five styles.
-4. Check the provider and model in the Create footer, then select **Generate 1 image**.
+3. Write a prompt. If the provider supports **References**, choose **Add → From the Library** to use an existing image. Choose **Add a style** to mix up to five styles.
+4. Check the provider and, if shown, the model in the Create footer, then select **Generate 1 image**.
 5. Find the result in **Library** and in your images folder. Open the viewer to inspect the image, reuse its prompt or download it.
 
 The setup guide shows the images destination and what is still left to set up. If setup is blocked, see [Troubleshooting](docs/TROUBLESHOOTING.md) or ask an agent to use the [setup skill](skills/cozy-studio-setup/SKILL.md).

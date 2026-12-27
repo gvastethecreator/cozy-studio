@@ -3203,10 +3203,10 @@ export const es: Dictionary = {
     'Usa Predeterminado para crear o editar imágenes. Para ver más opciones, abre Flujo y elige Añadir flujos.',
   'settings.guide.referencesTitle': 'Añade tus referencias',
   'settings.guide.referencesBody':
-    'Adjunta una imagen y describe los cambios. Cada espacio conserva sus referencias y cada flujo sus ajustes.',
+    'Si ves Referencias, adjunta una imagen. Cada espacio conserva sus referencias y cada flujo sus ajustes.',
   'settings.guide.outputTitle': 'Define la salida',
   'settings.guide.outputBody':
-    'Elige tamaño y fondo. Para transparencia, usa Quitar fondo si está disponible y PNG para bordes suaves.',
+    'Las opciones varían. Para transparencia, usa Quitar fondo si se ofrece y PNG para bordes suaves.',
   'settings.guide.reuseTitle': 'Encuentra y reutiliza resultados',
   'settings.guide.reuseBody':
     'Recupera los ajustes desde el historial del espacio o la biblioteca.',

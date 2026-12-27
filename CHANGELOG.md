@@ -65,6 +65,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- The first-image guide explains which controls depend on your provider.
 - Create keeps references linked when an image moves to another workspace.
 - Compare drops images trashed in another tab even when a search hides them.
 - Edit area closes when its source is moved or trashed in another tab, keeping your draft.

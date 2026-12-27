@@ -6003,6 +6003,8 @@ export const en = {
   'server.job.googleMask': 'Nano Banana 3 hard-mask editing requires a lossless PNG mask.',
   'server.job.googleOpaque':
     'Nano Banana 3 hard-mask editing requires an opaque base image (transparent alpha pixels are not supported). Flatten the background first or run a prompt-guided edit without a mask.',
+  'server.job.googleMaskSize':
+    'Resize the base image to 512×512–2K (up to 8:1) or edit without a mask.',
   'server.job.googleDimensions':
     'Nano Banana 3 hard-mask editing requires a PNG mask matching the oriented base image dimensions.',
   'server.job.googleEditable':

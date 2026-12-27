@@ -6187,6 +6187,7 @@ export const es: Dictionary = {
     'Nano Banana 3. Para editar con máscara, usa una máscara PNG sin pérdida.',
   'server.job.googleOpaque':
     'Nano Banana 3. La imagen base debe ser opaca para editar con máscara. Acopla el fondo o edita sin máscara con una instrucción de texto.',
+  'server.job.googleMaskSize': 'Ajusta la imagen a 512×512–2K (hasta 8:1) o edita sin máscara.',
   'server.job.googleDimensions':
     'Nano Banana 3. La máscara PNG debe coincidir con las dimensiones de la imagen base tras aplicar su orientación.',
   'server.job.googleEditable':

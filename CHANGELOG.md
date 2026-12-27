@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- Nano Banana 3 checks the size of your picture before sending a masked edit.
 - Studio flags retired OpenAI image models before sending a request.
 - Studio respects provider requests to wait or stop retrying.
 - Studio waits for slow Replicate images without sending the request again.

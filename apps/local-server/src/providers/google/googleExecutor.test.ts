@@ -462,7 +462,7 @@ describe('google executor', () => {
 
   it('constructs hard-mask, upsampling and SVG requests using their documented native contracts', async () => {
     const png = await authoringSharp({
-      create: { width: 32, height: 32, channels: 3, background: 'white' },
+      create: { width: 512, height: 512, channels: 3, background: 'white' },
     })
       .png()
       .toBuffer();
@@ -506,6 +506,9 @@ describe('google executor', () => {
         model,
       ),
     ).rejects.toThrow('matching the oriented base image dimensions');
+    await expect(
+      createGoogleInteractionsRequestBody(masked.payload, masked.task, () => wrongSize, model),
+    ).rejects.toThrow('Resize the base image');
     const transparentBase = await authoringSharp({
       create: {
         width: 32,

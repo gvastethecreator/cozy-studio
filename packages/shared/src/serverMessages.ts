@@ -801,6 +801,7 @@ export type ServerMessageCode =
   | 'job.googleStatus'
   | 'job.googleMask'
   | 'job.googleOpaque'
+  | 'job.googleMaskSize'
   | 'job.googleDimensions'
   | 'job.googleEditable'
   | 'job.googleUpscale'

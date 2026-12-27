@@ -430,6 +430,17 @@ async function validateInteractionMask(base: InteractionImagePart, mask: Interac
       serverText('job.googleDimensions'),
     );
   }
+  // The 2K budget is measured in 32 px patches, not by the longest edge.
+  const patches = Math.ceil(width / 32) * Math.ceil(height / 32);
+  if (
+    width * height < 512 * 512 ||
+    patches > 4096 ||
+    Math.max(width, height) > 8 * Math.min(width, height)
+  )
+    throw withServerText(
+      new Error('Resize the base image to 512×512–2K (up to 8:1) or edit without a mask.'),
+      serverText('job.googleMaskSize'),
+    );
   const pixels = await maskImage.removeAlpha().toColourspace('b-w').raw().toBuffer();
   if (!pixels.some((value) => value > 127)) {
     throw withServerText(

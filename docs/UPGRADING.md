@@ -226,7 +226,7 @@ Beta 2 upgrades schema 47 (beta 1) or 25 (0.3.0) to 50. Studio saves a copy in `
 5. **Install beta 2 manually.** Follow [Update a portable ZIP](#update-a-portable-zip) or [Update a Git checkout](#update-a-git-checkout). Stop before the launch step until the user has confirmed the paths.
 6. **Start once** with the launcher or command in that procedure. Wait for startup to finish. Confirm `GET /api/health` returns `ok: true` and `storage.schemaVersion: 50`. Check the [installed version and folders](#check-after-the-update).
 7. **Reload the MCP connection.** Call `studio_status` and compare `server.dataFolder` with step 2 before any write. Repeat the workspace counts. Check for a new `*-schema-v47.sqlite` backup (or `*-schema-v25.sqlite` from 0.3.0) in `.studio/state/pre-migration/`.
-8. **Check workflows with the user.** Call `studio_recipes` to check installed owners, `enabled` and `mcp`. The user reviews and enables extensions. Have them open earlier runs in Create. Animation Sequence and Sprite Atlas are UI-only. Report missing runs or images and keep both backups.
+8. **Check workflows with the user.** Call `studio_recipes` to check installed owners, `enabled` and `mcp`. The user reviews and enables extensions. For Animation Sequence and Sprite Atlas, check `runOperations`. If available, list saved runs with `studio_plan_run` using only `workspaceId` and `recipeId`. Otherwise, ask the user to open the runs in Create. Report missing runs or images and keep both backups.
 
 ## MCP changes since 0.3.0
 

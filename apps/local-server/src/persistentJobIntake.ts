@@ -36,7 +36,8 @@ import {
 } from '../../../packages/shared/src/workspaceContracts';
 import type { publishEvent } from './events';
 import { checkUnclaimedWorkflow, type instructionWorkflow } from './extensions/host/workflowIntake';
-import type { RunApproval, RunJobList } from './extensions/host/workflowRuns';
+import type { readRunStep as readStep } from './db/jobs';
+import { ownerOf, type RunApproval } from './extensions/host/workflowRuns';
 import { validateManagedGenerationAssets } from './managedAssetPolicy';
 import { resolveEffectiveJobExecutionOptions } from './providerExecutionPolicy';
 import { resolveBootstrapProviderExecutionOptions } from './providers/providerExecutionDefaults';
@@ -125,7 +126,7 @@ export interface PersistentJobIntakeDependencies {
     workspaceId: string,
     model?: string | null,
   ) => Promise<{ issue: { code: string; message: string } | null; run?: RunApproval } | null>;
-  listRunJobs?: RunJobList;
+  readRunStep?: typeof readStep;
   runRetryGuard?: (job: Job) => Promise<(() => boolean) | undefined>;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
@@ -147,7 +148,18 @@ export interface PreparedPersistentJob {
   input: Parameters<PersistentJobIntakeDependencies['createJob']>[0];
   finalPrompt: string;
   runIsCurrent?: () => boolean;
+  stepConflict?: () => typeof STEP_CHANGED | typeof STEP_REVIEW | undefined;
 }
+const STEP_CHANGED = {
+  code: 'workflow_step_changed',
+  error: 'This step already has another request. Check its latest job in Jobs.',
+  errorText: serverText('job.stepChanged'),
+};
+const STEP_REVIEW = {
+  code: 'workflow_step_needs_review',
+  error: 'Review this step in Jobs before sending it again.',
+  errorText: serverText('job.stepReview'),
+};
 export const RUN_UNAVAILABLE = {
   code: 'workflow_unavailable',
   error: 'The workflow that owns this run is unavailable.',
@@ -281,7 +293,7 @@ export function createPersistentJobIntake({
   logJobCreated,
   enqueueJob,
   checkExtensionWorkflow = async () => null,
-  listRunJobs,
+  readRunStep,
   runRetryGuard,
   onJobsAccepted = async () => {},
   wildcards,
@@ -297,6 +309,22 @@ export function createPersistentJobIntake({
     readChatgptUsageStatus,
     readLiveModels: (providerId) => liveModelReaders[providerId]?.(),
   };
+
+  function stepConflict(jobs: ReturnType<typeof readStep>, retry?: Job) {
+    const latest = jobs[0];
+    if (jobs.some((job) => job.status === 'needs_review')) return STEP_REVIEW;
+    if (retry && latest && (latest.batchId ?? latest.id) !== (retry.batchId ?? retry.id))
+      return STEP_CHANGED;
+    if (
+      jobs.some(
+        (job) =>
+          (job.status === 'queued' || job.status === 'running') &&
+          !(retry?.batchId && retry.batchId === job.batchId && retry.id !== job.id),
+      )
+    )
+      return STEP_CHANGED;
+    return undefined;
+  }
 
   function resolveWorkspaceId(request: CreateJobRequest) {
     return normalizeWorkspaceId(
@@ -501,27 +529,13 @@ export function createPersistentJobIntake({
       };
     }
 
-    // The editor can reopen a blocked step with a fresh dispatch id after a restart.
     const item = sourceSpec?.recipeParams?.runItemId;
-    if (extensionWorkflow?.run && listRunJobs && typeof item === 'string') {
-      let after: string | undefined;
-      do {
-        const page = listRunJobs(extensionWorkflow.run.owner, after);
-        if (page.jobs.some((job) => job.runItemId === item && job.status === 'needs_review'))
-          return {
-            ok: false,
-            error: {
-              status: 409,
-              body: {
-                code: 'workflow_step_needs_review',
-                error: 'Review this step in Jobs before sending it again.',
-                errorText: serverText('job.stepReview'),
-              },
-            },
-          };
-        after = page.next ?? undefined;
-      } while (after);
-    }
+    const owner = extensionWorkflow?.run?.owner;
+    const readStepJobs =
+      owner && typeof item === 'string' && readRunStep ? () => readRunStep(owner, item) : undefined;
+    const previous = readStepJobs?.() ?? [];
+    const conflict = stepConflict(previous);
+    if (conflict) return { ok: false, error: { status: 409, body: conflict } };
     if (extensionWorkflow?.run?.singleDispatch) {
       const params = sourceSpec?.recipeParams;
       if (
@@ -777,6 +791,17 @@ export function createPersistentJobIntake({
     return {
       ok: true,
       prepared: {
+        stepConflict:
+          readStepJobs &&
+          (() => {
+            const jobs = readStepJobs();
+            return (
+              stepConflict(jobs) ??
+              (jobs[0]?.id !== previous[0]?.id || jobs[0]?.attempt !== previous[0]?.attempt
+                ? STEP_CHANGED
+                : undefined)
+            );
+          }),
         runIsCurrent: isExtensionProviderId(providerId)
           ? () => !!adapter?.envRuntime?.approvedKeysReady?.() && (!runGuard || runGuard())
           : runGuard,
@@ -830,6 +855,16 @@ export function createPersistentJobIntake({
     refreshWildcards,
     resolveWildcards,
     checkSpend,
+    retryConflict(jobs: Job[]) {
+      for (const job of jobs) {
+        const owner = ownerOf(job);
+        const item = job.sourceSpec?.recipeParams?.runItemId;
+        if (!owner || typeof item !== 'string') continue;
+        const conflict = stepConflict(readRunStep?.(owner, item) ?? [], job);
+        if (conflict) return conflict;
+      }
+      return undefined;
+    },
     async prepareRetry(jobs: Job[]) {
       const bound: Job[] = [];
       for (const job of jobs) {
@@ -877,6 +912,8 @@ export function createPersistentJobIntake({
       const { input, finalPrompt } = prepared.prepared;
       if (prepared.prepared.runIsCurrent?.() === false)
         return { ok: false, error: { status: 409, body: RUN_UNAVAILABLE } };
+      const conflict = prepared.prepared.stepConflict?.();
+      if (conflict) return { ok: false, error: { status: 409, body: conflict } };
       const job = createJob(input);
       const queuedJob =
         finalPrompt === input.prompt ? job : (updateJobFinalPrompt(job.id, finalPrompt) ?? job);

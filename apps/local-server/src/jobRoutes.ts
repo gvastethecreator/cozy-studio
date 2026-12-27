@@ -302,6 +302,8 @@ export function createJobRoutes(
 
     const canRetry = await persistentJobIntake.prepareRetry([job]);
     if (!canRetry()) return c.json(RUN_UNAVAILABLE, 409);
+    const conflict = !resumeRemoteExecution && persistentJobIntake.retryConflict([job]);
+    if (conflict) return c.json(conflict, 409);
     const updatedJob = requeueJob?.(jobId, {
       attempt: expectedAttempt ?? job.attempt ?? 1,
       status: job.status,

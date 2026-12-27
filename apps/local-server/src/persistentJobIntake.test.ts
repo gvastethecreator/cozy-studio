@@ -484,20 +484,10 @@ describe('persistentJobIntake', () => {
       }),
       checkExtensionWorkflow: async (spec) =>
         spec.recipeId === 'example' ? { issue: null, run } : null,
-      listRunJobs: (owner) => ({
-        jobs: [
-          {
-            ...owner,
-            id: 'prior',
-            runItemId: reviewItem,
-            attempt: 1,
-            status: 'needs_review',
-            providerId: 'chatgpt',
-            catalogId: null,
-          },
-        ],
-        next: null,
-      }),
+      readRunStep: (_, item) =>
+        item === reviewItem
+          ? [{ id: 'prior', batchId: null, attempt: 1, status: 'needs_review' }]
+          : [],
       readChatgptUsageStatus: async () => ({
         state: 'credits',
         windowPercentLeft: 0,
@@ -567,8 +557,10 @@ describe('persistentJobIntake', () => {
       error: { status: 409, body: { code: 'chatgpt_credits_confirmation_required' } },
     });
     expect(processReferences).toHaveBeenCalledTimes(2);
-    expect((await intake.prepareJob({ ...single, confirmCreditSpend: true }, batch)).ok).toBe(true);
+    const ready = await intake.prepareJob({ ...single, confirmCreditSpend: true }, batch);
+    expect(ready.ok && ready.prepared.stepConflict?.()).toBeUndefined();
     reviewItem = 'a';
+    expect(ready.ok && ready.prepared.stepConflict?.()?.code).toBe('workflow_step_needs_review');
     expect(await intake.prepareJob({ ...single, confirmCreditSpend: true }, batch)).toMatchObject({
       ok: false,
       error: { status: 409, body: { code: 'workflow_step_needs_review' } },

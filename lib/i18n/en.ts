@@ -6422,6 +6422,7 @@ export const en = {
     "ChatGPT reported a usage limit although the account shows credits. Check the account's credits in ChatGPT, then retry this job. {detail}",
   'server.job.exhausted':
     'ChatGPT usage and credits are used up. Wait for the reset or add ChatGPT credits, then retry this job. {detail}',
+  'server.job.stepChanged': 'This step already has another request. Check its latest job in Jobs.',
   'server.job.stepReview': 'Check this step in Jobs → To review before sending it again.',
   'server.job.extensionReview':
     'The extension may already have submitted this job. Review the result before creating a new request.',

@@ -150,6 +150,15 @@ export function createJobBatchRoutes({
     }
     if (prepared.some((item) => item.runIsCurrent?.() === false))
       return c.json(RUN_UNAVAILABLE, 409);
+    // No await between this check and the SQLite transaction. A different client
+    // may have submitted the same step while we were preparing the references.
+    for (const item of prepared) {
+      const conflict = item.stepConflict?.();
+      if (conflict) {
+        const existing = store.findAcceptedJobBatch(body.requestId, hash);
+        return existing ? c.json(existing) : c.json(conflict, 409);
+      }
+    }
     const result = store.createJobBatch(body.requestId, hash, prepared);
     // SQLite commits every member before the first worker can start.
     if (result.created) await intake.dispatchJobs(result.batch.jobs);
@@ -303,6 +312,8 @@ export function createJobBatchRoutes({
     }
     const canRetry = await intake.prepareRetry(precheckedFailed);
     if (!canRetry()) return c.json(RUN_UNAVAILABLE, 409);
+    const conflict = intake.retryConflict(precheckedFailed);
+    if (conflict) return c.json(conflict, 409);
     const checkedRequest: RetryJobBatchRequest = {
       ...request,
       items: precheckedFailed.map((job) => ({ jobId: job.id, attempt: job.attempt ?? 1 })),

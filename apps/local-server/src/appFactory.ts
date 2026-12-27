@@ -73,6 +73,7 @@ import {
   getJob,
   getJobStatus,
   listRunJobs,
+  readRunStep,
   listJobSummaries,
   markReviewJobFailed,
   readJobsSummary,
@@ -283,6 +284,7 @@ export interface StudioJobStore {
   getJob: typeof getJob;
   getJobStatus: typeof getJobStatus;
   listRunJobs?: typeof listRunJobs;
+  readRunStep?: typeof readRunStep;
   listJobSummaries: typeof listJobSummaries;
   readJobsSummary: typeof readJobsSummary;
 }
@@ -303,6 +305,7 @@ const defaultJobStore: StudioJobStore = {
   getJob,
   getJobStatus,
   listRunJobs,
+  readRunStep,
   listJobSummaries,
   readJobsSummary,
 };
@@ -1276,7 +1279,7 @@ export async function createStudioApp(
     instructionsFor: (id, spec) => instructionWorkflow(extensionHost, id, spec),
     checkExtensionWorkflow: (spec, workspaceId, model) =>
       checkExtensionWorkflowIntake(extensionHost, spec, workspaceId, model),
-    listRunJobs: jobStore.listRunJobs,
+    readRunStep: jobStore.readRunStep,
     runRetryGuard: extensionHost.runs.retryGuard,
     onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),
     wildcards: wildcardIndex,

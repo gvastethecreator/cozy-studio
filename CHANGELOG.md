@@ -52,6 +52,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Activity and recovery
 
+- Sending the same workflow step from two windows or retrying it while it runs no longer pays for it twice.
 - Activity groups each request on one card. Cancel the whole request or use **Edit** to reopen a failed one with its settings and references.
 - Jobs explain what to check when a provider refuses a prompt, needs payment or asks you to wait.
 - If a provider may have received a request but Studio lost the reply, check **To review** before you retry.

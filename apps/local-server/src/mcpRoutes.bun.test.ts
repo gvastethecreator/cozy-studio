@@ -751,6 +751,9 @@ describe('Wildcard collections', () => {
         weight: 3,
       });
       expect(index.getList('user.copy:colors')?.entries).toEqual([{ text: 'red', weight: 2 }]);
+      expect(index.getList('user.copy:scene')?.entries[0]?.text).toBe(
+        'a @{user.copy:sky} over __missing__',
+      );
       expect(index.getList('user.copy:sky')?.tags).toBe(true);
       const flowers = 'user.copy:nature/flowers';
       const search = async (q: string, offset: number) =>

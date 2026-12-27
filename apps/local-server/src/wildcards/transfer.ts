@@ -23,6 +23,8 @@ import {
 } from '../../../../packages/shared/src/wildcards/limits';
 import {
   convertForeignTokens,
+  parsePrompt,
+  serializeToken,
   hasWildcardPath,
 } from '../../../../packages/shared/src/wildcards/syntax';
 import { serverText, type ServerMessageCode } from '../../../../packages/shared/src/serverMessages';
@@ -161,6 +163,7 @@ function collectionFiles() {
   const paths = new Set<string>();
   let entries = 0;
   let bytes = 0;
+  let exportedSource: string | undefined;
   const store = (name: string, text: string) => {
     bytes += Buffer.byteLength(text);
     checkSize(bytes, WILDCARD_MAX_IMPORT_BYTES);
@@ -181,6 +184,8 @@ function collectionFiles() {
       const value = structuredData(text, false);
       if (!isRecord(value) || (value.lists !== undefined && !isRecord(value.lists)))
         invalid('Use an object for collection.json and its lists.', 'wildcard.structure');
+      if (typeof value.exportedSource === 'string' && value.exportedSource.startsWith('user.'))
+        exportedSource = value.exportedSource;
       store(META, text);
       return;
     }
@@ -224,12 +229,35 @@ function collectionFiles() {
       if (!found) unresolved += 1;
       return found;
     };
+    // A Studio ZIP already contains native calls. Only redirect its own lists.
+    function relink(text: string): string {
+      return parsePrompt(text)
+        .map((part) => {
+          if (part.type === 'choice') return '{' + relink(part.raw.slice(1, -1)) + '}';
+          if (
+            part.type !== 'token' ||
+            part.token.source !== exportedSource ||
+            !hasWildcardPath(known, part.token.path, part.token.folder)
+          )
+            return part.raw;
+          return serializeToken({ ...part.token, source });
+        })
+        .join('');
+    }
     for (const [name, text] of files) {
-      if (name === META || !/\.txt$/i.test(name) || !/__|<(?:wildcard|wc):/.test(text)) continue;
+      if (name === META || !/\.txt$/i.test(name)) continue;
+      if (
+        exportedSource
+          ? exportedSource === source || !text.includes('@{')
+          : !/__|<(?:wildcard|wc):/.test(text)
+      )
+        continue;
       let changed = false;
       const lines = text.split('\n').map((line) => {
-        const result = convertForeignTokens(line, isKnown, source);
-        if (!result.converted) return line;
+        const result = exportedSource
+          ? { text: relink(line), converted: 1 }
+          : convertForeignTokens(line, isKnown, source);
+        if (result.text === line) return line;
         // A longer line would be skipped as an entry; keep the original text then.
         if (result.text.trim().length > WILDCARD_MAX_ENTRY_CHARS) {
           unresolved += result.converted;
@@ -255,6 +283,18 @@ function collectionFiles() {
     files,
     add,
     link,
+    markExport(source: string, title: string) {
+      const raw = files.get(META);
+      const metadata = raw ? structuredData(raw, false) : { title };
+      if (!isRecord(metadata)) return;
+      const text = JSON.stringify({ ...metadata, exportedSource: source });
+      checkSize(Buffer.byteLength(text), WILDCARD_MAX_FILE_BYTES);
+      checkSize(
+        bytes + Buffer.byteLength(text) - Buffer.byteLength(raw ?? ''),
+        WILDCARD_MAX_IMPORT_BYTES,
+      );
+      files.set(META, text);
+    },
     totals() {
       if (!paths.size) invalid('No wildcard lists were found.', 'wildcard.noLists');
       return { listCount: paths.size, entryCount: entries };
@@ -452,13 +492,12 @@ export async function importWildcards(
 
 export async function exportWildcards(root: string, source: string) {
   if (!source.startsWith('user.')) invalid('Choose a user collection.');
-  const { folder } = userCollection(root, source);
+  const { folder, source: exportedSource } = userCollection(root, source);
   const collection = collectionFiles();
   await readFolder(folder, collection, true);
   collection.totals();
   const zip = new JSZip();
-  if (!collection.files.has(META))
-    collection.add(META, JSON.stringify({ title: path.basename(folder) }));
+  collection.markExport(exportedSource, path.basename(folder));
   for (const [name, text] of collection.files) zip.file(name, text, { createFolders: false });
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }

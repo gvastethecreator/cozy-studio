@@ -23,6 +23,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Reuse prompt and settings** keeps your exclusions separate from a style’s and restores the controls of your own ComfyUI workflow.
 - Reopen a wildcard template to edit it, or choose **Same picks** to keep the words that made the picture.
 - **Every combination** shows the total before you start and warns you if it exceeds 16 images.
+- Import a wildcard ZIP under a new name and its templates use the copied lists.
 - Search inside a wildcard list without leaving the prompt. You can also create a list, import one or copy the starter lists.
 - If a workflow needs another provider, Create offers one that can run it or shows you how to connect one.
 - Turning off a workflow keeps your draft on screen. Turn it back on to continue.

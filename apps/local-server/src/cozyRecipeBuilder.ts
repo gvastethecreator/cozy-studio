@@ -130,7 +130,7 @@ export function recipeStyles(
     }),
   );
   if (layered.length) return layered;
-  const single = style(readString(params?.presetId) ?? readString(stylePresetId), null, {
+  const single = style(readString(stylePresetId), null, {
     presetName: readString(params?.presetName),
   });
   return single ? [single] : [];
@@ -196,7 +196,14 @@ export function buildJobRecipe(
     negativePrompt: wildcards?.negativeTemplate ?? input.negativePrompt,
     recipeId: input.recipeId,
     controls: params ?? {},
-    styles: recipeStyles(params, spec?.stylePresetId, input.context.packVersions),
+    // A workflow's presetId can select a layout, not a Studio style.
+    styles: recipeStyles(
+      params,
+      !input.recipeId || input.recipeId === 'styles'
+        ? readString(params?.presetId) ?? spec?.stylePresetId
+        : spec?.stylePresetId,
+      input.context.packVersions,
+    ),
     aspectRatio: input.aspectRatio,
     imageSize: input.imageSize,
     background: spec?.output.background ?? null,

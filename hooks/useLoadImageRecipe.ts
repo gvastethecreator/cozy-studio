@@ -270,6 +270,9 @@ export async function buildImageRecipeRestorePlan(
   const restoredSlots: SelectedStyleSlot[] = [];
 
   for (const style of recipe.styles) {
+    // Older recipes also copied the workflow's own preset into an unscoped style.
+    if ((owner || recipe.workflow) && !style.packId && style.presetId === recipe.controls.presetId)
+      continue;
     if (restoredSlots.length >= MAX_STYLE_MIX_SLOTS) {
       missingStylePresets.add(style.presetName || style.presetId);
       continue;

@@ -98,6 +98,16 @@ describe('load recipe of a workflow extension', () => {
     );
     expect(equal?.config).toMatchObject({ recipeId: workflow.recipeId, recipeParams: controls });
     expect(equal?.warnings.workflow).toBeNull();
+    const layout = await buildImageRecipeRestorePlan(
+      inspection({
+        workflow: { ...saved, paramsVersion: 2 },
+        controls: { ...controls, presetId: 'layout' },
+        styles: [{ presetId: 'layout', packId: null }],
+      }),
+      config,
+      deps,
+    );
+    expect(layout?.warnings.missingStylePresets).toEqual([]);
     const partial = await buildImageRecipeRestorePlan(
       inspection({ workflow: { ...saved, paramsVersion: 2 }, controls: { ...controls, power: 5 } }),
       config,

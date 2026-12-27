@@ -39,6 +39,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Resolve open jobs before deleting a workspace. Studio checks before moving any pictures to the Trash.
 - Move pictures into a new workspace without leaving the Library. You can undo a move even after restarting Studio.
 - The Trash has its own selection. **Restore all** brings everything back, and **Undo** reverses that restore.
+- Reusing a workflow layout no longer reports a missing style.
 - Reusing a picture from the viewer takes you straight to Create.
 - When another tab moves or removes a picture, the viewer closes and the selection updates.
 - Use the arrow keys to move between pictures and Tab to reach the actions for your selection.

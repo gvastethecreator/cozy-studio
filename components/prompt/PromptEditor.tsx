@@ -504,7 +504,7 @@ export function PromptEditor({
         setActiveIndex((index) => (index + step + items.length) % items.length);
         return;
       }
-      if (event.key === 'Enter' || event.key === 'Tab') {
+      if (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) {
         event.preventDefault();
         // The rows still answer the previous keystrokes: inserting now would pick the wrong list.
         if (!resultsFresh) return;

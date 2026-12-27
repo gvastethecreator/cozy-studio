@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Shift+Tab leaves the prompt without inserting a wildcard suggestion.
 - Switching workspaces no longer shows the previous workspace’s images under the new name.
 - Opening Studio during an update waits for the replacement instead of opening the closing window.
 - Starting Studio twice at once opens one Library and one job queue.

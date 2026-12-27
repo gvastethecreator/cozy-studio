@@ -187,6 +187,7 @@ describe('File Move Log', () => {
     const database = testDb.current!;
     createWorkspaceInDb(database, { id: 'ws', name: 'Heroes' });
     createWorkspaceInDb(database, { id: 'other', name: 'Villains' });
+    expect(collectionFolderName('a'.repeat(59) + '🦊')).toBe('a'.repeat(59));
     expect(collectionFolderName('Characters/Heroes', ['characters-heroes'])).toBe(
       'Characters-Heroes-2',
     );

@@ -1,4 +1,4 @@
-import { promptFileSlug, styleFileSlug } from './outputLayout';
+import { promptFileSlug, styleFileSlug, truncatePathPart } from './outputLayout';
 import { serverText, withServerText } from './serverMessages';
 
 /**
@@ -216,9 +216,9 @@ export function cleanCatalogFileStem(value: string, separator: CatalogRenameSepa
     .replace(/\s+/g, ' ')
     .trim();
   // A token that read empty leaves two separators side by side.
-  stem = stem.replace(/([ _-])\1+/g, '$1').slice(0, MAX_CATALOG_RENAME_STEM);
+  stem = truncatePathPart(stem.replace(/([ _-])\1+/g, '$1'), MAX_CATALOG_RENAME_STEM);
   stem = stem.replace(/[. _-]+$/, '').replace(/^[. _-]+/, '');
-  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(stem)) stem = `_${stem}`;
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(stem)) stem = `_${stem}`;
   return stem;
 }
 

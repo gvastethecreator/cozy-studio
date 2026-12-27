@@ -80,14 +80,19 @@ export function styleFileSlug(styleName: string | null | undefined) {
     .replace(/[-+]+$/, '');
 }
 
+/** Windows limits count UTF-16 units. Keep both halves of an emoji together. */
+export function truncatePathPart(text: string, limit: number) {
+  return text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '');
+}
+
 export function cleanOutputPathPart(value: string | null | undefined, fallback: string) {
   let result = (value || fallback)
     .trim()
     .replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .replace(/^[. -]+|[. -]+$/g, '')
-    .slice(0, 120);
+    .replace(/^[. -]+|[. -]+$/g, '');
+  result = truncatePathPart(result, 120).replace(/[. -]+$/, '');
   if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(result)) result = `_${result}`;
   return result || fallback;
 }
@@ -99,13 +104,14 @@ const COLLECTION_FOLDER_LIMIT = 60;
  * `Personajes-Héroes`. A name already in `taken` (ignoring case) gets `-2`, `-3`...
  */
 export function collectionFolderName(name: string, taken: Iterable<string> = []) {
-  const trim = (value: string) => value.slice(0, COLLECTION_FOLDER_LIMIT).replace(/[. -]+$/, '');
+  const trim = (value: string, limit = COLLECTION_FOLDER_LIMIT) =>
+    truncatePathPart(value, limit).replace(/[. -]+$/, '');
   const base = trim(cleanOutputPathPart(name, 'collection')) || 'collection';
   const used = new Set([...taken].map((folder) => folder.toLowerCase()));
   if (!used.has(base.toLowerCase())) return base;
   for (let index = 2; ; index += 1) {
     const suffix = `-${index}`;
-    const candidate = `${trim(base.slice(0, COLLECTION_FOLDER_LIMIT - suffix.length))}${suffix}`;
+    const candidate = `${trim(base, COLLECTION_FOLDER_LIMIT - suffix.length)}${suffix}`;
     if (!used.has(candidate.toLowerCase())) return candidate;
   }
 }

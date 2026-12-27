@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { truncatePathPart } from '../../../packages/shared/src/outputLayout';
 import type { Database } from 'bun:sqlite';
 import { getDb } from './db/connection';
 import type { ExtensionHost } from './extensions/host/extensionHost';
@@ -152,8 +153,8 @@ function planRenames(input: CatalogRenameInput, database: Database): PlannedRena
       continue;
     }
     index += 1;
-    const title = (input.template ? stem : given!.trim().normalize('NFC')).slice(
-      0,
+    const title = truncatePathPart(
+      input.template ? stem : given!.trim().normalize('NFC'),
       MAX_CATALOG_TITLE_LENGTH,
     );
     const folder = path.dirname(image.filePath);
@@ -166,7 +167,7 @@ function planRenames(input: CatalogRenameInput, database: Database): PlannedRena
       const own = from.toLowerCase();
       for (let n = 2; taken.has(to.toLowerCase()) && to.toLowerCase() !== own; n += 1) {
         const suffix = `-${n}`;
-        to = `${stem.slice(0, MAX_CATALOG_RENAME_STEM - suffix.length)}${suffix}${ext}`;
+        to = `${truncatePathPart(stem, MAX_CATALOG_RENAME_STEM - suffix.length)}${suffix}${ext}`;
         suffixed = true;
       }
     }
@@ -342,7 +343,7 @@ export async function suggestCatalogImageNames(
     const { imageId, name } = (item ?? {}) as { imageId?: unknown; name?: unknown };
     if (typeof imageId !== 'string' || !asked.includes(imageId) || typeof name !== 'string')
       continue;
-    const trimmed = name.trim().slice(0, MAX_CATALOG_TITLE_LENGTH);
+    const trimmed = truncatePathPart(name.trim(), MAX_CATALOG_TITLE_LENGTH);
     if (trimmed) names[imageId] = trimmed;
   }
   return { extensionId: owner.id, names };

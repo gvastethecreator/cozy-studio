@@ -316,8 +316,13 @@ function storedGenerationConfig(config: Record<string, unknown> | null, prompt: 
   return JSON.stringify(prompt && config?.prompt === prompt ? { ...config, prompt: '' } : config);
 }
 
-// A finished generation can add a shared thumbnail between two purge slices.
+// A new image can share a thumbnail. Repair can also change a row already
+// counted by an in-progress purge, so a partial count must not outlive it.
 let thumbnailRevision = 0;
+
+export function invalidateThumbnailCounts() {
+  thumbnailRevision++;
+}
 
 export function registerCatalogImage(
   input: {
@@ -415,7 +420,7 @@ export function registerCatalogImage(
         contentSha256,
         input.dhash ?? null,
       );
-    if (input.thumbnailPath) thumbnailRevision++;
+    if (input.thumbnailPath) invalidateThumbnailCounts();
     if (input.model) insertCatalogModel(database, id, input.model, createdAt);
     recordCatalogTagUse(workspaceId, input.tags ?? [], database);
     if (input.collectionName) {
@@ -1707,10 +1712,8 @@ export async function purgeCatalogImage(
   batch: { thumbnailUses?: Map<string, number>; revision?: number } = {},
 ) {
   const database = getDb(db);
-  // Purges own the file queue. A new generation can append a row between
-  // pages, so walk through the last row before using the counts. Only a new
-  // thumbnail between deletions invalidates this batch's remaining counts.
-  if (!batch.thumbnailUses || batch.revision !== thumbnailRevision) {
+  while (!batch.thumbnailUses || batch.revision !== thumbnailRevision) {
+    const revision = thumbnailRevision;
     const uses = new Map<string, number>();
     const page = database.query<{ cursor: number; thumbnail_path: string | null }, [number]>(
       'SELECT rowid AS cursor, thumbnail_path FROM catalog_images WHERE rowid > ? ORDER BY rowid LIMIT 96',
@@ -1731,7 +1734,7 @@ export async function purgeCatalogImage(
       }
     }
     batch.thumbnailUses = uses;
-    batch.revision = thumbnailRevision;
+    batch.revision = revision;
   }
   const image = getCatalogImage(id, database);
   // A reference can restore this entry while the thumbnail count yields.

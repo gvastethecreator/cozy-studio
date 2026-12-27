@@ -34,6 +34,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Library and workspaces
 
+- Emptying the Trash keeps thumbnails that other pictures still use.
 - Add references in Create while Studio moves pictures or empties the Trash.
 - Keep browsing while Studio moves, renames or restores pictures. The status bar shows progress across tabs.
 - Large folder imports can finish without a timeout. Other tabs refresh their file lists too.

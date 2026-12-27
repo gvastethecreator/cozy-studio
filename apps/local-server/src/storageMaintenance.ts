@@ -22,7 +22,7 @@ import { catalogUntaggedClause } from './catalogUntaggedClause';
 import { backfillContentHashes } from './contentIdentity';
 import { resolveLibraryPathFromRoot } from './library';
 import { computeImageDHash } from './catalogDHash';
-import { createDuplicateMetadataReader } from './catalog';
+import { createDuplicateMetadataReader, invalidateThumbnailCounts } from './catalog';
 import {
   PAYLOAD_FIELDS,
   formatBytes,
@@ -500,6 +500,7 @@ export async function backfillMissingThumbnails(
         row.filePath,
       );
       if (!updated) continue;
+      invalidateThumbnailCounts();
       updateAssets?.run(thumbnailPath, row.filePath);
       wroteRows += 1;
     } catch {

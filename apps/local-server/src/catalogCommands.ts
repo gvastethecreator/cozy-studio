@@ -103,6 +103,8 @@ export function createCatalogCommands({
       try {
         const image = await run(id);
         if (!image) {
+          // Adding the same reference can restore a Trash entry between slices.
+          if (action === 'purge' && getCatalogImage(id)?.isDeleted === false) continue;
           failed.push({ id, reason: 'not_found' });
           continue;
         }

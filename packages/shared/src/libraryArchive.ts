@@ -53,10 +53,12 @@ export function portableParameter(value: unknown, depth = 0): unknown {
   );
 }
 
+export const LOCAL_REFERENCE_PREFIX = `\n\n${LOCAL_REFERENCE_HEADER}\n1. Reference image: `;
+
 // Catalog prompts can include the instructions Studio appended for a local provider.
 // A workspace archive must not carry the absolute paths of its inputs.
 export function portablePrompt(prompt: string) {
-  const start = prompt.lastIndexOf(`\n\n${LOCAL_REFERENCE_HEADER}\n1. Reference image: `);
+  const start = prompt.lastIndexOf(LOCAL_REFERENCE_PREFIX);
   return start === -1 ? prompt : prompt.slice(0, start);
 }
 

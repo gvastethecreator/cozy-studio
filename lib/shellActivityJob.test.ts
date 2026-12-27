@@ -1,3 +1,4 @@
+import { LOCAL_REFERENCE_PREFIX } from '../packages/shared/src/libraryArchive';
 import { describe, expect, it } from 'vitest';
 
 import { createGenerationTaskSpec, type Job, type JobSummary } from '../packages/shared/src';
@@ -37,7 +38,10 @@ function createJob(overrides: Partial<Job> = {}): Job {
 
 describe('shellActivityJob', () => {
   it('projects full jobs and summaries into compact shell activity jobs', () => {
-    const full = toShellActivityJob(createJob(), 'backend_event');
+    const full = toShellActivityJob(
+      createJob({ finalPromptUsed: `final prompt${LOCAL_REFERENCE_PREFIX}input.png` }),
+      'backend_event',
+    );
     const job = createJob();
     const summaryJob: JobSummary = {
       id: job.id,

@@ -1,3 +1,4 @@
+import { portablePrompt } from '../packages/shared/src/libraryArchive';
 import type { Job, JobSummary } from '../packages/shared/src';
 import { parsePromptTransport } from '../packages/shared/src/promptTransport';
 import type { AspectRatio } from '../types';
@@ -33,7 +34,9 @@ function readPromptPreview(job: Job | JobSummary) {
     return job.promptPreview.trim();
   }
   const fullJob = job as Job;
-  return (fullJob.finalPromptUsed || fullJob.originalPrompt || '').trim().slice(0, 160);
+  return portablePrompt(fullJob.finalPromptUsed || fullJob.originalPrompt || '')
+    .trim()
+    .slice(0, 160);
 }
 
 function readMetadataString(value: unknown, key: string) {

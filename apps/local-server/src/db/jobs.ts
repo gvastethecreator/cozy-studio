@@ -1,3 +1,7 @@
+import {
+  LOCAL_REFERENCE_PREFIX,
+  portablePrompt,
+} from '../../../../packages/shared/src/libraryArchive';
 import { imageWaitFields, waitingForSpace } from '../imageSaveWait';
 import { missingEditInput, missingEditMessage } from '../../../../packages/shared/src/jobBatches';
 import type { Database } from 'bun:sqlite';
@@ -64,7 +68,8 @@ function nullableString(value: unknown) {
   return typeof value === 'string' ? value : null;
 }
 
-// The list queries read one character past the limit, so a cut prompt gets its ellipsis here.
+// Read enough to recognize a reference block even when it starts at the preview limit.
+const PROMPT_PREVIEW_READ = 161 + LOCAL_REFERENCE_PREFIX.length;
 function createPromptPreview(value: string | null | undefined, limit = 160) {
   const text = (value ?? '').trim();
   if (text.length <= limit) return text;
@@ -173,7 +178,7 @@ export function mapJobSummaryRow(row: Record<string, unknown>): JobSummary {
     updatedAt: String(row.updated_at),
     ...imageWaitFields(String(row.id), row.status),
     completedAt: nullableString(row.completed_at),
-    promptPreview: createPromptPreview(nullableString(row.prompt_preview)),
+    promptPreview: createPromptPreview(portablePrompt(nullableString(row.prompt_preview) ?? '')),
   };
 }
 
@@ -591,7 +596,7 @@ export function getJobStatus(id: string, db?: Database) {
 export const JOB_SUMMARY_COLUMNS = `id, attempt, attempt_queued_at, workspace_id, recipe_id, batch_id, aspect_ratio,
   kind, provider_id, status, execution_json, remote_execution_json,
   json_extract(finalization_outputs_json, '$.outputIndex') AS finalization_output_index,
-  substr(COALESCE(NULLIF(trim(final_prompt_used), ''), original_prompt, ''), 1, 161) AS prompt_preview,
+  substr(COALESCE(NULLIF(trim(final_prompt_used), ''), original_prompt, ''), 1, ${PROMPT_PREVIEW_READ}) AS prompt_preview,
   error, ${JOB_ERROR_TEXT}, created_at, updated_at, completed_at`;
 const OPEN_JOB_SQL = "status IN ('queued', 'running', 'needs_review')";
 // Unary `+` keeps the planner off the status index: history is most of the table, so walking
@@ -710,7 +715,7 @@ const JOBS_SUMMARY_FAILURE_WINDOW_MS = 24 * 60 * 60 * 1000;
 const JOBS_SUMMARY_LONG_RUNNING_MS = 30 * 60 * 1000;
 const JOBS_SUMMARY_COLUMNS = `jobs.id, jobs.batch_id, jobs.workspace_id, jobs.provider_id, jobs.status,
   jobs.error, jobs.updated_at, COALESCE(workspaces.name, jobs.workspace_id) AS workspace_name,
-  substr(COALESCE(NULLIF(trim(jobs.final_prompt_used), ''), jobs.original_prompt, ''), 1, 161) AS prompt_preview`;
+  substr(COALESCE(NULLIF(trim(jobs.final_prompt_used), ''), jobs.original_prompt, ''), 1, ${PROMPT_PREVIEW_READ}) AS prompt_preview`;
 const JOBS_SUMMARY_FROM = 'jobs LEFT JOIN workspaces ON jobs.workspace_id = workspaces.id';
 
 interface JobsSummaryRow {
@@ -747,7 +752,7 @@ function groupJobsSummaryRows(rows: JobsSummaryRow[]) {
           workspaceId,
           workspaceName: newest.workspace_name ?? workspaceId,
           providerId: newest.provider_id,
-          promptPreview: createPromptPreview(newest.prompt_preview),
+          promptPreview: createPromptPreview(portablePrompt(newest.prompt_preview ?? '')),
           updatedAt: newest.updated_at,
         },
       };

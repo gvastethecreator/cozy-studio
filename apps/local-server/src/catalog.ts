@@ -1,3 +1,4 @@
+import { portablePrompt } from '../../../packages/shared/src/libraryArchive';
 import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { getLibraryForFilePath } from './libraries';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -211,6 +212,7 @@ function mapCatalogImage(
   } = {},
 ): CatalogImage {
   const summary = options.summary === true;
+  const prompt = row.prompt ? portablePrompt(row.prompt) : row.prompt;
   const importedFrom = readImportSource(row.import_source);
   const providerModel = summary ? readCatalogProviderModel(row.provider_id, row) : undefined;
   return {
@@ -230,10 +232,7 @@ function mapCatalogImage(
         : row.thumbnail_path
           ? existsSync(row.thumbnail_path)
           : false,
-    prompt:
-      summary && typeof row.prompt === 'string' && row.prompt.length > 240
-        ? `${row.prompt.slice(0, 240)}…`
-        : row.prompt,
+    prompt: summary && prompt?.length > 240 ? `${prompt.slice(0, 240)}…` : prompt,
     negativePrompt: summary ? null : row.negative_prompt,
     aspectRatio: row.aspect_ratio,
     imageSize: row.image_size,
@@ -287,7 +286,8 @@ function readGenerationConfig(row: any, options: { db?: Database; skipFileChecks
   const config = parseJson<Record<string, unknown> | null>(row.generation_config, null);
   // Local search data never travels in catalog responses, recipes or archive manifests.
   if (config?.wildcardIndex !== undefined) delete config.wildcardIndex;
-  if (config?.prompt === '' && typeof row.prompt === 'string') config.prompt = row.prompt;
+  if (config?.prompt === '' && typeof row.prompt === 'string')
+    config.prompt = portablePrompt(row.prompt);
   // Jobs keep local paths. The viewer needs a URL for the Library that owns each
   // input, which can differ from the Library holding the generated result.
   if (!options.skipFileChecks && Array.isArray(config?.attachments)) {

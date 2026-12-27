@@ -57,9 +57,15 @@ describe('provider dispatch hold', () => {
       queue.run('pending');
       queue.run('saving');
       db.run("UPDATE jobs SET status='running' WHERE id='saving'");
+      queue.run('saved');
+      db.run(
+        "UPDATE jobs SET status='running', finalization_state='moving_asset' WHERE id='saved'",
+      );
       trackImageWriter('saving', () => {});
+      trackImageWriter('saved', () => {});
       try {
         protectReturnedImage('saving');
+        protectReturnedImage('saved');
         holdImageWriter('saving', true);
         releaseImageWriter('saving', () => getJob('saving', db)?.status);
         db.run(
@@ -67,10 +73,13 @@ describe('provider dispatch hold', () => {
         );
         expect(() => recoverStartupQueue(db, file)).toThrow('disk full');
         db.run('DROP TRIGGER full_disk');
-        expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);
+        const scheduled = recoverStartupQueue(db, file).map((job) => job.id);
+        expect(scheduled.toSorted()).toEqual(['pending', 'saved']);
+        db.run("UPDATE jobs SET status='succeeded' WHERE id='saved'");
         expect(getJob('saving', db)?.status).toBe('needs_review');
       } finally {
         releaseImageWriter('saving', () => getJob('saving', db)?.status);
+        releaseImageWriter('saved', () => getJob('saved', db)?.status);
       }
       const backup = getSettingValue('queueStartupStamp', db)!;
       expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);

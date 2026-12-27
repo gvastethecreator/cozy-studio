@@ -66,8 +66,10 @@ export function recoverStartupQueue(db: Database, databasePath: string) {
 
       const scheduled = jobs.filter((job) => {
         // Finalization uses an existing local file and never contacts a provider.
+        // The checkpoint exists only once every returned image is on disk.
+        if (job.finalization) return true;
         const unsaved = interrupted?.has(job.id);
-        if (!unsaved && (job.finalization || interrupted)) return true;
+        if (interrupted && !unsaved) return true;
         const message = unsaved
           ? 'Save unconfirmed. Check the provider’s history before retrying.'
           : 'Studio could not verify this queue after a restart or restore. Check for an existing result before retrying.';

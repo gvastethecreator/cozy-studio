@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_CATALOG_TITLE_LENGTH } from './catalogRename';
 import { LOCAL_REFERENCE_HEADER } from './promptTransport';
 import { validateCatalogTags, validateTagColor } from './catalogTags';
 import {
@@ -19,9 +20,10 @@ export const LIBRARY_ARCHIVE_FORMAT = 'cozy-studio.library';
  * Version 2 adds the workspace's linked styles; version 3 adds the workspace accent and emoji;
  * version 4 adds 3D models (`models/<sha256>.glb`, ADR 0023). Import reads every version. Bump the
  * version whenever the strict manifest gains a key, so an older build reports a version mismatch
- * instead of rejecting an unknown key. Export writes version 4 only when an image has a model.
+ * instead of rejecting an unknown key. Version 5 preserves image titles. Export uses the oldest sufficient version since v3.
  */
-export const LIBRARY_ARCHIVE_VERSION = 4;
+export const LIBRARY_ARCHIVE_VERSION = 5;
+export const LIBRARY_ARCHIVE_MODEL_VERSION = 4;
 export const LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS = 3;
 export const LIBRARY_ARCHIVE_MODEL_PATH = /^models\/[0-9a-f]{64}\.glb$/;
 /** The Model Store limit (ADR 0023). */
@@ -129,6 +131,7 @@ export const libraryArchiveManifest = z
       z.literal(1),
       z.literal(2),
       z.literal(LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS),
+      z.literal(LIBRARY_ARCHIVE_MODEL_VERSION),
       z.literal(LIBRARY_ARCHIVE_VERSION),
     ]),
     exportedAt: z.iso.datetime(),
@@ -185,6 +188,7 @@ export const libraryArchiveManifest = z
           mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
           width: z.number().int().positive().nullable(),
           height: z.number().int().positive().nullable(),
+          title: z.string().min(1).max(MAX_CATALOG_TITLE_LENGTH).optional(),
           prompt: text,
           negativePrompt: text,
           aspectRatio: shortText,
@@ -232,7 +236,12 @@ export const libraryArchiveManifest = z
       manifest.collections.map((collection) => fold(collection.name)),
       'collection',
     );
-    if (manifest.version < LIBRARY_ARCHIVE_VERSION && manifest.images.some((image) => image.model))
+    if (manifest.version < LIBRARY_ARCHIVE_VERSION && manifest.images.some((image) => image.title))
+      ctx.addIssue({ code: 'custom', message: 'Image titles need archive version 5.' });
+    if (
+      manifest.version < LIBRARY_ARCHIVE_MODEL_VERSION &&
+      manifest.images.some((image) => image.model)
+    )
       ctx.addIssue({ code: 'custom', message: '3D models need archive version 4.' });
     const ids = new Set([...manifest.images, ...manifest.missing].map((image) => image.id));
     if (manifest.collections.some((collection) => collection.rule && collection.imageIds.length)) {

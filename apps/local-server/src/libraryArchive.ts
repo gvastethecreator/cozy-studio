@@ -9,6 +9,7 @@ import studioPackage from '../../../package.json';
 import {
   LIBRARY_ARCHIVE_FORMAT,
   LIBRARY_ARCHIVE_VERSION,
+  LIBRARY_ARCHIVE_MODEL_VERSION,
   LIBRARY_ARCHIVE_MAX_BYTES,
   LIBRARY_ARCHIVE_IMAGE_PATH,
   LIBRARY_ARCHIVE_MODEL_MAX_BYTES,
@@ -132,6 +133,7 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
     }
     images.push({
       ...portableImageMetadata(row),
+      ...(row.title && { title: row.title }),
       id,
       file,
       mimeType,
@@ -140,8 +142,11 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
   }
   const manifest = libraryArchiveManifest.parse({
     format: LIBRARY_ARCHIVE_FORMAT,
-    // Older Studios still read an archive without models.
-    version: modelFiles.size ? LIBRARY_ARCHIVE_VERSION : LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS,
+    version: images.some((image) => image.title)
+      ? LIBRARY_ARCHIVE_VERSION
+      : modelFiles.size
+        ? LIBRARY_ARCHIVE_MODEL_VERSION
+        : LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS,
     exportedAt: new Date().toISOString(),
     studioVersion: studioPackage.version,
     workspace: {
@@ -463,6 +468,10 @@ export async function importLibraryArchive(
           },
           database,
         );
+        if (image.title)
+          database
+            .query('UPDATE catalog_images SET title = ? WHERE id = ?')
+            .run(image.title, row.id);
         imageIds.set(image.id, row.id);
         if (elsewhere?.kind === 'other_workspace') {
           duplicates.push({

@@ -125,7 +125,7 @@ A `model_generate` job takes one input image and an optional prompt. Workflows r
 
 The worker checkpoints the staged file alongside its preview. The finalizer checks the file and stores it by SHA-256 in `.studio/models/`. A single transaction registers the Catalog Entry and its Model Attachment. The Library uses the preview and loads the model on demand. With `catalog.read`, an extension view can read model statistics through `host.catalog.detail(id)`. Only Studio manages files in the Model Store.
 
-Library Archives with models use version 4 and include each distinct GLB once. Archives without models stay at version 3. See [ADR 0023](adr/0023-3d-model-attachments.md) for recovery, purge and import rules.
+Library Archives with image titles use version 5. Without titles, exports use version 4 for models and version 3 otherwise. Each distinct GLB appears once. See [ADR 0023](adr/0023-3d-model-attachments.md) for recovery, purge and import rules.
 
 ## Jobs and batches
 

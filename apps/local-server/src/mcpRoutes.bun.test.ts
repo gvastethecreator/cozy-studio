@@ -1049,7 +1049,8 @@ describe('Library archives', () => {
         batchId: 'variant-batch',
         generationConfig: { prompt: 'A rival', recipeParams: { layout: 'solo' } },
       };
-      manifest.images.push(repeat, variant);
+      manifest.version = 5;
+      manifest.images.push(repeat, { ...variant, title: 'Árbol 🌳' });
       manifest.collections.push({
         name: 'Variants',
         emoji: null,
@@ -1073,6 +1074,7 @@ describe('Library archives', () => {
       const other = getCatalogImage(members.find((item) => !item.isFavorite)!.id, database)!;
       expect(kept).toMatchObject({ prompt: 'A boss', tags: ['boss'] });
       expect(other).toMatchObject({
+        title: 'Árbol 🌳',
         prompt: 'A rival',
         tags: ['rival'],
         recipeId: 'portrait',

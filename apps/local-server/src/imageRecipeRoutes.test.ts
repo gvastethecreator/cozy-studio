@@ -79,7 +79,7 @@ describe('imageRecipeRoutes', () => {
       negativePrompt: 'blurry',
       model: 'fixture-model',
       recipeId: 'example.fixture-workflow/sketch',
-      workflow: { extensionId: 'example.fixture-workflow', version: '1.0.0', paramsVersion: 1 },
+      workflow: null,
       aspectRatio: '16:9',
       imageSize: '2K',
       styles: [

@@ -34,6 +34,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Library and workspaces
 
+- Keep browsing while Studio moves, renames or restores pictures. The status bar shows progress across tabs.
 - Large folder imports can finish without a timeout. Other tabs refresh their file lists too.
 - Undoing a rename keeps each title with its file even if Studio closes halfway through.
 - When you move or copy the Library, Settings follows the output folder inside it.

@@ -1,7 +1,9 @@
 import { QueuePanel } from './lazyPanels';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CatalogProgress } from '../../packages/shared/src';
+import { createStudioEventStream } from '../../services/studioEventSource';
 import {
   IconAlertTriangle as ReviewIcon,
   IconAlertTriangleFilled as AlertTriangle,
@@ -325,6 +327,21 @@ export function StudioStatusBar({
   updateState: updateStateProp,
 }: StudioStatusBarProps) {
   const { t: translate } = useT();
+  const [files, setFiles] = useState<CatalogProgress | null>(null);
+  useEffect(() => {
+    const stream = createStudioEventStream();
+    const off = stream.onEvent?.((event) => {
+      if (event.type === 'catalog.progress') setFiles(event.payload as CatalogProgress | null);
+    });
+    const disconnect = stream.onConnectionChange((connected) => {
+      if (!connected) setFiles(null);
+    });
+    return () => {
+      off?.();
+      disconnect();
+      stream.close();
+    };
+  }, []);
   const barRef = useRef<HTMLElement>(null);
   const hidden = useFitSteps(barRef, FIT_STEPS);
   const compact = hidden.includes('labels');
@@ -469,7 +486,7 @@ export function StudioStatusBar({
             </Button>
           ) : null}
         </div>
-      ) : imageHistory && projection.catalogText ? (
+      ) : !files && imageHistory && projection.catalogText ? (
         <div className="studio-status-image-history studio-status-group-start" data-fit="count">
           <span role="status">{projection.catalogText}</span>
           {imageHistory.error && (
@@ -489,6 +506,15 @@ export function StudioStatusBar({
         </div>
       ) : null}
 
+      {files && (
+        <span
+          role="status"
+          className="studio-status-image-history studio-status-group-start text-accent-ink"
+        >
+          {translate(`statusBar.files.${files.action}`)} {files.done}
+          {files.total !== undefined && `/${files.total}`}
+        </span>
+      )}
       <div className="studio-status-spacer" />
 
       <span aria-live="polite" aria-atomic="true" className="sr-only">

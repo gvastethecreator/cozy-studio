@@ -16,6 +16,7 @@ import {
 } from '../../../../../packages/shared/src/extensionApi/workflowLabels';
 import type { WorkflowLabelStore } from '../../workflowLabelStore';
 import { existsSync, statSync } from 'node:fs';
+import { migrateWizardOrganizerPlans } from './organizerPlanMigration';
 import { createHash, randomBytes } from 'node:crypto';
 import { createExtensionRuns, validRunId, type RunJobList } from './workflowRuns';
 import { migrateWorkflowRuns, type MigratedWorkflowId } from './workflowRunMigration';
@@ -1207,7 +1208,22 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       async beforeStart() {
         // The approval covers the files on disk now, also when a child starts again later.
         if (evaluated.origin === 'installed') await filesHash(evaluated.installed, true);
-        await requireActive(evaluated.installed);
+        const active = await requireActive(evaluated.installed);
+        if (
+          dataDir &&
+          manifest.id === 'cozy.organizer' &&
+          (active.official || active.origin === 'dev')
+        ) {
+          try {
+            migrateWizardOrganizerPlans(dataDir);
+          } catch (error) {
+            options.log(
+              'error',
+              '[cozy.organizer] Could not move Wizard plans. Will retry next start. ' +
+                String(error),
+            );
+          }
+        }
       },
       onExit: () => {
         if (supervisors.get(manifest.id)?.supervisor === supervisor)

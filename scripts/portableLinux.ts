@@ -143,7 +143,8 @@ async function probeServer(library: string, cwd?: string) {
 }
 
 // A restart keeps the same Library and often the same port. As in the updater,
-// only a different instance can confirm that the hand-off finished.
+// only a different instance can confirm that the hand-off finished. A download can take
+// minutes and its page shows the progress, so it opens at once.
 export async function answeringServer(library: string, cwd?: string) {
   const deadline = Date.now() + 35_000;
   let server = await probeServer(library, cwd);
@@ -151,10 +152,9 @@ export async function answeringServer(library: string, cwd?: string) {
   if (!server) return;
   for (;;) {
     if (server?.phase === 'restarting') retiring = server.instanceId;
-    if (server && server.phase !== 'updating' && (!retiring || server.instanceId !== retiring))
-      return server.url;
+    if (server && (!retiring || server.instanceId !== retiring)) return server.url;
     if (Date.now() >= deadline)
-      throw new Error('Studio is updating or restarting. Wait a moment and open it again.');
+      throw new Error('Studio is restarting. Wait a moment and open it again.');
     await new Promise((resolve) => setTimeout(resolve, 250));
     server = await probeServer(library, cwd);
   }

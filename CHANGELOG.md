@@ -71,7 +71,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Activity and Settings open sooner when you point to their buttons or reach them with the keyboard.
 - Shift+Tab leaves the prompt without inserting a wildcard suggestion.
 - Switching workspaces no longer shows the previous workspace’s images under the new name.
-- Opening Studio during an update waits for the replacement instead of opening the closing window.
+- Opening Studio while it restarts after an update waits for the new one instead of opening the closing window.
 - Starting Studio twice at once opens one Library and one job queue.
 - The keyboard focus ring stays visible inside Library thumbnails.
 - Tab reaches selection actions without stepping through every image. Use the arrow keys to move between images.

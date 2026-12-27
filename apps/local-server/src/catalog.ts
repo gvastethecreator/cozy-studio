@@ -39,7 +39,13 @@ import {
   type CatalogModelInput,
 } from './catalogModels';
 import { currentModelStorePath } from './models/modelStore';
-import { beginFilePurge, beginFileMove, finishFileMove, moveFileOnDisk } from './catalogFileMoves';
+import {
+  beginFilePurge,
+  beginFileMove,
+  deletePurgedEntry,
+  finishFileMove,
+  moveFileOnDisk,
+} from './catalogFileMoves';
 import { MAX_CATALOG_TAGS, parseCatalogSearch } from '../../../packages/shared/src/catalogTags';
 import {
   parseCatalogSmartRule,
@@ -1663,7 +1669,7 @@ export function purgeCatalogImage(id: string, db?: Database) {
   const model = getCatalogModel(id, database);
   // The attachment row goes with the entry through ON DELETE CASCADE.
   database.transaction(() => {
-    database.query('DELETE FROM catalog_images WHERE id = ?').run(id);
+    deletePurgedEntry(database, id, image.filePath);
     if (purgeId !== undefined) finishFileMove(purgeId, 'done', database);
   })();
   // The Model Store file goes only when no other entry names it (ADR 0023).

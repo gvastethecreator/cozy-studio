@@ -1,5 +1,5 @@
 import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   constants,
@@ -234,6 +234,38 @@ function restoreTitles(operationId: string, database: Database) {
   return count;
 }
 
+// Called inside the same transaction on a normal purge and on recovery after unlink.
+export function deletePurgedEntry(db: Database, id: string, file: string) {
+  const row = db
+    .query<
+      {
+        job_id: string | null;
+        root: string;
+        deleted_from_path: string | null;
+        source: string | null;
+        relative: string | null;
+      },
+      [string, string]
+    >(`SELECT job_id, libraries.path AS root, deleted_from_path,
+    CASE WHEN json_valid(generation_config) THEN json_extract(generation_config, '$.importedFromExternalOutputSource.sourceId') END AS source,
+    CASE WHEN json_valid(generation_config) THEN json_extract(generation_config, '$.importedFromExternalOutputSource.relativePath') END AS relative
+    FROM catalog_images JOIN libraries ON libraries.id = library_id
+    WHERE catalog_images.id = ? AND is_deleted = 1 AND file_path = ?`)
+    .get(id, file);
+  if (!row) return;
+  if (row.source && row.relative)
+    db.query(
+      'DELETE FROM external_import_index WHERE source_id = ? AND relative_path = ? AND catalog_image_id = ?',
+    ).run(row.source, row.relative, id);
+  // Job assets still name the original file while it is in Trash. A job can have several outputs.
+  if (row.job_id && row.deleted_from_path)
+    db.query('DELETE FROM assets WHERE job_id = ? AND file_path = ?').run(
+      row.job_id,
+      resolve(row.root, row.deleted_from_path),
+    );
+  db.query('DELETE FROM catalog_images WHERE id = ?').run(id);
+}
+
 /** A purge has no destination. Record intent before unlinking the last copy. */
 export function beginFilePurge(imageId: string, filePath: string, db: Database) {
   return Number(
@@ -289,10 +321,7 @@ export function recoverCatalogFileMoves(db?: Database): FileMoveRecoveryResult {
       const present = lstatSync(purge.from_path, { throwIfNoEntry: false });
       if (!present && !lstatSync(dirname(purge.from_path)).isDirectory()) continue;
       database.transaction(() => {
-        if (!present)
-          database
-            .query('DELETE FROM catalog_images WHERE id = ? AND is_deleted = 1 AND file_path = ?')
-            .run(purge.image_id, purge.from_path);
+        if (!present) deletePurgedEntry(database, purge.image_id, purge.from_path);
         finishFileMove(purge.id, present ? 'rolled_back' : 'done', database);
       })();
     } catch {

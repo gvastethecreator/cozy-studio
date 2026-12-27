@@ -222,7 +222,8 @@ function recover(db: Database, library: Library, file: string, own = false) {
         warn(
           'An import stopped before all its writes were confirmed. Studio leaves unconfirmed paths alone.',
         );
-      const used = references(db);
+      // The scan reads every job and image row, so skip it when nothing was written.
+      const used = files.length ? references(db) : new Set<string>();
       for (const entry of files) {
         const target = path.join(root, entry.file);
         if (identity(stat(path.dirname(target))) !== entry.parent)

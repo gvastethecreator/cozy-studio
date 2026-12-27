@@ -491,7 +491,7 @@ export function createReleaseUpdates({
     error: null,
   };
   let pending: Promise<void> | null = null;
-  let assetUrl: string | null = null;
+  let download: { url: string; size: number } | null = null;
   // Each check starts a new generation, so a slow download never fills in a later check's status.
   let showcaseRun = 0;
   function blocker() {
@@ -536,7 +536,7 @@ export function createReleaseUpdates({
     state.latestVersion = null;
     state.behind = 0;
     if (withNotes) dropTargetDetails();
-    assetUrl = null;
+    download = null;
     const release = await readPublishedStudioRelease(fetchImpl, current.version, withNotes);
     if (!release) {
       state.checkedAt = new Date().toISOString();
@@ -562,7 +562,7 @@ export function createReleaseUpdates({
         new Error('The Studio release download must use HTTPS.'),
         serverText('update.https'),
       );
-    assetUrl = url.href;
+    download = { url: url.href, size: asset.size };
     state.latestVersion = release.version;
     if (withNotes) {
       state.releaseNotes = release.notes;
@@ -648,10 +648,16 @@ export function createReleaseUpdates({
           serverText('update.current'),
         );
       assertUnblocked(force);
+      const { url, size } = download!;
       const bytes = await readResponse(
-        await fetchImpl(assetUrl!, { signal: AbortSignal.timeout(300_000) }).catch(unreachable),
-        MAX_DOWNLOAD_BYTES,
+        await fetchImpl(url, { signal: AbortSignal.timeout(300_000) }).catch(unreachable),
+        size,
       );
+      if (bytes.length !== size)
+        throw withServerText(
+          new Error('The Studio release download ended early. Try again.'),
+          serverText('update.releaseDownload'),
+        );
       if (createHash('sha256').update(bytes).digest('hex') !== token)
         throw withServerText(
           new Error('The Studio release ZIP failed its SHA-256 check.'),

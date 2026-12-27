@@ -348,8 +348,8 @@ export async function importLibraryArchive(
         if (!metadata.width || !metadata.height) throw new Error('Invalid image dimensions.');
         // Decode once for validation and Duplicate Review, under the same pixel limit.
         dhash = await computeImageDHash(decoder);
-        width = metadata.width;
-        height = metadata.height;
+        width = metadata.autoOrient.width;
+        height = metadata.autoOrient.height;
       } catch {
         skipped.push({ file: image.file, reason: 'Not a valid image of the declared type.' });
         continue;

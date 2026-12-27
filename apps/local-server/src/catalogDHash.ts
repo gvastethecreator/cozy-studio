@@ -10,6 +10,7 @@ export async function computeImageDHash(source: string | Buffer | Decoder): Prom
   const input = typeof source === 'string' ? await readFile(source) : source;
   const decoder = Buffer.isBuffer(input) ? authoringSharp(input) : input;
   const pixels = await decoder
+    .autoOrient()
     .flatten({ background: '#ffffff' })
     .greyscale()
     .resize(17, 16, { fit: 'fill' })

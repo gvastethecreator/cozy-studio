@@ -170,28 +170,29 @@ export function useCatalogPage({
 
   const filtersRef = useLatestRef(filters);
   const filtersKey = createCatalogFilterKey(filters);
-  const filtersKeyRef = useRef(filtersKey);
+  const [pageKey, setPageKey] = useState(filtersKey);
   const requestGateRef = useRef<ReturnType<typeof createCatalogRequestGate> | null>(null);
   requestGateRef.current ??= createCatalogRequestGate();
   const requestGate = requestGateRef.current;
   const detailRequestsRef = useRef(
     new Map<string, { generation: number; promise: Promise<void> }>(),
   );
-  useLayoutEffect(() => {
-    if (filtersKeyRef.current === filtersKey) return;
-    filtersKeyRef.current = filtersKey;
-    entriesRef.current = [];
+  // Do not commit a grid of the previous workspace under the next workspace's controls.
+  if (pageKey !== filtersKey) {
+    setPageKey(filtersKey);
     setEntries([]);
     setRetainedSelection(null);
     setIsLoading(enabled);
     setTotal(0);
     setColorPending(0);
     setHasMore(false);
-    nextCursorRef.current = null;
     setError(null);
+  }
+  useLayoutEffect(() => {
+    nextCursorRef.current = null;
     requestGate.invalidate();
     detailRequestsRef.current.clear();
-  }, [enabled, entriesRef, filtersKey, requestGate]);
+  }, [filtersKey, requestGate]);
 
   const retainSelection = useCallback(
     async (

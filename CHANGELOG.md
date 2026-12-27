@@ -55,7 +55,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - If the disk fills up or disconnects, Studio pauses the queue and keeps returned images in memory. Free space or reconnect the drive to continue. **Closing Studio loses unsaved images.**
 - If Studio cannot record whether a picture was saved, it asks you to review the job at the next start.
 - If an extension update stops halfway, Studio restores the previous version the next time you start it.
-- Opening Studio twice with the same Library opens the running Studio and keeps a single queue.
+- Starting the portable app twice with the same Library brings you back to the running Studio and its queue.
 
 ### Providers and extensions
 

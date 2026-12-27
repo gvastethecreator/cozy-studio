@@ -224,13 +224,15 @@ An older Studio is opening data that a newer one already updated. Studio does no
 
 Symptoms: startup stops with "Studio cannot open the database … it has schema version N" (N is 19 or lower), or "it has no schema version".
 
-This Studio opens databases from schema version 20 and later. Every release since v0.1.1 creates version 20, so this database comes from an older checkout or an old backup. Studio did not change it. To keep its data, stop Studio, then open the database once in [Studio v0.2.0](https://github.com/gvastethecreator/cozy-studio/releases/tag/v0.2.0) (the release ZIP for your platform; set `STUDIO_LIBRARY_DIR` in its `.env.local` to that Studio data folder). Studio v0.2.0 updates the database. Then stop it and open the data folder in this Studio again. Keep the database and its `-wal` and `-shm` files together while you move or copy them.
+This version of Studio opens databases with schema versions 20 through 50. An older database can come from an earlier checkout or backup. Studio did not change it. To keep its data, stop Studio, then open the database once in [Studio v0.2.0](https://github.com/gvastethecreator/cozy-studio/releases/tag/v0.2.0) (the release ZIP for your platform; set `STUDIO_LIBRARY_DIR` in its `.env.local` to that Studio data folder). Studio v0.2.0 updates the database. Then stop it and open the data folder in this Studio again. Keep the database and its `-wal` and `-shm` files together while you move or copy them.
 
 For a portable update, start through the root launcher. If the new server fails before readiness, the launcher restores the previous app and keeps `app.failed` for review; it does not restore the database. Keep the recovery folders when an update reports a blocked cleanup. [Portable update recovery](PLATFORMS.md#releases-and-updates) explains the protected paths and recovery copies.
 
 ### Ports are busy
 
-Symptoms: Vite or Bun reports `listen` errors.
+If the portable launcher finds Studio running with the same Library, it opens that instance. If another program owns the port, the launcher shows the new address.
+
+For `bun run studio`, an occupied port stops startup. Use the existing Studio if it serves your Library. Otherwise stop your own server or set `STUDIO_SERVER_PORT` to a free port before starting Studio.
 
 For `bun run dev`, set `STUDIO_UI_PORT` in `.env.local` if the UI port is busy. The launcher looks for a free backend port starting at `STUDIO_SERVER_PORT`. Use `STUDIO_CODEX_WS_PORT` for the Codex connection. `bun run dev` returns the exit code of the first child that fails. On Windows, it stops the wrapper process trees, so Vite or Codex children do not keep the ports after a failed start.
 

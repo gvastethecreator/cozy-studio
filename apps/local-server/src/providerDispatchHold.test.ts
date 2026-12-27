@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { openTestDatabase } from './db/testDatabase';
-import { getJob, markReviewJobFailed, requeueJob } from './db/jobs';
+import { getJob, markReviewJobFailed, requeueJob, updateJobRemoteExecution } from './db/jobs';
 import { getSettingValue, setSettingValue } from './db/settings';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -56,16 +56,11 @@ describe('provider dispatch hold', () => {
       expect(getJob('legacy', db)?.status).toBe('needs_review');
       queue.run('pending');
       queue.run('prediction');
-      db.run(
-        "UPDATE jobs SET status='running', provider_id='replicate', remote_execution_json=? WHERE id='prediction'",
-        [
-          JSON.stringify({
-            providerId: 'replicate',
-            phase: 'accepted',
-            predictionId: 'slow',
-            startedAt: 1,
-          }),
-        ],
+      db.run("UPDATE jobs SET status='running', provider_id='replicate' WHERE id='prediction'");
+      updateJobRemoteExecution(
+        'prediction',
+        { providerId: 'replicate', phase: 'accepted', predictionId: 'slow', startedAt: 1 },
+        db,
       );
       trackImageWriter('prediction', () => {});
       protectImageRequest('prediction');

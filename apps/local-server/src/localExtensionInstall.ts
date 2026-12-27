@@ -43,6 +43,7 @@ const { satisfies } = createRequire(import.meta.url)('semver') as {
 };
 const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024;
 export const LOCAL_EXTENSION_BODY_LIMIT = Math.ceil((MAX_ARCHIVE_BYTES * 4) / 3) + 64 * 1024;
+const CARD_CONCURRENCY = 8;
 const MAX_EXPANDED_BYTES = 512 * 1024 * 1024;
 
 function reject(message: string): never {
@@ -114,6 +115,21 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
   const jsonPaths = new Set(['extension.json', ...Object.values(manifest.files)]);
   const json = new Map<string, unknown>();
   const hashes = new Map<string, string>();
+  const cards: { name: string; bytes: Buffer }[] = [];
+  async function checkCards() {
+    await Promise.all(
+      cards.splice(0).map(async ({ name, bytes }) => {
+        try {
+          await authoringSharp(bytes).resize(1, 1).raw().toBuffer();
+        } catch {
+          throw withServerText(
+            new ExtensionInstallError(`Cannot read ${name}. Check the pack and try again.`),
+            serverText('extension.cardUnreadable', { name }),
+          );
+        }
+      }),
+    );
+  }
   let expandedBytes = 0;
   for (const file of files) {
     if (file.dir) {
@@ -135,17 +151,11 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
       json.set(file.name, JSON.parse(bytes.toString('utf8')));
       hashes.set(file.name, createHash('sha256').update(bytes).digest('hex'));
     } else {
-      // A readable ZIP entry can still contain a broken card. Decode before the swap.
-      try {
-        await authoringSharp(bytes).resize(1, 1).raw().toBuffer();
-      } catch {
-        throw withServerText(
-          new ExtensionInstallError(`Cannot read ${file.name}. Check the pack and try again.`),
-          serverText('extension.cardUnreadable', { name: file.name }),
-        );
-      }
+      cards.push({ name: file.name, bytes });
+      if (cards.length === CARD_CONCURRENCY) await checkCards();
     }
   }
+  await checkCards();
   for (const name of jsonPaths) if (!json.has(name)) reject(`Missing style-pack file: ${name}`);
   const payload = json.get(manifest.files.pack) as {
     packManifest: StylePackManifest;

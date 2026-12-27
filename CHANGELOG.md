@@ -102,7 +102,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 - An empty Project styles view names the missing pack.
 - Favorites now says when your saved styles are unavailable.
-- A local ZIP with an unreadable card leaves the previous style pack in place.
+- Studio checks style cards in parallel and keeps the previous pack if a local ZIP contains a broken card.
 - Reinstalling a style pack refreshes its helpers and wildcard lists right away.
 - Workflow checks can use their own settings when explaining why Generate is unavailable.
 - If an update runs out of disk space, Studio clears its unfinished copy before you retry.

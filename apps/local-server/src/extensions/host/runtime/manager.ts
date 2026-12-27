@@ -585,7 +585,12 @@ export function createExtensionRuntimeManager(
       job.bytesDone = job.totalBytes;
       options.log('info', `[${ext.id}] downloaded the model ${model.id}`);
     } catch (error) {
-      const code = error instanceof RuntimeError ? error.code : 'network';
+      const code =
+        error instanceof RuntimeError
+          ? error.code
+          : (error as NodeJS.ErrnoException | null)?.code === 'ENOSPC'
+            ? 'disk_full'
+            : 'network';
       job.state = code === 'cancelled' ? 'cancelled' : 'failed';
       job.error = code;
       options.log(

@@ -36,7 +36,10 @@ it('keeps one native transition through hash sync and lets newer navigation win'
   window.history.replaceState(null, '', '/');
   try {
     const { result } = renderHook(useHashRouter);
+    act(() => result.current.openModal());
     act(() => result.current.navigateToRecipes());
+    act(() => result.current.closeOverlay());
+    expect(window.location.hash).toBe('#recipes');
     act(() => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });

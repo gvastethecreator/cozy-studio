@@ -385,6 +385,9 @@ export function useHashRouter() {
   }, [commitRoute]);
 
   const closeOverlay = useCallback(() => {
+    // Reuse can start a page transition before the viewer closes. The target
+    // already closes the overlay. Restoring the old page would cancel the transition.
+    if (pendingRouteRef.current?.overlay === 'none') return;
     // Back must not return to a viewer or an editor that is closed.
     const currentRoute = routeRef.current;
     const nextRoute: HashRouterState = {

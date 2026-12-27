@@ -286,7 +286,7 @@ describe('OpenAI Images executor', () => {
     await expect(execute()).rejects.toThrow('declared image/gif, received image/png');
     expect(writes).toHaveLength(writeCount);
     const requestCount = requests.length;
-    job.execution.model = 'gpt-image-1';
+    job.execution.model = 'gpt-image-2';
     await expect(execute()).rejects.toThrow('requires GPT Image 2.6');
     expect(requests).toHaveLength(requestCount);
     expect(writes).toHaveLength(writeCount);

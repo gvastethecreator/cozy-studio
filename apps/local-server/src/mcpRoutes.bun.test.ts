@@ -869,6 +869,9 @@ describe('Library archives', () => {
               prompt: index === 1 ? localPrompt : 'A boss',
               executionReasoningEffort: 'high',
               providerId: 'chatgpt',
+              codexImageModel: 'gpt-image-1',
+              workflowControls: { tile: false, scale: 2, localPath: 'C:/private/file' },
+              googleImageOptions: { thinkingLevel: 'high', previousInteractionId: 'private-id' },
               apiKey: 'private-value',
               filePath: 'C:/private/source.png',
               recipeParams: {
@@ -955,6 +958,10 @@ describe('Library archives', () => {
       });
       expect(JSON.stringify(manifest)).not.toContain('private');
       expect(manifest.images.map((image) => image.prompt)).toEqual(['A boss', 'A boss']);
+      const config = manifest.images[0].generationConfig;
+      expect(config.codexImageModel).toBe('gpt-image-1');
+      expect(config.workflowControls).toEqual({ tile: false, scale: 2 });
+      expect(config.googleImageOptions).toEqual({ thinkingLevel: 'high' });
       expect(manifest.images[0].generationConfig.recipeParams).toEqual({
         layout: 'grid',
         selectedStyles: [{ presetId: 'ink', presetName: 'Ink', strength: 0.5 }],

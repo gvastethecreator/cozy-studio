@@ -7,7 +7,7 @@ import {
   validateCatalogCollectionName,
   validateCollectionEmoji,
 } from './catalogCollections';
-import { isRecord, type CatalogImage } from './types';
+import { CATALOG_MODEL_FIELDS, isRecord, type CatalogImage } from './types';
 import {
   MAX_WORKSPACE_STYLE_REFS,
   normalizeWorkspaceAccent,
@@ -76,16 +76,37 @@ export function portableGenerationConfig(config: unknown): Record<string, unknow
     'aspectRatio',
     'imageSize',
     'outputBackground',
-    'executionModel',
+    ...CATALOG_MODEL_FIELDS,
+    'antigravityReasoningEffort',
+    'outputMimeType',
     'executionSpeed',
     'executionReasoningEffort',
     'batchCount',
     'temperature',
     'providerId',
   ]) {
-    const value = config[key];
+    const value = key === 'negativePrompt' ? config[key] : portableParameter(config[key]);
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
       result[key] = value;
+  }
+  if (isRecord(config.workflowControls)) {
+    const controls = portableParameter(config.workflowControls);
+    if (isRecord(controls))
+      result.workflowControls = Object.fromEntries(
+        Object.entries(controls).filter(
+          ([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean',
+        ),
+      );
+  }
+  // A previous interaction belongs to the source account.
+  if (isRecord(config.googleImageOptions)) {
+    const { thinkingLevel, operation } = config.googleImageOptions;
+    result.googleImageOptions = {
+      ...((thinkingLevel === 'minimal' ||
+        thinkingLevel === 'medium' ||
+        thinkingLevel === 'high') && { thinkingLevel }),
+      ...((operation === 'upscale' || operation === 'svg_layering') && { operation }),
+    };
   }
   if (typeof config.prompt === 'string') result.prompt = portablePrompt(config.prompt);
   if (isRecord(config.recipeParams)) result.recipeParams = portableParameter(config.recipeParams);

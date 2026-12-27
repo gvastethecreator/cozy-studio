@@ -224,9 +224,19 @@ function nameUnreachable(failure: ProviderFailure) {
     : failure;
 }
 
+function lostSubmission(cause: unknown) {
+  return withServerText(
+    new ProviderExecutionUncertainError('No reply. Check the provider’s history before retrying.', {
+      cause,
+    }),
+    serverText('job.reviewUnsaved'),
+  );
+}
+
 export function fetchExternalProviderWithRetry({
   label,
   submissionJobId,
+  unbilledServerErrors,
   fetch,
   input,
   init,
@@ -237,6 +247,8 @@ export function fetchExternalProviderWithRetry({
   label: string;
   /** Paid POST without a durable provider checkpoint. A lost reply is not a refusal. */
   submissionJobId?: string;
+  /** Only opt in when the service rules out billing a failed generation. */
+  unbilledServerErrors?: boolean;
   fetch: ExternalProviderFetch;
   input: string | URL | Request;
   init?: RequestInit;
@@ -252,25 +264,27 @@ export function fetchExternalProviderWithRetry({
           const failure = nameUnreachable(error);
           if (!submissionJobId || failure !== error || isAbortError(error) || init?.signal?.aborted)
             return failure;
-          return withServerText(
-            new ProviderExecutionUncertainError(
-              'No reply. Check the provider’s history before retrying.',
-              { cause: error },
-            ),
-            serverText('job.reviewUnsaved'),
-          );
+          return lostSubmission(error);
         }),
       );
+      const { status } = response;
+      const uncertain =
+        submissionJobId &&
+        (status === 408 ||
+          status === 502 ||
+          status === 504 ||
+          (status >= 520 && status <= 524) ||
+          (!unbilledServerErrors && (status === 500 || status === 503)));
       if (
         !response.ok &&
-        isRetryableProviderStatus(response.status) &&
-        attempts < policy.maxAttempts
+        (uncertain || (isRetryableProviderStatus(status) && attempts < policy.maxAttempts))
       ) {
         yield* Effect.promise(async () => {
           await response.body?.cancel().catch(() => undefined);
         });
+        const error = new Error(`${label}: HTTP ${status}`);
         return yield* Effect.fail(
-          new ProviderOperationError(new Error(`${label}: HTTP ${response.status}`)),
+          uncertain ? lostSubmission(error) : new ProviderOperationError(error),
         );
       }
       return { response, attempts };

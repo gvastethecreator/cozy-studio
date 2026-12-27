@@ -855,6 +855,7 @@ export function createGoogleImageExecutor({
           job.checkpointRemoteExecution!({ providerId: 'google', phase: 'submitting', startedAt });
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
           submissionJobId: usesInteractions ? undefined : job.id,
+          unbilledServerErrors: true,
           label: 'Google image request',
           fetch: fetchFn,
           input: endpoint,

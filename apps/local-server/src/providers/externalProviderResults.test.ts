@@ -397,6 +397,30 @@ describe('external provider results', () => {
     expect(response.attempts).toBe(2);
     expect(response.response.ok).toBe(false);
     expect(response.response.status).toBe(503);
+
+    // A gateway timeout can hide a successful paid request even on a service
+    // that does not bill its own failures.
+    for (const status of [503, 504]) {
+      let sends = 0;
+      const submission = fetchExternalProviderWithRetry({
+        label: 'generation',
+        submissionJobId: 'job',
+        unbilledServerErrors: status === 504,
+        input: 'https://provider.example',
+        init: { method: 'POST' },
+        fetch: async () => {
+          sends++;
+          return new Response('', { status });
+        },
+        maxAttempts: 2,
+        retryDelayMs: 1,
+        sleep: () => Effect.void,
+      });
+      await expect(Effect.runPromise(Effect.scoped(submission))).rejects.toMatchObject({
+        code: 'execution_uncertain',
+      });
+      expect(sends).toBe(1);
+    }
   });
 
   it('interrupts a retry delay without sending another request', async () => {

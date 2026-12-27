@@ -172,7 +172,9 @@ export function createReplicateImageExecutor({
         let endpoint = `${modelUrl}/predictions`;
         let version: string | undefined;
         const ratio = payload.output.aspectRatio;
-        if (model === DEFAULT_REPLICATE_IMAGE_MODEL && !payload.assets.length) {
+        // Private models are billed for active time even when a run fails.
+        let publicModel = model === DEFAULT_REPLICATE_IMAGE_MODEL;
+        if (publicModel && !payload.assets.length) {
           if (ratio) input.aspect_ratio = ratio;
         } else {
           const { response: modelResponse } = yield* fetchExternalProviderWithRetry({
@@ -189,6 +191,7 @@ export function createReplicateImageExecutor({
               `Cannot read Replicate model schema (HTTP ${modelResponse.status}). Check the model and token.`,
             );
           const schema: unknown = yield* providerBody(() => modelResponse.json());
+          publicModel = isRecord(schema) && schema.visibility === 'public';
           const latest = isRecord(schema) ? schema.latest_version : null;
           const definitions = at(latest, 'openapi_schema', 'components', 'schemas');
           const properties = at(definitions, 'Input', 'properties');
@@ -276,6 +279,7 @@ export function createReplicateImageExecutor({
         // ponytail: sync mode only (Prefer: wait, up to 60 s); poll `urls.get` if slow models need it.
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
           submissionJobId: job.id,
+          unbilledServerErrors: publicModel,
           label: 'Replicate request',
           fetch: fetchFn,
           input: endpoint,

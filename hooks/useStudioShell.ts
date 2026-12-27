@@ -1,3 +1,4 @@
+import { useLatest } from './use-latest';
 import { useCatalogImageLinks } from './useCatalogImageLinks';
 import { useCodeExtensions } from '../lib/codeExtensionState';
 import { useCallback, useMemo, useState, useDeferredValue } from 'react';
@@ -233,6 +234,13 @@ function useShellProviderUsage({
     [diagnosticsProviderUsage, chatgptUsageCopy, antigravityUsageSummary],
   );
   return { chatgptUsageCopy, providerUsage };
+}
+
+// Route and viewer changes alternate. Memoizing each handler against different
+// dependencies links old shell closures and keeps their entire catalogs alive.
+function useShellAction<Args extends unknown[]>(action: (...args: Args) => void) {
+  const latest = useLatest(action);
+  return useCallback((...args: Args) => latest.current(...args), [latest]);
 }
 
 export function useStudioShell(): StudioShellController {
@@ -730,7 +738,7 @@ export function useStudioShell(): StudioShellController {
     closeModal: handleCloseModal,
     // Create browses its history, and an extension opens its own list of images.
     viewerFollowsView: !isCreateRoute && !requestedImages,
-    onRequestClearWorkspace: requestClearWorkspace,
+    onRequestClearWorkspace: useShellAction(requestClearWorkspace),
   });
   const handleDeleteFromViewer = useCallback(
     (imageId: string) => {
@@ -841,31 +849,21 @@ export function useStudioShell(): StudioShellController {
   const neonCatalog = providerRuntimePreflight?.providers.find(
     (p) => p.providerId === 'neon',
   )?.neonCatalog;
-  const handleDroppedImageFiles = useCallback(
-    (files: File[], replaceId?: string) => {
-      if (replaceId) {
-        config.handlePastedFiles(files, replaceId);
-        return;
-      }
-      void tryLoadRecipeFromDroppedFiles(files).then((loaded) => {
-        if (loaded) return;
-        const limit = providerReferenceLimit(config.generationConfigRef.current, {
-          activeProviderId,
-          providerDefaultImageModel,
-          neonCatalog,
-        });
-        config.handlePastedFiles(files, undefined, { limit });
+  const handleDroppedImageFiles = useShellAction((files: File[], replaceId?: string) => {
+    if (replaceId) {
+      config.handlePastedFiles(files, replaceId);
+      return;
+    }
+    void tryLoadRecipeFromDroppedFiles(files).then((loaded) => {
+      if (loaded) return;
+      const limit = providerReferenceLimit(config.generationConfigRef.current, {
+        activeProviderId,
+        providerDefaultImageModel,
+        neonCatalog,
       });
-    },
-    [
-      config.handlePastedFiles,
-      config.generationConfigRef,
-      tryLoadRecipeFromDroppedFiles,
-      activeProviderId,
-      providerDefaultImageModel,
-      neonCatalog,
-    ],
-  );
+      config.handlePastedFiles(files, undefined, { limit });
+    });
+  });
 
   const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useImageInputSurface({
     onFiles: handleDroppedImageFiles,
@@ -873,14 +871,13 @@ export function useStudioShell(): StudioShellController {
     enabled: isCreateRoute || route.view === 'studio',
   });
 
-  const handleUseAsReference = useCallback(
+  const handleUseAsReference = useShellAction(
     (image: Parameters<typeof config.handleAddToContext>[0]) => {
       config.handleAddToContext(image);
       if (!isCreateRoute) handleViewChange('recipes');
     },
-    [config.handleAddToContext, isCreateRoute, handleViewChange],
   );
-  const handleUseAsSource = useCallback(
+  const handleUseAsSource = useShellAction(
     (image: Parameters<typeof config.handleUseAsSource>[0]) => {
       const wasFull =
         config.generationConfigRef.current.attachments.length >= config.maxAttachments;
@@ -893,35 +890,24 @@ export function useStudioShell(): StudioShellController {
       );
       if (!isCreateRoute) handleViewChange('recipes');
     },
-    [
-      config.handleUseAsSource,
-      config.generationConfigRef,
-      config.maxAttachments,
-      addToast,
-      isCreateRoute,
-      handleViewChange,
-    ],
   );
 
-  const handleEditCatalogImage = useCallback(
-    (image: GeneratedImageWithConfig) => {
-      const attachment = buildGeneratedImageContextAttachment(image);
-      // Leave the viewer in browser history while the editor takes its place.
-      modal.closeModal();
-      viewState.editor.open(attachment, openEditorRoute, modal.isModalOpen ? image : null);
-    },
-    [modal.closeModal, modal.isModalOpen, viewState.editor.open, openEditorRoute],
-  );
-  const closeEditor = useCallback(() => {
+  const handleEditCatalogImage = useShellAction((image: GeneratedImageWithConfig) => {
+    const attachment = buildGeneratedImageContextAttachment(image);
+    // Leave the viewer in browser history while the editor takes its place.
+    modal.closeModal();
+    viewState.editor.open(attachment, openEditorRoute, modal.isModalOpen ? image : null);
+  });
+  const closeEditor = useShellAction(() => {
     const from = viewState.editor.viewer;
     viewState.editor.close();
     if (from) {
       modal.openModal(from);
       openModalRoute();
     }
-  }, [modal.openModal, openModalRoute, viewState.editor.close, viewState.editor.viewer]);
+  });
 
-  const handleContinueGoogleInteraction = useCallback(
+  const handleContinueGoogleInteraction = useShellAction(
     (
       image: Parameters<typeof buildGeneratedImageContextAttachment>[0] & {
         googleInteractionId?: string | null;
@@ -944,18 +930,9 @@ export function useStudioShell(): StudioShellController {
       if (!isCreateRoute) handleViewChange('recipes');
       addToast(t('studio.nanoBanana.continueReady'), 'info');
     },
-    [
-      recipe.setActiveRecipe,
-      config.setRecipeDraft,
-      config.generationConfigRef,
-      handleCloseModal,
-      isCreateRoute,
-      handleViewChange,
-      addToast,
-    ],
   );
 
-  const handleUpscaleWithGoogle = useCallback(
+  const handleUpscaleWithGoogle = useShellAction(
     (image: Parameters<typeof buildGeneratedImageContextAttachment>[0]) => {
       const attachment = buildGeneratedImageContextAttachment(image);
       recipe.setActiveRecipe(null);
@@ -974,15 +951,6 @@ export function useStudioShell(): StudioShellController {
       if (!isCreateRoute) handleViewChange('recipes');
       addToast(t('studio.nanoBanana.upscaleLoaded'), 'info');
     },
-    [
-      recipe.setActiveRecipe,
-      config.setRecipeDraft,
-      config.generationConfigRef,
-      handleCloseModal,
-      isCreateRoute,
-      handleViewChange,
-      addToast,
-    ],
   );
 
   const overlayController = useMemo(
@@ -1410,7 +1378,7 @@ export function useStudioShell(): StudioShellController {
   );
 
   const isAllWorkspacesScope = libraryFilters.scope === 'all' && currentView === 'studio';
-  const handleSelectAllWorkspaces = useCallback(() => {
+  const handleSelectAllWorkspaces = useShellAction(() => {
     setLibraryFilters({
       scope: 'all',
       trashWorkspace: null,
@@ -1418,9 +1386,9 @@ export function useStudioShell(): StudioShellController {
       ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' as const } : {}),
     });
     if (currentView !== 'studio') handleViewChange('studio');
-  }, [currentView, handleViewChange, libraryFilters.sort, setLibraryFilters]);
+  });
 
-  const handleOpenTrashView = useCallback(() => {
+  const handleOpenTrashView = useShellAction(() => {
     setLibraryFilters({
       scope: 'trash',
       trashWorkspace: null,
@@ -1431,21 +1399,18 @@ export function useStudioShell(): StudioShellController {
       sort: 'deleted_desc',
     });
     if (currentView !== 'studio') handleViewChange('studio');
-  }, [currentView, handleViewChange, setLibraryFilters]);
+  });
 
-  const handleNavViewChange = useCallback(
-    (nextView: HeaderToolbarProps['currentView']) => {
-      if (nextView === 'studio' && libraryFilters.scope === 'trash') {
-        setLibraryFilters({
-          scope: null,
-          trashWorkspace: null,
-          ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' as const } : {}),
-        });
-      }
-      handleViewChange(nextView);
-    },
-    [handleViewChange, libraryFilters.scope, libraryFilters.sort, setLibraryFilters],
-  );
+  const handleNavViewChange = useShellAction((nextView: HeaderToolbarProps['currentView']) => {
+    if (nextView === 'studio' && libraryFilters.scope === 'trash') {
+      setLibraryFilters({
+        scope: null,
+        trashWorkspace: null,
+        ...(libraryFilters.sort === 'deleted_desc' ? { sort: 'desc' as const } : {}),
+      });
+    }
+    handleViewChange(nextView);
+  });
 
   const headerToolbarProps = useMemo<HeaderToolbarProps>(
     () => ({
@@ -1543,16 +1508,13 @@ export function useStudioShell(): StudioShellController {
     ],
   );
 
-  const handleOpenJobInLibrary = useCallback(
-    (job: { workspaceId: string }) => {
-      if (job.workspaceId && job.workspaceId !== activeWorkspaceId) {
-        setActiveWorkspace(job.workspaceId);
-      }
-      setLibraryFilters({ scope: null, collection: null, trashWorkspace: null });
-      navigateToStudio();
-    },
-    [activeWorkspaceId, navigateToStudio, setActiveWorkspace, setLibraryFilters],
-  );
+  const handleOpenJobInLibrary = useShellAction((job: { workspaceId: string }) => {
+    if (job.workspaceId && job.workspaceId !== activeWorkspaceId) {
+      setActiveWorkspace(job.workspaceId);
+    }
+    setLibraryFilters({ scope: null, collection: null, trashWorkspace: null });
+    navigateToStudio();
+  });
 
   // Browser agents see the open page through WebMCP; the tools read these values on each call.
   useStudioWebMcp(studioSettings.data.settingsDomain.settings?.mcpAccess, {

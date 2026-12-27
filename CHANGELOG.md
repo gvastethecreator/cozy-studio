@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Switching workspaces and opening the viewer and editor no longer keeps old Library pages in memory.
 - Trash uses local calendar dates for today and yesterday, including daylight saving changes.
 - Studio refreshes usage limits after the clock moves back.
 - ZIP exports say when the file is ready. Your browser confirms whether it was saved.

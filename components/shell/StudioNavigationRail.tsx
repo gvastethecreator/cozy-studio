@@ -31,6 +31,12 @@ import { extensionIcon } from '../../lib/extensionIcons';
 import { openStudioSettings } from '../../lib/studioSettingsDomains';
 import { StudioHelpMenu } from './StudioHelpMenu';
 
+// Start the dock alongside the workspace once the user points to Create.
+function preloadCreate() {
+  void import('../create/CreateWorkspace').catch(() => undefined);
+  void import('./StudioGenerationDock').catch(() => undefined);
+}
+
 const RAIL_KEY = 'cozy-studio-navigation-expanded';
 export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen: boolean }) {
   const { t } = useT();
@@ -143,6 +149,8 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
                   ? 'page'
                   : undefined
               }
+              onPointerEnter={id === 'recipes' ? preloadCreate : undefined}
+              onFocus={id === 'recipes' ? preloadCreate : undefined}
               onClick={() => run(() => props.onViewChange(id as HeaderToolbarProps['currentView']))}
               {...drops.get(id)}
             >

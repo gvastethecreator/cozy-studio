@@ -1332,6 +1332,24 @@ export function updateCatalogImage(
   return getCatalogImage(id, database);
 }
 
+function repointJobAsset(
+  database: Database,
+  jobId: string | null,
+  from: string,
+  targetPath: string,
+  publicUrl: string,
+) {
+  if (!jobId) return;
+  // Keyed lookups: assets and jobs have no file path index. A multi-output job has one asset row
+  // per output.
+  database
+    .query('UPDATE assets SET file_path = ?, public_url = ? WHERE job_id = ? AND file_path = ?')
+    .run(targetPath, publicUrl, jobId, from);
+  database
+    .query('UPDATE jobs SET finalization_file_path = ? WHERE id = ? AND finalization_file_path = ?')
+    .run(targetPath, jobId, from);
+}
+
 /**
  * Moves a live image's file inside its own registered root and repoints the catalog entry, the
  * job asset and the job finalization path. The File Move Log records the move before the file
@@ -1393,17 +1411,7 @@ export function moveCatalogImageFile(
         image.createdAt,
         JSON.stringify(image.filePath),
       );
-    if (!image.jobId) return;
-    // Keyed lookups: assets and jobs have no file path index. A multi-output job has one asset row
-    // per output.
-    database
-      .query('UPDATE assets SET file_path = ?, public_url = ? WHERE job_id = ? AND file_path = ?')
-      .run(targetPath, publicUrl, image.jobId, image.filePath);
-    database
-      .query(
-        'UPDATE jobs SET finalization_file_path = ? WHERE id = ? AND finalization_file_path = ?',
-      )
-      .run(targetPath, image.jobId, image.filePath);
+    repointJobAsset(database, image.jobId, image.filePath, targetPath, publicUrl);
   });
   try {
     repoint();
@@ -1605,18 +1613,19 @@ export function restoreCatalogImage(id: string, db?: Database) {
     }
     throw error;
   }
+  const restoredUrl = toPublicAssetUrl(restoredPath, {
+    libraryId: library.id,
+    rootPath: library.path,
+  });
   const commitRestore = database.transaction(() => {
     finishFileMove(moveId, 'done', database);
     database
       .query(
         'UPDATE catalog_images SET is_deleted = 0, deleted_at = NULL, deleted_from_path = NULL, deleted_workspace_name = NULL, workspace_id = ?, file_path = ?, public_url = ? WHERE id = ?',
       )
-      .run(
-        workspaceId,
-        restoredPath,
-        toPublicAssetUrl(restoredPath, { libraryId: library.id, rootPath: library.path }),
-        id,
-      );
+      .run(workspaceId, restoredPath, restoredUrl, id);
+    if (image.deletedFromPath && desired.base !== path.basename(restoredPath))
+      repointJobAsset(database, image.jobId, path.format(desired), restoredPath, restoredUrl);
     // A workspace delete removes its tag rows, so a restored image brings its tags back.
     recordCatalogTagUse(workspaceId, image.tags, database);
   });

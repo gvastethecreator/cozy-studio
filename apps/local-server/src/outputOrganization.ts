@@ -4,6 +4,7 @@ import { DEFAULT_WORKSPACE_ID } from '../../../packages/shared/src/workspaceCont
 import {
   cleanOutputPathPart as cleanPathPart,
   formatOutputRelativePath,
+  uniqueOutputFolder,
 } from '../../../packages/shared/src/outputLayout';
 
 export const DEFAULT_WORKSPACE_OUTPUT_SLUG = 'default';
@@ -28,15 +29,6 @@ export interface OutputAssetPathContext {
   extension: string;
 }
 
-function nextUniqueSlug(base: string, occupiedLower: Set<string>) {
-  if (!occupiedLower.has(base.toLowerCase())) return base;
-  for (let n = 2; n < 1000; n += 1) {
-    const candidate = cleanPathPart(`${base}-${n}`, `${n}`);
-    if (!occupiedLower.has(candidate.toLowerCase())) return candidate;
-  }
-  return cleanPathPart(`${base}-${Date.now()}`, base);
-}
-
 export function workspaceOutputSlug(
   workspace: WorkspaceSlugInput,
   occupiedSlugs: Iterable<string> = [],
@@ -45,11 +37,10 @@ export function workspaceOutputSlug(
     return DEFAULT_WORKSPACE_OUTPUT_SLUG;
   }
 
-  const occupiedLower = new Set(
-    [...occupiedSlugs, DEFAULT_WORKSPACE_OUTPUT_SLUG].map((slug) => slug.toLowerCase()),
-  );
-  const base = cleanPathPart(workspace.name, workspace.id);
-  return nextUniqueSlug(base, occupiedLower);
+  return uniqueOutputFolder(cleanPathPart(workspace.name, workspace.id), [
+    ...occupiedSlugs,
+    DEFAULT_WORKSPACE_OUTPUT_SLUG,
+  ]);
 }
 
 export function workspaceOutputSlugMap(workspaces: WorkspaceSlugInput[]) {

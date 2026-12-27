@@ -104,14 +104,22 @@ const COLLECTION_FOLDER_LIMIT = 60;
  * `Personajes-Héroes`. A name already in `taken` (ignoring case) gets `-2`, `-3`...
  */
 export function collectionFolderName(name: string, taken: Iterable<string> = []) {
-  const trim = (value: string, limit = COLLECTION_FOLDER_LIMIT) =>
-    truncatePathPart(value, limit).replace(/[. -]+$/, '');
-  const base = trim(cleanOutputPathPart(name, 'collection')) || 'collection';
+  return uniqueOutputFolder(
+    cleanOutputPathPart(name, 'collection'),
+    taken,
+    COLLECTION_FOLDER_LIMIT,
+  );
+}
+
+export function uniqueOutputFolder(name: string, taken: Iterable<string>, limit = 120) {
+  const trim = (value: string, length = limit) =>
+    truncatePathPart(value, length).replace(/[. -]+$/, '');
+  const base = trim(name) || 'collection';
   const used = new Set([...taken].map((folder) => folder.toLowerCase()));
   if (!used.has(base.toLowerCase())) return base;
   for (let index = 2; ; index += 1) {
     const suffix = `-${index}`;
-    const candidate = `${trim(base, COLLECTION_FOLDER_LIMIT - suffix.length)}${suffix}`;
+    const candidate = `${trim(base, limit - suffix.length)}${suffix}`;
     if (!used.has(candidate.toLowerCase())) return candidate;
   }
 }

@@ -140,6 +140,10 @@ describe('outputOrganization', () => {
   });
 
   it('does not let another Workspace take the default slug', () => {
+    const long = 'a'.repeat(120);
+    expect(workspaceOutputSlug({ id: 'other', name: long + 'b' }, [long])).toBe(
+      'a'.repeat(118) + '-2',
+    );
     expect(workspaceOutputSlug({ id: 'ws-other', name: 'Default' })).toBe('Default-2');
   });
 });

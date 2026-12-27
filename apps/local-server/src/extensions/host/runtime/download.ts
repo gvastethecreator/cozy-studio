@@ -7,6 +7,7 @@ import { createReadStream } from 'node:fs';
 import { link, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { withDownloadIdleLimit } from '../../../downloadIdle';
 import { RuntimeError } from './errors';
 
 /** Hosts a runtime file may come from, and the CDNs their downloads may redirect to. */
@@ -73,7 +74,12 @@ export async function hashPrefix(file: string, limit: number, signal: AbortSigna
   return hash;
 }
 
-async function request(url: string, headers: Record<string, string>, options: DownloadFileOptions) {
+async function request(
+  url: string,
+  headers: Record<string, string>,
+  options: DownloadFileOptions,
+  signal: AbortSignal,
+) {
   const allowed = options.isAllowedUrl ?? isAllowedRuntimeUrl;
   const fetchImpl = options.fetchImpl ?? fetch;
   let current = new URL(url);
@@ -81,7 +87,7 @@ async function request(url: string, headers: Record<string, string>, options: Do
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     let response: Response;
     try {
-      response = await fetchImpl(current, { headers, redirect: 'manual', signal: options.signal });
+      response = await fetchImpl(current, { headers, redirect: 'manual', signal });
     } catch (error) {
       if (options.signal.aborted) throw new RuntimeError('cancelled');
       throw new RuntimeError('network', error instanceof Error ? error.name : undefined);
@@ -143,55 +149,60 @@ export async function downloadVerifiedFile(options: DownloadFileOptions): Promis
   let hash = await hashPrefix(part, existing, options.signal);
   let written = existing;
   if (existing < options.size) {
-    let response = await request(
-      options.url,
-      existing > 0 ? { Range: `bytes=${existing}-` } : {},
-      options,
-    );
-    if (existing > 0 && response.status === 416) {
-      await response.body?.cancel().catch(() => undefined);
-      // The host rejected this offset. Try once from zero, keeping the part until a 200.
-      response = await request(options.url, {}, options);
-      existing = 0;
-    }
-    let append = false;
-    if (response.status === 206 && existing > 0) {
-      const range = /^bytes (\d+)-/.exec(response.headers.get('content-range') ?? '');
-      append = Boolean(range && Number(range[1]) === existing);
-    } else if (response.status !== 200) {
-      await response.body?.cancel().catch(() => undefined);
-      throw new RuntimeError('http_error', `HTTP ${response.status}`);
-    }
-    if (!append) {
-      hash = createHash('sha256');
-      written = 0;
-    }
-    const handle = await open(part, append ? 'a' : 'w');
-    try {
-      const reader = response.body?.getReader();
-      if (!reader) throw new RuntimeError('network', 'empty body');
-      for (;;) {
-        let chunk: Awaited<ReturnType<typeof reader.read>>;
-        try {
-          chunk = await reader.read();
-        } catch (error) {
-          if (options.signal.aborted) throw new RuntimeError('cancelled');
-          throw new RuntimeError('network', error instanceof Error ? error.name : undefined);
-        }
-        if (chunk.done) break;
-        if (written + chunk.value.length > options.size) {
-          await reader.cancel().catch(() => undefined);
-          written += chunk.value.length;
-          break;
-        }
-        await handle.write(chunk.value);
-        hash.update(chunk.value);
-        written += chunk.value.length;
-        report({ phase: 'downloading', bytesDone: written, totalBytes: options.size });
+    await withDownloadIdleLimit(async (timeout, progress) => {
+      const signal = AbortSignal.any([options.signal, timeout]);
+      let response = await request(
+        options.url,
+        existing > 0 ? { Range: `bytes=${existing}-` } : {},
+        options,
+        signal,
+      );
+      if (existing > 0 && response.status === 416) {
+        await response.body?.cancel().catch(() => undefined);
+        // The host rejected this offset. Try once from zero, keeping the part until a 200.
+        response = await request(options.url, {}, options, signal);
+        existing = 0;
       }
-    } finally {
-      await handle.close();
-    }
+      let append = false;
+      if (response.status === 206 && existing > 0) {
+        const range = /^bytes (\d+)-/.exec(response.headers.get('content-range') ?? '');
+        append = Boolean(range && Number(range[1]) === existing);
+      } else if (response.status !== 200) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new RuntimeError('http_error', `HTTP ${response.status}`);
+      }
+      if (!append) {
+        hash = createHash('sha256');
+        written = 0;
+      }
+      const handle = await open(part, append ? 'a' : 'w');
+      try {
+        const reader = response.body?.getReader();
+        if (!reader) throw new RuntimeError('network', 'empty body');
+        for (;;) {
+          let chunk: Awaited<ReturnType<typeof reader.read>>;
+          try {
+            chunk = await reader.read();
+          } catch (error) {
+            if (options.signal.aborted) throw new RuntimeError('cancelled');
+            throw new RuntimeError('network', error instanceof Error ? error.name : undefined);
+          }
+          if (chunk.done) break;
+          progress();
+          if (written + chunk.value.length > options.size) {
+            await reader.cancel().catch(() => undefined);
+            written += chunk.value.length;
+            break;
+          }
+          await handle.write(chunk.value);
+          hash.update(chunk.value);
+          written += chunk.value.length;
+          report({ phase: 'downloading', bytesDone: written, totalBytes: options.size });
+        }
+      } finally {
+        await handle.close();
+      }
+    });
     report({ phase: 'downloading', bytesDone: written, totalBytes: options.size }, true);
   }
   if (options.signal.aborted) throw new RuntimeError('cancelled');

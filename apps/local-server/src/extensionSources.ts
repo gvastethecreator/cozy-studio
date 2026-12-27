@@ -1,3 +1,4 @@
+import { withDownloadIdleLimit } from './downloadIdle';
 import { withServerText, serverText } from '../../../packages/shared/src/serverMessages';
 import {
   OFFICIAL_CODE_INDEX,
@@ -118,10 +119,10 @@ export function createGitHubExtensionSourceClient({
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   });
 
-  async function get(url: string, accept: string, timeoutMs = 30_000) {
+  async function get(url: string, accept: string, signal = AbortSignal.timeout(30_000)) {
     const response = await fetchImpl(url, {
       headers: headers(accept),
-      ...(timeoutMs && { signal: AbortSignal.timeout(timeoutMs) }),
+      signal,
     });
     if (!response.ok) {
       const reason =
@@ -175,33 +176,39 @@ export function createGitHubExtensionSourceClient({
           new ExtensionSourceError('The release asset is outside the configured source'),
           serverText('extension.outside'),
         );
-      const response = await get(
-        asset.url,
-        'application/octet-stream',
-        maxBytes === undefined ? 0 : 120_000,
-      );
-      if (maxBytes === undefined) return new Uint8Array(await response.arrayBuffer());
-      const bytes = new Uint8Array(maxBytes);
-      let used = 0;
-      const reader = response.body?.getReader();
-      if (!reader)
-        throw withServerText(
-          new ExtensionSourceError('The release asset is empty'),
-          serverText('extension.empty'),
+      return withDownloadIdleLimit(async (timeout, progress) => {
+        const response = await get(
+          asset.url,
+          'application/octet-stream',
+          maxBytes === undefined
+            ? timeout
+            : AbortSignal.any([timeout, AbortSignal.timeout(120_000)]),
         );
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) return bytes.subarray(0, used);
-        if (used + value.length > maxBytes) {
-          await reader.cancel();
+        const bytes = maxBytes === undefined ? undefined : new Uint8Array(maxBytes);
+        const chunks: Uint8Array[] = [];
+        let used = 0;
+        const reader = response.body?.getReader();
+        if (!reader)
           throw withServerText(
-            new ExtensionSourceError('The release asset exceeds its declared size'),
-            serverText('extension.large'),
+            new ExtensionSourceError('The release asset is empty'),
+            serverText('extension.empty'),
           );
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return bytes ? bytes.subarray(0, used) : Buffer.concat(chunks, used);
+          progress();
+          if (bytes && used + value.length > bytes.length) {
+            await reader.cancel();
+            throw withServerText(
+              new ExtensionSourceError('The release asset exceeds its declared size'),
+              serverText('extension.large'),
+            );
+          }
+          if (bytes) bytes.set(value, used);
+          else chunks.push(value);
+          used += value.length;
         }
-        bytes.set(value, used);
-        used += value.length;
-      }
+      });
     },
   };
 }

@@ -6,6 +6,7 @@ const entrypoints = [
   'scripts/portable-start.ts',
   'scripts/studio-mcp.ts',
   'apps/local-server/src/index.ts',
+  'apps/local-server/src/cliProbeWorker.ts',
   'apps/local-server/src/inputMoveWorker.ts',
   'apps/local-server/src/libraryLocationWorker.ts',
   'apps/local-server/src/stallWorker.ts',

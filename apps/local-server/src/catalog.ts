@@ -654,18 +654,20 @@ function pushFilterClauses(
     if (search.text) {
       // LIKE folds ASCII only. For accented words match both composed and combining forms.
       const patterns = catalogTextPatterns(search.text);
-      clauses.push(
-        '(' +
-          patterns
-            .map(({ op, pattern }) => {
-              params.push(pattern, pattern, pattern, pattern);
-              return `(prompt ${op} ? OR tags ${op} ? OR title ${op} ? OR (origin = 'imported' AND
+      // GLOB is several times slower than LIKE. Both forms share their plain letters: check those first.
+      const plain = patterns.some(({ op }) => op === 'GLOB')
+        ? (search.text.normalize('NFC').match(/[a-z0-9]+/gi) ?? []).sort(
+            (a, b) => b.length - a.length,
+          )[0]
+        : undefined;
+      const matches = ({ op, pattern }: { op: string; pattern: string }) => {
+        params.push(pattern, pattern, pattern, pattern);
+        return `(prompt ${op} ? OR tags ${op} ? OR title ${op} ? OR (origin = 'imported' AND
           json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.sourceLabel') || ' ' ||
           json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.relativePath') ${op} ?))`;
-            })
-            .join(' OR ') +
-          ')',
-      );
+      };
+      if (plain) clauses.push(matches({ op: 'LIKE', pattern: `%${plain}%` }));
+      clauses.push(`(${patterns.map(matches).join(' OR ')})`);
     }
   }
   if (filters.providerId) {

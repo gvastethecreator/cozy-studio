@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { JobListPage, JobSummary, SystemLog } from '../packages/shared/src';
 import { useLocalStudioSync } from './useLocalStudioSync';
 
-const api = vi.hoisted(() => ({ jobs: vi.fn(), logs: vi.fn() }));
+const api = vi.hoisted(() => ({ jobs: vi.fn(), logs: vi.fn(), catalog: vi.fn() }));
 vi.mock('../services/studio-api/jobs', () => ({ listStudioJobs: api.jobs }));
 vi.mock('../services/studio-api/logs', () => ({ listStudioLogs: api.logs }));
 vi.mock('../services/studioEventSource', () => {
@@ -15,7 +15,7 @@ vi.mock('../services/studioEventSource', () => {
       close: () => {},
       onJobUpdate: subscribe,
       onAssetAdded: subscribe,
-      onCatalogChanged: subscribe,
+      onCatalogChanged: api.catalog.mockImplementation(subscribe),
       onLogAdded: subscribe,
       onConnectionChange: subscribe,
       onRevisionGap: subscribe,
@@ -76,11 +76,25 @@ it('ignores an old running snapshot when a later refresh already confirmed compl
     )
     .mockResolvedValue([]);
   const log = vi.fn();
-  const { result } = renderHook(() => useLocalStudioSync({ logs: [], log }));
+  const { result, rerender } = renderHook(
+    (onCatalogChanged) => useLocalStudioSync({ logs: [], log, onCatalogChanged }),
+    { initialProps: vi.fn() },
+  );
   await waitFor(() => expect(api.jobs).toHaveBeenCalledTimes(1));
   await act(async () => result.current.refreshBackendState());
   expect(result.current.activity.studioJobs[0].status).toBe('completed');
   await act(async () => releaseOldLogs([]));
   expect(result.current.activity.studioJobs[0].status).toBe('completed');
   expect(result.current.activity.activeServerJobCount).toBe(0);
+
+  // Closing the example panel must not discard the archive that closed it.
+  const refreshLibrary = vi.fn();
+  act(() =>
+    api.catalog.mock.calls[0][0]({
+      type: 'catalog.batch_changed',
+      batch: { action: 'archive', changedCount: 2100, scope: { kind: 'all' } },
+    }),
+  );
+  rerender(refreshLibrary);
+  await waitFor(() => expect(refreshLibrary).toHaveBeenCalledWith({ kind: 'all' }));
 });

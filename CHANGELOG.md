@@ -59,6 +59,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- The Library keeps up with changes in another tab even when a similarity search closes.
 - After a batch move to Trash or restore, keyboard focus goes to **Undo** unless you have moved on to another control.
 - **Restore all** includes images beyond the first 2,000. **Undo** puts back only the images you just restored.
 - Closing the startup workflow notice with the keyboard returns focus to the status bar.

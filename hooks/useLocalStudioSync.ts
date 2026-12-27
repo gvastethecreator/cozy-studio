@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useReducer, useMemo, useRef } from 'react';
 import {
   CATALOG_WORKSPACE_SEEN,
   WORKSPACE_APPEARANCE_CHANGED,
@@ -124,6 +124,10 @@ export function useLocalStudioSync({
     }
   }, [log]);
 
+  // Closing a similar-images search changes the refresh target. Keep the
+  // pending catalog event and apply it to the current view when it flushes.
+  const refreshView = useEffectEvent((scope: CatalogRefreshScope) => onCatalogChanged?.(scope));
+
   useEffect(() => {
     // Policies are effect-owned so React StrictMode's setup-cleanup-setup cycle
     // always receives fresh, non-disposed instances.
@@ -132,7 +136,7 @@ export function useLocalStudioSync({
         // Agents file new images into tags and collections, and single-image tag edits,
         // deletes and restores arrive as catalog.updated, so those menus refresh too.
         notifyCatalogOrganizationChanged();
-        await onCatalogChanged?.(scope);
+        await refreshView(scope);
       },
     });
     const refreshPolicy = createLocalStudioSyncRefreshPolicy({
@@ -208,7 +212,7 @@ export function useLocalStudioSync({
         streamRef.current = null;
       }
     };
-  }, [onCatalogChanged, refreshBackendState]);
+  }, [refreshBackendState]);
 
   const waitForBackendJob = useCallback(
     async (jobId: string, signal?: AbortSignal, timeoutMs?: number) => {

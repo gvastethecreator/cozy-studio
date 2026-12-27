@@ -464,6 +464,7 @@ export const es: Dictionary = {
   'library.batch.undo': 'Deshacer',
   'library.batch.undone': 'Deshecho.',
   'library.batch.undoFailed': 'No se pudo deshacer.',
+  'library.trash.waiting': 'En espera para mover la imagen a la Papelera…',
   'library.batch.archived': {
     one: '{count} imagen movida a la Papelera.',
     other: '{count} imágenes movidas a la Papelera.',

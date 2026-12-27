@@ -452,6 +452,7 @@ export const en = {
   'library.batch.undo': 'Undo',
   'library.batch.undone': 'Undone.',
   'library.batch.undoFailed': 'Could not undo.',
+  'library.trash.waiting': 'Waiting to move the picture to Trash…',
   'library.batch.archived': {
     one: 'Moved {count} image to Trash.',
     other: 'Moved {count} images to Trash.',

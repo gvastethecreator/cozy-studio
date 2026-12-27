@@ -34,6 +34,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Library and workspaces
 
+- Studio tells you when a move to Trash is waiting and ignores repeated clicks.
 - A paused ZIP download no longer blocks the Library. If a picture disappears, Studio asks you to export again.
 - Emptying the Trash keeps thumbnails that other pictures still use.
 - Add references in Create while Studio moves pictures or empties the Trash.

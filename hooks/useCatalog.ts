@@ -1,3 +1,4 @@
+import { addToastToStore, removeToastFromStore } from '../contexts/toastStore';
 import { MAX_CATALOG_SELECT_IDS } from '../packages/shared/src';
 import { useCatalogWorkspaceSummaries } from './useCatalogWorkspaceSummaries';
 import { useCatalogPage, type UseCatalogResult } from './useCatalogPage';
@@ -359,12 +360,22 @@ export function useStudioCatalogController({
     [addToast],
   );
 
+  const pendingDeletes = useRef(new Set<string>());
   const deleteCatalogImage = useCallback(
     (imageId: string) => {
+      if (pendingDeletes.current.has(imageId)) return;
+      pendingDeletes.current.add(imageId);
+      let notice: string | undefined;
+      const timer = setTimeout(() => {
+        notice = addToastToStore(t('library.trash.waiting'), 'info', 0);
+      }, 350);
       void runCatalogMutation(
         deleteCatalogImageRequest(imageId),
         t('library.trash.error.moveImage'),
       ).then((moved) => {
+        clearTimeout(timer);
+        if (notice) removeToastFromStore(notice);
+        pendingDeletes.current.delete(imageId);
         // A single image leaves the view at once, so say where it went and offer the way back.
         if (!moved) return;
         addToast(t('library.batch.archived', { count: '1' }), 'success', TRASH_UNDO_TOAST_MS, {

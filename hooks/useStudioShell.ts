@@ -1,3 +1,4 @@
+import { useCatalogImageLinks } from './useCatalogImageLinks';
 import { useCodeExtensions } from '../lib/codeExtensionState';
 import { useCallback, useMemo, useState, useDeferredValue } from 'react';
 import type { RankedQuery } from '../packages/shared/src/catalogRanked';
@@ -791,6 +792,15 @@ export function useStudioShell(): StudioShellController {
       }),
     [carouselImages, modal.activeCarouselId, modal.modalImage],
   );
+
+  useCatalogImageLinks({
+    viewer: modal.isModalOpen ? activeCarouselImage : null,
+    closeViewer: handleCloseModal,
+    example: similarity?.example,
+    closeResults: () => setSimilarity(null),
+    draft: config.generationConfigRef,
+    removeReference: config.handleRemoveAttachment,
+  });
 
   useCatalogModalDetailHydration({
     isModalOpen: modal.isModalOpen,

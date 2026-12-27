@@ -371,7 +371,9 @@ export function formatRelativeDeletedLabel(deletedAt?: string | null): string | 
   if (!deletedAt) return null;
   const ms = Date.parse(deletedAt);
   if (!Number.isFinite(ms)) return null;
-  const days = Math.max(0, Math.floor((Date.now() - ms) / 86_400_000));
+  // Compare local calendar dates even when the day has 23 or 25 hours.
+  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const days = Math.max(0, (day(new Date(Date.now())) - day(new Date(ms))) / 86_400_000);
   if (days === 0) return t('library.trash.deletedToday');
   if (days === 1) return t('library.trash.deletedYesterday');
   return t('library.trash.deletedDaysAgo', { days: String(days) });

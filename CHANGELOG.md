@@ -34,6 +34,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Library and workspaces
 
+- Undoing a rename keeps each title with its file even if Studio closes halfway through.
 - When you move or copy the Library, Settings follows the output folder inside it.
 - When two pictures are identical, the image editor remembers which one you chose.
 - Reuse a workflow edit with its original picture and saved guide. If the picture is in Trash, restore it first.

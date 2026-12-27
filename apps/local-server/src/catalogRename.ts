@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -242,12 +243,12 @@ export function applyCatalogRename(
   );
 }
 
-function applyCatalogRenameUnlocked(
+async function applyCatalogRenameUnlocked(
   input: CatalogRenameInput,
   expectedToken: string,
   database: Database,
   moveFile: typeof moveCatalogImageFile,
-): CatalogRenameResult | { error: 'plan_stale'; preview: CatalogRenamePreview } {
+): Promise<CatalogRenameResult | { error: 'plan_stale'; preview: CatalogRenamePreview }> {
   const planned = planRenames(input, database);
   const preview = summarize(planned);
   if (preview.planToken !== expectedToken) return { error: 'plan_stale', preview };
@@ -258,7 +259,7 @@ function applyCatalogRenameUnlocked(
     database,
   );
   const result: CatalogRenameResult = { operationId, renamedCount: 0, skipped: [], failed: [] };
-  for (const { row, image, targetPath } of planned) {
+  for await (const { row, image, targetPath } of catalogBatch('rename', planned)) {
     if (row.status === 'skipped') {
       result.skipped.push({ imageId: row.imageId, reason: row.reason! });
       continue;

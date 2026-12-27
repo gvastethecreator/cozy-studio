@@ -1,3 +1,4 @@
+import { catalogBatch } from './catalogBatch';
 import { serverText, withServerText } from '../../../packages/shared/src/serverMessages';
 import { dirname, resolve } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -96,9 +97,13 @@ export function serializeCatalogFileMoves<T>(
 export function serializeImageFileMoves<T>(
   imageIds: readonly string[],
   db: Database,
-  work: () => T,
+  work: () => T | Promise<T>,
 ) {
-  if (!imageIds.length || fileMoveWaiting.some(({ scope }) => scope === '@all'))
+  if (
+    !imageIds.length ||
+    fileMoveRunning.has('@all') ||
+    fileMoveWaiting.some(({ scope }) => scope === '@all')
+  )
     return serializeCatalogFileMoves(null, work);
   const scopes = db
     .query<{ id: string }, string[]>(
@@ -218,20 +223,6 @@ export function recordTitleChange(
       )
       .run(input.operationId, input.imageId, input.fromTitle, input.toTitle, now());
   })();
-}
-
-/** Puts back a rename's titles that nothing changed since. */
-function restoreTitles(operationId: string, database: Database) {
-  const changes = database
-    .query(
-      'SELECT image_id, from_title, to_title FROM catalog_title_changes WHERE operation_id = ? ORDER BY id DESC',
-    )
-    .all(operationId) as { image_id: string; from_title: string | null; to_title: string | null }[];
-  let count = 0;
-  const restore = database.query('UPDATE catalog_images SET title = ? WHERE id = ? AND title IS ?');
-  for (const change of changes)
-    count += restore.run(change.from_title, change.image_id, change.to_title).changes;
-  return count;
 }
 
 // Called inside the same transaction on a normal purge and on recovery after unlink.
@@ -411,7 +402,7 @@ export async function undoFileMoveOperation(
     } | null;
   const firstRead = readOperation();
   if (!firstRead) return { error: 'unknown_operation' };
-  return serializeCatalogFileMoves(firstRead.workspace_id, () => {
+  return serializeCatalogFileMoves(firstRead.workspace_id, async () => {
     const operation = readOperation();
     if (!operation) return { error: 'unknown_operation' } as const;
     if (operation.undone_at) return { error: 'already_undone' } as const;
@@ -431,7 +422,9 @@ export async function undoFileMoveOperation(
     );
     const undoId = createFileMoveOperation('undo', operation.workspace_id, database);
     const result: FileMoveUndoResult = { operationId: undoId, movedCount: 0, skipped: [] };
-    for (const move of moves) {
+    // Rename logs are consecutive per image, including the two moves for a
+    // case-only change. Restore the matching title before yielding that image.
+    const undoMove = (move: (typeof moves)[number]) => {
       const skip = (reason: FileMoveUndoResult['skipped'][number]['reason']) =>
         result.skipped.push({ id: move.image_id, reason });
       // Read after each move: one image can move twice in an operation, such as a case-only rename.
@@ -452,8 +445,37 @@ export async function undoFileMoveOperation(
           skip('failed');
         }
       }
+    };
+    if (operation.kind === 'rename') {
+      const changes = database
+        .query<{ image_id: string; from_title: string | null; to_title: string | null }, [string]>(
+          'SELECT image_id, from_title, to_title FROM catalog_title_changes WHERE operation_id = ? ORDER BY id DESC',
+        )
+        .all(operationId);
+      function byImage<T extends { image_id: string }>(rows: T[]) {
+        const groups = new Map<string, T[]>();
+        for (const row of rows) {
+          const group = groups.get(row.image_id);
+          if (group) group.push(row);
+          else groups.set(row.image_id, [row]);
+        }
+        return groups;
+      }
+      const titles = byImage(changes);
+      const files = byImage(moves);
+      const ids = new Set([...files.keys(), ...titles.keys()]);
+      const restore = database.query(
+        'UPDATE catalog_images SET title = ? WHERE id = ? AND title IS ?',
+      );
+      result.titleCount = 0;
+      for await (const id of catalogBatch('undo', [...ids])) {
+        for (const move of files.get(id) ?? []) undoMove(move);
+        for (const change of titles.get(id) ?? [])
+          result.titleCount += restore.run(change.from_title, id, change.to_title).changes;
+      }
+    } else {
+      for await (const move of catalogBatch('undo', moves)) undoMove(move);
     }
-    if (operation.kind === 'rename') result.titleCount = restoreTitles(operationId, database);
     database
       .query('UPDATE catalog_file_move_operations SET undone_at = ? WHERE id = ?')
       .run(now(), operationId);

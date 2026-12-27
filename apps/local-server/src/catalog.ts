@@ -1709,11 +1709,15 @@ export function restoreCatalogImage(id: string, db?: Database) {
 export async function purgeCatalogImage(
   id: string,
   db?: Database,
-  batch: { thumbnailUses?: Map<string, number>; revision?: number } = {},
-) {
+  batch: { thumbnailUses?: Map<string, number>; revision?: string } = {},
+): Promise<CatalogImage | null> {
   const database = getDb(db);
-  while (!batch.thumbnailUses || batch.revision !== thumbnailRevision) {
-    const revision = thumbnailRevision;
+  // The maintenance CLI uses a separate SQLite connection. data_version
+  // observes its commits, while the counter observes our own writes.
+  const version = database.query<{ data_version: number }, []>('PRAGMA data_version');
+  const revisionNow = () => thumbnailRevision + '/' + version.get()!.data_version;
+  while (!batch.thumbnailUses || batch.revision !== revisionNow()) {
+    const revision = revisionNow();
     const uses = new Map<string, number>();
     const page = database.query<{ cursor: number; thumbnail_path: string | null }, [number]>(
       'SELECT rowid AS cursor, thumbnail_path FROM catalog_images WHERE rowid > ? ORDER BY rowid LIMIT 96',
@@ -1756,7 +1760,19 @@ export async function purgeCatalogImage(
         .get(filePath, id)
     )
       continue;
-    if (filePath === image.thumbnailPath) removeThumbnailSizes(filePath);
+    if (filePath === image.thumbnailPath && filePath !== image.filePath) {
+      // Pair the last count check and unlink with repair's check and update.
+      const current = database
+        .transaction(() => {
+          if (batch.revision !== revisionNow()) return false;
+          removeThumbnailSizes(filePath);
+          rmSync(filePath, { force: true });
+          return true;
+        })
+        .immediate();
+      if (!current) return purgeCatalogImage(id, database, batch);
+      continue;
+    }
     if (!existsSync(filePath)) continue;
     if (filePath === image.filePath) purgeId = beginFilePurge(id, filePath, database);
     rmSync(filePath, { force: true });

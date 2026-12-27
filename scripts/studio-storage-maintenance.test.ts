@@ -382,6 +382,7 @@ function createStorageMaintenanceDb() {
   >();
   const assetRows = new Map<string, { thumbnailPath: string | null }>();
   const db = {
+    transaction: (work: () => void) => ({ immediate: work }),
     query(sql: string) {
       if (sql.includes('SELECT id, file_path as filePath')) {
         return {
@@ -397,11 +398,12 @@ function createStorageMaintenanceDb() {
       }
       if (sql.startsWith('UPDATE catalog_images')) {
         return {
-          run(thumbnailPath: string, thumbnailUrl: string, id: string) {
+          get(thumbnailPath: string, thumbnailUrl: string, id: string, filePath: string) {
             const row = catalogRows.get(id);
-            if (row) {
+            if (row?.filePath === filePath) {
               row.thumbnailPath = thumbnailPath;
               row.thumbnailUrl = thumbnailUrl;
+              return { id };
             }
           },
         };

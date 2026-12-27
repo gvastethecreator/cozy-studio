@@ -1,3 +1,4 @@
+import type { Database } from 'bun:sqlite';
 import { catalogBatch } from './catalogBatch';
 import { serverText } from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
@@ -448,7 +449,7 @@ interface ThumbnailBackfillDependencies {
 }
 
 export async function backfillMissingThumbnails(
-  db: SqliteDatabase,
+  db: Pick<Database, 'query' | 'transaction'>,
   args: { libraryDir: string; write: boolean; limit: number },
   dependencies: ThumbnailBackfillDependencies,
 ) {
@@ -493,16 +494,23 @@ export async function backfillMissingThumbnails(
       const thumbnailPath = await dependencies.ensureThumbnailVariant(row.filePath, {
         libraryDir: args.libraryDir,
       });
-      const updated = updateCatalog?.get(
-        thumbnailPath,
-        toPublicAssetUrlForLibrary(args.libraryDir, thumbnailPath),
-        row.id,
-        row.filePath,
-      );
-      if (!updated) continue;
-      invalidateThumbnailCounts();
-      updateAssets?.run(thumbnailPath, row.filePath);
-      wroteRows += 1;
+      db.transaction(() => {
+        // A purge may have removed a shared thumbnail while it was being read.
+        if (!dependencies.fileExists(thumbnailPath)) {
+          errors += 1;
+          return;
+        }
+        const updated = updateCatalog?.get(
+          thumbnailPath,
+          toPublicAssetUrlForLibrary(args.libraryDir, thumbnailPath),
+          row.id,
+          row.filePath,
+        );
+        if (!updated) return;
+        updateAssets?.run(thumbnailPath, row.filePath);
+        invalidateThumbnailCounts();
+        wroteRows += 1;
+      }).immediate();
     } catch {
       errors += 1;
     }

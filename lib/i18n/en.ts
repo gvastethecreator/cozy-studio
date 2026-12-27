@@ -2320,7 +2320,7 @@ export const en = {
   'settings.importSources.add': 'Add',
   'settings.importSources.addLabel': 'Add {label}',
   'settings.importSources.stop': 'Stop',
-  'settings.importSources.stopping': 'Stopping…',
+  'settings.importSources.stopping': 'Stopping',
   'settings.importSources.stopHint': 'Finish the current batch and stop.',
   'settings.importSources.processed': '{count} processed',
   'settings.importSources.importAll': 'Import all',

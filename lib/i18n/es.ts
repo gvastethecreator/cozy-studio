@@ -2382,7 +2382,7 @@ export const es: Dictionary = {
   'settings.importSources.add': 'Añadir',
   'settings.importSources.addLabel': 'Añadir {label}',
   'settings.importSources.stop': 'Detener',
-  'settings.importSources.stopping': 'Deteniendo…',
+  'settings.importSources.stopping': 'Parando',
   'settings.importSources.stopHint': 'Terminar el lote actual y detener la importación.',
   'settings.importSources.processed': '{count} procesadas',
   'settings.importSources.importAll': 'Importar todas',

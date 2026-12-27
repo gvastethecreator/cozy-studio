@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { t } from '../lib/i18n';
+import { t, useT } from '../lib/i18n';
 import { isImportTag } from '../lib/sourceTags';
 import type {
   CatalogCollection,
@@ -194,6 +194,7 @@ export async function organizeAcrossWorkspacesWithUndo(
 }
 
 export function useCatalogOrganization(workspaceId: string, enabled = true) {
+  const { language } = useT();
   const [tags, setTags] = useState<CatalogTag[]>([]);
   const [collections, setCollections] = useState<CatalogCollection[]>([]);
   // Loading means this workspace has no result yet; background refreshes keep the current lists.
@@ -231,13 +232,24 @@ export function useCatalogOrganization(workspaceId: string, enabled = true) {
     setErrors({ tag: '', collection: '' });
     void loadCatalogOrganization(workspaceId).then(([nextTags, nextCollections]) => {
       if (cancelled) return;
+      // Keep recently used entries first. SQLite NOCASE only folds ASCII.
+      const collator = new Intl.Collator(language);
+      const byUseThenName = (
+        a: CatalogTag | CatalogCollection,
+        b: CatalogTag | CatalogCollection,
+      ) =>
+        (b.lastUsedAt ?? '').localeCompare(a.lastUsedAt ?? '') || collator.compare(a.name, b.name);
       setLoadedWorkspaceId(workspaceId);
       setTags(
         nextTags.status === 'fulfilled'
-          ? nextTags.value.filter((tag) => !isImportTag(tag.name))
+          ? nextTags.value.filter((tag) => !isImportTag(tag.name)).sort(byUseThenName)
           : [],
       );
-      setCollections(nextCollections.status === 'fulfilled' ? nextCollections.value : []);
+      setCollections(
+        nextCollections.status === 'fulfilled'
+          ? [...nextCollections.value].sort(byUseThenName)
+          : [],
+      );
       setErrors({
         tag:
           nextTags.status === 'rejected'
@@ -256,7 +268,7 @@ export function useCatalogOrganization(workspaceId: string, enabled = true) {
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, enabled, revision]);
+  }, [workspaceId, enabled, revision, language]);
   return {
     tags: loadedWorkspaceId === workspaceId ? tags : EMPTY_TAGS,
     collections: loadedWorkspaceId === workspaceId ? collections : EMPTY_COLLECTIONS,

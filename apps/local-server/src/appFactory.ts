@@ -1279,6 +1279,7 @@ export async function createStudioApp(
     instructionsFor: (id, spec) => instructionWorkflow(extensionHost, id, spec),
     checkExtensionWorkflow: (spec, workspaceId, model) =>
       checkExtensionWorkflowIntake(extensionHost, spec, workspaceId, model),
+    getEditSource: (id) => catalogStore.getCatalogImage(id),
     readRunStep: jobStore.readRunStep,
     runRetryGuard: extensionHost.runs.retryGuard,
     onJobsAccepted: (jobs) => workflowRuns.jobsAccepted(jobs),

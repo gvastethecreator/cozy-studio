@@ -6423,6 +6423,8 @@ export const en = {
   'server.job.exhausted':
     'ChatGPT usage and credits are used up. Wait for the reset or add ChatGPT credits, then retry this job. {detail}',
   'server.job.stepChanged': 'This step already has another request. Check its latest job in Jobs.',
+  'server.job.editSource':
+    'Restore the original in this workspace or choose another picture in Create.',
   'server.job.stepReview': 'Check this step in Jobs → To review before sending it again.',
   'server.job.extensionReview':
     'The extension may already have submitted this job. Review the result before creating a new request.',

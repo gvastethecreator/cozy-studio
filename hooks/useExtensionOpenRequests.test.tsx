@@ -215,7 +215,11 @@ describe('useExtensionOpenRequests style handoff', () => {
     const loadSettings = vi.fn();
     const addToast = vi.fn();
     renderHook(() =>
-      useSavedSettingsRequests(loadSettings, addToast as ToastUiActionsValue['addToast']),
+      useSavedSettingsRequests(
+        loadSettings,
+        addToast as ToastUiActionsValue['addToast'],
+        'default',
+      ),
     );
 
     act(() => {

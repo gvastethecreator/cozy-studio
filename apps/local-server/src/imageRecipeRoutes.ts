@@ -1,3 +1,4 @@
+import { liveEditSource } from '../../../packages/shared/src/generationContracts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -86,13 +87,7 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
     const input = local[0];
     const id = isRecord(input) && input.role === 'input' && input.sourceCatalogId;
     const original = typeof id === 'string' && id ? deps.getCatalogImage(id) : null;
-    const live =
-      original &&
-      !original.isDeleted &&
-      original.sourceExists !== false &&
-      original.workspaceId === workspaceId
-        ? original
-        : null;
+    const live = liveEditSource(original, workspaceId);
     const references = (recipe?.references ?? []).map((reference, index) => {
       if (id && index === 0 && reference.role === 'input')
         return { ...reference, catalogImage: live };

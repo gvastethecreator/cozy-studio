@@ -1,8 +1,17 @@
+import { isRecord } from '../packages/shared/src/types';
+import { liveEditSource } from '../packages/shared/src/generationContracts';
+import { findExtensionWorkflow } from '../lib/workflowExtensions';
+import { currentCodeExtensions } from '../lib/codeExtensionState';
+import { pairJobGuide } from '../lib/workflowSources';
+import { useLatestRef } from './useLatestRef';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { t } from '../lib/i18n';
-import { materializeCatalogEntryImageWithConfig } from '../lib/studioCatalogImageAdapter';
+import {
+  materializeCatalogEntryImage,
+  materializeCatalogEntryImageWithConfig,
+} from '../lib/studioCatalogImageAdapter';
 import { toStudioAssetUrl } from '../services/studio-api/assetUrls';
 import { getCatalogImageDetail } from '../services/studio-api/catalog';
 import { getStudioJobDetail } from '../services/studio-api/jobs';
@@ -269,32 +278,91 @@ export function useSavedSettingsRequests(
     options?: { restoreOriginalReferences?: boolean },
   ) => Promise<boolean>,
   addToast: ToastUiActionsValue['addToast'],
+  workspaceId: string,
 ) {
   const newest = useRef(0);
-  const load = (settings: Promise<ImageGenerationConfig>, missing: () => string) => {
+  const workspace = useLatestRef(workspaceId);
+  const load = (
+    settings: Promise<{ config: ImageGenerationConfig; assets: unknown }>,
+    missing: () => string,
+  ) => {
     const request = ++newest.current;
+    const current = () => request === newest.current && workspace.current === workspaceId;
     void settings.then(
-      (config) => {
-        if (request !== newest.current) return;
+      async ({ config, assets }) => {
+        if (!current()) return;
+        const input = Array.isArray(assets) && assets[0];
+        if (isRecord(input) && typeof input.sourceCatalogId === 'string') {
+          // Activity and variations start from the local job, without an embedded recipe.
+          // Never put its processed input or private guide in the shared reference list.
+          const [image, extensions] = await Promise.all([
+            getCatalogImageDetail(input.sourceCatalogId).catch(() => null),
+            currentCodeExtensions().catch(() => []),
+          ]);
+          if (!current()) return;
+          const original = liveEditSource(image, workspaceId);
+          const source =
+            original &&
+            buildGeneratedImageContextAttachment(materializeCatalogEntryImage(original));
+          const owner = findExtensionWorkflow(extensions, config.recipeId);
+          const extra = Array.isArray(assets) && assets[1];
+          const editor =
+            owner?.workflow.sourcePixels && owner.extension.id === input.sourceExtensionId
+              ? owner
+              : null;
+          const paired =
+            !extra ||
+            (source &&
+              editor &&
+              isRecord(extra) &&
+              extra.role === 'reference' &&
+              typeof extra.sourceUrl === 'string' &&
+              pairJobGuide(source, extra.sourceUrl, editor));
+          if (!source || !editor || !paired) {
+            const label = !source
+              ? 'extensions.run.input'
+              : extra?.role === 'mask'
+                ? 'extensions.run.mask'
+                : 'extensions.run.guide';
+            addToast(
+              editor
+                ? t('imageRecipe.unmatchedReferences', { details: t(label) })
+                : t('extensions.view.workflowPaused'),
+              'warning',
+              12000,
+              {
+                label: t('imageRecipe.settingsOnly'),
+                run: async () => {
+                  if (current()) await loadSettings({ ...config, attachments: [] });
+                },
+              },
+            );
+            return;
+          }
+          config = { ...config, attachments: [source] };
+        }
         void loadSettings(config, { restoreOriginalReferences: config.attachments.length > 0 });
       },
       () => {
-        if (request === newest.current) addToast(missing(), 'warning');
+        if (current()) addToast(missing(), 'warning');
       },
     );
   };
   useStudioOpenRequest('variation', ({ sourceImageId, prompt }) =>
     load(
       getCatalogImageDetail(sourceImageId).then((detail) => ({
-        ...materializeCatalogEntryImageWithConfig(detail).config,
-        prompt,
+        config: { ...materializeCatalogEntryImageWithConfig(detail).config, prompt },
+        assets: detail.jobId && detail.generationConfig?.attachments,
       })),
       () => t('extensions.open.imageMissing'),
     ),
   );
   useStudioOpenRequest('job', ({ jobId }) =>
     load(
-      getStudioJobDetail(jobId).then(({ job }) => buildGenerationConfigFromJob(job)),
+      getStudioJobDetail(jobId).then(({ job }) => ({
+        config: buildGenerationConfigFromJob(job),
+        assets: job.sourceSpec?.assets,
+      })),
       () => t('activity.editMissing'),
     ),
   );

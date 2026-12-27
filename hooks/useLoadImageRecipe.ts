@@ -9,8 +9,7 @@ import type { ToastUiActionsValue } from '../contexts/ToastUiContext';
 import { getLanguage, t } from '../lib/i18n';
 import { cachedWorkflowLabel, currentCodeExtensions } from '../lib/codeExtensionState';
 import { checkedWorkflowControls } from '../lib/workflowControls';
-import { jobGuide } from '../services/studio-api/workflowSource';
-import { pairWorkflowGuide } from '../lib/workflowSources';
+import { pairJobGuide, pairWorkflowGuide } from '../lib/workflowSources';
 import { workflowLabelTitle } from '../packages/shared/src/extensionApi/workflowLabels';
 import { openStudioSettingsExtension } from '../lib/studioSettingsDomains';
 import {
@@ -371,18 +370,7 @@ export async function buildImageRecipeRestorePlan(
       recipe.workflow?.extensionId === editor.extension.id &&
       matchedAttachments[0] &&
       maxAttachments > 1 &&
-      pairWorkflowGuide(
-        matchedAttachments[0],
-        {
-          id: crypto.randomUUID(),
-          catalogImageId: matchedAttachments[0].catalogImageId,
-          name: 'guide.png',
-          strength: 1,
-          dataUrl: '',
-          [jobGuide]: reference.jobGuideUrl,
-        },
-        editor,
-      )
+      pairJobGuide(matchedAttachments[0], reference.jobGuideUrl, editor)
     )
       continue;
     if (

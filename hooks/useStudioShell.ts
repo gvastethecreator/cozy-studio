@@ -608,7 +608,7 @@ export function useStudioShell(): StudioShellController {
       activeRecipe: recipe.activeRecipe,
       activeProviderReadiness,
     });
-  useSavedSettingsRequests(handleLoadRecipe, addToast);
+  useSavedSettingsRequests(handleLoadRecipe, addToast, activeWorkspaceId);
   useStudioOpenRequest('workflow', ({ recipeId }) => handleRecipeSelection(recipeId as RecipeId));
 
   const { isResettingStudio, resetStudio } = useStudioReset({

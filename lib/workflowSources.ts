@@ -39,6 +39,25 @@ export function pairWorkflowGuide(
   return true;
 }
 
+export function pairJobGuide(input: Attachment, url: string, claim: ExtensionWorkflowClaim) {
+  return (
+    claim.workflow.sourcePixels === 'input-and-guide' &&
+    /^\/library\/[^/]+\/\.studio\/inputs\/[a-f0-9]{64}\.(?:webp|png|jpg|jpeg)$/.test(url) &&
+    pairWorkflowGuide(
+      input,
+      {
+        id: crypto.randomUUID(),
+        catalogImageId: input.catalogImageId,
+        name: 'guide.png',
+        strength: 1,
+        dataUrl: '',
+        [jobGuide]: url,
+      },
+      claim,
+    )
+  );
+}
+
 export function restoredWorkflowGuide(input: PairedInput, claim: ExtensionWorkflowClaim) {
   const pair = input[restored];
   return pair &&

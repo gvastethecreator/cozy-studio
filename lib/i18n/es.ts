@@ -6622,6 +6622,7 @@ export const es: Dictionary = {
   'server.job.exhausted':
     'Agotaste el uso y los créditos de ChatGPT. Espera a que se renueve el límite o añade créditos y vuelve a intentarlo. {detail}',
   'server.job.stepChanged': 'Este paso ya tiene otra solicitud. Consulta la última en Trabajos.',
+  'server.job.editSource': 'Recupera el original en este espacio o elige otra imagen en Crear.',
   'server.job.stepReview': 'Comprueba este paso en Trabajos → Revisar antes de volver a enviarlo.',
   'server.job.extensionReview':
     'Es posible que la extensión ya haya enviado el trabajo. Revisa el resultado antes de crear otra solicitud.',

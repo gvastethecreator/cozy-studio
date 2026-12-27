@@ -1,5 +1,5 @@
 import { getGenerationRequirement } from './generationRequirements';
-import { isRecord } from './types';
+import { isRecord, type CatalogImage } from './types';
 
 const GENERATION_TASK_SPEC_VERSION = 'generation-task-spec/v1' as const;
 
@@ -72,6 +72,16 @@ export function resolveQualityPresetId(
   return 'image_general';
 }
 
+export function liveEditSource(image: CatalogImage | null, workspaceId: string | null | undefined) {
+  return workspaceId &&
+    image &&
+    !image.isDeleted &&
+    image.sourceExists !== false &&
+    image.workspaceId === workspaceId
+    ? image
+    : null;
+}
+
 export interface GenerationTaskAssetRef {
   role: 'input' | 'reference' | 'mask' | 'control' | 'external_output';
   name: string;
@@ -79,6 +89,7 @@ export interface GenerationTaskAssetRef {
   catalogId?: string;
   /** Local provenance of a reviewed edit, never a substitute for its encoded bytes. */
   sourceCatalogId?: string;
+  sourceExtensionId?: string;
   localPath?: string;
   sourceUrl?: string;
   strength?: number;

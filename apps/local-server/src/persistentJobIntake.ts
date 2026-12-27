@@ -1,3 +1,4 @@
+import type { CatalogImage } from '../../../packages/shared/src/types';
 import {
   withEditInput,
   providerImageInputs,
@@ -28,7 +29,10 @@ import {
   type StudioLanguage,
 } from '../../../packages/shared/src/studioSettings';
 import { validateWorkflowSpec } from '../../../lib/recipeModules/taskSpec';
-import { validateGenerationTaskSpec } from '../../../packages/shared/src/generationContracts';
+import {
+  liveEditSource,
+  validateGenerationTaskSpec,
+} from '../../../packages/shared/src/generationContracts';
 import {
   normalizeWorkspaceId,
   readWorkspaceIdFromSourceSpecMetadata,
@@ -127,6 +131,7 @@ export interface PersistentJobIntakeDependencies {
     model?: string | null,
   ) => Promise<{ issue: { code: string; message: string } | null; run?: RunApproval } | null>;
   readRunStep?: typeof readStep;
+  getEditSource?: (id: string) => CatalogImage | null;
   runRetryGuard?: (job: Job) => Promise<(() => boolean) | undefined>;
   /** Records accepted jobs on their workflow runs before the worker sees them. */
   onJobsAccepted?: (jobs: Job[]) => Promise<void>;
@@ -294,6 +299,7 @@ export function createPersistentJobIntake({
   enqueueJob,
   checkExtensionWorkflow = async () => null,
   readRunStep,
+  getEditSource,
   runRetryGuard,
   onJobsAccepted = async () => {},
   wildcards,
@@ -309,6 +315,16 @@ export function createPersistentJobIntake({
     readChatgptUsageStatus,
     readLiveModels: (providerId) => liveModelReaders[providerId]?.(),
   };
+
+  function missingSource(id: string | undefined, workspaceId: string | null | undefined) {
+    if (!id || (typeof id === 'string' && liveEditSource(getEditSource?.(id) ?? null, workspaceId)))
+      return undefined;
+    return {
+      code: 'workflow_source_unavailable',
+      error: 'Restore the original in this workspace or choose another picture in Create.',
+      errorText: serverText('job.editSource'),
+    };
+  }
 
   function stepConflict(jobs: ReturnType<typeof readStep>, retry?: Job) {
     const latest = jobs[0];
@@ -799,20 +815,22 @@ export function createPersistentJobIntake({
       sourceSpec.metadata.extensionRun = extensionWorkflow.run.owner;
 
     const runGuard = extensionWorkflow?.run?.isCurrent;
+    const sourceId = sourceSpec?.assets[0]?.sourceCatalogId;
+    const checkStep = () => {
+      const missing = missingSource(sourceId, workspaceId);
+      if (missing || !readStepJobs) return missing;
+      const jobs = readStepJobs();
+      return (
+        stepConflict(jobs) ??
+        (jobs[0]?.id !== previous[0]?.id || jobs[0]?.attempt !== previous[0]?.attempt
+          ? STEP_CHANGED
+          : undefined)
+      );
+    };
     return {
       ok: true,
       prepared: {
-        stepConflict:
-          readStepJobs &&
-          (() => {
-            const jobs = readStepJobs();
-            return (
-              stepConflict(jobs) ??
-              (jobs[0]?.id !== previous[0]?.id || jobs[0]?.attempt !== previous[0]?.attempt
-                ? STEP_CHANGED
-                : undefined)
-            );
-          }),
+        stepConflict: sourceId || readStepJobs ? checkStep : undefined,
         runIsCurrent: isExtensionProviderId(providerId)
           ? () => !!adapter?.envRuntime?.approvedKeysReady?.() && (!runGuard || runGuard())
           : runGuard,
@@ -868,6 +886,8 @@ export function createPersistentJobIntake({
     checkSpend,
     retryConflict(jobs: Job[]) {
       for (const job of jobs) {
+        const missing = missingSource(job.sourceSpec?.assets[0]?.sourceCatalogId, job.workspaceId);
+        if (missing) return missing;
         const owner = ownerOf(job);
         const item = job.sourceSpec?.recipeParams?.runItemId;
         if (!owner || typeof item !== 'string') continue;

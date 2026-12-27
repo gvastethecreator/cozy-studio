@@ -386,6 +386,7 @@ export type ServerMessageCode =
   | 'job.exhausted'
   | 'job.extensionReview'
   | 'job.stepChanged'
+  | 'job.editSource'
   | 'job.stepReview'
   | 'job.falImage'
   | 'job.filter'

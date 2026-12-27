@@ -84,6 +84,13 @@ export function recoverStartupQueue(db: Database, databasePath: string) {
         // Finalization uses an existing local file and never contacts a provider.
         // The checkpoint exists only once every returned image is on disk.
         if (job.finalization) return true;
+        // A saved prediction is read by id. This path cannot create a prediction.
+        if (
+          job.providerId === 'replicate' &&
+          job.remoteExecution?.providerId === 'replicate' &&
+          job.remoteExecution.phase === 'accepted'
+        )
+          return true;
         const unsaved = interrupted?.has(job.id);
         if (interrupted && !unsaved) return true;
         const message = unsaved

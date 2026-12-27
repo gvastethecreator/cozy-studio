@@ -55,6 +55,20 @@ describe('provider dispatch hold', () => {
       expect(recoverStartupQueue(db, file)).toEqual([]);
       expect(getJob('legacy', db)?.status).toBe('needs_review');
       queue.run('pending');
+      queue.run('prediction');
+      db.run(
+        "UPDATE jobs SET status='running', provider_id='replicate', remote_execution_json=? WHERE id='prediction'",
+        [
+          JSON.stringify({
+            providerId: 'replicate',
+            phase: 'accepted',
+            predictionId: 'slow',
+            startedAt: 1,
+          }),
+        ],
+      );
+      trackImageWriter('prediction', () => {});
+      protectImageRequest('prediction');
       queue.run('saving');
       db.run("UPDATE jobs SET status='running' WHERE id='saving'");
       queue.run('saved');
@@ -74,11 +88,13 @@ describe('provider dispatch hold', () => {
         expect(() => recoverStartupQueue(db, file)).toThrow('disk full');
         db.run('DROP TRIGGER full_disk');
         const scheduled = recoverStartupQueue(db, file).map((job) => job.id);
-        expect(scheduled.toSorted()).toEqual(['pending', 'saved']);
+        expect(scheduled.toSorted()).toEqual(['pending', 'prediction', 'saved']);
+        db.run("UPDATE jobs SET status='completed' WHERE id='prediction'");
         db.run("UPDATE jobs SET status='succeeded' WHERE id='saved'");
         expect(getJob('saving', db)?.status).toBe('needs_review');
       } finally {
         releaseImageWriter('saving', () => getJob('saving', db)?.status);
+        releaseImageWriter('prediction', () => getJob('prediction', db)?.status);
         releaseImageWriter('saved', () => getJob('saved', db)?.status);
       }
       const backup = getSettingValue('queueStartupStamp', db)!;

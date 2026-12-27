@@ -1,4 +1,5 @@
 import { Effect } from 'effect';
+import type { JobRemoteExecution } from '../../../../../packages/shared/src/types';
 import { describe, expect, it } from 'vitest';
 
 import { createGenerationTaskSpec } from '../../../../../packages/shared/src';
@@ -118,12 +119,19 @@ describe('Replicate executor', () => {
       { ...asset, role: 'reference' },
       { ...asset, role: 'mask' },
     );
+    let saved: JobRemoteExecution | undefined;
     const run = () =>
       Effect.runPromise(
         Effect.scoped(
           executor({
             providerId: 'replicate',
-            job,
+            job: {
+              ...job,
+              remoteExecution: saved,
+              checkpointRemoteExecution: (value) => {
+                saved = value;
+              },
+            },
             compiledInput,
             preflight: getExternalProviderRuntimePreflight('replicate', env)!,
           }),
@@ -167,6 +175,17 @@ describe('Replicate executor', () => {
     await run();
     expect(calls.slice(-3).map((call) => call.input)).toEqual([
       calls[0].input,
+      'https://api.replicate.com/v1/predictions/slow',
+      'https://replicate.delivery/out.webp',
+    ]);
+    expect(saved).toMatchObject({
+      providerId: 'replicate',
+      predictionId: 'slow',
+      phase: 'accepted',
+    });
+    const beforeResume = calls.length;
+    await run();
+    expect(calls.slice(beforeResume).map((call) => call.input)).toEqual([
       'https://api.replicate.com/v1/predictions/slow',
       'https://replicate.delivery/out.webp',
     ]);

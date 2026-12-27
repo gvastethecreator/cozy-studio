@@ -158,7 +158,10 @@ export function createReplicateImageExecutor({
             serverText('provider.secretMissingEnv', { names: REPLICATE_KEY_ENV_NAMES.join(', ') }),
           );
 
-        const startedAt = now();
+        const saved = job.remoteExecution;
+        if (saved && (saved.providerId !== 'replicate' || saved.phase !== 'accepted'))
+          return yield* Effect.fail(lostSubmission(new Error('Unexpected prediction checkpoint')));
+        const startedAt = saved?.startedAt ?? now();
         const model =
           payload.model?.trim() || env.REPLICATE_MODEL?.trim() || DEFAULT_REPLICATE_IMAGE_MODEL;
         if (
@@ -169,159 +172,171 @@ export function createReplicateImageExecutor({
         const modelUrl = `${REPLICATE_API_BASE}/models/${model}`;
         const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
         const input: Record<string, unknown> = {};
-        let prompt: string | undefined = payload.prompt;
-        let separateNegative = false;
-        let endpoint = `${modelUrl}/predictions`;
-        let version: string | undefined;
-        const ratio = payload.output.aspectRatio;
-        // Private models are billed for active time even when a run fails.
-        let publicModel = model === DEFAULT_REPLICATE_IMAGE_MODEL;
-        if (publicModel && !payload.assets.length) {
-          if (ratio) input.aspect_ratio = ratio;
-        } else {
-          const { response: modelResponse } = yield* fetchExternalProviderWithRetry({
-            label: 'Replicate model',
+        let first: unknown;
+        let requestAttempts = 0;
+        if (!saved) {
+          let prompt: string | undefined = payload.prompt;
+          let separateNegative = false;
+          let endpoint = `${modelUrl}/predictions`;
+          let version: string | undefined;
+          const ratio = payload.output.aspectRatio;
+          // Private models are billed for active time even when a run fails.
+          let publicModel = model === DEFAULT_REPLICATE_IMAGE_MODEL;
+          if (publicModel && !payload.assets.length) {
+            if (ratio) input.aspect_ratio = ratio;
+          } else {
+            const { response: modelResponse } = yield* fetchExternalProviderWithRetry({
+              label: 'Replicate model',
+              fetch: fetchFn,
+              input: modelUrl,
+              init: { headers, signal: job.signal, redirect: 'error' },
+              maxAttempts,
+              retryDelayMs,
+              sleep,
+            });
+            if (!modelResponse.ok)
+              throw new Error(
+                `Cannot read Replicate model schema (HTTP ${modelResponse.status}). Check the model and token.`,
+              );
+            const schema: unknown = yield* providerBody(() => modelResponse.json());
+            publicModel = isRecord(schema) && schema.visibility === 'public';
+            const latest = isRecord(schema) ? schema.latest_version : null;
+            const definitions = at(latest, 'openapi_schema', 'components', 'schemas');
+            const properties = at(definitions, 'Input', 'properties');
+            if (!isRecord(properties))
+              throw new Error(
+                'Replicate did not return an input schema. Check the selected version.',
+              );
+            if (isRecord(latest) && typeof latest.id === 'string' && latest.id) {
+              endpoint = `${REPLICATE_API_BASE}/predictions`;
+              version = latest.id;
+            }
+            const fields = replicateFields(properties, payload);
+            separateNegative = Boolean(properties.negative_prompt);
+            if (!properties.prompt) {
+              if (payload.prompt.trim() || (payload.negativePrompt && !separateNegative))
+                throw withServerText(
+                  new Error(
+                    'This Replicate model has no prompt field. Choose a model that accepts text.',
+                  ),
+                  serverText('job.replicatePrompt'),
+                );
+              prompt = undefined;
+            }
+            if (ratio && properties.aspect_ratio) {
+              const spec = properties.aspect_ratio;
+              const ref =
+                at(spec, '$ref') ??
+                (isRecord(spec) && Array.isArray(spec.allOf) ? at(spec.allOf[0], '$ref') : null);
+              const choices =
+                at(spec, 'enum') ??
+                (typeof ref === 'string' ? at(definitions, ref.split('/').pop()!, 'enum') : null);
+              if (Array.isArray(choices) && !choices.includes(ratio))
+                throw withServerText(
+                  new Error('Choose an aspect ratio supported by this model.'),
+                  serverText('job.replicateRatio'),
+                );
+              input.aspect_ratio = ratio;
+            } else if (ratio) {
+              if (!properties.prompt)
+                throw withServerText(
+                  new Error('Choose an aspect ratio supported by this model.'),
+                  serverText('job.replicateRatio'),
+                );
+              prompt = `${payload.prompt}\n\nAspect ratio: ${ratio}`;
+            }
+            for (const { asset, key, array } of fields) {
+              const { bytes, type, ext } = localImage(asset, readFile);
+              let uri: string;
+              if (bytes.length < 1_000_000)
+                uri = `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
+              else {
+                const form = new FormData();
+                form.append('content', new File([new Uint8Array(bytes)], `image.${ext}`, { type }));
+                const upload = yield* fetchExternalProviderWithRetry({
+                  label: 'Replicate file',
+                  fetch: fetchFn,
+                  input: `${REPLICATE_API_BASE}/files`,
+                  init: {
+                    method: 'POST',
+                    headers,
+                    body: form,
+                    signal: job.signal,
+                    redirect: 'error',
+                  },
+                  maxAttempts: 1,
+                  retryDelayMs,
+                  sleep,
+                });
+                const url = upload.response.ok
+                  ? at(yield* providerBody(() => upload.response.json()), 'urls', 'get')
+                  : null;
+                if (typeof url !== 'string' || !url.startsWith('https://'))
+                  throw new Error('Replicate file upload failed. Check the image size.');
+                uri = url;
+              }
+              if (array) input[key] = [...((input[key] as string[] | undefined) ?? []), uri];
+              else input[key] = uri;
+            }
+          }
+          if (payload.negativePrompt) {
+            if (separateNegative) input.negative_prompt = payload.negativePrompt;
+            else if (prompt !== undefined) prompt += `\n\nAvoid: ${payload.negativePrompt}`;
+          }
+          if (prompt !== undefined) input.prompt = prompt;
+          const { response, attempts } = yield* fetchExternalProviderWithRetry({
+            submissionJobId: job.id,
+            unbilledServerErrors: publicModel,
+            label: 'Replicate request',
             fetch: fetchFn,
-            input: modelUrl,
-            init: { headers, signal: job.signal, redirect: 'error' },
+            input: endpoint,
+            init: {
+              method: 'POST',
+              headers: {
+                Accept: 'application/json',
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                Prefer: 'wait',
+              },
+              body: JSON.stringify({ version, input }),
+              signal: job.signal,
+            },
             maxAttempts,
             retryDelayMs,
             sleep,
           });
-          if (!modelResponse.ok)
-            throw new Error(
-              `Cannot read Replicate model schema (HTTP ${modelResponse.status}). Check the model and token.`,
-            );
-          const schema: unknown = yield* providerBody(() => modelResponse.json());
-          publicModel = isRecord(schema) && schema.visibility === 'public';
-          const latest = isRecord(schema) ? schema.latest_version : null;
-          const definitions = at(latest, 'openapi_schema', 'components', 'schemas');
-          const properties = at(definitions, 'Input', 'properties');
-          if (!isRecord(properties))
-            throw new Error(
-              'Replicate did not return an input schema. Check the selected version.',
-            );
-          if (isRecord(latest) && typeof latest.id === 'string' && latest.id) {
-            endpoint = `${REPLICATE_API_BASE}/predictions`;
-            version = latest.id;
-          }
-          const fields = replicateFields(properties, payload);
-          separateNegative = Boolean(properties.negative_prompt);
-          if (!properties.prompt) {
-            if (payload.prompt.trim() || (payload.negativePrompt && !separateNegative))
-              throw withServerText(
-                new Error(
-                  'This Replicate model has no prompt field. Choose a model that accepts text.',
-                ),
-                serverText('job.replicatePrompt'),
-              );
-            prompt = undefined;
-          }
-          if (ratio && properties.aspect_ratio) {
-            const spec = properties.aspect_ratio;
-            const ref =
-              at(spec, '$ref') ??
-              (isRecord(spec) && Array.isArray(spec.allOf) ? at(spec.allOf[0], '$ref') : null);
-            const choices =
-              at(spec, 'enum') ??
-              (typeof ref === 'string' ? at(definitions, ref.split('/').pop()!, 'enum') : null);
-            if (Array.isArray(choices) && !choices.includes(ratio))
-              throw withServerText(
-                new Error('Choose an aspect ratio supported by this model.'),
-                serverText('job.replicateRatio'),
-              );
-            input.aspect_ratio = ratio;
-          } else if (ratio) {
-            if (!properties.prompt)
-              throw withServerText(
-                new Error('Choose an aspect ratio supported by this model.'),
-                serverText('job.replicateRatio'),
-              );
-            prompt = `${payload.prompt}\n\nAspect ratio: ${ratio}`;
-          }
-          for (const { asset, key, array } of fields) {
-            const { bytes, type, ext } = localImage(asset, readFile);
-            let uri: string;
-            if (bytes.length < 1_000_000)
-              uri = `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
-            else {
-              const form = new FormData();
-              form.append('content', new File([new Uint8Array(bytes)], `image.${ext}`, { type }));
-              const upload = yield* fetchExternalProviderWithRetry({
-                label: 'Replicate file',
-                fetch: fetchFn,
-                input: `${REPLICATE_API_BASE}/files`,
-                init: {
-                  method: 'POST',
-                  headers,
-                  body: form,
-                  signal: job.signal,
-                  redirect: 'error',
-                },
-                maxAttempts: 1,
-                retryDelayMs,
-                sleep,
-              });
-              const url = upload.response.ok
-                ? at(yield* providerBody(() => upload.response.json()), 'urls', 'get')
-                : null;
-              if (typeof url !== 'string' || !url.startsWith('https://'))
-                throw new Error('Replicate file upload failed. Check the image size.');
-              uri = url;
-            }
-            if (array) input[key] = [...((input[key] as string[] | undefined) ?? []), uri];
-            else input[key] = uri;
-          }
-        }
-        if (payload.negativePrompt) {
-          if (separateNegative) input.negative_prompt = payload.negativePrompt;
-          else if (prompt !== undefined) prompt += `\n\nAvoid: ${payload.negativePrompt}`;
-        }
-        if (prompt !== undefined) input.prompt = prompt;
-        const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
-          submissionJobId: job.id,
-          unbilledServerErrors: publicModel,
-          label: 'Replicate request',
-          fetch: fetchFn,
-          input: endpoint,
-          init: {
-            method: 'POST',
-            headers: {
-              Accept: 'application/json',
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-              Prefer: 'wait',
-            },
-            body: JSON.stringify({ version, input }),
-            signal: job.signal,
-          },
-          maxAttempts,
-          retryDelayMs,
-          sleep,
-        });
 
-        if (!response.ok) {
-          const body = payload.assets.length
-            ? ''
-            : yield* providerBody(() => response.text().catch(() => ''));
-          const prefix = `Replicate request failed after ${requestAttempts} attempt(s): `;
-          throw withServerText(
-            new Error(
-              `${prefix}${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [token])}` : ''}`,
-            ),
-            serverText('job.request', {
-              provider: 'Replicate',
-              attempts: requestAttempts,
-              detailStart: prefix.length,
-            }),
-          );
-        }
+          requestAttempts = attempts;
+          if (!response.ok) {
+            const body = payload.assets.length
+              ? ''
+              : yield* providerBody(() => response.text().catch(() => ''));
+            const prefix = `Replicate request failed after ${requestAttempts} attempt(s): `;
+            throw withServerText(
+              new Error(
+                `${prefix}${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [token])}` : ''}`,
+              ),
+              serverText('job.request', {
+                provider: 'Replicate',
+                attempts: requestAttempts,
+                detailStart: prefix.length,
+              }),
+            );
+          }
 
-        // Prefer: wait can return an accepted prediction before it has output.
-        // Only read that prediction. A missing receipt or lost poll is not a failed run.
+          first = yield* providerBody(() => response.json()).pipe(Effect.mapError(lostSubmission));
+        }
+        // Keep only the prediction identity. Output URLs expire and may be signed.
+        const id = saved ? saved.predictionId : isRecord(first) ? first.id : null;
+        const predictionId = typeof id === 'string' && /^[a-z0-9_-]+$/i.test(id) ? id : null;
+        if (saved && !predictionId)
+          return yield* Effect.fail(lostSubmission(new Error('Invalid prediction id')));
+        const receipt = predictionId
+          ? { providerId: 'replicate' as const, predictionId, startedAt }
+          : null;
+        if (!saved && receipt) job.checkpointRemoteExecution?.({ ...receipt, phase: 'accepted' });
         const json = yield* Effect.gen(function* () {
-          let result: unknown = yield* providerBody(() => response.json());
-          const id = isRecord(result) ? result.id : null;
+          let result: unknown = saved ? { status: 'processing' } : first;
           while (
             isRecord(result) &&
             (result.status === 'starting' || result.status === 'processing')
@@ -331,7 +346,7 @@ export function createReplicateImageExecutor({
               (Array.isArray(result.output) && result.output.length)
             )
               break;
-            if (typeof id !== 'string' || !/^[a-z0-9_-]+$/i.test(id) || job.signal?.aborted)
+            if (!predictionId || job.signal?.aborted)
               return yield* Effect.fail(new Error('Missing prediction'));
             yield* sleep(2000);
             result = yield* Effect.scoped(
@@ -354,11 +369,41 @@ export function createReplicateImageExecutor({
               return yield* Effect.fail(new Error('Unexpected prediction'));
           }
           return result;
-        }).pipe(providerTimeout(30 * 60_000), Effect.mapError(lostSubmission));
+        }).pipe(
+          providerTimeout(30 * 60_000),
+          Effect.mapError(lostSubmission),
+          Effect.ensuring(
+            Effect.promise(async () => {
+              if (!receipt || !job.signal?.aborted || job.signal.reason === 'studio_shutdown')
+                return;
+              // Local cancellation is final even if the service has already finished.
+              job.checkpointRemoteExecution?.({ ...receipt, phase: 'cancelled' });
+              try {
+                const cancel = await fetchFn(
+                  `${REPLICATE_API_BASE}/predictions/${receipt.predictionId}/cancel`,
+                  {
+                    method: 'POST',
+                    headers,
+                    signal: AbortSignal.timeout(5000),
+                    redirect: 'error',
+                  },
+                );
+                await cancel.body?.cancel();
+              } catch {
+                // Best effort. A cancelled prediction can still incur a charge.
+              }
+            }),
+          ),
+        );
         const output = isRecord(json) ? json.output : null;
         const imageUrl = Array.isArray(output) ? output[0] : output;
         if (typeof imageUrl !== 'string') {
           const status = isRecord(json) ? String(json.status) : 'unknown';
+          if (receipt) {
+            if (!['failed', 'canceled', 'aborted'].includes(status))
+              return yield* Effect.fail(lostSubmission(new Error('Prediction output unavailable')));
+            job.checkpointRemoteExecution?.({ ...receipt, phase: 'failed' });
+          }
           const prefix = 'Replicate prediction returned no image (status ';
           throw withServerText(
             new Error(`${prefix}${status}).`),

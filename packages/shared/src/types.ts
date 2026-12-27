@@ -385,7 +385,13 @@ export type JobRemoteExecution =
     }
   | ComfyRemoteExecution
   | SubscriptionHttpSubmission
-  | GoogleInteractionSubmission;
+  | GoogleInteractionSubmission
+  | {
+      providerId: 'replicate';
+      predictionId: string;
+      phase: 'accepted' | 'failed' | 'cancelled';
+      startedAt: number;
+    };
 
 export interface JobSummary {
   waitingForSpace?: boolean;

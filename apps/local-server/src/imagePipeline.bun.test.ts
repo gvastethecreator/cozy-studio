@@ -26,7 +26,7 @@ function isWebpPayload(bytes: Uint8Array) {
 }
 
 describe('Bun.Image hot path', () => {
-  it('creates a Catalog Entry thumbnail webp without sharp', async () => {
+  it('creates WebP thumbnails for raster images and dry runs', async () => {
     const libraryDir = mkdtempSync(path.join(os.tmpdir(), 'studio-bun-thumbs-'));
     try {
       const sourceFilePath = path.join(libraryDir, 'outputs', 'sample.png');
@@ -49,6 +49,15 @@ describe('Bun.Image hot path', () => {
       expect(metadata.format).toBe('webp');
       expect(metadata.width ?? 0).toBeLessThanOrEqual(256);
       expect(metadata.height ?? 0).toBeLessThanOrEqual(256);
+
+      const svg = path.join(libraryDir, 'outputs', 'example.svg');
+      writeFileSync(svg, '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"/>');
+      const preview = await ensureThumbnailVariant(svg, { libraryDir, maxEdge: 256 });
+      expect(await readImageMetadata(readFileSync(preview))).toMatchObject({
+        format: 'webp',
+        width: 256,
+        height: 192,
+      });
     } finally {
       rmSync(libraryDir, { recursive: true, force: true });
     }

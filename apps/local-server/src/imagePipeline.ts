@@ -46,6 +46,16 @@ export async function encodeResizedWebpFromPath(
   destinationPath: string,
   options: ResizeWebpOptions,
 ) {
+  // Dry runs produce SVG. Bun.Image only decodes raster formats.
+  if (/\.svg$/i.test(sourcePath)) {
+    const { authoringSharp } = await import('./sharpAuthoringAdapter');
+    const bytes = await Bun.file(sourcePath).bytes();
+    await authoringSharp(bytes)
+      .resize(options.maxEdge, options.maxEdge, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: options.quality })
+      .toFile(destinationPath);
+    return;
+  }
   const Image = getBunImage();
   await new Image(await stillSource(sourcePath))
     .resize(options.maxEdge, options.maxEdge, {

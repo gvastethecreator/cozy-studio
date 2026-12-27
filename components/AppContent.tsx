@@ -39,19 +39,8 @@ import {
 import { useTheme } from '../hooks/useTheme';
 import { cn } from '../lib/utils';
 import { getLanguage, useT } from '../lib/i18n';
+import { AppOverlays } from './shell/lazyPanels';
 
-let loadedAppOverlays: typeof import('./AppOverlays') | null = null;
-const loadAppOverlays = () =>
-  import('./AppOverlays').then((module) => (loadedAppOverlays = module));
-const LazyAppOverlays = React.lazy(() =>
-  loadAppOverlays().then((module) => ({ default: module.AppOverlays })),
-);
-
-/** A suspended first open waits for React's fallback throttle, so render a preloaded chunk directly. */
-function AppOverlays(props: React.ComponentProps<typeof LazyAppOverlays>) {
-  const [Loaded] = useState(() => loadedAppOverlays?.AppOverlays ?? null);
-  return Loaded ? <Loaded {...props} /> : <LazyAppOverlays {...props} />;
-}
 const CreateWorkspace = React.lazy(() =>
   import('./create/CreateWorkspace').then((module) => ({ default: module.CreateWorkspace })),
 );
@@ -220,7 +209,7 @@ function useAppWorkbench() {
   // The image viewer lives in the overlay chunk. Fetch it while idle so the first open does not
   // wait for the module before it can render.
   useEffect(() => {
-    const preload = () => void loadAppOverlays().catch(() => undefined);
+    const preload = AppOverlays.preload;
     if (typeof window.requestIdleCallback === 'function') {
       const idleId = window.requestIdleCallback(preload, { timeout: 3000 });
       return () => window.cancelIdleCallback(idleId);

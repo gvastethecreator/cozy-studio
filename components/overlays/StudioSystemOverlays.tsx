@@ -1,3 +1,4 @@
+import { StudioSettingsModal } from '../shell/lazyPanels';
 import { AnimatePresence } from '../../lib/gsapMotion';
 import React, { Suspense } from 'react';
 
@@ -13,9 +14,6 @@ const StudioUpdateGuide = React.lazy(() => import('../StudioUpdateGuide'));
 
 const OnboardingWizard = React.lazy(() =>
   import('../onboarding/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
-);
-const StudioSettingsModal = React.lazy(() =>
-  import('../StudioSettingsModal').then((m) => ({ default: m.StudioSettingsModal })),
 );
 
 export const StudioUpdateGuideHost: React.FC<{

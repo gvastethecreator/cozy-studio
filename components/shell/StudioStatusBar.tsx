@@ -1,3 +1,4 @@
+import { QueuePanel } from './lazyPanels';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { useRef, useState } from 'react';
@@ -596,6 +597,8 @@ export function StudioStatusBar({
             variant="ghost"
             type="button"
             data-jobs-trigger=""
+            onPointerEnter={QueuePanel.preload}
+            onFocus={QueuePanel.preload}
             onClick={onToggleQueue}
             aria-label={
               isQueueOpen

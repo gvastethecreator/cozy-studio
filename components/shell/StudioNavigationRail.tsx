@@ -1,3 +1,4 @@
+import { StudioSettingsModal } from './lazyPanels';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconBook2Filled as BookStack,
@@ -221,6 +222,8 @@ export function StudioNavigationRail(props: HeaderToolbarProps & { workspaceOpen
             className="studio-rail-item"
             type="button"
             aria-label={t('nav.settingsOpen')}
+            onPointerEnter={StudioSettingsModal.preload}
+            onFocus={StudioSettingsModal.preload}
             data-tooltip={showLabels ? undefined : t('nav.settings')}
             onClick={() => run(props.onOpenSettings)}
           >

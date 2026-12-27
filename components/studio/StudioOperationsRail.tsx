@@ -4,10 +4,7 @@ import React from 'react';
 import type { ShellActivityJob as StudioJob } from '../../lib/shellActivityJob';
 import type { StudioJobsListState } from '../../hooks/useStudioJobsListClearedAt';
 import type { QueueLink } from '../../hooks/useJobsDeepLink';
-
-const QueuePanel = React.lazy(() =>
-  import('../QueuePanel').then((module) => ({ default: module.QueuePanel })),
-);
+import { QueuePanel } from '../shell/lazyPanels';
 
 export interface StudioOperationsRailProps {
   hasGenerationDock?: boolean;

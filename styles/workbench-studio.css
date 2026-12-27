@@ -530,20 +530,27 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Keep :has off the pseudo-element. Otherwise Chromium lays out the whole
+     Library again whenever the virtual grid adds or removes a row. */
+  details {
+    --details-motion: opacity, content-visibility;
+  }
+
+  details:has(> summary:focus-visible) {
+    --details-motion: none;
+  }
+
   details::details-content {
     opacity: 0;
     transition:
       opacity var(--dropdown-close-dur) var(--dropdown-ease),
       content-visibility var(--dropdown-close-dur) allow-discrete;
+    transition-property: var(--details-motion);
   }
 
   details[open]::details-content {
     opacity: 1;
     transition-duration: var(--dropdown-open-dur);
-  }
-
-  details:has(> summary:focus-visible)::details-content {
-    transition: none;
   }
 
   details > .studio-popover {

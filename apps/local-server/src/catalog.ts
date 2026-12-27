@@ -662,7 +662,8 @@ function pushFilterClauses(
         : undefined;
       const matches = ({ op, pattern }: { op: string; pattern: string }) => {
         params.push(pattern, pattern, pattern, pattern);
-        return `(prompt ${op} ? OR tags ${op} ? OR title ${op} ? OR (origin = 'imported' AND
+        // A matching name or tag avoids scanning the much longer prompt, especially for GLOB.
+        return `(title ${op} ? OR tags ${op} ? OR prompt ${op} ? OR (origin = 'imported' AND
           json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.sourceLabel') || ' ' ||
           json_extract(${SAFE_GENERATION_CONFIG}, '${IMPORT_SOURCE_PATH}.relativePath') ${op} ?))`;
       };

@@ -1,4 +1,8 @@
-import { errorServerText } from '../../../packages/shared/src/serverMessages';
+import {
+  errorServerText,
+  serverText,
+  withServerText,
+} from '../../../packages/shared/src/serverMessages';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { isDeepStrictEqual } from 'node:util';
@@ -106,6 +110,7 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
     reject(
       `Style pack requires Studio ${manifest.studio}; current version is ${studioPackage.version}`,
     );
+  const { authoringSharp } = await import('./sharpAuthoringAdapter');
   const jsonPaths = new Set(['extension.json', ...Object.values(manifest.files)]);
   const json = new Map<string, unknown>();
   const hashes = new Map<string, string>();
@@ -129,6 +134,16 @@ async function validateContents(archive: Buffer, entry: { id: string; version: s
     if (isJson) {
       json.set(file.name, JSON.parse(bytes.toString('utf8')));
       hashes.set(file.name, createHash('sha256').update(bytes).digest('hex'));
+    } else {
+      // A readable ZIP entry can still contain a broken card. Decode before the swap.
+      try {
+        await authoringSharp(bytes).resize(1, 1).raw().toBuffer();
+      } catch {
+        throw withServerText(
+          new ExtensionInstallError(`Cannot read ${file.name}. Check the pack and try again.`),
+          serverText('extension.cardUnreadable', { name: file.name }),
+        );
+      }
     }
   }
   for (const name of jsonPaths) if (!json.has(name)) reject(`Missing style-pack file: ${name}`);

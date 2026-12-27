@@ -340,6 +340,7 @@ export type ServerMessageCode =
   | 'extension.installed'
   | 'extension.link'
   | 'extension.links'
+  | 'extension.cardUnreadable'
   | 'extension.manifest'
   | 'extension.missingManifest'
   | 'extension.noPreview'

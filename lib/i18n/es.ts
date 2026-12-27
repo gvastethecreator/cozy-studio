@@ -6570,6 +6570,8 @@ export const es: Dictionary = {
   'server.extension.installed': 'Esta extensión ya está instalada.',
   'server.extension.link': 'Escribe el enlace del centro, empezando por https://.',
   'server.extension.links': 'El archivo de {id} no admite enlaces simbólicos.',
+  'server.extension.cardUnreadable':
+    'No se pudo leer {name}. Revisa el paquete y vuelve a intentarlo.',
   'server.extension.manifest': 'Falta extension.json en el archivo de {id}.',
   'server.extension.missingManifest': 'Falta el manifiesto de la extensión.',
   'server.extension.noPreview': 'Esta extensión no tiene una vista previa publicada.',

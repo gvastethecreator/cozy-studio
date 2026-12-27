@@ -6377,6 +6377,7 @@ export const en = {
   'server.extension.installed': 'This extension is already installed',
   'server.extension.link': 'Enter the hub link, starting with https://',
   'server.extension.links': '{id}: archive cannot contain symbolic links',
+  'server.extension.cardUnreadable': 'Cannot read {name}. Check the pack and try again.',
   'server.extension.manifest': '{id}: archive has no extension.json',
   'server.extension.missingManifest': 'Missing extension manifest',
   'server.extension.noPreview': 'This extension has no published preview.',

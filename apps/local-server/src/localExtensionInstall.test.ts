@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import JSZip from 'jszip';
+import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   composeStyleRuntimePacksFromManifests,
@@ -124,10 +125,13 @@ describe('local style-pack install', () => {
       extension: { id: 'example.pack-n' },
       installedLayers: [],
     });
+    const card = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'white' } })
+      .webp()
+      .toBuffer();
     const updated = await install(
       await archive('Updated Pack', (files, zip) => {
-        zip.file('cards/SPXN-001.webp', 'existing card');
-        zip.file('thumbnails/SPXN-001.webp', 'existing thumbnail');
+        zip.file('cards/SPXN-001.webp', card);
+        zip.file('thumbnails/SPXN-001.webp', card);
         files['thumbnails.json'] = { 'SPXN-001': 'thumbnails/SPXN-001.webp' };
       }),
     );
@@ -145,6 +149,9 @@ describe('local style-pack install', () => {
     const { routes, install } = await setup();
     expect((await install(await archive('Preserved Pack'))).status).toBe(200);
     const invalid = [
+      await archive('Invalid', (_, zip) => {
+        zip.file('cards/SPXN-001.webp', 'unreadable');
+      }),
       await archive('Invalid', (_, zip) => {
         zip.file('../outside.json', '{}');
       }),

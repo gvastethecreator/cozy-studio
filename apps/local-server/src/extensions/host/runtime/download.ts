@@ -143,11 +143,17 @@ export async function downloadVerifiedFile(options: DownloadFileOptions): Promis
   let hash = await hashPrefix(part, existing, options.signal);
   let written = existing;
   if (existing < options.size) {
-    const response = await request(
+    let response = await request(
       options.url,
       existing > 0 ? { Range: `bytes=${existing}-` } : {},
       options,
     );
+    if (existing > 0 && response.status === 416) {
+      await response.body?.cancel().catch(() => undefined);
+      // The host rejected this offset. Try once from zero, keeping the part until a 200.
+      response = await request(options.url, {}, options);
+      existing = 0;
+    }
     let append = false;
     if (response.status === 206 && existing > 0) {
       const range = /^bytes (\d+)-/.exec(response.headers.get('content-range') ?? '');

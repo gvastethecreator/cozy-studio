@@ -160,7 +160,13 @@ describe('portable launchers', () => {
         Response.json({ ok: true, runtime: { cwd: root }, libraryDir });
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValueOnce(health(root)).mockResolvedValueOnce(health(library)),
+        vi
+          .fn()
+          .mockResolvedValueOnce(health(root))
+          .mockResolvedValueOnce(health(library))
+          .mockResolvedValueOnce(Response.json({ instanceId: 'old', phase: 'restarting' }))
+          .mockResolvedValueOnce(health(library))
+          .mockResolvedValueOnce(Response.json({ instanceId: 'new', phase: 'idle' })),
       );
       expect(await answeringServer(library)).toBeUndefined();
       const openBrowser = vi.fn();
@@ -169,6 +175,7 @@ describe('portable launchers', () => {
         cwd: root,
         openBrowser,
       });
+      expect(fetch).toHaveBeenCalledTimes(5);
       expect(again.child).toBeNull();
       expect(openBrowser).toHaveBeenCalledWith(opened);
     } finally {

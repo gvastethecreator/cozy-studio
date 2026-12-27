@@ -102,7 +102,7 @@ function desktopEntry(launcher: string, install: boolean) {
   console.log(`Installed ${file}`);
 }
 
-export async function answeringServer(library: string, cwd?: string) {
+async function probeServer(library: string, cwd?: string) {
   const server = readStudioServerDiscovery(discovery(library));
   if (!server || server.port < 1 || server.port > 65535) return;
   const url = portableStudioUrl(server.port);
@@ -124,10 +124,39 @@ export async function answeringServer(library: string, cwd?: string) {
       (body.runtime?.cwd || body.libraryLocation) &&
       (!cwd || body.runtime?.cwd === cwd || body.libraryLocation) &&
       libraryPath(library) === libraryPath(body.libraryDir)
-    )
-      return url;
+    ) {
+      if (body.libraryLocation) return { url };
+      const updates = await fetch(`${url}/api/updates`, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!updates.ok) return;
+      const { instanceId, phase } = (await updates.json()) as {
+        instanceId: string;
+        phase: string;
+      };
+      if (instanceId && phase) return { url, instanceId, phase };
+    }
   } catch {
     // The progress page hands its port to the full server during startup.
+  }
+}
+
+// A restart keeps the same Library and often the same port. As in the updater,
+// only a different instance can confirm that the hand-off finished.
+export async function answeringServer(library: string, cwd?: string) {
+  const deadline = Date.now() + 35_000;
+  let server = await probeServer(library, cwd);
+  let retiring: string | undefined;
+  if (!server) return;
+  for (;;) {
+    if (server?.phase === 'restarting') retiring = server.instanceId;
+    if (server && server.phase !== 'updating' && (!retiring || server.instanceId !== retiring))
+      return server.url;
+    if (Date.now() >= deadline)
+      throw new Error('Studio is updating or restarting. Wait a moment and open it again.');
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    server = await probeServer(library, cwd);
   }
 }
 

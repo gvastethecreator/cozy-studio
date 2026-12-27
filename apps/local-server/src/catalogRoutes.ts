@@ -67,6 +67,8 @@ import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { getLibrary as getLibraryDefault } from './libraries';
 import { getWorkspace } from './db/workspaces';
+import { peekDefaultDb } from './db/connection';
+import { storageVolume } from './studioStorage';
 import { isPathInside } from './pathContainment';
 import { isLocalStudioAction } from './localApiSecurity';
 import { openContainingFolder as openContainingFolderDefault } from './openContainingFolder';
@@ -274,6 +276,39 @@ async function readCatalogCommandFilter(
     isDeleted: typeof raw.isDeleted === 'boolean' ? raw.isDeleted : undefined,
   } satisfies CatalogCommandFilter;
   return { filter, keepDuplicates: keepDuplicates === true };
+}
+
+// Each file needs its own durable move record. Keep those commits separate, but
+// avoid flushing the same index pages every few pictures on a slow disk.
+// Only synchronous commands may change the connection's checkpoint interval.
+function runCatalogBatch<T>(count: number | undefined, run: () => T): T {
+  const db = peekDefaultDb();
+  if (!db?.filename || db.filename === ':memory:' || (count !== undefined && count < 32))
+    return run();
+  let freeBytes: number;
+  try {
+    // 8192 standard SQLite pages take 32 MiB. Leave room for other writes.
+    freeBytes = storageVolume(path.dirname(db.filename)).libraryFreeBytes;
+  } catch {
+    return run();
+  }
+  if (freeBytes < 128 * 1024 * 1024) return run();
+  const { wal_autocheckpoint: previous } = db
+    .query<{ wal_autocheckpoint: number }, []>('PRAGMA wal_autocheckpoint')
+    .get()!;
+  if (!previous || previous >= 8192) return run();
+  db.run('PRAGMA wal_autocheckpoint = 8192');
+  try {
+    return run();
+  } finally {
+    db.run(`PRAGMA wal_autocheckpoint = ${previous}`);
+    // Do the remaining work here instead of stalling the next unrelated write.
+    try {
+      db.run('PRAGMA wal_checkpoint(PASSIVE)');
+    } catch {
+      // The moves already committed. The normal checkpoint will retry on a later write.
+    }
+  }
 }
 
 export function createCatalogRoutes({
@@ -634,9 +669,11 @@ export function createCatalogRoutes({
         if (action === 'restore' && !keepDuplicates && checkRestoreDuplicates())
           await catalogStore.prepareRestoreHashes(filter);
         return c.json(
-          action === 'restore'
-            ? catalogCommands.restoreByFilter(filter, { keepDuplicates })
-            : catalogCommands[`${action}ByFilter`](filter),
+          runCatalogBatch(filter.ids?.length, () =>
+            action === 'restore'
+              ? catalogCommands.restoreByFilter(filter, { keepDuplicates })
+              : catalogCommands[`${action}ByFilter`](filter),
+          ),
         );
       } catch (error) {
         return c.json(
@@ -882,7 +919,7 @@ export function createCatalogRoutes({
       // A selection can leave several workspaces and enter another one.
       const result = await serializeCatalogFileMoves(null, () => {
         if (input.workspaceId !== 'default' && !getWorkspace(input.workspaceId)) return null;
-        return catalogCommands.moveImages(input);
+        return runCatalogBatch(input.imageIds.length, () => catalogCommands.moveImages(input));
       });
       return result
         ? c.json(result)
@@ -907,7 +944,9 @@ export function createCatalogRoutes({
     const { previewImageIds, moves } = input.data;
     if (previewImageIds) return c.json(previewWorkspaceMoves(previewImageIds));
     const result = await serializeCatalogFileMoves(null, () =>
-      undoWorkspaceMoves(moves!, { getCatalogImage, moveCatalogImageFile }),
+      runCatalogBatch(moves!.length, () =>
+        undoWorkspaceMoves(moves!, { getCatalogImage, moveCatalogImageFile }),
+      ),
     );
     if (result.restored.length)
       publishEvent?.('catalog.batch_changed', {

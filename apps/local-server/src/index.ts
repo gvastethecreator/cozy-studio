@@ -126,6 +126,8 @@ function onPortConflict(attemptedPort: number, nextPort: number) {
       `Studio backend port ${attemptedPort} is already in use. Close the conflicting server and restart Studio. The managed launcher must keep its configured API port.`,
     );
   }
+  if (process.env.STUDIO_PORTABLE === '1' && attemptedPort === getSettings().serverPort)
+    console.warn(`Port ${attemptedPort} is busy. Use the Studio address printed below.`);
   log('warn', 'server', `Port ${attemptedPort} is in use; attempting next port ${nextPort}...`);
 }
 

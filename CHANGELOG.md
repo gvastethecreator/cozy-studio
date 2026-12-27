@@ -65,6 +65,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- The portable launcher explains why Studio opens on a different port.
 - The portable launcher tells you how to retry when startup takes too long.
 - The first-image guide explains which controls depend on your provider.
 - Create keeps references linked when an image moves to another workspace.

@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Starting Studio twice at once opens one Library and one job queue.
 - The keyboard focus ring stays visible inside Library thumbnails.
 - Tab reaches selection actions without stepping through every image. Use the arrow keys to move between images.
 - Scrolling through a large Library is smoother, and search results appear sooner.

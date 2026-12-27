@@ -15,7 +15,12 @@ import {
 import { PORTABLE_STUDIO_LIBRARY_FOLDER_NAME } from '../packages/shared/src/onboardingContracts';
 import { resolveUiDistDir, uiDistIsReady } from '../apps/local-server/src/uiStaticRoutes';
 import { showStudioTrayIcon, type StudioTrayIconOptions } from './studioTrayIcon';
-import { answeringServer, launchLinuxPortable, publishPortablePort } from './portableLinux';
+import {
+  answeringServer,
+  claimLibrary,
+  launchLinuxPortable,
+  publishPortablePort,
+} from './portableLinux';
 
 export interface PortableStartDependencies {
   env?: NodeJS.ProcessEnv;
@@ -117,8 +122,36 @@ export async function runPortableStart(dependencies: PortableStartDependencies =
   const { env, unpackedPortable } = portableEnvironment(cwd, dependencies);
 
   const libraryDir = env.STUDIO_LIBRARY_DIR!;
+  const deadline = Date.now() + 35_000;
+  for (;;) {
+    const release = claimLibrary(libraryDir);
+    try {
+      const running = await answeringServer(libraryDir);
+      if (running || release) {
+        const started = await openOrStart(dependencies, cwd, env, unpackedPortable, running);
+        if (release && started.child?.pid) started.child.once('exit', release);
+        else release?.();
+        return started;
+      }
+    } catch (error) {
+      release?.();
+      throw error;
+    }
+    if (Date.now() >= deadline)
+      throw new Error('Studio is opening this Library. Wait a moment and open it again.');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+async function openOrStart(
+  dependencies: PortableStartDependencies,
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  unpackedPortable: boolean,
+  running?: string,
+) {
+  const libraryDir = env.STUDIO_LIBRARY_DIR!;
   const open = env.STUDIO_PORTABLE_BACKGROUND !== '1' && env.STUDIO_PORTABLE_RESTART !== '1';
-  const running = await answeringServer(libraryDir);
   if (running) {
     console.log(`Cozy Studio is already open: ${running}`);
     if (open) (dependencies.openBrowser ?? openLocalBrowser)(running);

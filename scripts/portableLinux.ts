@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { spawn } from 'node:child_process';
 import {
   closeSync,
@@ -36,6 +37,21 @@ function libraryPath(library: string) {
 function discovery(library: string) {
   const key = createHash('sha256').update(libraryPath(library)).digest('hex');
   return path.join(resolveStudioDataRoot(), 'instances', key);
+}
+
+// File locks belong to the launcher process and vanish even on an unclean exit.
+export function claimLibrary(library: string) {
+  const dir = discovery(library);
+  mkdirSync(dir, { recursive: true });
+  const lock = new DatabaseSync(path.join(dir, 'launcher.sqlite'));
+  try {
+    lock.exec('BEGIN EXCLUSIVE');
+    return () => lock.close();
+  } catch (error) {
+    lock.close();
+    if ((error as { errcode?: number }).errcode !== 5) throw error; // SQLITE_BUSY
+    return null;
+  }
 }
 
 export function publishPortablePort(library: string, pid: number, url: string) {

@@ -26,7 +26,7 @@ import {
   portableStudioUrl,
   resolvePortableLibraryDir,
 } from './portableLaunch';
-import { answeringServer, publishPortablePort } from './portableLinux';
+import { answeringServer, claimLibrary, publishPortablePort } from './portableLinux';
 import { runPortableStart } from './portable-start';
 import JSZip from 'jszip';
 import { assertPortableZipInstallable, buildPortable } from './build-portable';
@@ -151,6 +151,10 @@ describe('portable launchers', () => {
     try {
       for (const key of ['LOCALAPPDATA', 'HOME', 'XDG_DATA_HOME']) vi.stubEnv(key, root);
       const library = path.join(root, 'library');
+      const release = claimLibrary(library);
+      expect(release).toBeTypeOf('function');
+      expect(claimLibrary(library)).toBeNull();
+      release!();
       publishPortablePort(library, process.pid, opened);
       const health = (libraryDir: string) =>
         Response.json({ ok: true, runtime: { cwd: root }, libraryDir });

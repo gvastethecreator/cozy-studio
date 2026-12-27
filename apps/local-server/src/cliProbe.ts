@@ -1,4 +1,5 @@
 import { spawn, type SpawnOptions } from 'node:child_process';
+import { Worker } from 'node:worker_threads';
 import { terminateOwnedProcessTree } from './ownedProcessTree';
 
 export interface CliProbeResult {
@@ -26,7 +27,20 @@ const DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
  * Runs one Runtime Doctor CLI probe without blocking the event loop. A probe that runs past
  * `timeoutMs` or writes more than `maxOutputBytes` is stopped and reported as failed.
  */
-export function runCliProbe(
+export const runCliProbe: CliProbeRunner = (command, args, options) => {
+  // On Windows even asynchronous spawn (including taskkill on timeout) can block
+  // for seconds before it returns the handle. Keep that work off the HTTP loop.
+  if (process.platform !== 'win32') return runProbeProcess(command, args, options);
+  return new Promise((resolve) => {
+    const worker = new Worker(new URL('./cliProbeWorker.ts', import.meta.url), {
+      workerData: { command, args, options },
+    });
+    worker.once('message', resolve);
+    worker.once('error', (error) => resolve({ status: null, stdout: '', stderr: '', error }));
+  });
+};
+
+export function runProbeProcess(
   command: string,
   args: string[],
   { timeoutMs, maxOutputBytes = DEFAULT_MAX_OUTPUT_BYTES, ...options }: CliProbeOptions,

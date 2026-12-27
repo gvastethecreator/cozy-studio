@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Checking provider availability on Windows no longer blocks Studio while a command starts or stops.
 - Activity and Settings open sooner when you point to their buttons or reach them with the keyboard.
 - Shift+Tab leaves the prompt without inserting a wildcard suggestion.
 - Switching workspaces no longer shows the previous workspace’s images under the new name.

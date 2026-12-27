@@ -32,6 +32,10 @@ import {
 } from '../lib/maskHistory';
 import { SettingsInfo } from './settings/SettingsLayout';
 
+type BrushPoint = Pick<
+  React.PointerEvent<HTMLCanvasElement>,
+  'currentTarget' | 'clientX' | 'clientY'
+>;
 type MaskToolMode = 'brush' | 'eraser';
 
 function maskHasPaintedPixels(mask: ImageData | null) {
@@ -329,6 +333,7 @@ function useImageEditor({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const brushCursorRef = useRef<HTMLDivElement>(null);
+  const keyboardBrush = useRef({ x: 0.5, y: 0.5, painting: false });
 
   const savedMask = useRef(draft?.mask ?? null);
   const [editPrompt, setEditPrompt] = useState(draft?.prompt ?? '');
@@ -443,7 +448,7 @@ function useImageEditor({
     return () => observer.disconnect();
   }, [isOpen]);
 
-  const getPointerPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const getPointerPos = (e: BrushPoint) => {
     const canvas = canvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
@@ -479,11 +484,7 @@ function useImageEditor({
     [historyIndex, saveDraft],
   );
 
-  function moveBrushCursor({
-    currentTarget,
-    clientX,
-    clientY,
-  }: React.PointerEvent<HTMLCanvasElement>) {
+  function moveBrushCursor({ currentTarget, clientX, clientY }: BrushPoint) {
     const cursor = brushCursorRef.current;
     if (!cursor) return;
     // Pointer capture keeps sending moves beyond the canvas until the stroke ends.
@@ -497,9 +498,14 @@ function useImageEditor({
   const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!requireMask) return;
     e.preventDefault();
+    finishBrush();
     e.currentTarget.setPointerCapture(e.pointerId);
     // Take the focus from the prompt, so that undo belongs to the area once the user paints.
     e.currentTarget.focus({ preventScroll: true });
+    beginStroke(e);
+  };
+
+  function beginStroke(e: BrushPoint) {
     moveBrushCursor(e);
     isDrawingRef.current = true;
     const ctx = canvasRef.current?.getContext('2d');
@@ -518,12 +524,17 @@ function useImageEditor({
     ctx.fill();
     ctx.beginPath();
     ctx.moveTo(x, y);
-  };
+  }
 
   const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (keyboardBrush.current.painting) return;
     moveBrushCursor(e);
     if (!isDrawingRef.current || !requireMask) return;
     e.preventDefault();
+    extendStroke(e);
+  };
+
+  function extendStroke(e: BrushPoint) {
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
 
@@ -539,9 +550,10 @@ function useImageEditor({
     strokeAreaRef.current = growMaskArea(strokeAreaRef.current, x, y, ctx.lineWidth / 2);
     ctx.lineTo(x, y);
     ctx.stroke();
-  };
+  }
 
   const stopDrawing = (e?: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e && keyboardBrush.current.painting) return;
     if (brushCursorRef.current && e?.type !== 'pointerup') brushCursorRef.current.hidden = true;
     if (e?.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -551,6 +563,49 @@ function useImageEditor({
       saveHistory(undefined, strokeAreaRef.current);
     }
   };
+
+  function positionBrush(canvas: HTMLCanvasElement, dx = 0, dy = 0) {
+    const rect = canvas.getBoundingClientRect();
+    const pos = keyboardBrush.current;
+    pos.x = Math.min(1, Math.max(0, pos.x + dx / Math.max(1, rect.width - 1)));
+    pos.y = Math.min(1, Math.max(0, pos.y + dy / Math.max(1, rect.height - 1)));
+    const point = {
+      currentTarget: canvas,
+      clientX: rect.left + pos.x * (rect.width - 1),
+      clientY: rect.top + pos.y * (rect.height - 1),
+    };
+    moveBrushCursor(point);
+    return point;
+  }
+
+  function brushKey(e: React.KeyboardEvent<HTMLCanvasElement>) {
+    if (!requireMask || e.altKey || e.ctrlKey || e.metaKey) return;
+    const pos = keyboardBrush.current;
+    if (isDrawingRef.current && !pos.painting) return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) {
+        pos.painting = true;
+        beginStroke(positionBrush(e.currentTarget));
+      }
+      return;
+    }
+    const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
+    const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
+    if (!dx && !dy) return;
+    e.preventDefault();
+    const step = e.shiftKey ? 1 : Math.max(1, brushSize / 4);
+    const point = positionBrush(e.currentTarget, dx * step, dy * step);
+    if (pos.painting) extendStroke(point);
+  }
+
+  function finishBrush(canvas?: HTMLCanvasElement) {
+    if (keyboardBrush.current.painting) {
+      keyboardBrush.current.painting = false;
+      stopDrawing();
+      if (canvas) positionBrush(canvas);
+    } else if (!canvas && brushCursorRef.current) brushCursorRef.current.hidden = true;
+  }
 
   const canRedo = historyIndex + 1 < historyCount;
   // A Reset step is the empty area: the mask exists only when the current step holds pixels.
@@ -701,6 +756,9 @@ function useImageEditor({
     handleInvert,
     handleFill,
     handleReset,
+    positionBrush,
+    brushKey,
+    finishBrush,
     startDrawing,
     draw,
     stopDrawing,
@@ -774,6 +832,9 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
     handleInvert,
     handleFill,
     handleReset,
+    positionBrush,
+    brushKey,
+    finishBrush,
     startDrawing,
     draw,
     stopDrawing,
@@ -867,13 +928,22 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               ref={canvasRef}
               // It appears with the size of the image, so it never grows into place.
               hidden={!canvasReady}
-              tabIndex={-1}
+              tabIndex={requireMask ? 0 : -1}
+              aria-label={requireMask ? t('editor.keyboardBrush') : undefined}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible')) positionBrush(e.currentTarget);
+              }}
+              onKeyDown={brushKey}
+              onKeyUp={(e) => {
+                if (e.key === ' ') finishBrush(e.currentTarget);
+              }}
+              onBlur={() => finishBrush()}
               onPointerDown={startDrawing}
               onPointerMove={draw}
               onPointerUp={stopDrawing}
               onPointerCancel={stopDrawing}
               onPointerLeave={stopDrawing}
-              className={`relative z-10 shadow-(--shadow-overlay) outline-none ${requireMask ? 'cursor-none touch-none' : 'pointer-events-none opacity-0'}`}
+              className={`relative z-10 shadow-(--shadow-overlay) ${requireMask ? 'cursor-none touch-none' : 'pointer-events-none opacity-0'}`}
               style={requireMask ? { opacity: maskOpacity / 100 } : undefined}
             />
             {requireMask ? (

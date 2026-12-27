@@ -3377,6 +3377,7 @@ export const en = {
   'editor.fillMask': 'Fill all',
   'editor.undo': 'Undo ({keys})',
   'editor.redo': 'Redo ({keys})',
+  'editor.keyboardBrush': 'Mask. Move with arrows, hold Space to paint. Shift makes smaller steps.',
   'editor.maskOpacity': 'Mask overlay',
   'editor.switchToNb3': 'Use Nano Banana 3 hard mask',
   'editor.nextStepMask': 'Paint the area to change.',

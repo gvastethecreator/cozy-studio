@@ -3461,6 +3461,8 @@ export const es: Dictionary = {
   'editor.fillMask': 'Rellenar todo',
   'editor.undo': 'Deshacer ({keys})',
   'editor.redo': 'Rehacer ({keys})',
+  'editor.keyboardBrush':
+    'Máscara. Usa las flechas y mantén Espacio para pintar. Mayús mueve con precisión.',
   'editor.maskOpacity': 'Opacidad de máscara',
   'editor.switchToNb3': 'Usar máscara exacta de Nano Banana 3',
   'editor.nextStepMask': 'Pinta la zona que quieres cambiar.',

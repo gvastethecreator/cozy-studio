@@ -218,6 +218,8 @@ describe('image editor draft', () => {
       moveTo: vi.fn(),
       arc: vi.fn(),
       fill: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
       fillRect: vi.fn(() => {
         for (let offset = 3; offset < mask.data.length; offset += 4) mask.data[offset] = 255;
       }),
@@ -251,6 +253,12 @@ describe('image editor draft', () => {
     fireEvent.pointerDown(canvas, { clientX: 10, clientY: 5, pointerId: 1 });
     fireEvent.pointerUp(canvas, { pointerId: 1 });
     expect(generate().hasAttribute('disabled')).toBe(false);
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 20, 10));
+    expect(canvas.tabIndex).toBe(0);
+    fireEvent.keyDown(canvas, { key: ' ' });
+    fireEvent.keyDown(canvas, { key: 'ArrowRight', shiftKey: true });
+    fireEvent.keyUp(canvas, { key: ' ' });
+    expect(ctx.lineTo).toHaveBeenCalledWith(expect.closeTo(10.5, 10), 4.5);
     // Reset empties the mask: generation is not offered for an empty area, yet undo restores it.
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(generate().hasAttribute('disabled')).toBe(true);

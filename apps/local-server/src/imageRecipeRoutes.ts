@@ -80,7 +80,7 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
     const assets =
       output?.jobId &&
       output.origin === 'generated' &&
-      recipe?.workflow &&
+      recipe &&
       output.recipeId === recipe.recipeId &&
       output.generationConfig?.attachments;
     const local = Array.isArray(assets) ? assets : [];
@@ -91,7 +91,7 @@ export function createImageRecipeRoutes(deps: ImageRecipeRoutesDependencies) {
     const references = (recipe?.references ?? []).map((reference, index) => {
       if (id && index === 0 && reference.role === 'input')
         return { ...reference, catalogImage: live };
-      if (id && index === 1 && reference.role === 'reference') {
+      if (id && recipe?.workflow && index === 1 && reference.role === 'reference') {
         const guide = local[1];
         const url = isRecord(guide) && guide.sourceUrl;
         const verified =

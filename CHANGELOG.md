@@ -32,6 +32,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Library and workspaces
 
+- When two pictures are identical, the image editor remembers which one you chose.
 - Reuse a workflow edit with its original picture and saved guide. If the picture is in Trash, restore it first.
 - Combine tags, collections and colors while the menus stay open. The count shows how many images match.
 - Use **View** to change the layout, size, order, titles or details panel. List view fits more pictures on screen.

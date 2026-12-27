@@ -248,6 +248,7 @@ export async function buildJobAssets({
     assets.push({
       role: 'input',
       name: inputImage.name?.trim() || 'input-image.png',
+      ...(inputImage.catalogImageId && { sourceCatalogId: inputImage.catalogImageId }),
       ...(isExtensionProviderId(providerId)
         ? extensionReference(inputImage.catalogImageId, inputImage.src, 1, 'input')
         : {

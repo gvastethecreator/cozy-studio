@@ -318,14 +318,15 @@ export function useSavedSettingsRequests(
               extra.role === 'reference' &&
               typeof extra.sourceUrl === 'string' &&
               pairJobGuide(source, extra.sourceUrl, editor));
-          if (!source || !editor || !paired) {
+          const needsEditor = !!input.sourceExtensionId;
+          if (!source || (needsEditor && !editor) || !paired) {
             const label = !source
               ? 'extensions.run.input'
               : extra?.role === 'mask'
                 ? 'extensions.run.mask'
                 : 'extensions.run.guide';
             addToast(
-              editor
+              !needsEditor || editor
                 ? t('imageRecipe.unmatchedReferences', { details: t(label) })
                 : t('extensions.view.workflowPaused'),
               'warning',

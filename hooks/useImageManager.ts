@@ -198,7 +198,10 @@ export const useImageManager = ({
         return next;
       });
     });
+    // A restart can lose the entire list of relocated ids, including off-page selections.
+    const unsubscribeGap = stream.onRevisionGap?.(() => setSelectionByView({}));
     return () => {
+      unsubscribeGap?.();
       unsubscribe();
       stream.close();
     };

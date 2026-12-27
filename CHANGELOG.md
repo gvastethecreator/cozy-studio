@@ -61,6 +61,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- After a server restart, Studio clears stale selections and drops unavailable Create references.
 - The viewer closes when another tab moves the open image to or from Trash or deletes it permanently.
 - Moving an image to Trash removes it from Create references and closes searches based on it.
 - The Library keeps up with changes in another tab even when a similarity search closes.

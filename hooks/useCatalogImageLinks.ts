@@ -41,6 +41,10 @@ export function useCatalogImageLinks(links: CatalogLinks) {
 
     // A draft may reference another workspace. For compact events check
     // just those linked entries, never infer deletion from the current page.
+    checkReferences(ids);
+  });
+
+  const checkReferences = useEffectEvent((ids?: string[]) => {
     for (const attachment of links.draft.current.attachments) {
       const id = attachment.catalogImageId;
       if (!id) continue;
@@ -60,10 +64,19 @@ export function useCatalogImageLinks(links: CatalogLinks) {
     }
   });
 
+  const reconcile = useEffectEvent(() => {
+    // The refreshed list may put a different image at the same position.
+    if (links.viewer) links.closeViewer();
+    if (links.example) links.closeResults();
+    checkReferences();
+  });
+
   useEffect(() => {
     const stream = createStudioEventStream();
     const unsubscribe = stream.onCatalogChanged((event) => onChange(event));
+    const unsubscribeGap = stream.onRevisionGap?.(() => reconcile());
     return () => {
+      unsubscribeGap?.();
       unsubscribe();
       stream.close();
     };

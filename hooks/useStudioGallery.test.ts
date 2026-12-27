@@ -7,6 +7,15 @@ import { createCatalogView } from '../lib/studioCatalogView';
 import { librarySelectionKey } from './useImageManager';
 import { useStudioGallery } from './useStudioGallery';
 
+const events = vi.hoisted(() => ({ gap: vi.fn() }));
+vi.mock('../services/studioEventSource', () => ({
+  createStudioEventStream: () => ({
+    onRevisionGap: events.gap,
+    onCatalogChanged: () => () => {},
+    close: () => {},
+  }),
+}));
+
 function catalogImage(overrides: Partial<CatalogImage> = {}): CatalogImage {
   const id = overrides.id ?? 'catalog-image';
 
@@ -115,5 +124,13 @@ it('keeps selection unique across empty searches and workspaces, including actio
   expect(result.current.selectedImageIds).toEqual(['one']);
   act(() => selectInTrash(['one'], 'replace'));
   rerender({ catalogView: view, selectionKey: trash });
+  expect(result.current.selectedImageIds).toEqual([]);
+
+  act(() => result.current.handleSelectIds(['two'], 'replace'));
+  act(() => {
+    events.gap.mock.calls.at(-1)![0]();
+  });
+  expect(result.current.selectedImageIds).toEqual([]);
+  rerender({ catalogView: view, selectionKey: 'default' });
   expect(result.current.selectedImageIds).toEqual([]);
 });

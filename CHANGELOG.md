@@ -102,6 +102,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Providers and extensions
 
+- When upgrading offline, you can still see your previous workflow names.
 - When extension sources are offline, Settings shows one message in your language.
 - An empty Project styles view names the missing pack.
 - Favorites now says when your saved styles are unavailable.

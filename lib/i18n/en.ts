@@ -1304,6 +1304,17 @@ export const en = {
   'workflows.offer.installed': 'Installed · Off',
   'workflows.offer.download': 'Download required',
   'workflows.offer.loading': 'Checking available workflows…',
+  'workflows.retired.remaster': 'Remaster',
+  'workflows.retired.character': 'Character Sheet',
+  'workflows.retired.camera': 'Camera View',
+  'workflows.retired.spritesheet': 'Sprite Sheet',
+  'workflows.retired.timeline': 'Timeline Frame',
+  'workflows.retired.visual-perception': 'Visual Perception',
+  'workflows.retired.relight': 'Relight',
+  'workflows.retired.sprite-atlas': 'Sprite Atlas',
+  'workflows.retired.animation-sequence': 'Animation Sequence',
+  'workflows.retired.character-lab': 'Character Lab',
+  'workflows.retired.cinematic': 'Cinematic Storyboard',
   'workflows.offer.offline':
     'Couldn’t load the catalog. Check Settings → Extensions for details or retry later. You can still enable installed workflows.',
   'workflows.offer.noStarters':

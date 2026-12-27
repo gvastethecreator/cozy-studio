@@ -1341,6 +1341,17 @@ export const es: Dictionary = {
   'workflows.offer.installed': 'Instalado · Inactivo',
   'workflows.offer.download': 'Requiere descarga',
   'workflows.offer.loading': 'Buscando flujos disponibles…',
+  'workflows.retired.remaster': 'Remasterizar',
+  'workflows.retired.character': 'Hoja de personaje',
+  'workflows.retired.camera': 'Vista de cámara',
+  'workflows.retired.spritesheet': 'Hoja de sprites',
+  'workflows.retired.timeline': 'Fotograma de línea de tiempo',
+  'workflows.retired.visual-perception': 'Percepción visual',
+  'workflows.retired.relight': 'Reiluminar',
+  'workflows.retired.sprite-atlas': 'Atlas de sprites',
+  'workflows.retired.animation-sequence': 'Secuencia de animación',
+  'workflows.retired.character-lab': 'Laboratorio de personajes',
+  'workflows.retired.cinematic': 'Guion gráfico cinematográfico',
   'workflows.offer.offline':
     'No se pudo cargar el catálogo. Consulta Ajustes → Extensiones o vuelve a intentarlo más tarde. Puedes activar los flujos instalados.',
   'workflows.offer.noStarters':

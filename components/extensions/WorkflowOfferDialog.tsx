@@ -48,10 +48,7 @@ function choiceKey(choice: WorkflowOffer) {
   return JSON.stringify([choice.id, choice.version, choice.source, choice.sha256]);
 }
 
-const REMOVED_RECIPE_IDS: ReadonlySet<string> = new Set([
-  ...REMOVED_STARTER_RECIPE_IDS,
-  ...REMOVED_OPTIONAL_RECIPE_IDS,
-]);
+const REMOVED_RECIPE_IDS = [...REMOVED_STARTER_RECIPE_IDS, ...REMOVED_OPTIONAL_RECIPE_IDS];
 
 function reviewChoices(
   extensions: readonly CodeExtensionListItem[],
@@ -74,7 +71,7 @@ function reviewChoices(
         (id) =>
           !isRegisteredRecipeId(id) &&
           !enabled.has(id) &&
-          (retired.includes(id) || !REMOVED_RECIPE_IDS.has(id)),
+          (retired.includes(id) || !REMOVED_RECIPE_IDS.some((recipe) => recipe === id)),
       ));
   const local: Choice[] = extensions
     .flatMap((item) => {
@@ -210,7 +207,11 @@ export function useWorkflowReview({
     retired?.filter(
       (id) => !completed.includes(id) && !choices.some((choice) => choice.recipeIds.includes(id)),
     ) ?? [];
-  const missingNames = unavailable.map((id) => extensionWorkflowTitle(id) ?? id);
+  // On the first upgrade there may be neither a catalog nor a cached label.
+  const missingNames = unavailable.map((id) => {
+    const removed = REMOVED_RECIPE_IDS.find((recipe) => recipe === id);
+    return extensionWorkflowTitle(id) ?? (removed ? t(`workflows.retired.${removed}`) : id);
+  });
   const selected = choices.filter((choice) =>
     selection ? selection.has(choiceKey(choice)) : firstRun && choice.default,
   );

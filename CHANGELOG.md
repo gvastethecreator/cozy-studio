@@ -92,7 +92,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Activity groups each request on one card. Cancel the whole request or use **Edit** to reopen a failed one with its settings and references.
 - Jobs tell you when to sign in again after a session expires.
 - Jobs explain what to check when a provider refuses a prompt, needs payment or asks you to wait.
-- If a provider may have received a request but Studio lost the reply, check **To review** before you retry.
+- **To review** distinguishes a provider outage or lost reply from trouble saving an image. Check the provider’s history before retrying.
 - If a workflow step needs review, check it in **Jobs** before sending it again. An older review stops blocking the step once a later request succeeds.
 - If the disk fills up or disconnects, Studio pauses the queue and keeps returned images in memory. Free space or reconnect the drive to continue. **Closing Studio loses unsaved images.**
 - Restoring a backup over the same Library no longer sends a request again after its picture was saved.

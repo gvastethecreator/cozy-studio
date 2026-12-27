@@ -263,12 +263,13 @@ export function cancelPendingRequest(
   });
 }
 
-export function lostSubmission(cause: unknown) {
+export function lostSubmission(cause: unknown, unavailable = false) {
+  const message = unavailable
+    ? 'Provider unavailable. Check its history before retrying.'
+    : 'No confirmed reply. Check the provider’s history before retrying.';
   return withServerText(
-    new ProviderExecutionUncertainError('No reply. Check the provider’s history before retrying.', {
-      cause,
-    }),
-    serverText('job.reviewUnsaved'),
+    new ProviderExecutionUncertainError(message, { cause }),
+    serverText(unavailable ? 'job.reviewUnavailable' : 'job.reviewReply'),
   );
 }
 
@@ -336,7 +337,7 @@ export function fetchExternalProviderWithRetry({
         });
         const error = new Error(`${label}: HTTP ${status}`);
         return yield* Effect.fail(
-          uncertain ? lostSubmission(error) : new ProviderOperationError(error),
+          uncertain ? lostSubmission(error, status === 503) : new ProviderOperationError(error),
         );
       }
       return { response, attempts };

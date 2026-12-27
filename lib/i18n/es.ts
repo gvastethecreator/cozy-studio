@@ -6738,6 +6738,10 @@ export const es: Dictionary = {
     'No se guardó la imagen. Libera espacio y revisa el historial del proveedor antes de reintentar.',
   'server.job.reviewDrive':
     'No se guardó la imagen. Conecta el disco de la Biblioteca y revisa el historial del proveedor antes de reintentar.',
+  'server.job.reviewReply':
+    'Sin respuesta confirmada. Revisa el historial del proveedor antes de reintentar.',
+  'server.job.reviewUnavailable':
+    'Proveedor no disponible. Revisa su historial antes de reintentar.',
   'server.job.reviewUnsaved':
     'Guardado sin confirmar. Revisa el historial del proveedor antes de reintentar.',
   'server.job.reviewRemote':

@@ -444,6 +444,8 @@ export type ServerMessageCode =
   | 'job.reviewUnreadable'
   | 'job.reviewDiskFull'
   | 'job.reviewDrive'
+  | 'job.reviewReply'
+  | 'job.reviewUnavailable'
   | 'job.reviewUnsaved'
   | 'job.reviewRemote'
   | 'job.save'

@@ -84,10 +84,10 @@ export function recoverStartupQueue(db: Database, databasePath: string) {
         // Finalization uses an existing local file and never contacts a provider.
         // The checkpoint exists only once every returned image is on disk.
         if (job.finalization) return true;
-        // A saved prediction is read by id. This path cannot create a prediction.
+        // These adapters only read the accepted request by id on recovery.
         if (
-          job.providerId === 'replicate' &&
-          job.remoteExecution?.providerId === 'replicate' &&
+          (job.providerId === 'replicate' || job.providerId === 'fal') &&
+          job.remoteExecution?.providerId === job.providerId &&
           job.remoteExecution.phase === 'accepted'
         )
           return true;

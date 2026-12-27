@@ -387,6 +387,13 @@ export type JobRemoteExecution =
   | SubscriptionHttpSubmission
   | GoogleInteractionSubmission
   | {
+      providerId: 'fal';
+      requestId: string;
+      app: string;
+      phase: 'accepted' | 'failed' | 'cancelled';
+      startedAt: number;
+    }
+  | {
       providerId: 'replicate';
       predictionId: string;
       phase: 'accepted' | 'failed' | 'cancelled';

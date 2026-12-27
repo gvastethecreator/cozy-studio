@@ -6,6 +6,7 @@ import { Effect } from 'effect';
 import {
   providerOperation,
   providerBody,
+  providerTimeout,
   type ProviderEffect,
   type ProviderSleep,
 } from '../providerEffect';
@@ -22,6 +23,8 @@ import type {
 import { createFalAssetRequestFields, type FalAssetUploadLocalFile } from './falAssetInputs';
 import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
 import {
+  cancelPendingRequest,
+  lostSubmission,
   fetchExternalProviderWithRetry,
   findFirstHostedImageUrl,
   isRecord,
@@ -47,6 +50,7 @@ export interface FalImageExecutorDependencies {
 }
 
 const DEFAULT_FAL_API_BASE = 'https://fal.run';
+const FAL_QUEUE = 'https://queue.fal.run';
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 750;
 
@@ -151,7 +155,10 @@ export function createFalImageExecutor({
           throw new Error(`Fal executor cannot run payload "${compiledInput.payloadKind}".`);
         }
 
-        const startedAt = now();
+        const saved = job.remoteExecution;
+        if (saved && (saved.providerId !== 'fal' || saved.phase !== 'accepted'))
+          return yield* Effect.fail(lostSubmission(new Error('Unexpected fal receipt')));
+        const startedAt = saved?.startedAt ?? now();
         const payload = asFalPayload(compiledInput.payload);
         const apiKey = resolveProviderSecret(
           'fal',
@@ -175,56 +182,130 @@ export function createFalImageExecutor({
             serverText('job.replicateText'),
           );
         const apiBase = trimTrailingSlash(env.FAL_API_BASE?.trim() || DEFAULT_FAL_API_BASE);
-        const endpoint = `${apiBase}/${model}`;
-        const requestBody = yield* createFalRequestBody(payload, model, {
-          uploadLocalAsset:
-            uploadLocalAsset ?? createFalLocalAssetUploader({ apiKey, apiBase, fetch: fetchFn }),
-        });
-        assertFalRequestBodySupportsTask(compiledInput.task, requestBody);
-        const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
-          submissionJobId: job.id,
-          unbilledServerErrors: true,
-          label: 'fal.ai request',
-          fetch: fetchFn,
-          input: endpoint,
-          init: {
-            method: 'POST',
-            headers: {
-              Accept: 'application/json',
-              Authorization: `Key ${apiKey}`,
-              'Content-Type': 'application/json',
+        const queued = apiBase === DEFAULT_FAL_API_BASE || apiBase === FAL_QUEUE;
+        if (saved && !queued)
+          return yield* Effect.fail(lostSubmission(new Error('fal host changed')));
+        const headers = { Accept: 'application/json', Authorization: `Key ${apiKey}` };
+        const endpoint = `${queued ? FAL_QUEUE : apiBase}/${model}`;
+        let requestBody: Record<string, unknown> = {};
+        let requestAttempts = 0;
+        let json: unknown;
+        if (!saved) {
+          requestBody = yield* createFalRequestBody(payload, model, {
+            uploadLocalAsset:
+              uploadLocalAsset ?? createFalLocalAssetUploader({ apiKey, apiBase, fetch: fetchFn }),
+          });
+          assertFalRequestBodySupportsTask(compiledInput.task, requestBody);
+          const { response, attempts } = yield* fetchExternalProviderWithRetry({
+            submissionJobId: job.id,
+            unbilledServerErrors: true,
+            label: 'fal.ai request',
+            fetch: fetchFn,
+            input: endpoint,
+            init: {
+              method: 'POST',
+              headers: {
+                ...headers,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(requestBody),
+              signal: job.signal,
             },
-            body: JSON.stringify(requestBody),
-            signal: job.signal,
-          },
-          maxAttempts,
-          retryDelayMs,
-          sleep,
-        });
+            maxAttempts,
+            retryDelayMs,
+            sleep,
+          });
 
-        if (!response.ok) {
-          const body = yield* providerBody(() => response.text().catch(() => ''));
-          const assetUrls = Object.values(requestBody)
-            .flat()
-            .filter(
-              (value): value is string => typeof value === 'string' && /^https?:\/\//i.test(value),
+          requestAttempts = attempts;
+          if (!response.ok) {
+            const body = yield* providerBody(() => response.text().catch(() => ''));
+            const assetUrls = Object.values(requestBody)
+              .flat()
+              .filter(
+                (value): value is string =>
+                  typeof value === 'string' && /^https?:\/\//i.test(value),
+              );
+            const prefix = `fal.ai request failed after ${requestAttempts} attempt(s): `;
+            throw withServerText(
+              new Error(
+                `${prefix}${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey, ...assetUrls])}` : ''}`,
+              ),
+              serverText('job.request', {
+                provider: 'fal.ai',
+                attempts: requestAttempts,
+                detailStart: prefix.length,
+              }),
             );
-          const prefix = `fal.ai request failed after ${requestAttempts} attempt(s): `;
-          throw withServerText(
-            new Error(
-              `${prefix}${response.status} ${response.statusText}${body ? ` ${responseSnippet(body, [apiKey, ...assetUrls])}` : ''}`,
-            ),
-            serverText('job.request', {
-              provider: 'fal.ai',
-              attempts: requestAttempts,
-              detailStart: prefix.length,
-            }),
+          }
+
+          json = yield* providerBody(() => response.json()).pipe(
+            Effect.mapError((error) => (queued ? lostSubmission(error) : error)),
           );
         }
-
-        const json = yield* providerBody(() => response.json());
+        if (queued) {
+          // Endpoint subpaths belong only on submit. Reads use owner/app and the request id.
+          const app = saved?.app ?? model.split('/').slice(0, 2).join('/');
+          const requestId = saved?.requestId ?? (isRecord(json) ? json.request_id : null);
+          if (
+            typeof requestId !== 'string' ||
+            !/^[a-zA-Z0-9_-]+$/.test(requestId) ||
+            !/^[\w-]+\/[\w.-]+$/.test(app) ||
+            app.endsWith('/..') ||
+            app.endsWith('/.')
+          )
+            return yield* Effect.fail(lostSubmission(new Error('Missing fal receipt')));
+          const receipt = { providerId: 'fal' as const, startedAt, app, requestId };
+          const url = `${FAL_QUEUE}/${app}/requests/${requestId}`;
+          if (!saved) job.checkpointRemoteExecution?.({ ...receipt, phase: 'accepted' });
+          const read = (suffix: string) =>
+            Effect.scoped(
+              Effect.gen(function* () {
+                const { response } = yield* fetchExternalProviderWithRetry({
+                  label: 'fal.ai result',
+                  fetch: fetchFn,
+                  input: url + suffix,
+                  init: { headers, signal: job.signal, redirect: 'error' },
+                  maxAttempts,
+                  retryDelayMs,
+                  sleep,
+                });
+                if (!response.ok) return yield* Effect.fail(new Error('fal result unavailable'));
+                return yield* providerBody(() => response.json());
+              }),
+            );
+          const status = yield* Effect.gen(function* () {
+            while (true) {
+              const state: unknown = yield* read('/status');
+              if (!isRecord(state) || (state.request_id && state.request_id !== requestId))
+                return yield* Effect.fail(new Error('Unexpected fal receipt'));
+              if (state.status === 'COMPLETED') return state;
+              if (state.status !== 'IN_QUEUE' && state.status !== 'IN_PROGRESS')
+                return yield* Effect.fail(new Error('Unknown fal status'));
+              yield* sleep(2000);
+            }
+          }).pipe(
+            providerTimeout(30 * 60_000),
+            Effect.mapError(lostSubmission),
+            Effect.ensuring(
+              cancelPendingRequest(
+                job.signal,
+                () => job.checkpointRemoteExecution?.({ ...receipt, phase: 'cancelled' }),
+                fetchFn,
+                url + '/cancel',
+                'PUT',
+                headers,
+              ),
+            ),
+          );
+          if (status.error || status.error_type) {
+            job.checkpointRemoteExecution?.({ ...receipt, phase: 'failed' });
+            throw withServerText(new Error('fal.ai request failed.'), serverText('job.falImage'));
+          }
+          json = yield* read('').pipe(Effect.mapError(lostSubmission));
+        }
         const imageUrl = findFirstHostedImageUrl(json);
         if (!imageUrl) {
+          if (queued) return yield* Effect.fail(lostSubmission(new Error('Missing fal image')));
           throw withServerText(
             new Error('fal.ai response did not include an image URL.'),
             serverText('job.falImage'),

@@ -22,6 +22,7 @@ import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
 import {
   fetchExternalProviderWithRetry,
   lostSubmission,
+  cancelPendingRequest,
   isRecord,
   responseSnippet,
   storeHostedImageResult,
@@ -373,26 +374,16 @@ export function createReplicateImageExecutor({
           providerTimeout(30 * 60_000),
           Effect.mapError(lostSubmission),
           Effect.ensuring(
-            Effect.promise(async () => {
-              if (!receipt || !job.signal?.aborted || job.signal.reason === 'studio_shutdown')
-                return;
-              // Local cancellation is final even if the service has already finished.
-              job.checkpointRemoteExecution?.({ ...receipt, phase: 'cancelled' });
-              try {
-                const cancel = await fetchFn(
+            receipt
+              ? cancelPendingRequest(
+                  job.signal,
+                  () => job.checkpointRemoteExecution?.({ ...receipt, phase: 'cancelled' }),
+                  fetchFn,
                   `${REPLICATE_API_BASE}/predictions/${receipt.predictionId}/cancel`,
-                  {
-                    method: 'POST',
-                    headers,
-                    signal: AbortSignal.timeout(5000),
-                    redirect: 'error',
-                  },
-                );
-                await cancel.body?.cancel();
-              } catch {
-                // Best effort. A cancelled prediction can still incur a charge.
-              }
-            }),
+                  'POST',
+                  headers,
+                )
+              : Effect.void,
           ),
         );
         const output = isRecord(json) ? json.output : null;

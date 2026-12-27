@@ -236,6 +236,33 @@ export function retryDelaySeconds(response: Pick<Response, 'status' | 'headers'>
   return seconds && Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
 }
 
+// A local cancellation is final even if the service has already finished.
+// Shutdown leaves the receipt open for the next worker.
+export function cancelPendingRequest(
+  signal: AbortSignal | undefined,
+  close: () => void,
+  fetch: ExternalProviderFetch,
+  url: string,
+  method: 'POST' | 'PUT',
+  headers: HeadersInit,
+) {
+  return Effect.promise(async () => {
+    if (!signal?.aborted || signal.reason === 'studio_shutdown') return;
+    close();
+    try {
+      const response = await fetch(url, {
+        method,
+        headers,
+        signal: AbortSignal.timeout(5000),
+        redirect: 'error',
+      });
+      await response.body?.cancel();
+    } catch {
+      // Best effort. The service can still charge for work already done.
+    }
+  });
+}
+
 export function lostSubmission(cause: unknown) {
   return withServerText(
     new ProviderExecutionUncertainError('No reply. Check the provider’s history before retrying.', {

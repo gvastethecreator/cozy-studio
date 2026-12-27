@@ -67,7 +67,10 @@ describe('fal executor', () => {
     const writes: Array<{ filePath: string; content: unknown; encoding?: unknown }> = [];
     const fetchMock = async (input: string | URL | Request, init?: RequestInit) => {
       calls.push({ input: inputToUrl(input), init });
-      if (calls.length === 1) {
+      if (calls.length === 1) return Response.json({ request_id: 'slow' });
+      if (inputToUrl(input).endsWith('/status'))
+        return Response.json({ status: 'COMPLETED', request_id: 'slow' });
+      if (inputToUrl(input).endsWith('/requests/slow')) {
         return new Response(
           JSON.stringify({
             images: [
@@ -98,7 +101,21 @@ describe('fal executor', () => {
       now: () => 1000,
     });
 
-    const result = await Effect.runPromise(Effect.scoped(executor(createFalContext())));
+    const context = createFalContext();
+    let saved: import('../../../../../packages/shared/src/types').JobRemoteExecution | undefined;
+    const result = await Effect.runPromise(
+      Effect.scoped(
+        executor({
+          ...context,
+          job: {
+            ...context.job,
+            checkpointRemoteExecution: (value) => {
+              saved = value;
+            },
+          },
+        }),
+      ),
+    );
     const normalizedTranscript = result.transcript.replaceAll('\\', '/');
     const normalizedWrites = writes.map((write) => write.filePath.replaceAll('\\', '/'));
 
@@ -115,9 +132,11 @@ describe('fal executor', () => {
       },
     ]);
     expect(normalizedTranscript).toBe('D:/studio-library/transcripts/job-fal/fal.json');
-    expect(calls).toHaveLength(3);
-    expect(calls[2].input).toBe('https://cdn.example/second.webp');
-    expect(calls[0].input).toBe('https://fal.run/fal-ai/flux/schnell');
+    expect(calls).toHaveLength(5);
+    expect(calls[1].input).toBe('https://queue.fal.run/fal-ai/flux/requests/slow/status');
+    expect(calls[2].input).toBe('https://queue.fal.run/fal-ai/flux/requests/slow');
+    expect(calls[4].input).toBe('https://cdn.example/second.webp');
+    expect(calls[0].input).toBe('https://queue.fal.run/fal-ai/flux/schnell');
     expect(calls[0].init?.headers).toMatchObject({
       Authorization: 'Key secret-fal-value',
       'Content-Type': 'application/json',
@@ -129,7 +148,7 @@ describe('fal executor', () => {
       image_size: { width: 1024, height: 1536 },
       num_images: 2,
     });
-    expect(calls[1].input).toBe('https://cdn.example/out.webp');
+    expect(calls[3].input).toBe('https://cdn.example/out.webp');
     expect(dirs).toEqual(
       expect.arrayContaining(['D:/studio-library/assets', 'D:/studio-library/transcripts/job-fal']),
     );
@@ -138,6 +157,18 @@ describe('fal executor', () => {
         'D:/studio-library/assets/job-fal-fal-1000.webp',
         'D:/studio-library/transcripts/job-fal/fal.json',
       ]),
+    );
+    expect(saved).toMatchObject({
+      providerId: 'fal',
+      phase: 'accepted',
+      app: 'fal-ai/flux',
+      requestId: 'slow',
+    });
+    await Effect.runPromise(
+      Effect.scoped(executor({ ...context, job: { ...context.job, remoteExecution: saved } })),
+    );
+    expect(calls.slice(5).map((call) => call.input)).toEqual(
+      calls.slice(1, 5).map((call) => call.input),
     );
     expect(JSON.stringify(result)).not.toContain('secret-fal-value');
     expect(JSON.stringify(writes)).not.toContain('secret-fal-value');
@@ -157,7 +188,7 @@ describe('fal executor', () => {
       });
     };
     const executor = createFalImageExecutor({
-      env: { FAL_KEY: 'secret-fal-value' },
+      env: { FAL_KEY: 'secret-fal-value', FAL_API_BASE: 'https://custom.example/' },
       fetch: fetchMock,
       resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
       mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
@@ -209,7 +240,7 @@ describe('fal executor', () => {
       });
     };
     const executor = createFalImageExecutor({
-      env: { FAL_KEY: 'secret-fal-value' },
+      env: { FAL_KEY: 'secret-fal-value', FAL_API_BASE: 'https://custom.example/' },
       fetch: fetchMock,
       resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
       mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
@@ -249,7 +280,7 @@ describe('fal executor', () => {
   it('requires an input asset for fal image_edit tasks', async () => {
     const calls: Array<{ input: string; init?: RequestInit }> = [];
     const executor = createFalImageExecutor({
-      env: { FAL_KEY: 'secret-fal-value' },
+      env: { FAL_KEY: 'secret-fal-value', FAL_API_BASE: 'https://custom.example/' },
       fetch: async (input, init) => {
         calls.push({ input: inputToUrl(input), init });
         return new Response(JSON.stringify({ images: [{ url: 'https://cdn.example/out.webp' }] }));
@@ -282,7 +313,7 @@ describe('fal executor', () => {
   it('fails HTTP errors without exposing secret values', async () => {
     const calls: string[] = [];
     const executor = createFalImageExecutor({
-      env: { FAL_KEY: 'secret-fal-value' },
+      env: { FAL_KEY: 'secret-fal-value', FAL_API_BASE: 'https://custom.example/' },
       fetch: async (input) => {
         calls.push(inputToUrl(input));
         return new Response(JSON.stringify({ error: 'bad prompt secret-fal-value' }), {
@@ -340,7 +371,7 @@ describe('fal executor', () => {
       });
     };
     const executor = createFalImageExecutor({
-      env: { FAL_KEY: 'secret-fal-value' },
+      env: { FAL_KEY: 'secret-fal-value', FAL_API_BASE: 'https://custom.example/' },
       fetch: fetchMock,
       resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
       mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
@@ -363,8 +394,8 @@ describe('fal executor', () => {
 
     expect(result.assets[0]?.sourcePath).toBe('D:/studio-library/assets/job-fal-fal-2000.png');
     expect(calls.map((call) => call.input)).toEqual([
-      'https://fal.run/fal-ai/flux/schnell',
-      'https://fal.run/fal-ai/flux/schnell',
+      'https://custom.example/fal-ai/flux/schnell',
+      'https://custom.example/fal-ai/flux/schnell',
       'https://cdn.example/out.png',
       'https://cdn.example/out.png',
     ]);
@@ -391,7 +422,7 @@ describe('fal executor', () => {
   it('stores fal transcript diagnostics without hosted asset URLs', async () => {
     const writes: Array<{ filePath: string; content: unknown; encoding?: unknown }> = [];
     const fetchMock = async (input: string | URL | Request) => {
-      if (inputToUrl(input).startsWith('https://fal.run')) {
+      if (inputToUrl(input).startsWith('https://custom.example')) {
         return new Response(JSON.stringify({ images: [{ url: 'https://cdn.example/out.webp' }] }), {
           headers: { 'content-type': 'application/json' },
         });
@@ -401,7 +432,7 @@ describe('fal executor', () => {
       });
     };
     const executor = createFalImageExecutor({
-      env: { FAL_KEY: 'secret-fal-value' },
+      env: { FAL_KEY: 'secret-fal-value', FAL_API_BASE: 'https://custom.example/' },
       fetch: fetchMock,
       resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
       mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,

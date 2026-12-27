@@ -39,6 +39,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - A paused ZIP download no longer blocks the Library. If a picture disappears, Studio asks you to export again.
 - Emptying the Trash keeps thumbnails that other pictures still use.
 - Add references in Create while Studio moves pictures or empties the Trash.
+- An update with an unreadable style card leaves your installed pack intact.
 - Keep browsing while Studio moves, renames or restores pictures. The status bar shows progress across tabs.
 - After a restart, Studio removes unclaimed files left by interrupted workspace imports and extension saves.
 - If the disk fills up during an import or extension save, Studio removes the incomplete file.

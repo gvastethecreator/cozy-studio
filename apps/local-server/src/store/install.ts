@@ -1,3 +1,4 @@
+import { stylePackCardCheck } from '../stylePackCards';
 import { createRequire } from 'node:module';
 import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -239,6 +240,11 @@ export async function installSignedPack({
       files.set(`cards/${name}`, bytes);
     }
   }
+  const check = stylePackCardCheck((name) => new StoreError('damaged', `Cannot read ${name}.`));
+  for (const [name, bytes] of files) {
+    if (name.startsWith('cards/') || name.startsWith('thumbnails/')) await check.add(name, bytes);
+  }
+  await check.flush();
   const styleId = manifest.stylePack.id;
   const root = path.join(installDir, id);
   try {

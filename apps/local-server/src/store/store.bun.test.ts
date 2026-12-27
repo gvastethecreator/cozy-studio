@@ -65,7 +65,18 @@ const signed = <T extends object>(manifest: T) => ({
   ),
 });
 
-async function pack(version = '1.0.0', extra: Record<string, string> = {}, studio = '>=0.1.0') {
+async function picture() {
+  const { authoringSharp } = await import('../sharpAuthoringAdapter');
+  return authoringSharp({ create: { width: 2, height: 2, channels: 3, background: 'white' } })
+    .webp()
+    .toBuffer();
+}
+
+async function pack(
+  version = '1.0.0',
+  extra: Record<string, string | Buffer> = {},
+  studio = '>=0.1.0',
+) {
   const zip = new JSZip();
   const files = {
     pack: 'pack.json',
@@ -201,7 +212,10 @@ describe('signed install', () => {
   it('swaps in the pack and its cards together, and keeps the old version on any failure', async () => {
     const installDir = await tempDir();
     const store = createExtensionStore([installDir]);
-    const cards = await new JSZip().file('A-1.webp', 'card').generateAsync({ type: 'nodebuffer' });
+    const original = await picture();
+    const cards = await new JSZip()
+      .file('A-1.webp', original)
+      .generateAsync({ type: 'nodebuffer' });
     const install = async (version: string, archive: Buffer | Promise<Buffer>, layer = cards) =>
       installSignedPack({
         id: 'example.pack-a',
@@ -216,10 +230,13 @@ describe('signed install', () => {
       });
     await install('1.0.0', pack('1.0.0'));
     const root = path.join(installDir, 'example.pack-a');
-    expect(await readFile(path.join(root, 'cards', 'A-1.webp'), 'utf8')).toBe('card');
+    expect(await readFile(path.join(root, 'cards', 'A-1.webp'))).toEqual(original);
 
     const code_ = (version: string, archive: Promise<Buffer>, layer?: Buffer) =>
       code(install(version, archive, layer));
+    expect(await code_('1.1.0', pack('1.1.0', { 'thumbnails/missing.webp': 'broken' }))).toBe(
+      'damaged',
+    );
     expect(await code_('1.1.0', pack('1.1.0', { '../out.json': '{}' }))).toBe('damaged');
     expect(await code_('1.1.0', pack('1.1.0', { 'run.js': 'x' }))).toBe('damaged');
     expect(await code_('1.1.0', pack('1.1.0', { 'thumbnails/con.webp': 'x' }))).toBe('damaged');
@@ -545,7 +562,8 @@ describe('open gift', () => {
 
   it('opens the publication that is current, not one that was downloaded before', async () => {
     const dir = await tempDir();
-    const archives = [await pack(), await pack('1.0.0', { 'cards/A-1.webp': 'second' })];
+    const second = await picture();
+    const archives = [await pack(), await pack('1.0.0', { 'cards/A-1.webp': second })];
     const gifts = archives.map((archive) =>
       signed({
         schema: 1,
@@ -581,7 +599,7 @@ describe('open gift', () => {
     time += 2 * 3_600_000;
     expect((await service.open()).phase).toBe('opened');
     const card = path.join(installDir, 'example.pack-a', 'cards', 'A-1.webp');
-    expect(await readFile(card, 'utf8')).toBe('second');
+    expect(await readFile(card)).toEqual(second);
   });
 
   it('needs an answer for a gift nobody saw, and a gift that is still offered at the swap', async () => {

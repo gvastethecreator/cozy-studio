@@ -32,7 +32,9 @@ describe('Replicate executor', () => {
       mask: { type: 'string' },
       prompt: { type: 'string' },
     };
+    let pending = false;
     const executor = createReplicateImageExecutor({
+      sleep: () => Effect.void,
       env,
       readFile: () => WEBP_BYTES,
       fetch: async (input, init) => {
@@ -43,6 +45,14 @@ describe('Replicate executor', () => {
               id: 'fixture-version',
               openapi_schema: { components: { schemas: { Input: { properties } } } },
             },
+          });
+        if (pending && (input as string).endsWith('/predictions'))
+          return Response.json({ id: 'slow', status: 'starting', output: null }, { status: 201 });
+        if ((input as string).endsWith('/predictions/slow'))
+          return Response.json({
+            id: 'slow',
+            status: 'succeeded',
+            output: ['https://replicate.delivery/out.webp'],
           });
         if ((input as string).endsWith('/predictions')) {
           return new Response(
@@ -150,5 +160,15 @@ describe('Replicate executor', () => {
     properties = { prompt: { type: 'string' } };
     await expect(run()).rejects.toThrow('no image input');
     expect(calls.at(-1)?.input).toMatch(/fixture\/edit$/);
+    pending = true;
+    compiledInput.payload.model = 'black-forest-labs/flux-schnell';
+    compiledInput.payload.assets.length = 0;
+    compiledInput.payload.prompt = 'small brass key';
+    await run();
+    expect(calls.slice(-3).map((call) => call.input)).toEqual([
+      calls[0].input,
+      'https://api.replicate.com/v1/predictions/slow',
+      'https://replicate.delivery/out.webp',
+    ]);
   });
 });

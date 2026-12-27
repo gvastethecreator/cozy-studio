@@ -4,6 +4,7 @@ import { Effect } from 'effect';
 import {
   providerOperation,
   providerBody,
+  providerTimeout,
   type ProviderEffect,
   type ProviderSleep,
 } from '../providerEffect';
@@ -20,6 +21,7 @@ import type {
 import type { HostedImageApiCompiledPayload } from '../externalProviderInputs';
 import {
   fetchExternalProviderWithRetry,
+  lostSubmission,
   isRecord,
   responseSnippet,
   storeHostedImageResult,
@@ -276,7 +278,6 @@ export function createReplicateImageExecutor({
           else if (prompt !== undefined) prompt += `\n\nAvoid: ${payload.negativePrompt}`;
         }
         if (prompt !== undefined) input.prompt = prompt;
-        // ponytail: sync mode only (Prefer: wait, up to 60 s); poll `urls.get` if slow models need it.
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
           submissionJobId: job.id,
           unbilledServerErrors: publicModel,
@@ -316,7 +317,44 @@ export function createReplicateImageExecutor({
           );
         }
 
-        const json: unknown = yield* providerBody(() => response.json());
+        // Prefer: wait can return an accepted prediction before it has output.
+        // Only read that prediction. A missing receipt or lost poll is not a failed run.
+        const json = yield* Effect.gen(function* () {
+          let result: unknown = yield* providerBody(() => response.json());
+          const id = isRecord(result) ? result.id : null;
+          while (
+            isRecord(result) &&
+            (result.status === 'starting' || result.status === 'processing')
+          ) {
+            if (
+              typeof result.output === 'string' ||
+              (Array.isArray(result.output) && result.output.length)
+            )
+              break;
+            if (typeof id !== 'string' || !/^[a-z0-9_-]+$/i.test(id) || job.signal?.aborted)
+              return yield* Effect.fail(new Error('Missing prediction'));
+            yield* sleep(2000);
+            result = yield* Effect.scoped(
+              Effect.gen(function* () {
+                const poll = yield* fetchExternalProviderWithRetry({
+                  label: 'Replicate prediction',
+                  fetch: fetchFn,
+                  input: `${REPLICATE_API_BASE}/predictions/${id}`,
+                  init: { headers, signal: job.signal, redirect: 'error' },
+                  maxAttempts,
+                  retryDelayMs,
+                  sleep,
+                });
+                if (!poll.response.ok)
+                  return yield* Effect.fail(new Error('Prediction unavailable'));
+                return yield* providerBody(() => poll.response.json());
+              }),
+            );
+            if (!isRecord(result) || result.id !== id)
+              return yield* Effect.fail(new Error('Unexpected prediction'));
+          }
+          return result;
+        }).pipe(providerTimeout(30 * 60_000), Effect.mapError(lostSubmission));
         const output = isRecord(json) ? json.output : null;
         const imageUrl = Array.isArray(output) ? output[0] : output;
         if (typeof imageUrl !== 'string') {

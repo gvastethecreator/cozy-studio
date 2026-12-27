@@ -224,7 +224,7 @@ function nameUnreachable(failure: ProviderFailure) {
     : failure;
 }
 
-function lostSubmission(cause: unknown) {
+export function lostSubmission(cause: unknown) {
   return withServerText(
     new ProviderExecutionUncertainError('No reply. Check the provider’s history before retrying.', {
       cause,

@@ -1376,7 +1376,9 @@ function PromptActions({ image, actions }: ViewerSectionProps) {
           variant="ghost"
           size="sm"
           className="viewer-wide"
-          onClick={() => actions.loadConfig(image.config, { restoreOriginalReferences: true })}
+          onClick={() =>
+            actions.loadConfig(image.config, { imageId: image.id, restoreOriginalReferences: true })
+          }
         >
           <MediaImagePlus width={15} height={15} aria-hidden="true" />
           {t('viewer.reuseWithReferences')}

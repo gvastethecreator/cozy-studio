@@ -122,6 +122,7 @@ it('keeps the canvas while hiding details, navigates from a fitted image and pan
   expect(loadConfig).toHaveBeenLastCalledWith(images[0].config, { imageId: images[0].id });
   fireEvent.click(screen.getByRole('button', { name: 'Reuse with the original references' }));
   expect(loadConfig).toHaveBeenLastCalledWith(images[0].config, {
+    imageId: images[0].id,
     restoreOriginalReferences: true,
   });
   fireEvent.keyDown(screen.getByRole('button', { name: 'Next image' }), { key: 'ArrowRight' });

@@ -100,7 +100,7 @@ export interface ImageRecipeRestoreWarnings {
   missingStylePresets: string[];
   /** Wildcard lists the restored prompt names that are not in the Wildcards folder. */
   missingWildcardLists: string[];
-  unmatchedReferences: number;
+  unmatchedReferences: string[];
 }
 
 export interface ImageRecipeRestorePlan {
@@ -345,18 +345,30 @@ export async function buildImageRecipeRestorePlan(
   }
 
   const matchedAttachments: Attachment[] = [];
-  let unmatchedReferences = 0;
+  const unmatchedReferences: string[] = [];
   const editor = owner?.extension.state === 'enabled' && owner.workflow.sourcePixels ? owner : null;
   for (const [index, reference] of inspection.references.entries()) {
     const image = reference.catalogImage;
+    const label =
+      reference.role === 'input'
+        ? t('extensions.run.input')
+        : reference.role === 'mask'
+          ? t('extensions.run.mask')
+          : reference.role === 'control'
+            ? t('inspector.fact.controlAssets')
+            : editor?.workflow.sourcePixels === 'input-and-guide' && index === 1
+              ? t('extensions.run.guide')
+              : t('viewer.details.originInput');
     if (
       !image ||
       image.sourceExists === false ||
-      (editor &&
-        (image.isDeleted || (deps.workspaceId && image.workspaceId !== deps.workspaceId))) ||
+      image.isDeleted ||
+      reference.role === 'mask' ||
+      reference.role === 'control' ||
+      (editor && deps.workspaceId && image.workspaceId !== deps.workspaceId) ||
       matchedAttachments.length >= maxAttachments
     ) {
-      unmatchedReferences += 1;
+      unmatchedReferences.push(label);
       continue;
     }
     const attachment = buildGeneratedImageContextAttachment(materializeCatalogEntryImage(image));
@@ -371,7 +383,7 @@ export async function buildImageRecipeRestorePlan(
       (recipe.workflow && recipe.workflow.extensionId !== editor.extension.id) ||
       !pairWorkflowGuide(matchedAttachments[0], attachment, editor)
     )
-      unmatchedReferences += 1;
+      unmatchedReferences.push(label);
   }
 
   if (resolvedRecipeId === 'styles' && restoredSlots.length === 0) {
@@ -523,9 +535,6 @@ export function formatImageRecipeRestoreWarning(
       t('imageRecipe.missingWildcards', { lists: warnings.missingWildcardLists.join(', ') }),
     );
   }
-  if (warnings.unmatchedReferences > 0) {
-    parts.push(t('imageRecipe.unmatchedReferences', { count: warnings.unmatchedReferences }));
-  }
   const partial = parts.length
     ? t('imageRecipe.partialRestore', { details: parts.join('; ') })
     : null;
@@ -595,26 +604,25 @@ export function useLoadImageRecipe({
       );
       if (!plan) return false;
 
-      // One toast per restore: the steps stay quiet and the result speaks once below.
-      let restored = await handleLoadRecipe(plan.config, {
+      const { warnings } = plan;
+      // Never substitute the current draft's images for missing originals.
+      if (warnings.unmatchedReferences.length) {
+        addToast(
+          t('imageRecipe.unmatchedReferences', {
+            details: [...new Set(warnings.unmatchedReferences)].join(', '),
+          }),
+          'warning',
+        );
+        return false;
+      }
+      const restored = await handleLoadRecipe(plan.config, {
         restoreOriginalReferences: plan.restoreOriginalReferences,
         quiet: true,
       });
-      const warnings: ImageRecipeRestoreWarnings = {
-        ...plan.warnings,
-        missingStylePacks: [...plan.warnings.missingStylePacks],
-        missingStylePresets: [...plan.warnings.missingStylePresets],
-        missingWildcardLists: [...plan.warnings.missingWildcardLists],
-      };
-
-      if (!restored && plan.restoreOriginalReferences) {
-        warnings.unmatchedReferences += plan.config.attachments.length;
-        restored = await handleLoadRecipe(plan.config, {
-          restoreOriginalReferences: false,
-          quiet: true,
-        });
+      if (!restored) {
+        if (plan.restoreOriginalReferences) addToast(t('genActions.refsUnreadable'), 'warning');
+        return false;
       }
-      if (!restored) return false;
 
       const warning = formatImageRecipeRestoreWarning(warnings);
       const notice = warnings.workflow;
@@ -697,12 +705,18 @@ export function useLoadImageRecipe({
       config: ImageGenerationConfig,
       options?: { imageId?: string; restoreOriginalReferences?: boolean },
     ) => {
-      if (options?.imageId && !options.restoreOriginalReferences) {
+      if (options?.imageId) {
         try {
           const inspection = await getCatalogImageRecipe(options.imageId, {
             workspaceId: activeWorkspaceId,
           });
-          if (inspection.recipe?.wildcards)
+          if (
+            options.restoreOriginalReferences &&
+            inspection.recipe &&
+            inspection.references.length
+          )
+            return await applyInspection(inspection, config.workflowControlValues);
+          if (!options.restoreOriginalReferences && inspection.recipe?.wildcards)
             return await applyInspection(
               { ...inspection, references: [] },
               config.workflowControlValues,
@@ -736,7 +750,9 @@ export function useLoadImageRecipe({
           workspaceId: activeWorkspaceId,
         });
         if (!inspection.recipe) return false;
-        return await applyInspection(inspection);
+        // A recognized setup must not fall through to attaching its output as an input.
+        await applyInspection(inspection);
+        return true;
       } catch {
         return false;
       }

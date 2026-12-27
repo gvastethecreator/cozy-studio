@@ -140,7 +140,7 @@ describe('load recipe of a workflow extension', () => {
     other.catalogImage.workspaceId = 'elsewhere';
     const missing = await buildImageRecipeRestorePlan(inspection({}, [other, guide]), config, deps);
     expect(missing?.config.attachments).toEqual([]);
-    expect(missing?.warnings.unmatchedReferences).toBe(2);
+    expect(missing?.warnings.unmatchedReferences).toEqual(['Input', 'Guide']);
   });
 
   it('opens Default with shared settings and offers Enable before looking for a download', async () => {
@@ -179,7 +179,7 @@ describe('load recipe of a workflow extension', () => {
     expect(plan?.warnings).toMatchObject({
       workflow: { kind: 'off', extensionId: manifest.id },
       missingStylePacks: ['example.absent'],
-      unmatchedReferences: 1,
+      unmatchedReferences: ['Reference'],
     });
   });
 

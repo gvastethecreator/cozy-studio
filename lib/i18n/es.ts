@@ -3889,10 +3889,7 @@ export const es: Dictionary = {
     'Esta imagen se hizo con una versión más nueva de {name}; solo se restauraron los ajustes que encajan.',
   'imageRecipe.missingStylePacks': 'pack(s) de estilos {packs}',
   'imageRecipe.missingStylePresets': 'estilo(s) {presets}',
-  'imageRecipe.unmatchedReferences': {
-    one: '{count} referencia no encontrada en la Biblioteca',
-    other: '{count} referencias no encontradas en la Biblioteca',
-  },
+  'imageRecipe.unmatchedReferences': 'Sin cambios. No se puede recuperar: {details}.',
   // Wildcards
   'wildcards.menu.label': 'Comodines',
   'wildcards.menu.lists': 'Listas',

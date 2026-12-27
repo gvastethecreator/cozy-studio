@@ -353,7 +353,6 @@ export async function recoverInterruptedSwaps(
   isComplete: (folder: string, name: string) => Promise<boolean>,
   lockTarget?: string,
 ) {
-  if (path.relative(parent, await realpath(parent))) return;
   const names = new Set((await readLeftovers(parent)).map(({ name }) => name));
   for (const name of names) {
     const finalDir = path.join(parent, name);

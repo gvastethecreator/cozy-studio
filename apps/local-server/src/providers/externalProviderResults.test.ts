@@ -398,6 +398,35 @@ describe('external provider results', () => {
     expect(response.response.ok).toBe(false);
     expect(response.response.status).toBe(503);
 
+    for (const [body, expected] of [
+      ['{"error":{"code":"insufficient_quota"}}', 1],
+      ['Insufficient balance', 1],
+      ['Quota exhausted per minute. See billing limits.', 2],
+      ['', 2],
+    ] as const) {
+      let sends = 0;
+      const result = await Effect.runPromise(
+        Effect.scoped(
+          fetchExternalProviderWithRetry({
+            label: 'generation',
+            input: 'https://provider.example',
+            fetch: async () => {
+              sends++;
+              return new Response(body, {
+                status: 429,
+                headers: body ? { 'Retry-After': '1' } : {},
+              });
+            },
+            maxAttempts: 2,
+            retryDelayMs: 1,
+            sleep: () => Effect.void,
+          }).pipe(Effect.flatMap(({ response }) => Effect.promise(() => response.text()))),
+        ),
+      );
+      expect(sends).toBe(expected);
+      expect(result).toBe(body);
+    }
+
     // A gateway timeout can hide a successful paid request even on a service
     // that does not bill its own failures.
     for (const status of [503, 504]) {

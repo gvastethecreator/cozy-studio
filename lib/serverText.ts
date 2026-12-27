@@ -1,3 +1,4 @@
+import { isProviderBalanceExhausted } from '../packages/shared/src/providerBalance';
 import type { ServerText } from '../packages/shared/src/serverMessages';
 import { t } from './i18n';
 import { en } from './i18n/en';
@@ -22,7 +23,11 @@ export function providerRequestReason(detail: string): keyof typeof REQUEST_REAS
   const status = Number(/^(\d{3})\b/.exec(detail)?.[1]);
   if (!status) return null;
   if (/moderation|safety|content.?policy/i.test(detail)) return 'safety';
-  if (status === 402 || /insufficient.?(?:quota|credit|balance|funds)|billing/i.test(detail))
+  if (
+    status === 402 ||
+    isProviderBalanceExhausted(detail) ||
+    (status !== 429 && /billing/i.test(detail))
+  )
     return 'credits';
   if (status === 401 || status === 403) {
     if (/(?:session|token)[ _-](?:has )?expired|expired[ _-](?:session|token)/i.test(detail))

@@ -1,3 +1,4 @@
+import { isProviderBalanceExhausted } from '../../../../packages/shared/src/providerBalance';
 import { holdImageWriter, protectImageRequest } from '../imageSaveWait';
 import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -332,9 +333,16 @@ export function fetchExternalProviderWithRetry({
             response.headers.get('X-Fal-Needs-Retry') !== '0' &&
             retryAfterMs <= 60_000))
       ) {
-        yield* Effect.promise(async () => {
-          await response.body?.cancel().catch(() => undefined);
-        });
+        if (status === 429) {
+          // Preserve the refusal for the adapter, including the body consumed here.
+          const detail = yield* providerBody(() => response.text().catch(() => ''));
+          if (isProviderBalanceExhausted(detail))
+            return { response: new Response(detail, response), attempts };
+        } else {
+          yield* Effect.promise(async () => {
+            await response.body?.cancel().catch(() => undefined);
+          });
+        }
         const error = new Error(`${label}: HTTP ${status}`);
         return yield* Effect.fail(
           uncertain ? lostSubmission(error, status === 503) : new ProviderOperationError(error),

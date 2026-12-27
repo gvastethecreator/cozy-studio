@@ -57,6 +57,8 @@ describe('readableJobError', () => {
       'My server blocked this prompt for safety. Edit the prompt before retrying.',
     );
     expect(read('429 Too Many Requests', 18).text).toContain('18 s');
+    expect(read('429 quota exceeded, see billing', 18).text).toContain('18 s');
+    expect(read('429 {"code":"insufficient_quota"}', 18).text).toContain('credit limit');
     expect(read('401 Unauthorized {"error":{"code":"token_expired"}}').text).toBe(
       'The session with My server expired. Sign in again in Settings → Providers.',
     );

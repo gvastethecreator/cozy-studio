@@ -1,3 +1,4 @@
+import { serializeCatalogFileMoves } from './catalogFileMoves';
 import { serverText } from '../../../packages/shared/src/serverMessages';
 import type { Database } from 'bun:sqlite';
 import { readFile } from 'node:fs/promises';
@@ -333,21 +334,23 @@ export function createOutputSourceRoutes({
     }
 
     const library = readDefaultLibrary();
-    const result = await importExternalOutputSourceFiles({
-      storage: settingsStorage,
-      sourceId: c.req.param('id'),
-      libraryDir: library.path,
-      database: readDatabase?.(),
-      input: decodedBody as {
-        files?: string[];
-        importAllNew?: boolean;
-        limit?: number;
-        workspaceId?: string | null;
-      },
-      registerCatalogImage: (input) => registerCatalogImage({ ...input, libraryId: library.id }),
-      ensureThumbnailVariant,
-      duplicatePolicy: readEditableStudioSettings(settingsStorage).duplicateImports,
-    });
+    const result = await serializeCatalogFileMoves(null, () =>
+      importExternalOutputSourceFiles({
+        storage: settingsStorage,
+        sourceId: c.req.param('id'),
+        libraryDir: library.path,
+        database: readDatabase?.(),
+        input: decodedBody as {
+          files?: string[];
+          importAllNew?: boolean;
+          limit?: number;
+          workspaceId?: string | null;
+        },
+        registerCatalogImage: (input) => registerCatalogImage({ ...input, libraryId: library.id }),
+        ensureThumbnailVariant,
+        duplicatePolicy: readEditableStudioSettings(settingsStorage).duplicateImports,
+      }),
+    );
     if (!result.ok)
       return c.json(
         { error: result.reason, errorText: serverText(`source.${result.reason}`) },

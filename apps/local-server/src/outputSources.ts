@@ -1,3 +1,4 @@
+import { catalogBatch, trackCatalogProgress } from './catalogBatch';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
 import { existsSync, lstatSync, mkdirSync, readdirSync, statSync } from 'node:fs';
@@ -448,14 +449,17 @@ export async function listExternalOutputSourceFiles({
   let skippedNonImageCount = 0;
   let alreadyImportedCount = 0;
   let hasMore = false;
-  let visited = 0;
+  const scan = trackCatalogProgress('scan');
+  let lastYield = performance.now();
   const maxFiles = clampLimit(limit, 100, 2000);
 
   async function walk(currentPath: string) {
     for (const entry of readDir(currentPath, { withFileTypes: true })) {
       // Settings lists every folder when it opens: a large one lets other requests through.
-      visited += 1;
-      if (visited % 250 === 0) await new Promise((resolve) => setImmediate(resolve));
+      if (performance.now() - lastYield >= 32) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 1));
+        lastYield = performance.now();
+      }
       const entryPath = path.join(currentPath, entry.name);
       if (entry.isDirectory()) {
         await walk(entryPath);
@@ -478,6 +482,7 @@ export async function listExternalOutputSourceFiles({
         undefined,
         stat.mtime ? stat.mtime.toISOString() : null,
       );
+      scan.progress.done++;
       if (alreadyImported) {
         alreadyImportedCount += 1;
         // In onlyNew mode imported files do not use up the limit, so new files past them are found.
@@ -502,6 +507,8 @@ export async function listExternalOutputSourceFiles({
     await walk(sourcePath);
   } catch {
     return { ok: false as const, reason: 'source_unavailable' as const };
+  } finally {
+    scan.close();
   }
   if (newestFirst) {
     files.sort((a, b) => (b.modifiedAt ?? '').localeCompare(a.modifiedAt ?? ''));
@@ -614,7 +621,7 @@ export async function importExternalOutputSourceFiles({
   let alreadyInLibraryCount = 0;
   const workspaceId = input.workspaceId || 'default';
 
-  for (const relativePath of requestedFiles.slice(0, maxFiles)) {
+  for await (const relativePath of catalogBatch('import', requestedFiles.slice(0, maxFiles))) {
     const normalizedRel = relativePath.replaceAll('\\', '/');
     const sourceFile = resolveSourceFile(source.path, normalizedRel);
     if (!sourceFile) {

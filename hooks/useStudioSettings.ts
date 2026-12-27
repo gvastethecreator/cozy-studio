@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import type {
   EditableStudioSettings,
@@ -777,6 +777,15 @@ export function useStudioSettings({
     void refreshSettingsSummary();
   }, [refreshSettingsSummary]);
 
+  const refreshImportedFolder = useEffectEvent((id: string) => {
+    // A second tab or a page opened during the import may already have a listing.
+    if (
+      interruptedImports.current.delete(id) ||
+      (!runningImports.current.has(id) && (outputSourceFiles[id] || folderReads.current.has(id)))
+    )
+      void loadOutputSourceFiles(id);
+  });
+
   useEffect(() => {
     const stream = createStudioEventStream();
     const reloadProviders = () => {
@@ -811,7 +820,7 @@ export function useStudioSettings({
         // A lost response can arrive as a completion event after the first rescan.
         if (event.type === 'output-source.imported') {
           const { sourceId } = event.payload as { sourceId: string };
-          if (interruptedImports.current.delete(sourceId)) void loadOutputSourceFiles(sourceId);
+          refreshImportedFolder(sourceId);
         }
         if (event.type === 'settings.updated') reloadSettings();
         // A model that finished downloading makes its provider usable, also with its list closed.

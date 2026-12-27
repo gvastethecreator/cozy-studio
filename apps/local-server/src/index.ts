@@ -218,7 +218,12 @@ if (import.meta.main) {
       if (
         pathname === '/api/events' ||
         pathname === '/api/agent/events' ||
-        pathname === '/api/workspaces/import' ||
+        // A file operation may be waiting behind another one even with a one-image payload.
+        /^\/api\/output-sources\/[^/]+\/(files|import)$/.test(pathname) ||
+        (req.method !== 'GET' &&
+          (pathname.startsWith('/api/catalog/') ||
+            pathname.startsWith('/api/workspaces/') ||
+            pathname.startsWith('/api/references'))) ||
         pathname === '/api/maintenance/storage/audit' ||
         pathname === '/api/maintenance/inputs/move' ||
         // Waits while the user browses the OS folder dialog; the picker has its own timeout.

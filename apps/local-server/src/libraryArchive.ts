@@ -350,8 +350,12 @@ export async function importLibraryArchive(
         dhash = await computeImageDHash(decoder);
         width = metadata.autoOrient.width;
         height = metadata.autoOrient.height;
-      } catch {
-        skipped.push({ file: image.file, reason: 'Not a valid image of the declared type.' });
+      } catch (error) {
+        const reason =
+          error instanceof Error && /exceeds pixel limit/i.test(error.message)
+            ? `> ${STUDIO_REFERENCE_IMPORT_MAX_PIXELS / 1_000_000} MP`
+            : 'Not a valid image of the declared type.';
+        skipped.push({ file: image.file, reason });
         continue;
       }
       const filePath = resolveLibraryPathFromRoot(

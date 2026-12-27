@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Workspace ZIP imports identify images above the 40 MP limit instead of reporting a damaged file.
 - A brush smaller than a pixel now marks the pixel you click in the mask editor.
 - Animated WebP images now supply their first frame for thumbnails, references and controls.
 - Duplicate Review and imported workspace ZIPs use the orientation shown in the viewer.

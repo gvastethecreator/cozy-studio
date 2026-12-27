@@ -244,7 +244,7 @@ export function cancelPendingRequest(
   fetch: ExternalProviderFetch,
   url: string,
   method: 'POST' | 'PUT',
-  headers: HeadersInit,
+  headers: RequestInit['headers'],
 ) {
   return Effect.promise(async () => {
     if (!signal?.aborted || signal.reason === 'studio_shutdown') return;

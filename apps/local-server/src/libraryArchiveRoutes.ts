@@ -64,10 +64,11 @@ export function createLibraryArchiveRoutes(
     if (c.req.header('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/zip')
       return c.json({ error: 'Choose a Library ZIP archive.' }, 400);
     try {
-      const result = await importLibraryArchive(
-        Buffer.from(await c.req.arrayBuffer()),
-        { name: c.req.query('name') },
-        deps,
+      const bytes = Buffer.from(await c.req.arrayBuffer());
+      // The new workspace has fresh ids, but a model file can already belong
+      // to another entry. Keep purges out until the new references commit.
+      const result = await serializeCatalogFileMoves(null, () =>
+        importLibraryArchive(bytes, { name: c.req.query('name') }, deps),
       );
       deps.publishEvent?.('catalog.batch_changed', {
         action: 'import',

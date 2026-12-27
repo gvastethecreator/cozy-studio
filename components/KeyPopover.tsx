@@ -69,7 +69,7 @@ const KeyPopover: React.FC<KeyPopoverProps> = ({ isOpen, anchor, onClose, onSele
               </span>
             </div>
             <a
-              href="https://developers.openai.com/codex/app-server"
+              href="https://learn.chatgpt.com/docs/app-server"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-sm font-semibold text-[color:var(--wb-muted)] hover:text-[color:var(--wb-ink)] transition-colors"

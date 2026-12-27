@@ -76,7 +76,7 @@ export interface GoogleImageExecutorDependencies {
 
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 750;
-// https://ai.google.dev/gemini-api/docs/file-input-methods#inline-data
+// https://aistudio.google.com/docs/file-input-methods#inline-data
 const MAX_GENERATE_CONTENT_BYTES = 100_000_000;
 const MAX_INPUT_IMAGE_BYTES = 25 * 1024 * 1024;
 const MAX_INTERACTION_IMAGE_BYTES = 128 * 1024 * 1024;

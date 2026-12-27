@@ -15,7 +15,7 @@ To use Studio from any folder, open Settings > Agents and choose your agent: Stu
 | Claude Code    | `claude mcp add --scope user cozy-studio-mcp -- <bun> <script>`                   | [MCP](https://code.claude.com/docs/en/mcp)                                                              |
 | Codex          | the TOML entry below, in `~/.codex/config.toml`                                   | [MCP](https://learn.chatgpt.com/docs/extend/mcp)                                                        |
 | Grok Build     | `grok mcp add cozy-studio-mcp -- <bun> <script>`                                  | [Terminal UI MCP](https://docs.grok.com/build/features/mcp-servers)                                     |
-| Antigravity    | `agy mcp add cozy-studio-mcp <bun> <script>`                                      | [MCP](https://antigravity.google/docs/mcp)                                                              |
+| Antigravity    | `agy mcp add cozy-studio-mcp <bun> <script>`                                      | [MCP](https://antigravity.google/docs/mcp/)                                                             |
 | Cursor         | the JSON entry below, in `~/.cursor/mcp.json`                                     | [Agents Window MCP](https://docs.grok.com/build/agents-window/mcp)                                      |
 | GitHub Copilot | the JSON entry below plus `"tools": ["*"]`, in `~/.copilot/mcp-config.json`       | [MCP servers](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) |
 | OpenCode       | `opencode mcp add cozy-studio-mcp --global -- <bun> <script>`                     | [MCP servers](https://opencode.ai/docs/mcp-servers)                                                     |

@@ -5,7 +5,7 @@ Provider assets, bundled locally; official ones unless the list says otherwise. 
 - codex: https://raw.githubusercontent.com/openai/openai-agents-python/main/docs/assets/logo.svg (the OpenAI blossom; Studio shows it for ChatGPT)
 - codex-terminal: drawn for Cozy Studio, not an official asset. A plain terminal window, filled, with a prompt cut out. Studio shows it for Codex, so the two OpenAI providers read apart where the mark stands alone.
 - grok: https://grok.com/images/favicon.svg
-- comfy: https://www.comfy.org/icons/logomark.svg
+- comfy: https://comfy.org/icons/logomark.svg
 - antigravity: https://antigravity.google (unmodified symbol paths and definitions from the header SVG; wordmark omitted)
 - replicate: https://github.com/simple-icons/simple-icons/blob/develop/icons/replicate.svg (Simple Icons, [CC0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md))
 - fal: https://fal.ai (symbol path from the header SVG; wordmark omitted)

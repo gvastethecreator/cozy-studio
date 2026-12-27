@@ -100,7 +100,7 @@ export const providerGuides: Partial<Record<string, Guide>> = {
     'Google',
     'setup.google',
     'https://aistudio.google.com/apikey',
-    'https://ai.google.dev/gemini-api/docs/api-key',
+    'https://aistudio.google.com/docs/api-key',
     'AIza…',
   ),
   openai: apiGuide(

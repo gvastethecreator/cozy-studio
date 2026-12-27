@@ -45,7 +45,7 @@ export type OnboardingCheckId =
 
 export const ONBOARDING_BUN_INSTALL_URL = 'https://bun.sh/docs/installation';
 export const ONBOARDING_CODEX_INSTALL_URL = 'https://github.com/openai/codex';
-export const ONBOARDING_GROK_INSTALL_URL = 'https://docs.x.ai/build/overview';
+export const ONBOARDING_GROK_INSTALL_URL = 'https://docs.grok.com/build/overview';
 
 export const ONBOARDING_PRIMARY_CTA_LABEL: Record<OnboardingPrimaryCta, string> = {
   open_bun_install: 'Install Bun',

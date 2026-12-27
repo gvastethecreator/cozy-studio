@@ -971,7 +971,8 @@ export const studioMcpTools = {
   },
   studio_settings: {
     access: 'read',
-    description: 'Read editable Studio Settings. No secret values are returned.',
+    description:
+      'Read editable Studio Settings, including the language shared with the page. No secret values are returned.',
     schema: empty,
   },
   studio_update_settings: {

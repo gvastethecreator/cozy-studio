@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { StudioLanguage } from '../../packages/shared/src/studioSettings';
-import { formatBytes, getLanguage, setLanguage, t } from './index';
+import { browserLanguage, formatBytes, getLanguage, setLanguage, t } from './index';
 
 describe('i18n', () => {
   afterEach(() => setLanguage('en'));
@@ -25,6 +25,9 @@ describe('i18n', () => {
 
   it('falls back to English when the backend sends no known language', () => {
     setLanguage('es');
+    expect(browserLanguage(['fr', 'es-MX', 'en'])).toBe('es');
+    expect(browserLanguage(['en-GB', 'es'])).toBe('en');
+    expect(browserLanguage(['fr'])).toBe('en');
     setLanguage(undefined);
     expect(getLanguage()).toBe('en');
     setLanguage('fr' as StudioLanguage);

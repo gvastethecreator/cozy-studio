@@ -92,7 +92,7 @@ import {
   syncCollectionFolderFiles,
   type CollectionFolderMembers,
 } from './collectionFolders';
-import { getSettingValue, setSettingValue } from './db/settings';
+import { FIRST_LANGUAGE_PENDING, getSettingValue, setSettingValue } from './db/settings';
 import {
   ensureDefaultWorkspace,
   getWorkspace,
@@ -894,10 +894,16 @@ export async function createStudioApp(
     '/api/settings',
     createSettingsRoutes({
       // The page learns here whether there is a store or a gift address, without another request.
-      readSettings: () =>
-        showStoreSettings(storeConfig, readEditableStudioSettings(settingsStorage)),
-      updateSettings: (patch) => {
+      readSettings: () => ({
+        ...showStoreSettings(storeConfig, readEditableStudioSettings(settingsStorage)),
+        ...(settingsStorage.getSetting(FIRST_LANGUAGE_PENDING) && { initialLanguagePending: true }),
+      }),
+      updateSettings: (patch, initialLanguage) => {
         const input = sanitizeEditableStudioSettingsPatch(patch);
+        const pending = settingsStorage.getSetting(FIRST_LANGUAGE_PENDING);
+        if (initialLanguage && (!input.language || !pending)) {
+          return showStoreSettings(storeConfig, readEditableStudioSettings(settingsStorage));
+        }
         const rawTemplate = (patch as { outputOrganization?: { fileNameTemplate?: string } })
           .outputOrganization?.fileNameTemplate;
         if (rawTemplate !== undefined) {
@@ -910,12 +916,22 @@ export async function createStudioApp(
             : input.outputDirectory
               ? registerOutputDirectory(input.outputDirectory)
               : null;
-        const next = updateEditableStudioSettings(
-          settingsStorage,
-          acceptStoreSettings(storeConfig, patch as object),
-          new Date().toISOString(),
-          destination,
-        );
+        const updatedAt = new Date().toISOString();
+        const save = () =>
+          updateEditableStudioSettings(
+            settingsStorage,
+            acceptStoreSettings(storeConfig, patch as object),
+            updatedAt,
+            destination,
+          );
+        const next =
+          input.language && pending
+            ? getDb().transaction(() => {
+                const saved = save();
+                settingsStorage.setSetting(FIRST_LANGUAGE_PENDING, '', updatedAt);
+                return saved;
+              })()
+            : save();
         // Open pages reload their settings; the event carries no setting values.
         publishEvent('settings.updated', { updatedAt: next.updatedAt });
         return showStoreSettings(storeConfig, next);

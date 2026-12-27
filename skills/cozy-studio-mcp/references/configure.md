@@ -24,7 +24,7 @@ Read `studio_recipes` for installed owners. Only the user can get, trust, enable
 
 `studio_update_settings` needs Full control. It accepts only these fields. Any other field rejects the whole call with `Invalid tool arguments`. The user sees each field at the Settings path in brackets.
 
-- `language`: `en` or `es`. [General > Language]
+- `language`: `en` or `es`. [General > Language] A new Library takes the first supported browser language on first open. An explicit setting wins even before that.
 - `preferredWorkflow`: use `default` or an enabled extension workflow's `id` or view alias from `studio_recipes`. Only the user can enable an extension in Settings. [General > Startup workflow]
 - `defaultStyleIntensity`: 0.1 to 1, the `strength` of styles that do not set one. [Styles > New style defaults]
 - `defaultStyleReferenceMode`: `preserve` or `reinterpret`. [Styles > New style defaults]

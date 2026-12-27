@@ -2536,6 +2536,7 @@ export function createMcpRoutes({
           signIn: 'ChatGPT Sign in is a user action in Studio Settings.',
         });
       }
+      // A tool read leaves first-language selection to the page. A language patch is explicit.
       case 'studio_settings':
         return get('/api/settings');
       case 'studio_update_settings': {

@@ -2,6 +2,8 @@ import type { Database } from 'bun:sqlite';
 
 import { getDb } from './connection';
 
+export const FIRST_LANGUAGE_PENDING = 'first_language_pending';
+
 export function getSettingValue(key: string, db?: Database): string | null {
   const row = getDb(db).query('SELECT value FROM settings WHERE key = ?').get(key) as
     | { value: string }

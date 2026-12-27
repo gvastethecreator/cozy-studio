@@ -5,7 +5,7 @@ import { errorServerText, serverText } from '../../../packages/shared/src/server
 
 interface SettingsRoutesDependencies {
   readSettings: () => EditableStudioSettings;
-  updateSettings: (patch: unknown) => EditableStudioSettings;
+  updateSettings: (patch: unknown, initialLanguage: boolean) => EditableStudioSettings;
 }
 
 const SettingsPatchBoundarySchema = Schema.Record(Schema.String, Schema.Unknown);
@@ -58,7 +58,13 @@ export function createSettingsRoutes({ readSettings, updateSettings }: SettingsR
     }
 
     try {
-      return c.json(updateSettings(decodedBody.value));
+      const initial = c.req.query('initialLanguage') === '1';
+      return c.json(
+        updateSettings(
+          initial ? { language: decodedBody.value.language } : decodedBody.value,
+          initial,
+        ),
+      );
     } catch (error) {
       return c.json(
         {

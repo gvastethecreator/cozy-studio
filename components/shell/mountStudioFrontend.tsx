@@ -6,7 +6,7 @@ import { preloadComfyServer } from '../../hooks/useComfyServer';
 import { useInstalledStylePacksSync } from '../../hooks/useInstalledStylePacksSync';
 import { preloadMcpStatus } from '../../hooks/useMcpStatus';
 import { refreshCodeExtensions } from '../../lib/codeExtensionState';
-import { restoreLanguage, setLanguage, useT } from '../../lib/i18n';
+import { browserLanguage, restoreLanguage, setLanguage, useT } from '../../lib/i18n';
 import { loadInstalledStylePacks } from '../../lib/installedStylePacks';
 import {
   setBootstrapCapabilities,
@@ -21,7 +21,7 @@ import {
   getGenerationProviderRuntimePreflight,
 } from '../../services/studio-api/providers';
 import { getStudioRuntimeSnapshot } from '../../services/studio-api/runtime';
-import { getEditableStudioSettings } from '../../services/studio-api/settings';
+import { getInitialStudioSettings } from '../../services/studio-api/settings';
 
 function StudioFrontend({ Surface }: { Surface: ComponentType }) {
   useT();
@@ -55,7 +55,10 @@ export async function mountStudioFrontend(root: HTMLElement, Surface: ComponentT
   // Asked together with the settings, so the first paint waits no longer for it and the rail and
   // status bar mount with their settled extensions, provider state and pills on the first frame.
   const location = readWaitingLibraryLocation();
-  const settings = getEditableStudioSettings(AbortSignal.timeout(4_000)).then((next) => {
+  const settings = getInitialStudioSettings(
+    browserLanguage(navigator.languages),
+    AbortSignal.timeout(4_000),
+  ).then((next) => {
     setBootstrapSettings(next);
     setLanguage(next.language);
   });

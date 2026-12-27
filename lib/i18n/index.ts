@@ -36,13 +36,23 @@ export function getLanguage(): StudioLanguage {
   return activeLanguage;
 }
 
+export function browserLanguage(languages: readonly string[]): StudioLanguage {
+  for (const tag of languages) {
+    const base = tag.split('-')[0]?.toLowerCase();
+    if (base === 'en' || base === 'es') return base;
+  }
+  return 'en';
+}
+
 /** The last language of this browser, for the texts that come before the settings, or without them. */
 export function restoreLanguage() {
+  let saved: string | null = null;
   try {
-    if (localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'es') setLanguage('es');
+    saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
   } catch {
-    // No storage: Studio starts in English until the settings load.
+    // Storage can be unavailable in private windows.
   }
+  setLanguage(saved === 'en' || saved === 'es' ? saved : browserLanguage(navigator.languages));
 }
 
 /** Anything but a known language (an older backend sends none) falls back to English. */

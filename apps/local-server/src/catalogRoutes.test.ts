@@ -26,7 +26,10 @@ import { EventEmitter } from 'node:events';
 import type { spawn as spawnFn, ChildProcess } from 'node:child_process';
 
 const testDb = vi.hoisted(() => ({ current: undefined as Database | undefined }));
-vi.mock('./db/connection', () => ({ getDb: (db?: Database) => db ?? testDb.current }));
+vi.mock('./db/connection', () => ({
+  getDb: (db?: Database) => db ?? testDb.current,
+  peekDefaultDb: () => testDb.current,
+}));
 
 let libraryDir: string;
 beforeEach(() => {

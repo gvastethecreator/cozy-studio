@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Library cards leave more room for the file format beside a single provider icon.
 - Provider keys and the viewer’s relighting control now follow the Spanish language setting.
 - The Library and Activity show your edit prompt without local reference paths or provider instructions.
 - Switching workspaces and opening the viewer and editor no longer keeps old Library pages in memory.

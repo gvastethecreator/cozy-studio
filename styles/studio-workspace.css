@@ -3011,6 +3011,11 @@ html[data-theme='paper'] .cozy-mark {
 .library-card-frame .library-card-provider ~ .library-card-overlay-caption {
   padding-left: 56px;
 }
+.library-card-frame
+  .library-card-provider:where(:has(.provider-badge > :only-child))
+  ~ .library-card-overlay-caption {
+  padding-left: 40px;
+}
 .library-card-frame .library-card-provider ~ .library-card-model-badge {
   left: 56px;
 }

@@ -8,6 +8,7 @@ import { authoringSharp as sharp } from './sharpAuthoringAdapter';
 import studioPackage from '../../../package.json';
 import {
   LIBRARY_ARCHIVE_FORMAT,
+  LIBRARY_ARCHIVE_TITLE_VERSION,
   LIBRARY_ARCHIVE_VERSION,
   LIBRARY_ARCHIVE_MODEL_VERSION,
   LIBRARY_ARCHIVE_MAX_BYTES,
@@ -95,6 +96,18 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
     sources.push(source);
     zip.file(file, source, { createFolders: false });
   };
+  // One membership is unambiguous. Only multiple memberships need a portable choice.
+  const folders = new Map(
+    database
+      .query<{ id: string; name: string }, [string]>(`SELECT image.id, folder.name
+    FROM catalog_images image JOIN catalog_collections folder ON folder.id = image.folder_collection_id
+    WHERE folder.workspace_id = ? AND image.is_deleted = 0 AND EXISTS (
+      SELECT 1 FROM catalog_collection_images other
+      WHERE other.image_id = image.id AND other.collection_id != folder.id
+    )`)
+      .all(workspaceId)
+      .map((row) => [row.id, row.name]),
+  );
   for (const id of ids) {
     const row = getCatalogImage(id, database)!;
     const library = getLibrary(row.libraryId, database);
@@ -133,6 +146,7 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
     }
     images.push({
       ...portableImageMetadata(row),
+      ...(folders.has(id) && { folderCollection: folders.get(id) }),
       ...(row.title && { title: row.title }),
       id,
       file,
@@ -142,16 +156,20 @@ export function exportLibraryArchive(workspaceId: string, deps: LibraryArchiveDe
   }
   const manifest = libraryArchiveManifest.parse({
     format: LIBRARY_ARCHIVE_FORMAT,
-    version: images.some((image) => image.title)
-      ? LIBRARY_ARCHIVE_VERSION
-      : modelFiles.size
-        ? LIBRARY_ARCHIVE_MODEL_VERSION
-        : LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS,
+    version:
+      workspace.collectionFolders || images.some((image) => image.folderCollection)
+        ? LIBRARY_ARCHIVE_VERSION
+        : images.some((image) => image.title)
+          ? LIBRARY_ARCHIVE_TITLE_VERSION
+          : modelFiles.size
+            ? LIBRARY_ARCHIVE_MODEL_VERSION
+            : LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS,
     exportedAt: new Date().toISOString(),
     studioVersion: studioPackage.version,
     workspace: {
       name: workspace.name,
       sortOrder: workspace.sortOrder,
+      ...(workspace.collectionFolders && { collectionFolders: true }),
       ...(workspace.accent && { accent: workspace.accent }),
       ...(workspace.emoji && { emoji: workspace.emoji }),
       ...(workspace.styleScope.length && { styleScope: workspace.styleScope }),
@@ -423,8 +441,10 @@ export async function importLibraryArchive(
         accent: manifest.workspace.accent ?? null,
         emoji: manifest.workspace.emoji ?? null,
       });
-      if (styleScope.length)
-        created = updateWorkspaceInDb(database, workspaceId, { styleScope }) ?? created;
+      const { collectionFolders } = manifest.workspace;
+      if (styleScope.length || collectionFolders)
+        created =
+          updateWorkspaceInDb(database, workspaceId, { styleScope, collectionFolders }) ?? created;
       const imageIds = new Map<string, string>();
       const batchIds = new Map<string, string>();
       const matches = new Map<string, ReturnType<typeof findContentDuplicate>>();
@@ -498,8 +518,9 @@ export async function importLibraryArchive(
           .query(`INSERT INTO catalog_tags (workspace_id, name, color) VALUES (?, ?, ?)
           ON CONFLICT(workspace_id, name) DO UPDATE SET color = excluded.color`)
           .run(workspaceId, tag.name, tag.color);
-      for (const collection of manifest.collections)
-        createCatalogCollection(
+      const collectionIds = new Map<string, string>();
+      for (const collection of manifest.collections) {
+        const saved = createCatalogCollection(
           {
             ...collection,
             workspaceId,
@@ -511,6 +532,15 @@ export async function importLibraryArchive(
           },
           database,
         );
+        collectionIds.set(collection.name, saved.id);
+      }
+      for (const { id, folderCollection } of manifest.images) {
+        const imageId = imageIds.get(id);
+        if (imageId && folderCollection)
+          database
+            .query('UPDATE catalog_images SET folder_collection_id = ? WHERE id = ?')
+            .run(collectionIds.get(folderCollection)!, imageId);
+      }
       return created;
     })();
     return {

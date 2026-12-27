@@ -20,9 +20,11 @@ export const LIBRARY_ARCHIVE_FORMAT = 'cozy-studio.library';
  * Version 2 adds the workspace's linked styles; version 3 adds the workspace accent and emoji;
  * version 4 adds 3D models (`models/<sha256>.glb`, ADR 0023). Import reads every version. Bump the
  * version whenever the strict manifest gains a key, so an older build reports a version mismatch
- * instead of rejecting an unknown key. Version 5 preserves image titles. Export uses the oldest sufficient version since v3.
+ * instead of rejecting an unknown key. Version 5 preserves image titles, version 6 folder choices.
+ * Export uses the oldest sufficient version since v3.
  */
-export const LIBRARY_ARCHIVE_VERSION = 5;
+export const LIBRARY_ARCHIVE_VERSION = 6;
+export const LIBRARY_ARCHIVE_TITLE_VERSION = 5;
 export const LIBRARY_ARCHIVE_MODEL_VERSION = 4;
 export const LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS = 3;
 export const LIBRARY_ARCHIVE_MODEL_PATH = /^models\/[0-9a-f]{64}\.glb$/;
@@ -132,12 +134,14 @@ export const libraryArchiveManifest = z
       z.literal(2),
       z.literal(LIBRARY_ARCHIVE_VERSION_WITHOUT_MODELS),
       z.literal(LIBRARY_ARCHIVE_MODEL_VERSION),
+      z.literal(LIBRARY_ARCHIVE_TITLE_VERSION),
       z.literal(LIBRARY_ARCHIVE_VERSION),
     ]),
     exportedAt: z.iso.datetime(),
     studioVersion: z.string().min(1).max(64),
     workspace: z.strictObject({
       name: z.string().trim().min(1).max(128),
+      collectionFolders: z.literal(true).optional(),
       sortOrder: z.enum(['newest', 'oldest', 'favorite']),
       accent: z
         .string()
@@ -188,6 +192,7 @@ export const libraryArchiveManifest = z
           mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
           width: z.number().int().positive().nullable(),
           height: z.number().int().positive().nullable(),
+          folderCollection: validated(validateCatalogCollectionName).optional(),
           title: z.string().min(1).max(MAX_CATALOG_TITLE_LENGTH).optional(),
           prompt: text,
           negativePrompt: text,
@@ -236,7 +241,25 @@ export const libraryArchiveManifest = z
       manifest.collections.map((collection) => fold(collection.name)),
       'collection',
     );
-    if (manifest.version < LIBRARY_ARCHIVE_VERSION && manifest.images.some((image) => image.title))
+    const folders = new Map(
+      manifest.images.flatMap((image) =>
+        image.folderCollection ? [[image.id, image.folderCollection] as const] : [],
+      ),
+    );
+    if (
+      manifest.version < LIBRARY_ARCHIVE_VERSION &&
+      (manifest.workspace.collectionFolders || folders.size)
+    )
+      ctx.addIssue({ code: 'custom', message: 'Folder choices need archive version 6.' });
+    for (const collection of manifest.collections)
+      for (const id of collection.imageIds)
+        if (folders.get(id) === collection.name) folders.delete(id);
+    if (folders.size)
+      ctx.addIssue({ code: 'custom', message: 'An image must belong to its folder collection.' });
+    if (
+      manifest.version < LIBRARY_ARCHIVE_TITLE_VERSION &&
+      manifest.images.some((image) => image.title)
+    )
       ctx.addIssue({ code: 'custom', message: 'Image titles need archive version 5.' });
     if (
       manifest.version < LIBRARY_ARCHIVE_MODEL_VERSION &&

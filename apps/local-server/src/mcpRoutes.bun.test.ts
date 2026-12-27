@@ -934,6 +934,9 @@ describe('Library archives', () => {
       );
       expect(manifest.missing).toEqual([{ id: source[2].id, reason: 'file_missing' }]);
       expect(manifest.version).toBe(4);
+      const folders = { ...manifest, workspace: { ...manifest.workspace, collectionFolders: true } };
+      expect(libraryArchiveManifest.safeParse({ ...folders, version: 5 }).success).toBe(false);
+      expect(libraryArchiveManifest.safeParse({ ...folders, version: 6 }).success).toBe(true);
       expect(manifest.images.find((image) => image.isFavorite)!.model).toEqual({
         file: `models/${cube.sha256}.glb`,
         sha256: cube.sha256,

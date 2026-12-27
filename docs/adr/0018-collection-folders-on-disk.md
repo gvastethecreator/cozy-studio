@@ -48,4 +48,4 @@ Two defects block that level:
 - A workspace or collection rename that cannot move every file keeps the old name. The user closes the program that holds the file and tries again.
 - Files that an older build left in the folder of a renamed workspace still nest on "Move images". This change prevents new cases and does not repair old ones.
 - Moving existing images and undo stay user-only routes in `docs/mcp/agent-surface.json`.
-- Migration 40 adds `catalog_images.title` and `catalog_title_changes` for image renames. A library archive does not carry titles yet; an exported image keeps its id-based file name inside the archive.
+- Migration 40 adds `catalog_images.title` and `catalog_title_changes` for image renames. Library Archives carry titles since version 5 and folder choices since version 6. The file name inside the archive still uses the image id.

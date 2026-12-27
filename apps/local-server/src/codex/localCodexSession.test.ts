@@ -67,9 +67,13 @@ describe('localCodexSession request coalescing', () => {
     await expect(reader()).resolves.toBe(response);
     expect(callCount).toBe(1);
 
-    currentTime += 1_001;
+    currentTime -= 3_600_000;
     await expect(reader()).resolves.toBe(response);
     expect(callCount).toBe(2);
+
+    currentTime += 1_001;
+    await expect(reader()).resolves.toBe(response);
+    expect(callCount).toBe(3);
   });
 
   it('does not let an invalidated in-flight request repopulate the cache', async () => {

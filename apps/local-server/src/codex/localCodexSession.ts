@@ -306,7 +306,8 @@ export function createCachedLocalCodexSessionReader({
   let generation = 0;
 
   const readCached = async () => {
-    if (cached && now() < expiresAt) return cached;
+    const current = now();
+    if (cached && current >= expiresAt - maxAgeMs && current < expiresAt) return cached;
     if (inFlight) return inFlight;
 
     const requestGeneration = generation;

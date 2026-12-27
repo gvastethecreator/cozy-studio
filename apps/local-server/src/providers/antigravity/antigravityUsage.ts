@@ -200,7 +200,13 @@ export function clearAntigravityUsageCache() {
 }
 
 export function readAntigravityUsageStatus({ force = false }: { force?: boolean } = {}) {
-  if (!force && cachedUsage && cachedUsage.expiresAt > Date.now()) {
+  const current = Date.now();
+  if (
+    !force &&
+    cachedUsage &&
+    current >= cachedUsage.expiresAt - USAGE_CACHE_MS &&
+    current < cachedUsage.expiresAt
+  ) {
     return Promise.resolve(cachedUsage.value);
   }
   // A forced read follows an action: it starts anew instead of joining one that began earlier.

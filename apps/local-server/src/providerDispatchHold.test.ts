@@ -82,6 +82,10 @@ describe('provider dispatch hold', () => {
         releaseImageWriter('saved', () => getJob('saved', db)?.status);
       }
       const backup = getSettingValue('queueStartupStamp', db)!;
+      trackImageWriter('finished', () => {});
+      protectReturnedImage('finished');
+      releaseImageWriter('finished', () => 'completed');
+      expect(getSettingValue('queueStartupStamp', db)).not.toBe(backup);
       expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);
       setSettingValue('queueStartupStamp', backup, undefined, db);
       expect(recoverStartupQueue(db, file)).toEqual([]);

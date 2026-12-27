@@ -18,7 +18,12 @@ import { getSettingValue, setSettingValue } from './db/settings';
 
 // A backup can return to the same path. Rotate a matching stamp outside the Library
 // on each start so even an in-place rollback cannot reuse a previous startup's queue.
-function renewQueueStamp(databasePath: string, previous: string | null, next: string) {
+function renewQueueStamp(
+  db: Database,
+  databasePath: string,
+  previous: string | null,
+  next: string,
+) {
   try {
     const file = realpathSync.native(databasePath);
     const { dev, ino } = statSync(file, { bigint: true });
@@ -35,9 +40,20 @@ function renewQueueStamp(databasePath: string, previous: string | null, next: st
       // First start, a copy, or a cleared temporary directory.
     }
     const pending = marker + '.' + next;
-    const write = (ids: string[]) => {
+    let current = next;
+    const write = (ids: string[], settled = false) => {
+      // In-place restore can preserve the file identity and the startup stamp.
+      // Invalidate older backups before removing a paid request from the marker.
+      if (settled) {
+        current = randomUUID();
+        try {
+          setSettingValue('queueStartupStamp', current, undefined, db);
+        } catch {
+          // An unmatched marker also makes recovery stop for review.
+        }
+      }
       try {
-        writeFileSync(pending, [next, ...ids].join('\n'), { mode: 0o600 });
+        writeFileSync(pending, [current, ...ids].join('\n'), { mode: 0o600 });
         renameSync(pending, marker);
       } catch {
         // A missing stamp moves open work to review instead of dispatching twice.
@@ -60,7 +76,7 @@ export function recoverStartupQueue(db: Database, databasePath: string) {
       const jobs = listRecoverableJobs(db);
       const key = 'queueStartupStamp';
       const next = randomUUID();
-      const stamp = renewQueueStamp(databasePath, getSettingValue(key, db), next);
+      const stamp = renewQueueStamp(db, databasePath, getSettingValue(key, db), next);
       const interrupted = stamp?.interrupted;
       setSettingValue(key, next, undefined, db);
 

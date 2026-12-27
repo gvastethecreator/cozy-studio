@@ -5,9 +5,10 @@ const writers = new Map<string, (since: string) => void>();
 const unconfirmed = new Set<string>();
 const blocked = new Set<string>();
 const visible = new Map<string, string>();
-let checkpoint: ((ids: string[]) => void) | undefined;
+type Checkpoint = (ids: string[], settled?: boolean) => void;
+let checkpoint: Checkpoint | undefined;
 
-export function setSaveCheckpoint(write: ((ids: string[]) => void) | undefined) {
+export function setSaveCheckpoint(write: Checkpoint | undefined) {
   unconfirmed.clear();
   checkpoint = write;
   checkpoint?.([]);
@@ -48,7 +49,7 @@ export function releaseImageWriter(id: string, readStatus: () => string | undefi
     return;
   }
   unconfirmed.delete(id);
-  checkpoint?.([...unconfirmed]);
+  checkpoint?.([...unconfirmed], true);
 }
 
 export const imageWritesBlocked = () => blocked.size > 0;

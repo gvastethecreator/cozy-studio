@@ -58,6 +58,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - If a provider may have received a request but Studio lost the reply, check **To review** before you retry.
 - If a workflow step needs review, check it in **Jobs** before sending it again. An older review stops blocking the step once a later request succeeds.
 - If the disk fills up or disconnects, Studio pauses the queue and keeps returned images in memory. Free space or reconnect the drive to continue. **Closing Studio loses unsaved images.**
+- Restoring a backup over the same Library no longer sends a request again after its picture was saved.
 - If Studio cannot record whether a picture was saved, it asks you to review the job at the next start.
 - If an extension update stops halfway, Studio restores the previous version the next time you start it.
 - Starting the portable app twice with the same Library brings you back to the running Studio and its queue.

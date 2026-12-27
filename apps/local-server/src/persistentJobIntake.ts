@@ -815,7 +815,11 @@ export function createPersistentJobIntake({
       sourceSpec.metadata.extensionRun = extensionWorkflow.run.owner;
 
     const runGuard = extensionWorkflow?.run?.isCurrent;
-    const sourceId = sourceSpec?.assets[0]?.sourceCatalogId;
+    // A new native edit supplies its pixels, even from All workspaces. Keep
+    // the id for later reuse and retry. A reviewed extension guide is bound
+    // to its original in the current workspace before the first send too.
+    const original = sourceSpec?.assets[0];
+    const sourceId = original?.sourceExtensionId ? original.sourceCatalogId : undefined;
     const checkStep = () => {
       const missing = missingSource(sourceId, workspaceId);
       if (missing || !readStepJobs) return missing;

@@ -431,12 +431,13 @@ export function useStudioShell(): StudioShellController {
     };
   }, [jobsAttentionClearedAt, studioRuntime.activity.studioJobs, language]);
 
+  const openJobsRoute = useShellAction(() => navigateToModule('jobs'));
   const activitySession = useStudioActivitySession({
     studioJobs: studioRuntime.activity.studioJobs,
     addToast,
     isJobsRoute: route.view === 'jobs',
-    openJobsRoute: () => navigateToModule('jobs'),
-    closeJobsRoute: () => navigateToStudio(),
+    openJobsRoute,
+    closeJobsRoute: useShellAction(() => navigateToStudio()),
   });
 
   const { exportLegacyWorkspaceSnapshot } = useVaultTransfer({
@@ -1271,7 +1272,7 @@ export function useStudioShell(): StudioShellController {
       retryPersistentJob: activitySession.selection.retryJob,
       cancelPersistentJobs: activitySession.selection.cancelJobs,
       onInspectJob: activitySession.selection.inspectJob,
-      onOpenJobsView: () => navigateToModule('jobs'),
+      onOpenJobsView: openJobsRoute,
       queueLink,
       clearQueueLink,
     }),
@@ -1285,7 +1286,7 @@ export function useStudioShell(): StudioShellController {
       activitySession.selection.retryJob,
       activitySession.selection.cancelJobs,
       activitySession.selection.inspectJob,
-      navigateToModule,
+      openJobsRoute,
       queueLink,
       clearQueueLink,
     ],

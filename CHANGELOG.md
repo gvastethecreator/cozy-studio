@@ -65,6 +65,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Workspace ZIPs keep your image names, even when two pictures have identical pixels.
 - Duplicate checks and imported workspace ZIPs use the orientation you see in the viewer.
 - The Library scrolls more smoothly and searches large collections faster.
+- Switching between the Library, Create and Jobs no longer keeps old pages of pictures in memory.
 - Importing a folder takes less time in large Libraries created with an earlier version.
 - Moving pictures, restoring them and emptying the Trash take less time on slow disks.
 - A custom ComfyUI workflow can turn a picture into a 3D model. Find it under **3D models** to view or export it.

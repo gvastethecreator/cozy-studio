@@ -792,7 +792,7 @@ describe('google executor', () => {
     expect(endpoints).toEqual(['https://generativelanguage.googleapis.com/upload/v1beta/files']);
   });
 
-  it('does not retry an ambiguous Nano Banana 3 submission', async () => {
+  it('does not retry a Google generation when the reply is lost', async () => {
     let attempts = 0;
     const executor = createGoogleImageExecutor({
       env: { GOOGLE_API_KEY: 'secret-google-value' },
@@ -823,6 +823,10 @@ describe('google executor', () => {
       ),
     ).rejects.toThrow('earlier Google submission');
     expect(attempts).toBe(1);
+    await expect(
+      Effect.runPromise(Effect.scoped(executor(createGoogleContext()))),
+    ).rejects.toMatchObject({ code: 'execution_uncertain' });
+    expect(attempts).toBe(2);
   });
 
   it('throws SubscriptionHttpError on OAuth 401 so the worker pauses instead of failing jobs', async () => {

@@ -182,6 +182,7 @@ export function createFalImageExecutor({
         });
         assertFalRequestBodySupportsTask(compiledInput.task, requestBody);
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
+          submissionJobId: job.id,
           label: 'fal.ai request',
           fetch: fetchFn,
           input: endpoint,

@@ -275,6 +275,7 @@ export function createReplicateImageExecutor({
         if (prompt !== undefined) input.prompt = prompt;
         // ponytail: sync mode only (Prefer: wait, up to 60 s); poll `urls.get` if slow models need it.
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
+          submissionJobId: job.id,
           label: 'Replicate request',
           fetch: fetchFn,
           input: endpoint,

@@ -1,5 +1,5 @@
 import {
-  protectReturnedImage,
+  protectImageRequest,
   trackImageWriter,
   holdImageWriter,
   releaseImageWriter,
@@ -64,8 +64,8 @@ describe('provider dispatch hold', () => {
       trackImageWriter('saving', () => {});
       trackImageWriter('saved', () => {});
       try {
-        protectReturnedImage('saving');
-        protectReturnedImage('saved');
+        protectImageRequest('saving');
+        protectImageRequest('saved');
         holdImageWriter('saving', true);
         releaseImageWriter('saving', () => getJob('saving', db)?.status);
         db.run(
@@ -83,7 +83,7 @@ describe('provider dispatch hold', () => {
       }
       const backup = getSettingValue('queueStartupStamp', db)!;
       trackImageWriter('finished', () => {});
-      protectReturnedImage('finished');
+      protectImageRequest('finished');
       releaseImageWriter('finished', () => 'completed');
       expect(getSettingValue('queueStartupStamp', db)).not.toBe(backup);
       expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);

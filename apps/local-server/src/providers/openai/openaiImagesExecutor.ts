@@ -135,6 +135,7 @@ export function createOpenaiImagesExecutor({
           ...(gifOutput ? { output_format: 'gif', n: 1 } : {}),
         };
         const { response, attempts: requestAttempts } = yield* fetchExternalProviderWithRetry({
+          submissionJobId: job.id,
           label: 'OpenAI Images request',
           fetch: fetchFn,
           input: endpoint,

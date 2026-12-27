@@ -1,4 +1,4 @@
-import { holdImageWriter, protectReturnedImage } from '../imageSaveWait';
+import { holdImageWriter, protectImageRequest } from '../imageSaveWait';
 import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -59,7 +59,7 @@ function saveReturnedImage(
   bytes: Buffer,
 ) {
   return Effect.gen(function* () {
-    protectReturnedImage(id);
+    protectImageRequest(id);
     for (let attempt = 0; ; attempt++) {
       try {
         files.mkdir(path.dirname(file), { recursive: true });
@@ -226,6 +226,7 @@ function nameUnreachable(failure: ProviderFailure) {
 
 export function fetchExternalProviderWithRetry({
   label,
+  submissionJobId,
   fetch,
   input,
   init,
@@ -234,6 +235,8 @@ export function fetchExternalProviderWithRetry({
   sleep,
 }: {
   label: string;
+  /** Paid POST without a durable provider checkpoint. A lost reply is not a refusal. */
+  submissionJobId?: string;
   fetch: ExternalProviderFetch;
   input: string | URL | Request;
   init?: RequestInit;
@@ -243,8 +246,20 @@ export function fetchExternalProviderWithRetry({
     let attempts = 0;
     const request = Effect.gen(function* () {
       attempts += 1;
+      if (submissionJobId) protectImageRequest(submissionJobId);
       const response = yield* providerFetch(fetch, input, init).pipe(
-        Effect.mapError(nameUnreachable),
+        Effect.mapError((error) => {
+          const failure = nameUnreachable(error);
+          if (!submissionJobId || failure !== error || isAbortError(error) || init?.signal?.aborted)
+            return failure;
+          return withServerText(
+            new ProviderExecutionUncertainError(
+              'No reply. Check the provider’s history before retrying.',
+              { cause: error },
+            ),
+            serverText('job.reviewUnsaved'),
+          );
+        }),
       );
       if (
         !response.ok &&
@@ -263,7 +278,12 @@ export function fetchExternalProviderWithRetry({
     return request.pipe(
       Effect.retry({
         while: (error) => {
-          if (isAbortError(error) || attempts >= policy.maxAttempts || init?.signal?.aborted)
+          if (
+            error instanceof ProviderExecutionUncertainError ||
+            isAbortError(error) ||
+            attempts >= policy.maxAttempts ||
+            init?.signal?.aborted
+          )
             return Effect.succeed(false);
           return sleep(getExternalProviderRetryDelayMs(policy.retryDelayMs, attempts)).pipe(
             Effect.as(true),

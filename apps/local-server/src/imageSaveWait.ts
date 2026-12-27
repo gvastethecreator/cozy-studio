@@ -18,7 +18,7 @@ export function trackImageWriter(id: string, notify: (since: string) => void) {
   writers.set(id, notify);
 }
 
-export function protectReturnedImage(id: string) {
+export function protectImageRequest(id: string) {
   if (!writers.has(id) || unconfirmed.has(id)) return;
   unconfirmed.add(id);
   checkpoint?.([...unconfirmed]);

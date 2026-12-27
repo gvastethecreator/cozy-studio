@@ -4880,9 +4880,9 @@ export const es: Dictionary = {
   'settings.archive.preparing': 'Preparando el archivo…',
   'settings.archive.exportFailed': 'No se pudo exportar.',
   'settings.archive.importFailed': 'No se pudo importar.',
-  'settings.archive.downloaded': {
-    one: 'Archivo descargado: {count} imagen.',
-    other: 'Archivo descargado: {count} imágenes.',
+  'settings.archive.ready': {
+    one: 'Archivo listo: {count} imagen.',
+    other: 'Archivo listo: {count} imágenes.',
   },
   'settings.archive.missingOnDisk': {
     one: 'Faltaba {count} imagen en el disco y consta en el archivo.',
@@ -5355,6 +5355,12 @@ export const es: Dictionary = {
   'queue.bulk.markFailedOne': 'Studio no pudo marcar este trabajo.',
   'queue.bulk.markFailedSome': 'Studio no pudo marcar {failed} de {total} trabajos.',
   'queue.bulk.keep': 'Dejar en revisión',
+  'grid.zipProgress': 'Preparando imágenes… {completed}/{total}',
+  'grid.zipBuilding': 'Creando ZIP…',
+  'grid.zipEmpty': 'Sin ZIP. Imágenes no disponibles: {count}.',
+  'grid.zipPartial': 'ZIP listo ({count}/{total}). Reintenta para guardar el resto en otro ZIP.',
+  'grid.zipReady': { one: 'ZIP listo: {count} imagen.', other: 'ZIP listo: {count} imágenes.' },
+  'grid.zipFailed': 'No se pudo crear el ZIP. Vuelve a intentarlo.',
   'grid.retryMissing': 'Reintentar las imágenes que faltan',
   'subscriptionDiagnostic.classification': 'Causa',
   'subscriptionDiagnostic.basis': 'Cómo lo sabe Studio',

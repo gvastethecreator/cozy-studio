@@ -147,7 +147,7 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
     if (exportLock.current || images.length === 0) return;
     exportLock.current = true;
     setExportState({
-      message: `Preparing images: 0 of ${images.length}…`,
+      message: t('grid.zipProgress', { completed: 0, total: images.length }),
       running: true,
       failedImages: [],
     });
@@ -159,8 +159,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
           setExportState({
             message:
               completed === total
-                ? 'Building ZIP archive…'
-                : `Preparing images: ${completed} of ${total}…`,
+                ? t('grid.zipBuilding')
+                : t('grid.zipProgress', { completed, total }),
             running: true,
             failedImages: [],
           });
@@ -169,16 +169,16 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
       setExportState({
         message:
           result.exported === 0
-            ? `No ZIP was downloaded. Could not load ${result.requested} image${result.requested === 1 ? '' : 's'}.`
+            ? t('grid.zipEmpty', { count: result.requested })
             : result.failedImages.length
-              ? `Partial ZIP downloaded: ${result.exported} of ${result.requested} images. Retry downloads the missing images in a separate ZIP.`
-              : `ZIP downloaded: ${result.exported} image${result.exported === 1 ? '' : 's'}.`,
+              ? t('grid.zipPartial', { count: result.exported, total: result.requested })
+              : t('grid.zipReady', { count: result.exported }),
         running: false,
         failedImages: result.failedImages,
       });
     } catch {
       setExportState({
-        message: 'The ZIP could not be created. Retry the download.',
+        message: t('grid.zipFailed'),
         running: false,
         failedImages: images,
       });

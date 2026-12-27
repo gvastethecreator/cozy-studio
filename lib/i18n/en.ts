@@ -4760,9 +4760,9 @@ export const en = {
   'settings.archive.preparing': 'Preparing archive…',
   'settings.archive.exportFailed': 'Couldn’t export it.',
   'settings.archive.importFailed': 'Couldn’t import it.',
-  'settings.archive.downloaded': {
-    one: 'Archive downloaded: {count} image.',
-    other: 'Archive downloaded: {count} images.',
+  'settings.archive.ready': {
+    one: 'Archive ready: {count} image.',
+    other: 'Archive ready: {count} images.',
   },
   'settings.archive.missingOnDisk': {
     one: '{count} image was missing on disk and is listed in the archive.',
@@ -5223,6 +5223,12 @@ export const en = {
   'queue.bulk.markFailedOne': 'Studio could not mark this job.',
   'queue.bulk.markFailedSome': 'Studio could not mark {failed} of {total} jobs.',
   'queue.bulk.keep': 'Keep in Review',
+  'grid.zipProgress': 'Preparing images… {completed}/{total}',
+  'grid.zipBuilding': 'Building ZIP…',
+  'grid.zipEmpty': 'No ZIP. Images unavailable: {count}.',
+  'grid.zipPartial': 'ZIP ready ({count}/{total}). Retry puts the rest in a new ZIP.',
+  'grid.zipReady': { one: 'ZIP ready: {count} image.', other: 'ZIP ready: {count} images.' },
+  'grid.zipFailed': 'Could not create ZIP. Try again.',
   'grid.retryMissing': 'Retry missing images',
   'subscriptionDiagnostic.classification': 'Cause',
   'subscriptionDiagnostic.basis': 'How Studio knows',

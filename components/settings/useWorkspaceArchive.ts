@@ -34,7 +34,7 @@ export function useWorkspaceArchive() {
       const result = await exportLibraryArchive(workspaceId);
       downloadBlob(result.blob, result.filename);
       const text = [
-        t('settings.archive.downloaded', { count: result.images }),
+        t('settings.archive.ready', { count: result.images }),
         result.missing ? t('settings.archive.missingOnDisk', { count: result.missing }) : '',
       ]
         .filter(Boolean)

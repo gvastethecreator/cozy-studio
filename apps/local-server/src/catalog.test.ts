@@ -173,7 +173,8 @@ describe('buildCatalogWorkspaceClause', () => {
     expect(summaryColumns).not.toContain('generation_config');
     expect(source).toContain('options.includeGenerationConfig ?');
     expect(source).toContain('includeGenerationConfig: true');
-    expect(source).toContain('row.prompt.slice(0, 240)');
+    expect(source).toContain('portablePrompt(row.prompt)');
+    expect(source).toContain('prompt.slice(0, 240)');
     expect(source).toContain("detailLevel: summary ? 'summary' : 'detail'");
   });
 

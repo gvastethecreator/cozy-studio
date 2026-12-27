@@ -36,6 +36,7 @@ import { pickNextWorkspaceAccent } from '../../packages/shared/src/workspaceCont
 import { queryCatalogWorkspaceSummaries } from '../../services/studio-api/catalog';
 import type { Workspace } from '../../types';
 import { suggestWorkspaceProjectPacks } from '../recipes/workspaceStyleScope';
+import { ConfirmationModal } from '../ConfirmationModal';
 import { WorkspaceStyleScopeDialog } from '../recipes/WorkspaceStyleScopeDialog';
 import { WorkspaceAppearancePicker } from '../workspaces/WorkspaceAppearancePicker';
 import { WorkspaceMark } from '../workspaces/WorkspaceMark';
@@ -309,10 +310,10 @@ function WorkspaceRow({
             variant="secondary"
             size="sm"
             type="button"
-            disabled={exporting}
+            aria-disabled={exporting}
             aria-label={t('settings.archive.exportNamed', { name })}
             data-tooltip={t('settings.archive.exportTip')}
-            onClick={onExport}
+            onClick={exporting ? undefined : onExport}
           >
             <Archive aria-hidden="true" />
             {t('settings.archive.export')}
@@ -562,6 +563,38 @@ export function SettingsWorkspacesPanel({
         </div>
       </div>
 
+      {archive.review && (
+        <ConfirmationModal
+          isOpen
+          tone="warning"
+          title={t('settings.archive.review')}
+          description={t('settings.archive.leaveOut')}
+          confirmLabel={t('settings.archive.continue')}
+          onClose={archive.cancelReview}
+          onConfirm={() => {
+            const review = archive.review;
+            if (review) return archive.exportWorkspace(review.workspaceId, review.confirmOmissions);
+          }}
+        >
+          <ul className="max-h-[30dvh] space-y-2 overflow-y-auto text-xs" tabIndex={0}>
+            {archive.review.omissions.map(({ id, name, reason }) => (
+              <li
+                key={id}
+                className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+              >
+                <bdi className="min-w-0 font-semibold [overflow-wrap:anywhere]">{name}</bdi>
+                <span className="shrink-0 text-[color:var(--wb-muted)]">
+                  {reason === 'unsupported'
+                    ? t('settings.archive.unsupported')
+                    : reason === 'missing'
+                      ? t('settings.archive.unavailable')
+                      : t('settings.archive.oversize')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </ConfirmationModal>
+      )}
       {stylesOf ? (
         <WorkspaceStyleScopeDialog
           workspaceName={stylesOf.name || t('settings.workspaces.defaultName')}

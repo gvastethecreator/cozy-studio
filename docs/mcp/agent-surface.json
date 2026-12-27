@@ -170,7 +170,7 @@
     "GET /api/workspaces": "tool:studio_workspaces",
     "GET /api/workspaces/:id": "tool:studio_workspaces",
     "GET /api/workspaces/:id/recent-styles": "tool:studio_recent_styles",
-    "GET /api/workspaces/:id/export": "user: Library ZIP download to the browser.",
+    "GET /api/workspaces/:id/export": "tool:studio_export_workspace",
     "GET /library/*": "ui: Static file serving for the page. Agents read `thumbnailPath` / `filePath` directly.",
     "PATCH /api/catalog/:id": "ui: favorite toggle and single-image edits; organize and move go through commands",
     "PATCH /api/catalog/collections/:collectionId": "tool:studio_save_smart_collection",

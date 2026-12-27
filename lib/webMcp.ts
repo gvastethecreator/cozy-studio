@@ -88,6 +88,7 @@ const MIRRORED_TOOLS: { name: StudioMcpToolName; untrusted?: boolean }[] = [
   { name: 'studio_recent_styles', untrusted: true },
   { name: 'studio_clear_recent_styles' },
   { name: 'studio_workspaces' },
+  { name: 'studio_export_workspace' },
   // Includes workspace similarity status and queries. Only the local Library manages the index.
   { name: 'studio_image', untrusted: true },
   { name: 'studio_catalog', untrusted: true },

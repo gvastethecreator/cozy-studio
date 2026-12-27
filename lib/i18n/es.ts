@@ -4900,9 +4900,16 @@ export const es: Dictionary = {
     one: 'Archivo listo: {count} imagen.',
     other: 'Archivo listo: {count} imágenes.',
   },
-  'settings.archive.missingOnDisk': {
-    one: 'Faltaba {count} imagen en el disco y consta en el archivo.',
-    other: 'Faltaban {count} imágenes en el disco y constan en el archivo.',
+  'settings.archive.review': '¿Exportar sin estos archivos?',
+  'settings.archive.leaveOut':
+    'Estos archivos no pueden incluirse en el ZIP. Los originales quedan donde están.',
+  'settings.archive.continue': 'Exportar igualmente',
+  'settings.archive.unsupported': 'Formato no admitido',
+  'settings.archive.unavailable': 'No se encuentra',
+  'settings.archive.oversize': 'Más de 64 MiB',
+  'settings.archive.omitted': {
+    one: 'Se omitió {count} archivo.',
+    other: 'Se omitieron {count} archivos.',
   },
   'settings.archive.importing': 'Importando el archivo…',
   'settings.archive.tooLarge': 'Elige un archivo de hasta 1 GiB.',

@@ -524,6 +524,18 @@ export const studioMcpTools = {
       limit: z.number().int().min(1).max(50).default(20),
     }),
   },
+  studio_export_workspace: {
+    access: 'read',
+    description:
+      'Prepare a workspace ZIP. If ready is false, show the omitted files and ask before passing confirmOmissions. When ready, GET downloadPath from this Studio.',
+    schema: z.strictObject({
+      workspaceId: id,
+      confirmOmissions: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
+    }),
+  },
   studio_workspaces: {
     access: 'read',
     description:
@@ -1065,6 +1077,7 @@ export const studioMcpTools = {
 export type StudioMcpToolName = keyof typeof studioMcpTools;
 
 export const catalogFileTools: ReadonlySet<string> = new Set<StudioMcpToolName>([
+  'studio_export_workspace',
   'studio_output_sources',
   'studio_import_from_source',
   'studio_import_reference',

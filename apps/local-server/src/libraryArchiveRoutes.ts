@@ -20,10 +20,19 @@ export function createLibraryArchiveRoutes(
   routes.get('/:id/export', async (c) => {
     try {
       const signal = c.req.raw.signal;
+      const plan = c.req.query('plan') === '1';
+      const confirmOmissions = c.req.query('confirmOmissions');
       const result = await serializeCatalogFileMoves(null, () => {
         signal.throwIfAborted();
-        return exportLibraryArchive(c.req.param('id'), deps);
+        return exportLibraryArchive(c.req.param('id'), deps, { plan, confirmOmissions });
       });
+      if ('ready' in result) {
+        c.header('Cache-Control', 'no-store');
+        if (!result.ready) return c.json(result, plan ? 200 : 409);
+        const url = new URL(c.req.url);
+        url.searchParams.delete('plan');
+        return c.json({ ...result, downloadPath: url.pathname + url.search });
+      }
       addAbortSignal(signal, result.stream);
       return new Response(Readable.toWeb(result.stream) as ReadableStream<Uint8Array>, {
         headers: {

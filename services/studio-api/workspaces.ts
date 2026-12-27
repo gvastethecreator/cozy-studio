@@ -11,7 +11,10 @@ import {
   normalizeWorkspaceStyleScope,
 } from '../../packages/shared/src/workspaceContracts';
 import { get } from '../../utils/idb';
-import type { LibraryArchiveImportResult } from '../../packages/shared/src/libraryArchive';
+import type {
+  ArchiveReview,
+  LibraryArchiveImportResult,
+} from '../../packages/shared/src/libraryArchive';
 import {
   getStudioApiBase,
   readAttachmentFilename,
@@ -89,10 +92,12 @@ export async function reorderWorkspaces(ids: readonly string[]) {
   });
 }
 
-export async function exportLibraryArchive(workspaceId: string) {
+export async function exportLibraryArchive(workspaceId: string, confirmOmissions?: string) {
+  const query = confirmOmissions ? `?confirmOmissions=${encodeURIComponent(confirmOmissions)}` : '';
   const response = await fetch(
-    `${getStudioApiBase()}/api/workspaces/${encodeURIComponent(workspaceId)}/export`,
+    `${getStudioApiBase()}/api/workspaces/${encodeURIComponent(workspaceId)}/export${query}`,
   );
+  if (response.status === 409) return (await response.json()) as ArchiveReview;
   if (!response.ok)
     throw new Error(readLocalStudioErrorMessage(await response.text(), response.status));
   return {

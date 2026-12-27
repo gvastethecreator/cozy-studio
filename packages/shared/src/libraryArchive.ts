@@ -302,6 +302,15 @@ export const libraryArchiveManifest = z
       ctx.addIssue({ code: 'custom', message: 'Collection refers to an unknown image' });
   });
 
+export interface ArchiveReview {
+  omissions: {
+    id: string;
+    name: string;
+    reason: 'unsupported' | 'missing' | 'tooLarge';
+  }[];
+  confirmOmissions: string;
+}
+
 export type LibraryArchiveManifest = z.infer<typeof libraryArchiveManifest>;
 
 /** The metadata a ZIP can carry, also used to protect variants in Duplicate Review. */

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useToastUi, useWorkspaceState } from '../../contexts/GlobalContext';
 import { t } from '../../lib/i18n';
-import { LIBRARY_ARCHIVE_MAX_BYTES } from '../../packages/shared/src/libraryArchive';
+import {
+  LIBRARY_ARCHIVE_MAX_BYTES,
+  type ArchiveReview,
+} from '../../packages/shared/src/libraryArchive';
 import { exportLibraryArchive, importLibraryArchive } from '../../services/studio-api/workspaces';
 import { downloadBlob } from '../../utils/fileUtils';
 
@@ -28,14 +31,21 @@ export function useWorkspaceArchive() {
     setStatus({ target, text, failed: true });
     addToast(text, 'error');
   };
-  const exportWorkspace = async (workspaceId: string) => {
+  const [review, setReview] = useState<(ArchiveReview & { workspaceId: string }) | null>(null);
+  const exportWorkspace = async (workspaceId: string, confirmOmissions?: string) => {
+    setReview(null);
     begin(workspaceId, t('settings.archive.preparing'));
     try {
-      const result = await exportLibraryArchive(workspaceId);
+      const result = await exportLibraryArchive(workspaceId, confirmOmissions);
+      if ('omissions' in result) {
+        setStatus(null);
+        setReview({ ...result, workspaceId });
+        return;
+      }
       downloadBlob(result.blob, result.filename);
       const text = [
         t('settings.archive.ready', { count: result.images }),
-        result.missing ? t('settings.archive.missingOnDisk', { count: result.missing }) : '',
+        result.missing ? t('settings.archive.omitted', { count: result.missing }) : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -101,5 +111,12 @@ export function useWorkspaceArchive() {
       setBusy(null);
     }
   };
-  return { busy, status, exportWorkspace, importWorkspace };
+  return {
+    busy,
+    status,
+    review,
+    cancelReview: () => setReview(null),
+    exportWorkspace,
+    importWorkspace,
+  };
 }

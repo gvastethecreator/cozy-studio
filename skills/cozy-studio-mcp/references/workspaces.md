@@ -81,3 +81,7 @@ Agent tools do not rename or delete workspaces, rename tags or collections, or s
 | Rename tags and collections, set collection emojis | Settings > Library > **Tags & collections**.                                                                                                                                              |
 
 To group images from two workspaces, add them to a collection in each workspace.
+
+## Export a workspace
+
+Call `studio_export_workspace` with `workspaceId`. If `ready` is false, show the names and reasons in `omissions`. Ask whether to export without those files. Only if the user agrees, repeat the call with the returned `confirmOmissions` value. When ready, download the ZIP from this Studio at `downloadPath`. If the download returns 409, the list changed. Review it again before continuing.

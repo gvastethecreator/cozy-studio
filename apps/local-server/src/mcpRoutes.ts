@@ -1651,6 +1651,13 @@ export function createMcpRoutes({
           ...(hints.length && { helpers: hints }),
         });
       }
+      case 'studio_export_workspace': {
+        const { workspaceId, confirmOmissions } =
+          studioMcpTools.studio_export_workspace.schema.parse(args);
+        const query = new URLSearchParams({ plan: '1' });
+        if (confirmOmissions) query.set('confirmOmissions', confirmOmissions);
+        return get(`/api/workspaces/${encodeURIComponent(workspaceId)}/export?${query.toString()}`);
+      }
       case 'studio_workspaces': {
         const { workspaceId } = studioMcpTools.studio_workspaces.schema.parse(args);
         if (!workspaceId) return get('/api/workspaces');

@@ -1,6 +1,7 @@
 import { catalogBatch, beginCatalogWrites, trackCatalogProgress } from './catalogBatch';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, openSync, statSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { Readable } from 'node:stream';
 import { archiveEntries, readEntry } from './zipEntries';
 import type { Database } from 'bun:sqlite';
@@ -21,6 +22,7 @@ import {
   portableGenerationConfig,
   portableImageMetadata,
   portableMetadataKey,
+  type ArchiveReview,
   type LibraryArchiveImportResult,
   type LibraryArchiveManifest,
 } from '../../../packages/shared/src/libraryArchive';
@@ -79,6 +81,7 @@ function reject(message: string): never {
 export async function exportLibraryArchive(
   workspaceId: string,
   deps: LibraryArchiveDependencies = {},
+  { confirmOmissions, plan }: { confirmOmissions?: string; plan?: boolean } = {},
 ) {
   const database = getDb(deps.database);
   const workspace = getWorkspaceFromDb(database, workspaceId);
@@ -89,6 +92,8 @@ export async function exportLibraryArchive(
   const sources: Readable[] = [];
   const images: LibraryArchiveManifest['images'] = [];
   const missing: LibraryArchiveManifest['missing'] = [];
+  const omissions: ArchiveReview['omissions'] = [];
+  const excluded = new Set<string>();
   const modelFiles = new Set<string>();
   let totalBytes = 0;
   const current = database.query<{ file_path: string; library_id: string }, [string]>(
@@ -145,13 +150,21 @@ export async function exportLibraryArchive(
       !existsSync(row.filePath) ||
       !statSync(row.filePath).isFile()
     ) {
+      omissions.push({ id, name: path.basename(row.filePath), reason: 'missing' });
       missing.push({ id, reason: 'file_missing' });
       continue;
     }
     const mimeType = row.mimeType as keyof typeof EXTENSIONS;
-    if (!EXTENSIONS[mimeType]) reject('Library contains an unsupported image format.');
     const size = statSync(row.filePath).size;
-    if (size > MAX_IMAGE_BYTES) reject('An image exceeds the 64 MiB archive limit.');
+    if (!Object.hasOwn(EXTENSIONS, mimeType) || size > MAX_IMAGE_BYTES) {
+      excluded.add(id);
+      omissions.push({
+        id,
+        name: path.basename(row.filePath),
+        reason: size > MAX_IMAGE_BYTES ? 'tooLarge' : 'unsupported',
+      });
+      continue;
+    }
     totalBytes += size;
     const file = `images/${id}.${EXTENSIONS[mimeType]}`;
     addStream(file, row.filePath, id);
@@ -167,6 +180,9 @@ export async function exportLibraryArchive(
             format: 'glb' as const,
           }
         : null;
+    if (modelPath && !modelEntry) {
+      omissions.push({ id, name: path.basename(modelPath), reason: 'missing' });
+    }
     if (modelEntry && !modelFiles.has(modelEntry.file)) {
       modelFiles.add(modelEntry.file);
       totalBytes += statSync(modelPath!).size;
@@ -181,6 +197,15 @@ export async function exportLibraryArchive(
       mimeType,
       ...(modelEntry && { model: modelEntry }),
     });
+  }
+  // Approval covers only this workspace and this exact set of omissions.
+  if (omissions.length) {
+    const token = createHash('sha256')
+      .update(JSON.stringify([workspaceId, omissions]))
+      .digest('hex');
+    if (confirmOmissions !== token) {
+      return { ready: false as const, images: images.length, omissions, confirmOmissions: token };
+    }
   }
   const manifest = libraryArchiveManifest.parse({
     format: LIBRARY_ARCHIVE_FORMAT,
@@ -221,7 +246,9 @@ export async function exportLibraryArchive(
         WHERE member.collection_id = ? AND image.is_deleted = 0 AND COALESCE(image.workspace_id, 'default') = ?
         ORDER BY image.created_at DESC, image.id DESC`)
                 .all(collection.id, workspaceId) as { image_id: string }[]
-            ).map((member) => member.image_id),
+            )
+              .map((member) => member.image_id)
+              .filter((id) => !excluded.has(id)),
     })),
   });
   const json = JSON.stringify(manifest);
@@ -231,6 +258,7 @@ export async function exportLibraryArchive(
     totalBytes + manifestBytes + (images.length + 1) * 256 > LIBRARY_ARCHIVE_MAX_BYTES
   )
     reject('Library archive exceeds the 1 GiB import limit.');
+  if (plan) return { ready: true as const, images: images.length, omissions };
   zip.file('manifest.json', json);
   const stream = zip.generateNodeStream({ streamFiles: true, compression: 'STORE' }) as Readable;
   const output = trackCatalogProgress('export', images.length);
@@ -246,7 +274,7 @@ export async function exportLibraryArchive(
     stream,
     filename: `${slug}-library-${manifest.exportedAt.slice(0, 10)}.zip`,
     images: images.length,
-    missing: missing.length,
+    missing: omissions.length,
   };
 }
 

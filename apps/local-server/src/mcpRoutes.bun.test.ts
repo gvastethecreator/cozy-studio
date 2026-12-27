@@ -926,7 +926,12 @@ describe('Library archives', () => {
         }),
       );
       expect((await app.request('/api/workspaces/unknown/export')).status).toBe(404);
-      const response = await app.request(`/api/workspaces/${workspace.id}/export`);
+      const url = `/api/workspaces/${workspace.id}/export`;
+      const review = await app.request(url);
+      expect(review.status).toBe(409);
+      const { omissions, confirmOmissions } = await review.json();
+      expect(omissions).toEqual([{ id: source[2].id, name: 'missing.png', reason: 'missing' }]);
+      const response = await app.request(`${url}?confirmOmissions=${confirmOmissions}`);
       expect(response.status).toBe(200);
       expect(response.headers.get('X-Archive-Images')).toBe('2');
       expect(response.headers.get('X-Archive-Missing')).toBe('1');

@@ -4780,9 +4780,16 @@ export const en = {
     one: 'Archive ready: {count} image.',
     other: 'Archive ready: {count} images.',
   },
-  'settings.archive.missingOnDisk': {
-    one: '{count} image was missing on disk and is listed in the archive.',
-    other: '{count} images were missing on disk and are listed in the archive.',
+  'settings.archive.review': 'Export without these files?',
+  'settings.archive.leaveOut':
+    'These files can’t go in the ZIP. The originals stay where they are.',
+  'settings.archive.continue': 'Export anyway',
+  'settings.archive.unsupported': 'Unsupported format',
+  'settings.archive.unavailable': 'File missing',
+  'settings.archive.oversize': 'Over 64 MiB',
+  'settings.archive.omitted': {
+    one: '{count} file left out.',
+    other: '{count} files left out.',
   },
   'settings.archive.importing': 'Importing archive…',
   'settings.archive.tooLarge': 'Choose an archive up to 1 GiB.',

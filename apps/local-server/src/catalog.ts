@@ -38,6 +38,7 @@ import {
   isModelFileUsed,
   type CatalogModelInput,
 } from './catalogModels';
+import { removeThumbnailSizes } from './libraryAssetVariants';
 import { currentModelStorePath } from './models/modelStore';
 import {
   beginFilePurge,
@@ -1665,11 +1666,9 @@ export function purgeCatalogImage(id: string, db?: Database) {
   const mayShareFiles = image.origin === 'input';
   let purgeId: number | undefined;
   for (const filePath of [image.thumbnailPath, ...sharedFiles]) {
-    if (
-      filePath &&
-      existsSync(filePath) &&
-      !(mayShareFiles && isFileUsedByOtherEntry(filePath, id, database))
-    ) {
+    if (filePath && !(mayShareFiles && isFileUsedByOtherEntry(filePath, id, database))) {
+      if (filePath === image.thumbnailPath) removeThumbnailSizes(filePath);
+      if (!existsSync(filePath)) continue;
       if (filePath === image.filePath) purgeId = beginFilePurge(id, filePath, database);
       rmSync(filePath, { force: true });
     }

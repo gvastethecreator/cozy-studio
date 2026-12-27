@@ -1553,7 +1553,14 @@ export async function createStudioApp(
     createLibraryRoutes({
       resolvePublicLibraryPath,
       resolvePublicLibraryAssetRequest,
-      ensureThumbnailVariant,
+      ensureThumbnailVariant: (file, options) => {
+        const row = getDb()
+          .query<{ thumbnail_path: string | null }, [string]>(
+            'SELECT thumbnail_path FROM catalog_images WHERE file_path = ? LIMIT 1',
+          )
+          .get(file);
+        return ensureThumbnailVariant(file, { ...options, catalogThumbnail: row?.thumbnail_path });
+      },
       buildLibraryAssetHeaders,
       resolveAssetCacheSeconds,
       resolveThumbnailMaxEdge,

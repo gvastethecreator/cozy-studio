@@ -1,5 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  readdirSync,
+  lstatSync,
+  rmdirSync,
+} from 'node:fs';
 import path from 'node:path';
 import { getSettings } from './config';
 import { encodeResizedWebpFromPath } from './imagePipeline';
@@ -35,9 +44,15 @@ function isThumbnailAssetPath(filePath: string, libraryDir: string = getSettings
   );
 }
 
+type ThumbnailOptions = {
+  libraryDir?: string;
+  maxEdge?: number | string | null;
+  catalogThumbnail?: string | null;
+};
+
 export function resolveLibraryThumbnailPath(
   sourceFilePath: string,
-  options: { libraryDir?: string; maxEdge?: number | string | null } = {},
+  options: ThumbnailOptions = {},
 ) {
   const libraryDir = options.libraryDir ?? getSettings().libraryDir;
   const relativePath = normalizeRelativePath(path.relative(libraryDir, sourceFilePath));
@@ -48,12 +63,38 @@ export function resolveLibraryThumbnailPath(
     .digest('hex')
     .slice(0, 12);
 
-  return resolveLibraryPathFromRoot(libraryDir, 'thumbnails', `${cacheKey}.${maxEdge}.webp`);
+  const file = `${cacheKey}.${maxEdge}.webp`;
+  const owner = options.catalogThumbnail;
+  // Derived sizes follow the stored thumbnail even after a rename changes the source path.
+  if (
+    owner &&
+    path.dirname(owner) === resolveLibraryPathFromRoot(libraryDir, 'thumbnails') &&
+    path.basename(owner) !== file
+  ) {
+    const dir = owner + '.sizes';
+    if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink())
+      throw new Error('Invalid thumbnail directory.');
+    return path.join(dir, file);
+  }
+  return resolveLibraryPathFromRoot(libraryDir, 'thumbnails', file);
+}
+
+/** Only the cache files created alongside this entry's thumbnail. */
+export function removeThumbnailSizes(thumbnail: string) {
+  if (!isThumbnailAssetPath(thumbnail)) return;
+  const dir = thumbnail + '.sizes';
+  const stat = lstatSync(dir, { throwIfNoEntry: false });
+  if (!stat?.isDirectory() || stat.isSymbolicLink()) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isFile() && /^[a-f0-9]{12}\.\d+\.webp$/.test(entry.name))
+      rmSync(path.join(dir, entry.name), { force: true });
+  }
+  if (!readdirSync(dir).length) rmdirSync(dir);
 }
 
 export async function ensureThumbnailVariant(
   sourceFilePath: string,
-  options: { libraryDir?: string; maxEdge?: number | string | null } = {},
+  options: ThumbnailOptions = {},
 ) {
   const libraryDir = options.libraryDir ?? getSettings().libraryDir;
   const maxEdge = resolveThumbnailMaxEdge(options.maxEdge);
@@ -63,6 +104,7 @@ export async function ensureThumbnailVariant(
   }
 
   const thumbnailPath = resolveLibraryThumbnailPath(sourceFilePath, {
+    catalogThumbnail: options.catalogThumbnail,
     libraryDir,
     maxEdge,
   });

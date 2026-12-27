@@ -54,7 +54,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Workspaces with long names that start alike get separate folders.
 - Long file and folder names keep whole emoji.
 - When a restored file needs a new name, its job points to the restored copy.
-- Emptying Trash also clears file records for generated and imported pictures.
+- Emptying Trash also clears extra thumbnail sizes and file records for generated and imported pictures.
 - Workspace ZIPs keep your folder settings and the folder you chose for each image.
 - Workspace ZIPs keep your image names, even when two pictures have identical pixels.
 - Duplicate checks and imported workspace ZIPs use the orientation you see in the viewer.

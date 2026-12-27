@@ -271,10 +271,11 @@ export function useCatalogPage({
       let tailChasePages = 0;
       const refreshed: CatalogImage[] = [];
       let page: CatalogPage;
+      let cursor: string | undefined;
       do {
         page = await queryCatalogPage({
           ...filtersRef.current,
-          offset: refreshed.length,
+          ...(cursor ? { cursor } : { offset: refreshed.length }),
           limit:
             refreshed.length < target ? Math.min(pageSize, target - refreshed.length) : pageSize,
         });
@@ -282,9 +283,19 @@ export function useCatalogPage({
         for (let i = 0; i < page.images.length; i += 1) {
           const item = page.images[i];
           refreshed.push(item);
-          if (!seenTail && item.id === tailId) seenTail = true;
+          if (item.id !== tailId) continue;
+          seenTail = true;
+          // Only the part through the old tail belongs to this window. A cursor for the
+          // whole extra page would skip the discarded rows on the next scroll.
+          if (refreshed.length > target && i + 1 < page.images.length) {
+            page = { ...page, hasMore: true, nextCursor: undefined };
+            break;
+          }
         }
-        target = Math.max(target, loadedCount + Math.max(0, page.total - previousTotal));
+        // A prepend after the first page changes the count but cannot shift a cursor.
+        if (!cursor)
+          target = Math.max(target, loadedCount + Math.max(0, page.total - previousTotal));
+        cursor = page.nextCursor ?? undefined;
         if (
           page.hasMore &&
           refreshed.length >= target &&

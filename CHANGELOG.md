@@ -73,6 +73,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Workspace ZIPs keep your image names, even when two pictures have identical pixels.
 - Duplicate checks and imported workspace ZIPs use the orientation you see in the viewer.
 - The Library scrolls more smoothly and finds pictures faster by name or tag.
+- The Library no longer loads extra pages into memory as pictures arrive.
 - Switching between the Library, Create and Jobs no longer keeps old pages of pictures in memory.
 - Importing a folder takes less time in large Libraries created with an earlier version.
 - Moving pictures, restoring them and emptying the Trash take less time on slow disks.

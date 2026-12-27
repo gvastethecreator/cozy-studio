@@ -104,16 +104,28 @@ it('keeps loaded pages and their tail when a refresh prepends a new image', asyn
         recipeId: index % 2 ? 'styles' : null,
       }) as CatalogImage,
   );
-  api.query.mockImplementation(async ({ offset = 0, limit = 160 }) => ({
-    images: images.slice(offset, offset + limit),
-    total: images.length,
-    hasMore: offset + limit < images.length,
-  }));
+  api.query.mockImplementation(
+    async ({ id, cursor, offset = Number(cursor ?? 0), limit = 160 }) => {
+      const rows = id ? images.filter((image) => image.id === id) : images;
+      return {
+        images: rows.slice(offset, offset + limit),
+        total: rows.length,
+        hasMore: offset + limit < rows.length,
+        nextCursor: offset + limit < rows.length ? String(offset + limit) : null,
+      };
+    },
+  );
   const { result } = renderHook(() =>
     useCatalogPage({ workspaceId: 'a', pageSize: 160, preserveLoadedPages: true }),
   );
   await waitFor(() => expect(result.current.entries).toHaveLength(160));
+  // The tail moves one place without a change in total. Only keep that one extra row.
+  images.splice(1, 0, ...images.splice(160, 1));
+  await act(() => result.current.refresh());
+  expect(result.current.entries).toEqual(images.slice(0, 161));
+  expect(result.current.hasMore).toBe(true);
   await act(() => result.current.loadMore());
+  expect(result.current.entries).toEqual(images);
   expect(result.current.entries).toHaveLength(171);
   images.unshift({ id: 'just-created', createdAt: '2026-09-22', workspaceId: 'a' } as CatalogImage);
   await act(() => result.current.refresh());

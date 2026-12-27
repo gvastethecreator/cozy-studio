@@ -126,7 +126,8 @@ export const es: Dictionary = {
     'La selección se abre en un panel lateral. Si lo apagas, sus acciones flotan sobre las imágenes.',
   'library.panel.toggle': 'Panel de detalles',
   'library.panel.open': 'Abrir en el visor',
-  'library.panel.cardHint': 'Doble clic o Enter abre el visor',
+  'library.panel.cardHint':
+    'Doble clic o Enter abre el visor. Usa las flechas para moverte y Espacio para seleccionar.',
   'library.panel.workspaces': 'Espacios',
   'library.panel.formats': 'Formatos',
   'library.panel.size': 'Tamaño',

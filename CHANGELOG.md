@@ -66,6 +66,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Tab reaches selection actions without stepping through every image. Use the arrow keys to move between images.
 - Scrolling through a large Library is smoother, and search results appear sooner.
 - Opening Studio again reuses the running server for the same Library instead of starting another job queue.
 - The portable launcher explains why Studio opens on a different port.

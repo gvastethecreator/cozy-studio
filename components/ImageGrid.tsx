@@ -176,6 +176,7 @@ function saveLibraryScroll(
 }
 
 export interface ImageItemProps {
+  tabIndex?: number;
   workspaceId: string;
   imageWorkspace?: Workspace;
   isAllWorkspaces?: boolean;
@@ -531,6 +532,7 @@ function useImageItem(props: ImageItemProps) {
 
   return {
     frameAspectRatio,
+    tabIndex: props.tabIndex,
     workspaceId: props.workspaceId,
     isAllWorkspaces: props.isAllWorkspaces,
     isTrash: props.isTrash,
@@ -764,6 +766,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
             aria-label={titleText}
             aria-describedby={LIBRARY_CARD_HINT_ID}
             aria-pressed={isSelected}
+            tabIndex={model.tabIndex}
             data-card-open=""
             data-tooltip-off
             className="library-row-main cursor-pointer"
@@ -918,6 +921,7 @@ function ImageItemView({ model }: { model: ImageItemModel }) {
           aria-label={titleText}
           aria-describedby={LIBRARY_CARD_HINT_ID}
           aria-pressed={isSelected}
+          tabIndex={model.tabIndex}
           data-card-open=""
           data-tooltip-off
           className="block h-full min-h-0 w-full cursor-pointer appearance-none border-none bg-transparent p-0 text-left"
@@ -1732,6 +1736,14 @@ function useImageGrid(props: ImageGridProps) {
     };
   }, [itemHandlers]);
 
+  const handleReturnFocus = useCallback(() => {
+    const target =
+      scrollContainerRef.current?.querySelector<HTMLElement>('[data-card-open][tabindex="0"]') ??
+      scrollContainerRef.current ??
+      document.querySelector<HTMLElement>('.library-toolbar-container button:enabled');
+    target?.focus({ preventScroll: true });
+  }, []);
+
   const batchActionRef = useRef<((actionId: string) => void) | null>(null);
   // Keyboard selection & card navigation (Ctrl+A, Escape, F2, Delete, Arrow keys, Space).
   useEffect(() => {
@@ -1788,6 +1800,7 @@ function useImageGrid(props: ImageGridProps) {
         }
         if (!marqueeActiveRef.current?.current && (selectedImageCount > 0 || batchNotice)) {
           event.preventDefault();
+          if (active?.closest('.library-details-panel,.batch-actions-bar')) handleReturnFocus();
           onDeselectAll();
           setBatchNotice(null);
           selectionAnchorIdRef.current = null;
@@ -1872,6 +1885,7 @@ function useImageGrid(props: ImageGridProps) {
     similarity,
     closeResults,
     batchNotice,
+    handleReturnFocus,
     handleSelectAllByQuery,
     isTrash,
     layout,
@@ -2235,13 +2249,6 @@ function useImageGrid(props: ImageGridProps) {
     onDeselectAll();
     selectionAnchorIdRef.current = null;
   }, [onDeselectAll]);
-
-  const handleReturnFocus = useCallback(() => {
-    const target =
-      scrollContainerRef.current ??
-      document.querySelector<HTMLElement>('.library-toolbar-container button:enabled');
-    target?.focus({ preventScroll: true });
-  }, []);
 
   const filterChips = libraryFilterChips(props.libraryFilters, {
     t,
@@ -2853,6 +2860,7 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
   const anchorScopeRef = useRef<string | null>(null);
   const layoutGeometryKey = `${viewMode}:${thumbnailSize}:${titleMode}:${layout.columnCount}:${layout.itemWidth}`;
   const prevLayoutGeometryRef = useRef<string>(layoutGeometryKey);
+  const [lastTabId, setLastTabId] = useState<string | null>(null);
   const [focusedImageId, setFocusedImageId] = useState<string | null>(null);
   const [scrollSettledHoverId, setScrollSettledHoverId] = useState<string | null>(null);
   const handleClearScrollHover = useCallback((id: string) => {
@@ -3240,7 +3248,10 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
       '[data-catalog-image-id]',
     );
     const id = card?.dataset.catalogImageId ?? null;
-    if (id) setFocusedImageId(id);
+    if (id) {
+      setFocusedImageId(id);
+      setLastTabId(id);
+    }
   }, []);
 
   const handleBlurCapture = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
@@ -3250,6 +3261,19 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
   }, []);
 
   const visibleIndices = windowState.indices;
+  // Arrows move between images. Tab must reach selection actions even as more pages load.
+  const previousTab = lastTabId ? layout.indexById.get(lastTabId) : undefined;
+  const tabStop =
+    focusedIndex ??
+    (previousTab !== undefined && visibleIndices.includes(previousTab)
+      ? previousTab
+      : (visibleIndices.find(
+          (i) =>
+            layout.y[i] >=
+            (windowState.renderedTop > 0
+              ? windowState.renderedTop + IMAGE_GRID_VIRTUAL_OVERSCAN_PX
+              : 0),
+        ) ?? visibleIndices[0]));
   const listAriaLabel = `${t(isTrash ? 'nav.trash' : 'nav.library')} (${formatNumber(totalCount)})`;
 
   return (
@@ -3291,6 +3315,7 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
                 }`}
               >
                 <ImageItem
+                  tabIndex={index === tabStop ? 0 : -1}
                   workspaceId={image.workspaceId || workspaceId}
                   imageWorkspace={imageWorkspace}
                   isAllWorkspaces={isAllWorkspaces}
@@ -3345,6 +3370,7 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
         <div ref={autoLoadSentinelRef} className="h-px w-full" aria-hidden="true" />
         {hasMore && onLoadMore && (
           <ImageGridPagination
+            tabIndex={visibleIndices.includes(layout.ids.length - 1) ? 0 : -1}
             hasMore={hasMore}
             onLoadMore={onLoadMore}
             isCatalogLoading={isCatalogLoading}
@@ -3356,10 +3382,12 @@ const ImageGridViewport: React.FC<ImageGridViewportProps> = React.memo((props) =
 });
 
 function ImageGridPagination({
+  tabIndex,
   hasMore,
   onLoadMore,
   isCatalogLoading,
 }: {
+  tabIndex: number;
   hasMore: boolean;
   onLoadMore: () => void | Promise<void>;
   isCatalogLoading: boolean;
@@ -3381,6 +3409,7 @@ function ImageGridPagination({
           variant="secondary"
           size="sm"
           type="button"
+          tabIndex={tabIndex}
           onClick={handleLoadMore}
           disabled={busy}
         >

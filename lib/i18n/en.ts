@@ -127,7 +127,8 @@ export const en = {
     'The selection opens in a side panel. When off, its actions float over the images.',
   'library.panel.toggle': 'Details panel',
   'library.panel.open': 'Open in viewer',
-  'library.panel.cardHint': 'Double-click or press Enter to open the viewer',
+  'library.panel.cardHint':
+    'Double-click or Enter opens the viewer. Use arrows to move and Space to select.',
   'library.panel.workspaces': 'Workspaces',
   'library.panel.formats': 'Formats',
   'library.panel.size': 'Size',

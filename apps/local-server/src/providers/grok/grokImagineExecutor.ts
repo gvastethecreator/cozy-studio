@@ -1,3 +1,4 @@
+import { protectImageRequest } from '../../imageSaveWait';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { runProviderCliProcess } from '../providerCliProcess';
 import { providerPromise, providerSync, type ProviderEffect } from '../providerEffect';
@@ -332,6 +333,7 @@ export function createGrokImagineExecutor({
         const promptFile = path.join(temporaryDirectory, 'prompt.md');
         writeFileSync(promptFile, `${buildGrokImaginePrompt(input.payload, sources)}\n`, 'utf8');
 
+        protectImageRequest(job.id);
         const result = Result.getOrThrowWith(
           yield* Effect.result(
             runCli({

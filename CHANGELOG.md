@@ -73,6 +73,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Nano Banana 3 checks the size of your picture before sending a masked edit.
 - Studio flags retired OpenAI image models before sending a request.
 - Studio respects provider requests to wait or stop retrying.
+- After an interruption, Studio asks you to check Neon, Grok or Antigravity before sending the same request again.
 - Studio picks up pending fal and Replicate images after a restart without sending the request again.
 - Cancelling a pending fal or Replicate image also asks the provider to stop. You may still be charged.
 - **Settings → Providers** groups the provider in use, connected providers and those you can add. Each connection step shows what to do next.

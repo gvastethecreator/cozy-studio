@@ -1,3 +1,4 @@
+import { protectImageRequest } from '../../imageSaveWait';
 import { Effect } from 'effect';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readNeonCatalog } from './catalog';
@@ -203,6 +204,7 @@ export function createNeonExecutor(
         const requestBody = JSON.stringify(body);
         if (Buffer.byteLength(requestBody) > MAX_REQUEST_BYTES) throw neonError('large');
         // A lost response may already have been billed. Never replay the POST automatically.
+        protectImageRequest(job.id);
         const response = yield* providerFetch((input, init) => fetch(input, init), origin + path, {
           method: 'POST',
           redirect: 'error',

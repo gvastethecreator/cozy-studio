@@ -1,3 +1,4 @@
+import { protectImageRequest } from '../../imageSaveWait';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { runProviderCliProcess } from '../providerCliProcess';
 import { providerPromise, providerSync, type ProviderEffect } from '../providerEffect';
@@ -584,6 +585,7 @@ export function createAntigravityImageExecutor({
         const prompt = buildAntigravityImagePrompt(input.payload, stagedSources);
         const stdin = `${JSON.stringify({ event: 'user', message: { content: prompt } })}\n`;
         const executable = resolveExecutable(env);
+        protectImageRequest(job.id);
         const result = Result.getOrThrowWith(
           yield* Effect.result(
             runCli({

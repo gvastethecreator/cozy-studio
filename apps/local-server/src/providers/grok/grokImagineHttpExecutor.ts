@@ -1,3 +1,4 @@
+import { protectImageRequest } from '../../imageSaveWait';
 import { serverText, withServerText } from '../../../../../packages/shared/src/serverMessages';
 import { Effect, Result } from 'effect';
 import { providerOperation, providerPromise, providerFetch } from '../providerEffect';
@@ -277,6 +278,7 @@ export function createGrokImagineHttpExecutor({
           body.aspect_ratio = resolveGrokImagineHttpAspectRatio(payload);
           body.resolution = resolveResolution(payload);
         }
+        protectImageRequest(context.job.id);
         const { response, rawText } = yield* Effect.scoped(
           providerOperation(
             Effect.gen(function* () {

@@ -24,7 +24,8 @@ export function useCatalogImageLinks(links: CatalogLinks) {
     const batch = event.type === 'catalog.batch_changed' ? event.batch : undefined;
     const image = event.type === 'catalog.updated' ? event.image : undefined;
     const action = batch?.action ?? (image?.isDeleted ? 'archive' : 'restore');
-    if (action !== 'archive' && action !== 'restore' && action !== 'purge') return;
+    if (action !== 'archive' && action !== 'restore' && action !== 'purge' && action !== 'move')
+      return;
     const ids = image ? [image.id] : batch?.relocatedIds;
     const affected = (item: GeneratedImage) => {
       if (ids) return ids.includes(item.id);
@@ -34,14 +35,18 @@ export function useCatalogImageLinks(links: CatalogLinks) {
       return true;
     };
     const { viewer, example } = links;
-    if (viewer && !!viewer.deletedAt === (action !== 'archive') && affected(viewer))
+    if (
+      viewer &&
+      !!viewer.deletedAt === (action === 'restore' || action === 'purge') &&
+      affected(viewer)
+    )
       links.closeViewer();
     if (action === 'restore') return;
     if (example && affected(example)) links.closeResults();
 
     // A draft may reference another workspace. For compact events check
     // just those linked entries, never infer deletion from the current page.
-    checkReferences(ids);
+    if (action !== 'move') checkReferences(ids);
   });
 
   const checkReferences = useEffectEvent((ids?: string[]) => {

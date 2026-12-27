@@ -61,6 +61,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Moving an open image to another workspace closes the viewer instead of showing its neighbor.
 - Open tabs refresh the workspace list when Studio reconnects after missing changes.
 - After a server restart, Studio clears stale selections and drops unavailable Create references.
 - The viewer closes when another tab moves the open image to or from Trash or deletes it permanently.

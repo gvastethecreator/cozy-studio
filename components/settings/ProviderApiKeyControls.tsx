@@ -82,7 +82,16 @@ export function ProviderApiKeyControls({
 }) {
   const { t } = useT();
   const address = status.slot === 'base_url';
-  const label = address ? t('neon.url') : status.address ? t('neon.token') : status.label;
+  const keyName = status.label.match(/^(.+) API (key|token)$/);
+  const label = address
+    ? t('neon.url')
+    : status.address
+      ? t('neon.token')
+      : keyName
+        ? t(keyName[2] === 'token' ? 'settings.apiKey.tokenName' : 'settings.apiKey.keyName', {
+            provider: keyName[1]!,
+          })
+        : status.label;
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();

@@ -4549,6 +4549,8 @@ export const en = {
   'settings.apiKey.removing': 'Removing…',
   'settings.apiKey.showLabel': 'Show {label}',
   'settings.apiKey.hideLabel': 'Hide {label}',
+  'settings.apiKey.keyName': '{provider} API key',
+  'settings.apiKey.tokenName': '{provider} API token',
   'settings.apiKey.save': 'Save',
   'settings.apiKey.saving': 'Saving…',
   'settings.apiKey.cancel': 'Cancel',

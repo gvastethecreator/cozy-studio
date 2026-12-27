@@ -35,14 +35,7 @@ function renewQueueStamp(databasePath: string, previous: string | null, next: st
       // First start, a copy, or a cleared temporary directory.
     }
     const pending = marker + '.' + next;
-    writeFileSync(pending, next, { flag: 'wx', mode: 0o600 });
-    try {
-      renameSync(pending, marker);
-    } catch {
-      unlinkSync(pending);
-      return null;
-    }
-    setSaveCheckpoint((ids) => {
+    const write = (ids: string[]) => {
       try {
         writeFileSync(pending, [next, ...ids].join('\n'), { mode: 0o600 });
         renameSync(pending, marker);
@@ -54,28 +47,29 @@ function renewQueueStamp(databasePath: string, previous: string | null, next: st
           /* Temporary volume unavailable. */
         }
       }
-    });
-    return interrupted;
+    };
+    return { interrupted, write };
   } catch {
     return null;
   }
 }
 
 export function recoverStartupQueue(db: Database, databasePath: string) {
-  return db
+  const { scheduled, write } = db
     .transaction(() => {
       const jobs = listRecoverableJobs(db);
       const key = 'queueStartupStamp';
       const next = randomUUID();
-      const interrupted = renewQueueStamp(databasePath, getSettingValue(key, db), next);
+      const stamp = renewQueueStamp(databasePath, getSettingValue(key, db), next);
+      const interrupted = stamp?.interrupted;
       setSettingValue(key, next, undefined, db);
 
-      return jobs.filter((job) => {
+      const scheduled = jobs.filter((job) => {
         // Finalization uses an existing local file and never contacts a provider.
-        if (job.finalization || (interrupted && !interrupted.has(job.id))) return true;
         const unsaved = interrupted?.has(job.id);
+        if (!unsaved && (job.finalization || interrupted)) return true;
         const message = unsaved
-          ? 'Image not saved. Check the provider’s history before retrying.'
+          ? 'Save unconfirmed. Check the provider’s history before retrying.'
           : 'Studio could not verify this queue after a restart or restore. Check for an existing result before retrying.';
         updateJobStatus(job.id, 'needs_review', message, db);
         addJobEvent(
@@ -87,8 +81,12 @@ export function recoverStartupQueue(db: Database, databasePath: string) {
         );
         return false;
       });
+      return { scheduled, write: stamp?.write };
     })
     .immediate();
+  // Publish the next stamp only after the review transitions have committed.
+  setSaveCheckpoint(write);
+  return scheduled;
 }
 
 export const SUBSCRIPTION_HTTP_DIAGNOSTIC_REVISION = 'named_seconds_v1' as const;

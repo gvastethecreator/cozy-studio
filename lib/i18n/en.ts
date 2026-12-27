@@ -6492,7 +6492,7 @@ export const en = {
     'Image not saved. Free disk space and check the provider’s history before retrying.',
   'server.job.reviewDrive':
     'Image not saved. Reconnect the Library drive and check the provider’s history before retrying.',
-  'server.job.reviewUnsaved': 'Image not saved. Check the provider’s history before retrying.',
+  'server.job.reviewUnsaved': 'Save unconfirmed. Check the provider’s history before retrying.',
   'server.job.reviewRemote':
     'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.',
   'server.job.save':

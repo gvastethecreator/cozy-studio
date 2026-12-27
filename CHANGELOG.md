@@ -69,6 +69,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 ### Around Studio
 
 - ChatGPT’s network timeout no longer interrupts a local save. You can cancel while waiting for disk space.
+- If the database cannot record the outcome, Studio asks you to review the image after restarting instead of sending the job again.
 - If the disk fills up or disconnects, Studio holds the returned image in memory and pauses the queue until it can save. Closing Studio loses unsaved images.
 - Checking provider availability on Windows no longer blocks Studio while a command starts or stops.
 - Activity and Settings open sooner when you point to their buttons or reach them with the keyboard.

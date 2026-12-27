@@ -1,4 +1,9 @@
-import { trackImageWriter, holdImageWriter, releaseImageWriter } from './imageSaveWait';
+import {
+  protectReturnedImage,
+  trackImageWriter,
+  holdImageWriter,
+  releaseImageWriter,
+} from './imageSaveWait';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -54,11 +59,18 @@ describe('provider dispatch hold', () => {
       db.run("UPDATE jobs SET status='running' WHERE id='saving'");
       trackImageWriter('saving', () => {});
       try {
+        protectReturnedImage('saving');
         holdImageWriter('saving', true);
+        releaseImageWriter('saving', () => getJob('saving', db)?.status);
+        db.run(
+          "CREATE TEMP TRIGGER full_disk BEFORE UPDATE ON jobs BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+        );
+        expect(() => recoverStartupQueue(db, file)).toThrow('disk full');
+        db.run('DROP TRIGGER full_disk');
         expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);
         expect(getJob('saving', db)?.status).toBe('needs_review');
       } finally {
-        releaseImageWriter('saving');
+        releaseImageWriter('saving', () => getJob('saving', db)?.status);
       }
       const backup = getSettingValue('queueStartupStamp', db)!;
       expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);

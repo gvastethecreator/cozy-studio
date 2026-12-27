@@ -1,4 +1,4 @@
-import { holdImageWriter } from '../imageSaveWait';
+import { holdImageWriter, protectReturnedImage } from '../imageSaveWait';
 import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -59,6 +59,7 @@ function saveReturnedImage(
   bytes: Buffer,
 ) {
   return Effect.gen(function* () {
+    protectReturnedImage(id);
     for (let attempt = 0; ; attempt++) {
       try {
         files.mkdir(path.dirname(file), { recursive: true });

@@ -273,7 +273,12 @@ export function createWorkerController({
     const span = entry?.status === 'running' ? entry.span : null;
     const fields =
       metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? metadata : {};
-    addJobEventFn(jobId, type, message, span ? { ...fields, ...span } : metadata);
+    try {
+      addJobEventFn(jobId, type, message, span ? { ...fields, ...span } : metadata);
+    } catch (error) {
+      // A failed audit write must not prevent cancellation or the status write.
+      if (type !== 'job.cancel.requested' && type !== 'job.needs_review') throw error;
+    }
   };
   const codexGenerationProvider =
     createGenerationProvider?.() ?? createCodexGenerationProvider({ turn: createTurn() });
@@ -698,7 +703,7 @@ export function createWorkerController({
     if (unsaved && stopReason) {
       error = withServerText(
         new ProviderExecutionUncertainError(
-          'Image not saved. Check the provider’s history before retrying.',
+          'Save unconfirmed. Check the provider’s history before retrying.',
         ),
         serverText('job.reviewUnsaved'),
       );
@@ -991,7 +996,7 @@ export function createWorkerController({
       ).pipe(
         Effect.ensuring(
           Effect.sync(() => {
-            releaseImageWriter(job.id);
+            releaseImageWriter(job.id, () => getJobFn(job.id)?.status);
             const settled = entries.get(job.id);
             if (settled?.status === 'running') {
               if (settled.requeueOnSettle && !settled.abortReason && phase === 'running') {

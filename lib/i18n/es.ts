@@ -6696,7 +6696,7 @@ export const es: Dictionary = {
   'server.job.reviewDrive':
     'No se guardó la imagen. Conecta el disco de la Biblioteca y revisa el historial del proveedor antes de reintentar.',
   'server.job.reviewUnsaved':
-    'No se guardó la imagen. Revisa el historial del proveedor antes de reintentar.',
+    'Guardado sin confirmar. Revisa el historial del proveedor antes de reintentar.',
   'server.job.reviewRemote':
     'Se registró la ejecución del proveedor, pero no se pudo confirmar que terminara en este equipo. Revisa el trabajo antes de enviar otra solicitud.',
   'server.job.save':

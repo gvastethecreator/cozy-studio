@@ -128,6 +128,8 @@ export const StudioGridSurface: React.FC<StudioGridSurfaceProps> = ({
   // batch landing mid-comparison can push an image off the page; ask the server if that matters.
   const gridComplete = !catalog.hasMore || imagesWithConfig.length >= (comparison?.gridSize ?? 0);
   const comparedImages = comparison?.images.flatMap((image) => {
+    // A catalog event also removes selected images outside the current filter or page.
+    if (!selectedImageIds.includes(image.id)) return [];
     // The live grid entry wins so favorite marks stay current.
     const live =
       imagesWithConfig.find((entry) => entry.id === image.id) ??

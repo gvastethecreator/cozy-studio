@@ -790,50 +790,43 @@ export function createChatgptResponsesImageExecutor({
                 throw noImageFailure(replies, imageCallStatus, [token]);
               }
 
-              try {
-                const result = Result.getOrThrowWith(
-                  yield* Effect.result(
-                    storeInlineImageResult({
-                      providerId,
-                      providerSlug: providerId === 'chatgpt' ? 'chatgpt-http' : 'codex-http',
-                      model: imageModel,
-                      endpointBase: CODEX_RESPONSES_BASE_URL,
-                      job: { id: job.id },
-                      compiledInput: compiled,
-                      responseJson: { quality, size },
-                      image: { data: finalB64, mimeType: null },
-                      requestAttempts: 1,
-                      startedAt,
-                      diagnostics: {
-                        runtime: 'subscription_http',
-                        quality,
-                        size,
-                        requestedImageModel: imageModel,
-                        ...(reportedModel ?? {}),
-                      },
-                      files: { resolveLibraryPath: resolveLibraryPathFn, mkdir, writeFile, now },
-                    }).pipe(
-                      Effect.tap(() =>
-                        providerSync(() => {
-                          checkpoint('completed');
-                        }),
-                      ),
-                      Effect.uninterruptible,
+              // Only the response is timed. A local save can wait for the disk and must remain cancellable.
+              return storeInlineImageResult({
+                providerId,
+                providerSlug: providerId === 'chatgpt' ? 'chatgpt-http' : 'codex-http',
+                model: imageModel,
+                endpointBase: CODEX_RESPONSES_BASE_URL,
+                job: { id: job.id },
+                compiledInput: compiled,
+                responseJson: { quality, size },
+                image: { data: finalB64, mimeType: null },
+                requestAttempts: 1,
+                startedAt,
+                diagnostics: {
+                  runtime: 'subscription_http',
+                  quality,
+                  size,
+                  requestedImageModel: imageModel,
+                  ...(reportedModel ?? {}),
+                },
+                files: { resolveLibraryPath: resolveLibraryPathFn, mkdir, writeFile, now },
+              }).pipe(
+                Effect.tap(() =>
+                  providerSync(() => {
+                    checkpoint('completed');
+                  }),
+                ),
+                Effect.mapError((error) => {
+                  const prefix = `ChatGPT HTTP returned a result, but Studio could not save it. Review the result before creating another job. `;
+                  return withServerText(
+                    new ProviderExecutionUncertainError(
+                      `${prefix}${responseSnippet(error instanceof Error ? error.message : '', [token])}`.trim(),
+                      { cause: error },
                     ),
-                  ),
-                  (error) => error,
-                );
-                return result;
-              } catch (error) {
-                const prefix = `ChatGPT HTTP returned a result, but Studio could not save it. Review the result before creating another job. `;
-                throw withServerText(
-                  new ProviderExecutionUncertainError(
-                    `${prefix}${responseSnippet(error instanceof Error ? error.message : '', [token])}`.trim(),
-                    { cause: error },
-                  ),
-                  serverText('job.save', { detailStart: prefix.length }),
-                );
-              }
+                    serverText('job.save', { detailStart: prefix.length }),
+                  );
+                }),
+              );
             }),
           ),
         ).pipe(
@@ -849,6 +842,7 @@ export function createChatgptResponsesImageExecutor({
                 ),
               ),
           }),
+          Effect.flatten,
           // Every exit after submission ends the measurement, a saved image or not.
           Effect.onExit((exit) => Effect.sync(() => metered?.end(Exit.isSuccess(exit)))),
         );

@@ -188,10 +188,12 @@ describe('ChatGPT responses image executor and captured Codex HTTP jobs', () => 
     },
   );
 
-  it('sends a 4K ChatGPT image size on the HTTP tool', async () => {
+  it('sends a 4K image size and lets the local save outlive the HTTP timeout', async () => {
+    let writes = 0;
     let payload: Record<string, unknown> | undefined;
     const checkpoint = vi.fn();
     const executor = createChatgptResponsesImageExecutor({
+      requestTimeoutMs: 500,
       getAccessToken: async () => 'codex-secret',
       fetch: async (_url, init) => {
         payload = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<
@@ -211,7 +213,10 @@ describe('ChatGPT responses image executor and captured Codex HTTP jobs', () => 
       },
       resolveLibraryPath: (...segments) => `D:/studio-library/${segments.join('/')}`,
       mkdir: (() => undefined) as typeof import('node:fs').mkdirSync,
-      writeFile: (() => undefined) as typeof import('node:fs').writeFileSync,
+      writeFile: ((file) => {
+        if (String(file).endsWith('.png') && ++writes === 1)
+          throw Object.assign(new Error('full'), { code: 'ENOSPC' });
+      }) as typeof import('node:fs').writeFileSync,
       now: () => 1,
     });
     await Effect.runPromise(
@@ -232,6 +237,7 @@ describe('ChatGPT responses image executor and captured Codex HTTP jobs', () => 
         }),
       ),
     );
+    expect(writes).toBe(2);
     expect(payload).toMatchObject({
       tools: [{ type: 'image_generation', size: '3840x2160' }],
     });

@@ -29,7 +29,11 @@ export function placeManagedFile(destination: string, bytes: Uint8Array) {
   const partial = `${destination}.${randomUUID()}.partial`;
   const fd = openSync(partial, 'wx');
   try {
-    writeSync(fd, bytes);
+    if (writeSync(fd, bytes) !== bytes.byteLength) {
+      throw Object.assign(new Error('Incomplete write. Check free space and retry.'), {
+        code: 'EIO',
+      });
+    }
     fsyncSync(fd);
   } catch (error) {
     closeSync(fd);

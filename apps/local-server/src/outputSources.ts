@@ -1,14 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from 'bun:sqlite';
-import {
-  constants,
-  copyFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  statSync,
-} from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -37,6 +29,7 @@ import {
 import { getCatalogImage, restoreCatalogImage } from './catalog';
 import { prepareImageDHash } from './catalogDHash';
 import { localWildcardIndex } from './catalogWildcards';
+import { placeManagedFile } from './managedFile';
 import { extractImageMetadata } from './metadataEmbedder';
 import { authoringSharp } from './sharpAuthoringAdapter';
 import {
@@ -106,7 +99,6 @@ export interface ImportExternalOutputSourceFilesDependencies {
     contentSha256?: string;
     dhash?: string | null;
   }) => CatalogImage;
-  copyFile?: typeof copyFileSync;
   ensureThumbnailVariant?: typeof ensureThumbnailVariantDefault;
   makeDir?: typeof mkdirSync;
   statPath?: typeof statSync;
@@ -580,7 +572,6 @@ export async function importExternalOutputSourceFiles({
   input,
   database,
   registerCatalogImage,
-  copyFile = copyFileSync,
   ensureThumbnailVariant = ensureThumbnailVariantDefault,
   makeDir = mkdirSync,
   statPath = statSync,
@@ -778,7 +769,7 @@ export async function importExternalOutputSourceFiles({
           return true;
         },
       );
-      if (!copied) copyFile(sourceFile, destination, constants.COPYFILE_EXCL);
+      if (!copied) placeManagedFile(destination, bytes);
       let thumbnailPath: string | null = null;
 
       try {

@@ -1,6 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
-  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -326,7 +325,6 @@ describe('outputSources', () => {
           files: ['hero.webp', 'cut.webp', '../escape.png', 'ignored.txt'],
           workspaceId: 'workspace-1',
         },
-        copyFile: copyFileSync,
         ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
         registerCatalogImage(input) {
           const image = {
@@ -735,7 +733,6 @@ describe('outputSources', () => {
       mkdirSync(path.join(sourceDir, folder), { recursive: true });
       writeFileSync(path.join(sourceDir, folder, 'hero.webp'), webp);
     }
-    const copiedDestinations: string[] = [];
     const storage = createMemoryStorage();
     const registration = registerExternalOutputSource({
       storage,
@@ -752,9 +749,6 @@ describe('outputSources', () => {
       input: {
         files: ['a/hero.webp', 'b/hero.webp'],
       },
-      copyFile: ((_source, destination) => {
-        copiedDestinations.push(String(destination));
-      }) as typeof copyFileSync,
       ensureThumbnailVariant: async (filePath) => `${filePath}.thumb.webp`,
       registerCatalogImage(input) {
         const image = {
@@ -803,7 +797,7 @@ describe('outputSources', () => {
     });
     expect(catalogImages).toHaveLength(2);
     expect(catalogImages[0].filePath).not.toBe(catalogImages[1].filePath);
-    expect(copiedDestinations).toEqual(catalogImages.map((image) => image.filePath));
+    for (const image of catalogImages) expect(readFileSync(image.filePath)).toEqual(webp);
     expect(path.basename(catalogImages[0].filePath)).toMatch(/^.+-hero-[a-f0-9]{8}\.webp$/);
     expect(path.basename(catalogImages[1].filePath)).toMatch(/^.+-hero-[a-f0-9]{8}\.webp$/);
   });

@@ -68,6 +68,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 
 ### Around Studio
 
+- Interrupted imports no longer leave a broken image in the Library.
 - ChatGPT’s network timeout no longer interrupts a local save. You can cancel while waiting for disk space.
 - If the database cannot record the outcome, Studio asks you to review the image after restarting instead of sending the job again.
 - If the disk fills up or disconnects, Studio holds the returned image in memory and pauses the queue until it can save. Closing Studio loses unsaved images.

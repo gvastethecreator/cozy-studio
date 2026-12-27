@@ -5,6 +5,7 @@ import { type GenerationProviderRuntimePreflight } from '../packages/shared/src/
 
 const REQUEST_REASONS = {
   key: 'jobRequest.key',
+  expired: 'jobRequest.expired',
   credits: 'jobRequest.credits',
   busy: 'jobRequest.busy',
   safety: 'jobRequest.safety',
@@ -23,7 +24,11 @@ export function providerRequestReason(detail: string): keyof typeof REQUEST_REAS
   if (/moderation|safety|content.?policy/i.test(detail)) return 'safety';
   if (status === 402 || /insufficient.?(?:quota|credit|balance|funds)|billing/i.test(detail))
     return 'credits';
-  if (status === 401 || status === 403) return 'key';
+  if (status === 401 || status === 403) {
+    if (/(?:session|token)[ _-](?:has )?expired|expired[ _-](?:session|token)/i.test(detail))
+      return 'expired';
+    return 'key';
+  }
   if (status === 429) return 'busy';
   if (status === 404) return 'missing';
   return status >= 400 && status < 500 ? 'rejected' : 'failed';

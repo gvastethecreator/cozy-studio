@@ -57,6 +57,9 @@ describe('readableJobError', () => {
       'My server blocked this prompt for safety. Edit the prompt before retrying.',
     );
     expect(read('429 Too Many Requests', 18).text).toContain('18 s');
+    expect(read('401 Unauthorized {"error":{"code":"token_expired"}}').text).toBe(
+      'The session with My server expired. Sign in again in Settings → Providers.',
+    );
     const refused = read('401 Unauthorized');
     expect(refused.text).toBe('My server did not accept the API key. Check it in Settings.');
     expect(jobErrorNeedsAccount(refused.error)).toBe(true);

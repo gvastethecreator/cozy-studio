@@ -5366,6 +5366,8 @@ export const en = {
   'updates.err.check': 'Unable to check updates.',
   'updates.err.apply': 'Unable to apply Studio update.',
   'updates.err.restart': 'Unable to restart Studio.',
+  'jobRequest.expired':
+    'The session with {provider} expired. Sign in again in Settings → Providers.',
   'jobRequest.key': '{provider} did not accept the API key. Check it in Settings.',
   'jobRequest.credits':
     '{provider} reported a billing or credit limit. Check your account before retrying.',

@@ -5501,6 +5501,8 @@ export const es: Dictionary = {
   'updates.err.check': 'No se pudieron buscar actualizaciones.',
   'updates.err.apply': 'No se pudo aplicar la actualización de Studio.',
   'updates.err.restart': 'No se pudo reiniciar Studio.',
+  'jobRequest.expired':
+    'Caducó tu sesión de {provider}. Vuelve a iniciar sesión en Ajustes → Proveedores.',
   'jobRequest.key': '{provider} no aceptó la clave de API. Revísala en Ajustes.',
   'jobRequest.credits':
     '{provider} indicó un problema de saldo o facturación. Revisa tu cuenta antes de reintentar.',

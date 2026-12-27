@@ -1,3 +1,4 @@
+import { imageWaitFields, waitingForSpace } from '../imageSaveWait';
 import { missingEditInput, missingEditMessage } from '../../../../packages/shared/src/jobBatches';
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -142,6 +143,7 @@ export function mapJobRow(row: Record<string, unknown>): Job {
     errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
+    ...imageWaitFields(String(row.id), row.status),
     completedAt: nullableString(row.completed_at),
   };
 }
@@ -169,6 +171,7 @@ export function mapJobSummaryRow(row: Record<string, unknown>): JobSummary {
     errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
+    ...imageWaitFields(String(row.id), row.status),
     completedAt: nullableString(row.completed_at),
     promptPreview: createPromptPreview(nullableString(row.prompt_preview)),
   };
@@ -580,6 +583,7 @@ export function getJobStatus(id: string, db?: Database) {
     error: jobError(row.error, row.provider_id),
     errorText: parseJson<Job['errorText']>(row.error_text, undefined),
     updatedAt: row.updated_at,
+    ...imageWaitFields(row.id, row.status),
     notices: notices.map((notice) => notice.message),
   };
 }
@@ -764,6 +768,7 @@ export function readOpenJobCountsFromDb(database: Database) {
 export function readJobsSummaryFromDb(database: Database, at = Date.now()): JobsSummary {
   return database.transaction(() => {
     const counts = readOpenJobCountsFromDb(database);
+    const waiting = waitingForSpace();
     const { reviewGroups } = database
       .query(
         "SELECT COUNT(DISTINCT COALESCE(batch_id, id)) AS reviewGroups FROM jobs WHERE status = 'needs_review'",
@@ -789,10 +794,14 @@ export function readJobsSummaryFromDb(database: Database, at = Date.now()): Jobs
       .all(new Date(at - JOBS_SUMMARY_FAILURE_WINDOW_MS).toISOString()) as JobsSummaryRow[];
     const quietSince = new Date(at - JOBS_SUMMARY_LONG_RUNNING_MS).toISOString();
     const longRunning = working
-      .filter((row) => row.status === 'running' && row.updated_at < quietSince)
+      .filter(
+        (row) =>
+          row.status === 'running' && !waiting.includes(row.id) && row.updated_at < quietSince,
+      )
       .sort((left, right) => left.updated_at.localeCompare(right.updated_at));
     return {
       counts,
+      ...(waiting.length ? { waitingForSpace: waiting } : {}),
       active: groupJobsSummaryRows([
         ...working.filter(({ batch_id }) => !batch_id),
         ...batched,

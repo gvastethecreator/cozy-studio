@@ -3582,6 +3582,10 @@ export const en = {
   'jobs.task.codex_imagegen': 'Images',
   'jobs.task.unknown': 'Task',
   'jobs.wait.providerCapacity': 'Waiting for {provider} capacity',
+  'jobs.wait.storage': 'Waiting for space',
+  'jobs.wait.paused': 'Paused',
+  'queue.storageNotice':
+    'Queue paused. Free up space or reconnect the drive. Closing Studio will lose unsaved images.',
   'jobs.wait.globalCapacity': 'Waiting for a free slot',
   'jobs.wait.providerTurn': "Waiting for {provider}'s turn",
   'jobs.wait.providerPaused': 'Sign in to {provider} in Settings',
@@ -6488,6 +6492,7 @@ export const en = {
     'Image not saved. Free disk space and check the provider’s history before retrying.',
   'server.job.reviewDrive':
     'Image not saved. Reconnect the Library drive and check the provider’s history before retrying.',
+  'server.job.reviewUnsaved': 'Image not saved. Check the provider’s history before retrying.',
   'server.job.reviewRemote':
     'Provider execution was recorded, but local completion could not be confirmed. Review this job before creating another request.',
   'server.job.save':

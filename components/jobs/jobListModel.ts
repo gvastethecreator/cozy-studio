@@ -9,6 +9,8 @@ export type JobsSegment = 'active' | 'review' | 'failed' | 'done';
 export function formatWaitReason(wait: WorkerStatus['waiting'][number]) {
   const provider = getProviderFacts(wait.providerId)?.label ?? wait.providerId;
   switch (wait.reason) {
+    case 'storage':
+      return t('jobs.wait.paused');
     case 'provider_capacity':
       return t('jobs.wait.providerCapacity', { provider });
     case 'global_capacity':

@@ -180,6 +180,7 @@ export function ActivityRequestCard({
   const last = jobs.at(-1)!;
   const having = (status: StudioJob['status']) => jobs.filter((job) => job.status === status);
   const active = jobs.filter(isActiveJob);
+  const waitingForSpace = active.some((job) => job.waitingForSpace);
   const failed = having('failed');
   const cancelled = having('cancelled');
   const revision = jobs.reduce((at, job) => (job.updatedAt > at ? job.updatedAt : at), '');
@@ -274,10 +275,12 @@ export function ActivityRequestCard({
           <div className="activity-line">
             <span className="activity-state" data-tone="busy">
               <span>
-                {total > 1
-                  ? t('activity.progress', { done: completed, total })
-                  : t(first.status === 'queued' ? 'jobs.status.queued' : 'jobs.status.running')}
-                <span className="activity-quiet"> · {time}</span>
+                {waitingForSpace
+                  ? t('jobs.wait.storage')
+                  : total > 1
+                    ? t('activity.progress', { done: completed, total })
+                    : t(first.status === 'queued' ? 'jobs.status.queued' : 'jobs.status.running')}
+                {waitingForSpace ? null : <span className="activity-quiet"> · {time}</span>}
               </span>
               {failedCount ? null : provider}
             </span>

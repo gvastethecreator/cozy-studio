@@ -1991,6 +1991,7 @@ export function createMcpRoutes({
         const brief = (job: JobSummary) => ({
           id: job.id,
           status: job.status,
+          waitingForSpace: job.waitingForSpace,
           kind: job.kind,
           providerId: job.providerId,
           batchId: job.batchId ?? null,
@@ -2019,6 +2020,7 @@ export function createMcpRoutes({
         return c.json({
           id: job.id,
           status: job.status,
+          waitingForSpace: job.waitingForSpace,
           kind: job.kind,
           providerId: job.providerId,
           recipeId: job.recipeId ?? null,

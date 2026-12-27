@@ -10,6 +10,7 @@ export interface ShellActivityJob {
   attempt?: number;
   kind: Job['kind'];
   providerId: Job['providerId'];
+  waitingForSpace?: boolean;
   status: Job['status'];
   execution: Job['execution'];
   remoteExecution?: Job['remoteExecution'];
@@ -56,6 +57,7 @@ export function toShellActivityJob(
     kind: job.kind,
     providerId: job.providerId,
     status: job.status,
+    waitingForSpace: job.waitingForSpace,
     execution: job.execution,
     remoteExecution: job.remoteExecution,
     finalization:

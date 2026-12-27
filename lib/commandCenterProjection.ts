@@ -40,6 +40,7 @@ export interface CommandCenterProviderProjection {
 }
 
 export interface CommandCenterQueueProjection {
+  waitingForSpace?: boolean;
   activeCount: number;
   reviewCount: number;
   /** Failed jobs since the last Clear in Activity. */
@@ -60,6 +61,7 @@ export interface BuildStudioCommandCenterProjectionArgs {
   providerCapabilities: GenerationProviderCapabilitiesResponse | null;
   providerRuntimePreflight: GenerationProviderRuntimePreflightResponse | null;
   statusItems: StudioRuntimeStatusItem[];
+  waitingForSpace?: boolean;
   activeJobCount: number;
   reviewJobCount: number;
   failedJobCount?: number;
@@ -227,6 +229,7 @@ export function buildStudioCommandCenterProjection({
   providerRuntimePreflight,
   statusItems,
   activeJobCount,
+  waitingForSpace,
   reviewJobCount,
   failedJobCount,
   isQueueOpen,
@@ -261,6 +264,7 @@ export function buildStudioCommandCenterProjection({
       }),
     ),
     queue: {
+      waitingForSpace,
       activeCount: activeJobCount,
       reviewCount: reviewJobCount,
       failedCount: failedJobCount,

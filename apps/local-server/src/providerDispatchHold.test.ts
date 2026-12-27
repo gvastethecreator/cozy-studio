@@ -1,3 +1,4 @@
+import { trackImageWriter, holdImageWriter, releaseImageWriter } from './imageSaveWait';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -49,6 +50,16 @@ describe('provider dispatch hold', () => {
       expect(recoverStartupQueue(db, file)).toEqual([]);
       expect(getJob('legacy', db)?.status).toBe('needs_review');
       queue.run('pending');
+      queue.run('saving');
+      db.run("UPDATE jobs SET status='running' WHERE id='saving'");
+      trackImageWriter('saving', () => {});
+      try {
+        holdImageWriter('saving', true);
+        expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);
+        expect(getJob('saving', db)?.status).toBe('needs_review');
+      } finally {
+        releaseImageWriter('saving');
+      }
       const backup = getSettingValue('queueStartupStamp', db)!;
       expect(recoverStartupQueue(db, file).map((job) => job.id)).toEqual(['pending']);
       setSettingValue('queueStartupStamp', backup, undefined, db);

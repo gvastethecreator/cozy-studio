@@ -8,6 +8,7 @@ export interface WorkerLimits {
 export type JobWaitReason =
   | 'provider_capacity'
   | 'global_capacity'
+  | 'storage'
   | 'provider_turn'
   | 'provider_paused'
   | 'stopping';
@@ -37,6 +38,7 @@ export interface ProviderCredentialsUpdatedEventPayload {
 }
 
 export interface WorkerStatus {
+  waitingForSpace?: string[];
   maxConcurrentJobs: number;
   activeWorkerCount: number;
   queuedJobs: number;

@@ -315,6 +315,7 @@ export interface StudioSettings {
 }
 
 export interface Job {
+  waitingForSpace?: boolean;
   id: string;
   attempt?: number;
   attemptQueuedAt?: string;
@@ -341,7 +342,10 @@ export interface Job {
 }
 
 /** Observation never loads the job prompt, assets, or provider transcript. */
-export type JobStatusSnapshot = Pick<Job, 'id' | 'status' | 'error' | 'errorText' | 'updatedAt'> & {
+export type JobStatusSnapshot = Pick<
+  Job,
+  'id' | 'waitingForSpace' | 'status' | 'error' | 'errorText' | 'updatedAt'
+> & {
   /** Differences between the saved result and the request, such as size or transparency. */
   notices?: string[];
 };
@@ -384,6 +388,7 @@ export type JobRemoteExecution =
   | GoogleInteractionSubmission;
 
 export interface JobSummary {
+  waitingForSpace?: boolean;
   id: string;
   attempt?: number;
   attemptQueuedAt?: string;
@@ -439,6 +444,7 @@ interface JobsSummaryGroup {
 }
 /** A small read for status displays: counts and the groups that need a look, no job lists. */
 export interface JobsSummary {
+  waitingForSpace?: string[];
   counts: Record<'queued' | 'running' | 'needs_review', number>;
   /** Groups with queued or running jobs, newest first. counts covers every job in the group. */
   active: Array<JobsSummaryGroup & { counts: Record<JobStatus, number> }>;

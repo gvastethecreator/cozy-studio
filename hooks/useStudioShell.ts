@@ -397,12 +397,16 @@ export function useStudioShell(): StudioShellController {
     const lastFailedMessage = lastFailed ? readableJobError(lastFailed) : null;
     return {
       stuckJobCount: jobs.filter(
-        (job) => job.status === 'running' && Date.parse(job.updatedAt) < quietSince,
+        (job) =>
+          job.status === 'running' &&
+          !job.waitingForSpace &&
+          Date.parse(job.updatedAt) < quietSince,
       ).length,
       lastJobError:
         lastFailed && lastFailedMessage
           ? { message: lastFailedMessage, at: lastFailed.updatedAt }
           : null,
+      waitingForSpace: jobs.some((job) => job.waitingForSpace),
       activeJobCount: jobs.filter((job) => job.status === 'queued' || job.status === 'running')
         .length,
       reviewJobCount: jobs.filter(
@@ -1357,6 +1361,7 @@ export function useStudioShell(): StudioShellController {
           providerCapabilities: studioSettings.data.providerDomain.capabilities,
           providerRuntimePreflight: studioSettings.data.providerDomain.runtimePreflight,
           statusItems: studioRuntime.status.diagnostics.statusItems,
+          waitingForSpace: queueCounts.waitingForSpace,
           activeJobCount: queueCounts.activeJobCount,
           reviewJobCount: queueCounts.reviewJobCount,
           failedJobCount: queueCounts.failedJobCount,
@@ -1484,6 +1489,7 @@ export function useStudioShell(): StudioShellController {
         providerCapabilities: studioSettings.data.providerDomain.capabilities,
         providerRuntimePreflight: studioSettings.data.providerDomain.runtimePreflight,
         statusItems: studioRuntime.status.diagnostics.statusItems,
+        waitingForSpace: queueCounts.waitingForSpace,
         activeJobCount: queueCounts.activeJobCount,
         reviewJobCount: queueCounts.reviewJobCount,
         failedJobCount: queueCounts.failedJobCount,

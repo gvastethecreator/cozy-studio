@@ -1,3 +1,4 @@
+import { holdImageWriter } from '../imageSaveWait';
 import { serverText, withServerText } from '../../../../packages/shared/src/serverMessages';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -51,7 +52,12 @@ export interface ExternalProviderFileDependencies {
 }
 
 // A provider may already have charged for these bytes. Only repeat the local write.
-function saveReturnedImage(files: ExternalProviderFileDependencies, file: string, bytes: Buffer) {
+function saveReturnedImage(
+  id: string,
+  files: ExternalProviderFileDependencies,
+  file: string,
+  bytes: Buffer,
+) {
   return Effect.gen(function* () {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -70,7 +76,9 @@ function saveReturnedImage(files: ExternalProviderFileDependencies, file: string
             // The drive may already be gone.
           }
         }
-        if (attempt === 3) {
+        const waiting = attempt >= 3;
+        const tracked = holdImageWriter(id, waiting);
+        if (waiting && !tracked) {
           throw withServerText(
             new ProviderExecutionUncertainError(
               full
@@ -81,7 +89,7 @@ function saveReturnedImage(files: ExternalProviderFileDependencies, file: string
             serverText(full ? 'job.reviewDiskFull' : 'job.reviewDrive'),
           );
         }
-        yield* Effect.sleep(1000 * 2 ** attempt);
+        yield* Effect.sleep(waiting ? 5000 : 1000 * 2 ** attempt);
       }
     }
   });
@@ -584,7 +592,7 @@ export function storeHostedImageResult({
         'assets',
         `${safeJobId}-${providerSlug}-${fileTimestamp ?? files.now()}${ext}`,
       );
-      yield* saveReturnedImage(files, outputPath, validated.buffer);
+      yield* saveReturnedImage(job.id, files, outputPath, validated.buffer);
 
       const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
         providerId,
@@ -652,7 +660,7 @@ export function storeInlineImageResult({
         'assets',
         `${safeJobId}-${providerSlug}-${files.now()}${ext}`,
       );
-      yield* saveReturnedImage(files, outputPath, validated.buffer);
+      yield* saveReturnedImage(job.id, files, outputPath, validated.buffer);
 
       const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {
         providerId,
@@ -752,7 +760,7 @@ export function storeInlineImageResults({
           'assets',
           `${safeJobId}-${providerSlug}-${timestamp}-${index + 1}${ext}`,
         );
-        yield* saveReturnedImage(files, sourcePath, image.buffer);
+        yield* saveReturnedImage(job.id, files, sourcePath, image.buffer);
         assets.push({ type: 'file' as const, sourcePath, mimeType: image.mimeType });
       }
       const transcriptPath = writeImageTranscript(files, safeJobId, providerSlug, {

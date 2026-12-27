@@ -439,6 +439,7 @@ export type ServerMessageCode =
   | 'job.reviewUnreadable'
   | 'job.reviewDiskFull'
   | 'job.reviewDrive'
+  | 'job.reviewUnsaved'
   | 'job.reviewRemote'
   | 'job.save'
   | 'job.seed'

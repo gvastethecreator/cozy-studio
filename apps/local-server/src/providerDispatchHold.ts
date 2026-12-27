@@ -1,3 +1,4 @@
+import { setSaveCheckpoint } from './imageSaveWait';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   readFileSync,
@@ -21,14 +22,15 @@ function renewQueueStamp(databasePath: string, previous: string | null, next: st
   try {
     const file = realpathSync.native(databasePath);
     const { dev, ino } = statSync(file, { bigint: true });
-    if (!ino) return false;
+    if (!ino) return null;
     const id = createHash('sha256')
       .update(JSON.stringify([file, String(dev), String(ino)]))
       .digest('hex');
     const marker = path.join(tmpdir(), 'cozy-studio-queue-' + id);
-    let matches = false;
+    let interrupted: Set<string> | null = null;
     try {
-      matches = previous !== null && readFileSync(marker, 'utf8') === previous;
+      const [stamp, ...ids] = readFileSync(marker, 'utf8').split('\n');
+      if (stamp === previous) interrupted = new Set(ids);
     } catch {
       // First start, a copy, or a cleared temporary directory.
     }
@@ -38,11 +40,24 @@ function renewQueueStamp(databasePath: string, previous: string | null, next: st
       renameSync(pending, marker);
     } catch {
       unlinkSync(pending);
-      return false;
+      return null;
     }
-    return matches;
+    setSaveCheckpoint((ids) => {
+      try {
+        writeFileSync(pending, [next, ...ids].join('\n'), { mode: 0o600 });
+        renameSync(pending, marker);
+      } catch {
+        // A missing stamp moves open work to review instead of dispatching twice.
+        try {
+          unlinkSync(marker);
+        } catch {
+          /* Temporary volume unavailable. */
+        }
+      }
+    });
+    return interrupted;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -52,20 +67,22 @@ export function recoverStartupQueue(db: Database, databasePath: string) {
       const jobs = listRecoverableJobs(db);
       const key = 'queueStartupStamp';
       const next = randomUUID();
-      const sameQueue = renewQueueStamp(databasePath, getSettingValue(key, db), next);
+      const interrupted = renewQueueStamp(databasePath, getSettingValue(key, db), next);
       setSettingValue(key, next, undefined, db);
-      if (sameQueue) return jobs;
+
       return jobs.filter((job) => {
         // Finalization uses an existing local file and never contacts a provider.
-        if (job.finalization) return true;
-        const message =
-          'Studio could not verify this queue after a restart or restore. Check for an existing result before retrying.';
+        if (job.finalization || (interrupted && !interrupted.has(job.id))) return true;
+        const unsaved = interrupted?.has(job.id);
+        const message = unsaved
+          ? 'Image not saved. Check the provider’s history before retrying.'
+          : 'Studio could not verify this queue after a restart or restore. Check for an existing result before retrying.';
         updateJobStatus(job.id, 'needs_review', message, db);
         addJobEvent(
           job.id,
           'job.needs_review',
           message,
-          { errorText: serverText('job.queueReview') },
+          { errorText: serverText(unsaved ? 'job.reviewUnsaved' : 'job.queueReview') },
           db,
         );
         return false;

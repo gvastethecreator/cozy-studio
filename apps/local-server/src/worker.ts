@@ -1,3 +1,10 @@
+import {
+  trackImageWriter,
+  releaseImageWriter,
+  imageWritesBlocked,
+  imageWriteBlocked,
+  waitingForSpace,
+} from './imageSaveWait';
 import { isOutputDimensions } from '../../../packages/shared/src/generationContracts';
 import {
   errorServerText,
@@ -687,8 +694,18 @@ export function createWorkerController({
     }
     const entry = entries.get(job.id);
     const stopReason = entry?.status === 'running' ? entry.abortReason : null;
+    const unsaved = imageWriteBlocked(job.id);
+    if (unsaved && stopReason) {
+      error = withServerText(
+        new ProviderExecutionUncertainError(
+          'Image not saved. Check the provider’s history before retrying.',
+        ),
+        serverText('job.reviewUnsaved'),
+      );
+    }
     const remote = job.remoteExecution;
     if (
+      !unsaved &&
       (stopReason === 'user' || stopReason === 'reset') &&
       remote &&
       job.execution?.providerOptions?.codex?.transport !== 'codex_app_server' &&
@@ -896,7 +913,7 @@ export function createWorkerController({
   }
 
   function processQueue() {
-    if (phase !== 'running') return;
+    if (phase !== 'running' || imageWritesBlocked()) return;
     while (countActiveWorkers() < getMaxConcurrentJobs() && jobQueue.length > 0) {
       const activeByProvider = countActiveByProvider();
       const queuedJobs = jobQueue
@@ -944,6 +961,14 @@ export function createWorkerController({
         requeueOnSettle: null,
       };
       entries.set(job.id, runningEntry);
+      trackImageWriter(job.id, (updatedAt) => {
+        publishEventFn('job.progress', {
+          ...job,
+          status: 'running',
+          waitingForSpace: true,
+          updatedAt,
+        });
+      });
 
       const work = Effect.uninterruptibleMask((restore) =>
         Effect.gen(function* () {
@@ -966,6 +991,7 @@ export function createWorkerController({
       ).pipe(
         Effect.ensuring(
           Effect.sync(() => {
+            releaseImageWriter(job.id);
             const settled = entries.get(job.id);
             if (settled?.status === 'running') {
               if (settled.requeueOnSettle && !settled.abortReason && phase === 'running') {
@@ -1051,6 +1077,7 @@ export function createWorkerController({
     getWorkerStatus() {
       const activeByProvider = countActiveByProvider();
       const activeWorkerCount = countActiveWorkers();
+      const waiting = waitingForSpace();
       const stopping = isStopping();
       return {
         maxConcurrentJobs: getMaxConcurrentJobs(),
@@ -1060,6 +1087,7 @@ export function createWorkerController({
         providerLimits: { ...limits.providers },
         activeByProvider: Object.fromEntries(activeByProvider),
         stopping,
+        ...(waiting.length ? { waitingForSpace: waiting } : {}),
         pausedProviders: Object.fromEntries(pausedProviders),
         waiting: jobQueue.flatMap((jobId) => {
           const entry = entries.get(jobId);
@@ -1067,13 +1095,15 @@ export function createWorkerController({
           const providerId = providerFor(entry.job);
           const reason = stopping
             ? 'stopping'
-            : pausedProviders.has(providerId)
-              ? 'provider_paused'
-              : (activeByProvider.get(providerId) ?? 0) >= providerLimit(providerId)
-                ? 'provider_capacity'
-                : activeWorkerCount >= limits.global
-                  ? 'global_capacity'
-                  : 'provider_turn';
+            : imageWritesBlocked()
+              ? 'storage'
+              : pausedProviders.has(providerId)
+                ? 'provider_paused'
+                : (activeByProvider.get(providerId) ?? 0) >= providerLimit(providerId)
+                  ? 'provider_capacity'
+                  : activeWorkerCount >= limits.global
+                    ? 'global_capacity'
+                    : 'provider_turn';
           return [{ jobId, providerId, reason }];
         }),
       };

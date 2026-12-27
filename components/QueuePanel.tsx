@@ -672,6 +672,11 @@ export const QueuePanel: React.FC<QueuePanelProps> = React.memo(
               onDismiss={onDismissLink}
             />
           ) : null}
+          {serverJobs.some((job) => job.waitingForSpace) ? (
+            <WidgetNotice tone="warning" alert>
+              {t('queue.storageNotice')}
+            </WidgetNotice>
+          ) : null}
           {showsActive
             ? Object.entries(worker.status?.pausedProviders ?? {}).map(([providerId, pause]) => (
                 <WidgetNotice key={providerId} tone="warning" alert>

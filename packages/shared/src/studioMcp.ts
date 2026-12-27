@@ -683,7 +683,7 @@ export const studioMcpTools = {
   studio_jobs: {
     access: 'read',
     description:
-      'List jobs in Studio, optionally by workspace or status. Without status, or with a finished status (completed, failed, cancelled), every open job (queued, running, needs_review) comes back with one page of finished history. status active returns only the open jobs, and queued, running or needs_review only those jobs, with no history. Each job row has only id, status, kind, providerId, batchId and a short error: use studio_job for the detail of one job. summary: true returns only the jobs summary for all workspaces (the same as studio_status jobs) and ignores the other arguments: use it to check progress without reading job lists.',
+      'List jobs in Studio, optionally by workspace or status. Without status, or with a finished status (completed, failed, cancelled), every open job (queued, running, needs_review) comes back with one page of finished history. status active returns only the open jobs, and queued, running or needs_review only those jobs, with no history. Running jobs with waitingForSpace: true are held in memory. Free space or reconnect the disk without closing Studio. The summary lists their IDs in waitingForSpace. Each row also has id, status, kind, providerId, batchId and a short error: use studio_job for the detail of one job. summary: true returns only the jobs summary for all workspaces (the same as studio_status jobs) and ignores the other arguments: use it to check progress without reading job lists.',
     schema: z.strictObject({
       ...page,
       workspaceId: id.optional(),
@@ -695,7 +695,7 @@ export const studioMcpTools = {
   studio_job: {
     access: 'read',
     description:
-      'Read job status, error and result notices. With detail: true, includes requested model, reportedImageModel (ChatGPT), googleOptions and googleInteractionId (Nano Banana 3), reasoningEffort (Antigravity), kind, provider, workspace, batch, attempt, libraryOrganization, the last 20 events and saved Library images (imageOutputCost in USD when provided, tokens and usdPerToken for measured usage, usd alone for size estimates, empty for unknown, with mimeType to distinguish layered SVG vs PNG preview, and hasModel: true when a 3D model was kept; notices say when a model was not saved). Use studio_catalog with job_id and the returned workspaceId as workspace_id to find them.',
+      'Read job status, error and result notices. waitingForSpace means keep Studio open and restore storage. With detail: true, includes requested model, reportedImageModel (ChatGPT), googleOptions and googleInteractionId (Nano Banana 3), reasoningEffort (Antigravity), kind, provider, workspace, batch, attempt, libraryOrganization, the last 20 events and saved Library images (imageOutputCost in USD when provided, tokens and usdPerToken for measured usage, usd alone for size estimates, empty for unknown, with mimeType to distinguish layered SVG vs PNG preview, and hasModel: true when a 3D model was kept; notices say when a model was not saved). Use studio_catalog with job_id and the returned workspaceId as workspace_id to find them.',
     schema: z.strictObject({ jobId: id, detail: z.boolean().default(false) }),
   },
   studio_batch: {

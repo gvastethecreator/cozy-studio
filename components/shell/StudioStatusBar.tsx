@@ -373,15 +373,20 @@ export function StudioStatusBar({
   const queueCount = commandCenter.queue.activeCount;
   const reviewCount = commandCenter.queue.reviewCount;
   const failedCount = commandCenter.queue.failedCount ?? 0;
+  const { waitingForSpace } = commandCenter.queue;
   const activeCaption = translate('statusBar.activity.activeCaption', { count: queueCount });
-  const queueLabel = [
-    translate('statusBar.activity.summary', {
-      active: queueCount,
-      activeCaption,
-      count: reviewCount,
-    }),
-    ...(failedCount > 0 ? [translate('statusBar.activity.failed', { count: failedCount })] : []),
-  ].join(', ');
+  const queueLabel = waitingForSpace
+    ? translate('queue.storageNotice')
+    : [
+        translate('statusBar.activity.summary', {
+          active: queueCount,
+          activeCaption,
+          count: reviewCount,
+        }),
+        ...(failedCount > 0
+          ? [translate('statusBar.activity.failed', { count: failedCount })]
+          : []),
+      ].join(', ');
   const selected = commandCenter.provider;
   const options = commandCenter.providerOptions.some((provider) => provider.id === selected.id)
     ? commandCenter.providerOptions
@@ -589,7 +594,11 @@ export function StudioStatusBar({
 
       {projection.showActivityToggle ? (
         <Tooltip
-          content={translate('statusBar.activity.tooltip', { summary: queueLabel })}
+          content={
+            waitingForSpace
+              ? translate('queue.storageNotice')
+              : translate('statusBar.activity.tooltip', { summary: queueLabel })
+          }
           position="top"
           className="shrink-0"
         >
@@ -617,15 +626,25 @@ export function StudioStatusBar({
             {/* The only sign of running jobs on most views, so it never leaves the bar. */}
             {queueCount > 0 ? (
               <span className="flex items-center gap-1 text-accent-ink tabular-nums">
-                <RunningIcon
-                  aria-hidden="true"
-                  data-jobs-running=""
-                  className="size-3 motion-safe:animate-spin"
-                />
+                {waitingForSpace ? (
+                  <AlertTriangle
+                    size={13}
+                    className="text-[color:var(--wb-warning)]"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <RunningIcon
+                    aria-hidden="true"
+                    data-jobs-running=""
+                    className="size-3 motion-safe:animate-spin"
+                  />
+                )}
                 <span className="inline-block min-w-[2ch] text-right tabular-nums">
                   {queueCount}
                 </span>
-                <span data-fit="captions">{activeCaption}</span>
+                <span data-fit="captions">
+                  {waitingForSpace ? translate('jobs.wait.paused') : activeCaption}
+                </span>
               </span>
             ) : null}
             {reviewCount > 0 ? (

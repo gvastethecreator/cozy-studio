@@ -24,6 +24,8 @@ If the user wants images out of the Library, they move them to the Trash in Stud
 
 ## Check Studio state
 
+If `studio_status.jobs.waitingForSpace` lists IDs or `studio_job` reports `waitingForSpace: true`, keep Studio open. Free space or reconnect the Library drive. Studio saves from memory and resumes the queue automatically. Do not retry the request. Closing Studio or cancelling loses unsaved images.
+
 | Question                                         | Tool                                                                                                                                                                         |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Is Studio healthy? Is an update available?       | `studio_status`: `health`, `update` and `notice`.                                                                                                                            |

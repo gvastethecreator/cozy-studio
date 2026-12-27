@@ -3670,6 +3670,10 @@ export const es: Dictionary = {
   'jobs.task.codex_imagegen': 'Imágenes',
   'jobs.task.unknown': 'Tarea',
   'jobs.wait.providerCapacity': 'Esperando capacidad de {provider}',
+  'jobs.wait.storage': 'Esperando espacio',
+  'jobs.wait.paused': 'En pausa',
+  'queue.storageNotice':
+    'Cola en pausa. Libera espacio o reconecta el disco. Si cierras Studio, perderás las imágenes sin guardar.',
   'jobs.wait.globalCapacity': 'Esperando un turno libre',
   'jobs.wait.providerTurn': 'Esperando el turno de {provider}',
   'jobs.wait.providerPaused': 'Inicia sesión en {provider} desde Ajustes',
@@ -6691,6 +6695,8 @@ export const es: Dictionary = {
     'No se guardó la imagen. Libera espacio y revisa el historial del proveedor antes de reintentar.',
   'server.job.reviewDrive':
     'No se guardó la imagen. Conecta el disco de la Biblioteca y revisa el historial del proveedor antes de reintentar.',
+  'server.job.reviewUnsaved':
+    'No se guardó la imagen. Revisa el historial del proveedor antes de reintentar.',
   'server.job.reviewRemote':
     'Se registró la ejecución del proveedor, pero no se pudo confirmar que terminara en este equipo. Revisa el trabajo antes de enviar otra solicitud.',
   'server.job.save':

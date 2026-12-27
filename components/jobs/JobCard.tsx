@@ -179,7 +179,7 @@ export function JobCard({
             onCheckedChange={selection.onToggle}
           />
         ) : null}
-        <JobStatusBadge status={job.status} />
+        <JobStatusBadge waitingForSpace={job.waitingForSpace} status={job.status} />
         <ProviderBadge {...jobProvider(job)} />
         <span className="job-card-clock">
           {showCode && <code>{job.id.slice(-4)}</code>}

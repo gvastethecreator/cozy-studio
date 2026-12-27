@@ -644,7 +644,7 @@ function JobOutputPreview({
                 : t('inspector.tab.outputs')}
           </span>
         </div>
-        <JobStatusBadge status={detail.job.status} />
+        <JobStatusBadge waitingForSpace={detail.job.waitingForSpace} status={detail.job.status} />
       </div>
 
       <div className="bg-[color:var(--wb-well)]">
@@ -903,7 +903,7 @@ function JobInspectorHeader({
     <div className="job-detail-header">
       <div className="job-detail-title">
         <div className="job-detail-facts">
-          <JobStatusBadge status={job.status} />
+          <JobStatusBadge waitingForSpace={job.waitingForSpace} status={job.status} />
           <ProviderBadge {...jobProvider(job)} />
           <span>{resolveQueueRecipeLabel(job.recipeId, job.kind)}</span>
           <time dateTime={job.createdAt}>

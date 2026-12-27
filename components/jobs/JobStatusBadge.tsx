@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 import {
   IconAlertTriangle,
   IconBan,
@@ -19,16 +20,22 @@ const statusPresentation = {
   cancelled: { tone: 'neutral', Icon: IconBan },
 } as const;
 
-export function JobStatusBadge({ status }: { status: ShellActivityJob['status'] }) {
-  const { tone, Icon } = statusPresentation[status];
+export function JobStatusBadge({
+  status,
+  waitingForSpace,
+}: Pick<ShellActivityJob, 'status' | 'waitingForSpace'>) {
+  const { t } = useT();
+  const { tone, Icon } = statusPresentation[waitingForSpace ? 'queued' : status];
   return (
     <Badge tone={tone} className="job-status-badge">
       <Icon
         size={13}
         aria-hidden="true"
-        className={status === 'running' ? 'motion-safe:animate-spin' : undefined}
+        className={
+          !waitingForSpace && status === 'running' ? 'motion-safe:animate-spin' : undefined
+        }
       />
-      {formatJobStatusLabel(status)}
+      {waitingForSpace ? t('jobs.wait.storage') : formatJobStatusLabel(status)}
     </Badge>
   );
 }

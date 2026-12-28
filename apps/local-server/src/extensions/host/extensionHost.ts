@@ -449,8 +449,13 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     if (transfer) transfer.revision++;
   }
   let closed = false;
-  /** Turned off since the last Enable: an approval still being checked must not win over it. */
-  const turnedOff = new Set<string>();
+  // An enable in progress keeps its starting revision. A later attempt, even a rejected
+  // one, must never clear a revocation for an earlier approval.
+  const revocations = new Map<string, symbol>();
+  function revoke(id: string) {
+    options.trust.disable(id);
+    revocations.set(id, Symbol());
+  }
   const supervisors = new Map<string, { key: string; supervisor: ExtensionSupervisor }>();
   const hashCache = new Map<string, string>();
   const schemaCache = new Map<string, Record<string, unknown>>();
@@ -1766,7 +1771,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       });
     },
     async enable(id, approval) {
-      turnedOff.delete(id);
+      const revocation = revocations.get(id);
       const transfer = transferFor(id);
       const revision = transfer?.revision;
       const installed = await findInstalled(id, true);
@@ -1998,7 +2003,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           providerPolicySha256: pin.providerPolicySha256,
         };
       }
-      if (turnedOff.has(id))
+      if (revocations.get(id) !== revocation)
         throw new ExtensionHostError(
           'extension_disabled',
           `${manifest.title} was turned off while Studio checked it.`,
@@ -2020,9 +2025,8 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
       return missingRuns.length ? { ...item, missingRuns } : item;
     },
     async disable(id) {
-      options.trust.disable(id);
+      revoke(id);
       invalidateTransfer(id);
-      turnedOff.add(id);
       await Promise.all([stopSupervisor(id), stopComfyFor(id, false)]);
       options.log('info', `[${id}] disabled`);
     },
@@ -2046,8 +2050,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
           'A dev-source extension is read in place; remove it from its folder.',
           409,
         );
-      options.trust.disable(id);
-      turnedOff.add(id);
+      revoke(id);
       await Promise.all([stopSupervisor(id), stopComfyFor(id, false)]);
       await removeInstalledExtension(installed.root, id).catch((error) => {
         const text = errorServerText(error);
@@ -2317,7 +2320,7 @@ export function createExtensionHost(options: ExtensionHostOptions): ExtensionHos
     compatibility,
     async repinAfterInstall(id, provenance, newWorkflow) {
       invalidateTransfer(id);
-      if (newWorkflow) options.trust.disable(id);
+      if (newWorkflow) revoke(id);
       const installed = await findInstalled(id, true);
       hashCache.clear();
       schemaCache.clear();

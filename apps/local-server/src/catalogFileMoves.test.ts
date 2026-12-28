@@ -474,9 +474,14 @@ describe('File Move Log', () => {
       return null;
     };
 
+    // Exercise the 100-file yield even when the disk would hit the 32 ms yield first.
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now());
     const first = applyWorkspaceFolders(() => ({ layout, images: firstImages }), moveFile);
-    // Start the next request while the first still owns the file queue.
-    await new Promise((resolve) => setImmediate(resolve));
+    try {
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      clock.mockRestore();
+    }
     expect(calls).toHaveLength(100);
     const second = applyWorkspaceFolders(() => ({ layout, images: secondImages }), moveFile);
     expect(calls).toHaveLength(100);

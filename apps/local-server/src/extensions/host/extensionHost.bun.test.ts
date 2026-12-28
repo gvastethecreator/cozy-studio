@@ -440,6 +440,19 @@ describe('extension host', () => {
     await host.repinAfterInstall(ID, official);
     expect((await host.list()).extensions[0]).toMatchObject({ official: true, state: 'disabled' });
     await host.enable(ID, APPROVAL);
+    const stale = { ...APPROVAL, version: '0.9.0' };
+    expect(await errorCode(host.enable(ID, stale))).toBe('invalid_arguments');
+    expect((await host.list()).extensions[0]?.state).toBe('enabled');
+
+    // A second dialog with an outdated version must not undo a disable while the first checks.
+    const checking = errorCode(host.enable(ID, APPROVAL));
+    const disabling = host.disable(ID);
+    const rejected = errorCode(host.enable(ID, stale));
+    await disabling;
+    expect(await rejected).toBe('invalid_arguments');
+    expect(await checking).toBe('extension_disabled');
+    expect((await host.list()).extensions[0]?.state).toBe('disabled');
+    await host.enable(ID, APPROVAL);
     const update = host.repinAfterInstall(ID, official);
     await host.disable(ID);
     await update;

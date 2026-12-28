@@ -2,7 +2,7 @@
 
 What changed in Cozy Studio, for people who use it. The text in parentheses says where to find it in the app.
 
-## [1.0.0-beta.2] - YYYY-MM-DD
+## [1.0.0-beta.2] - 2026-12-28
 
 ### Highlights
 
@@ -13,7 +13,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - **Vary more than the prompt.** Use wildcards in Styles and supported workflow fields. Check the image count before you generate.
 - **Change a setting and get back to work.** Settings save as you go. Use **Undo** in the notice to put the old value back.
 
-**Coming from beta 1?** Back up first. Download beta 2 by hand from [Releases](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Beta 1 checks only for stable releases. Read [Breaking changes and upgrade](#breaking-changes-and-upgrade) before you switch.
+**Coming from beta 1?** Back up first. Download beta 2 by hand from [Releases](https://github.com/gvastethecreator/cozy-studio/releases/tag/v1.0.0-beta.2). Beta 1 checks only for stable releases. Read [Breaking changes and upgrade](https://github.com/gvastethecreator/cozy-studio/blob/main/CHANGELOG.md#breaking-changes-and-upgrade) before you switch.
 
 ### Create and styles
 
@@ -28,6 +28,7 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - If a workflow needs another provider, Create offers one that can run it or shows you how to connect one.
 - Turning off a workflow keeps your draft on screen. Turn it back on to continue.
 - In **Edit area**, use the arrow keys and Space to paint or erase a mask.
+- In Create, open a style preview to see the full gallery of examples.
 - **Styles** opens with all your styles. Search by category, add one with **+** or open it to see examples and the full prompt.
 - Each workspace remembers its own recent styles.
 - The canvas remembers the background you choose in **View options**.
@@ -39,7 +40,6 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - A paused ZIP download no longer blocks the Library. If a picture disappears, Studio asks you to export again.
 - Emptying the Trash keeps thumbnails that other pictures still use.
 - Add references in Create while Studio moves pictures or empties the Trash.
-- Open every example in a style’s preview in Create.
 - An update with an unreadable style card leaves your installed pack intact.
 - Keep browsing while Studio moves, renames or restores pictures. The status bar shows progress across tabs.
 - After a restart, Studio removes unclaimed files left by interrupted workspace imports and extension saves.
@@ -153,6 +153,9 @@ What changed in Cozy Studio, for people who use it. The text in parentheses says
 - Press **?** to search the keyboard shortcuts.
 
 ### Breaking changes and upgrade
+
+- Beta 2 updates your Library database from version 47 to 50. It adds recent styles per workspace, 3D model attachments and the history needed to undo a move between workspaces.
+- The first time the official Organizer starts, Studio copies saved plans from the earlier built-in Prompt Wizard. It keeps the original records and backs up the databases first. An existing Organizer plan with the same ID stays in place.
 
 - Finish Animation Sequence and Sprite Atlas runs before upgrading. When you enable each official extension, Studio copies your earlier runs and keeps the originals. [Recover earlier runs](https://github.com/gvastethecreator/cozy-studio/blob/main/docs/UPGRADING.md#recover-earlier-runs).
 - **Default** and **Styles** are the two built-in workflows. Review **Keep your workflows** or choose **Create → Workflow → Add workflows** later. Your pictures, recipes and jobs stay in the Library.

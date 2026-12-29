@@ -126,7 +126,7 @@ export async function assertPortableZipInstallable(zipPath: string, expected: Re
     if (entry.unsafeOriginalName !== entry.name || !missing.delete(entry.name))
       throw new Error('Unexpected file in portable ZIP.');
     const data = await entry.async('nodebuffer');
-    assertPublicFile(entry.name, data);
+    await assertPublicFile(entry.name, data, archive);
     extractedBytes += data.length;
     largestBytes = Math.max(largestBytes, data.length);
   }

@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import type JSZip from 'jszip';
 
 // Workers, subprocesses and the MCP server are started by path, outside the import graph.
 const entrypoints = [
@@ -131,7 +133,29 @@ const assignment =
 const internal =
   /(?:^|\/)(?:\.env(?:\..*)?|\.git|\.local|\.scratch|\.vscode|\.github|AGENTS\.md|ROADMAP\.md|CONTEXT\.md|.*\.sqlite(?:-.*)?|.*\.log)(?:\/|$)/i;
 
-export function assertPublicFile(name: string, data: Buffer) {
+// The two published macOS libraries contain six NUL-terminated paths from the
+// upstream build. Check the package in the finished ZIP before ignoring those strings.
+async function isPinnedLibvips(name: string, data: Buffer, text: string, archive: JSZip) {
+  const match =
+    /^Cozy Studio\/app\/node_modules\/(@img\/sharp-libvips-darwin-(x64|arm64))\/lib\/libvips-cpp\.8\.18\.8\.dylib$/.exec(
+      name,
+    );
+  if (!match) return false;
+  const digest =
+    match[2] === 'x64'
+      ? '8ee05a0709e753c7e79b4660c0aa7704bc6f9bd6cac4a8f8991abcb11bddf1f7'
+      : '0aaeafbb19b24bf98807ce6e850b22bfb8bc3c118bd251ba01a896f5e8e6722b';
+  if (createHash('sha256').update(data).digest('hex') !== digest) return false;
+  const manifest = archive.file('Cozy Studio/app/node_modules/' + match[1] + '/package.json');
+  if (!manifest) return false;
+  const pkg = JSON.parse(await manifest.async('string'));
+  if (pkg.name !== match[1] || pkg.version !== '1.3.5') return false;
+  const upstream =
+    /\/Users\/runner\/work\/sharp-libvips\/sharp-libvips\/(?:deps\/highway\/hwy\/targets\.cc|deps\/tiff\/libtiff\/tif_dir\.c|target(?:\/lib(?:\/(?:gio\/modules|pango))?)?)\0/g;
+  return !workspacePath.test(text.replace(upstream, ''));
+}
+
+export async function assertPublicFile(name: string, data: Buffer, archive: JSZip) {
   if (
     internal.test(name) ||
     privateRepo.test(name) ||
@@ -158,5 +182,9 @@ export function assertPublicFile(name: string, data: Buffer) {
     : assignment;
   if (credential.test(text) || environmentCredential.test(text) || assigned.test(text))
     throw new Error('Possible credential in ' + name);
-  if ((vendor ? workspacePath : localPath).test(text)) throw new Error('Local path in ' + name);
+  if (
+    (vendor ? workspacePath : localPath).test(text) &&
+    !(await isPinnedLibvips(name, data, text, archive))
+  )
+    throw new Error('Local path in ' + name);
 }

@@ -80,6 +80,18 @@ describe('portable launchers', () => {
       await expect(check()).rejects.toThrow('Private repository');
       archive.file(file, 'sk-' + 'x'.repeat(35));
       await expect(check()).rejects.toThrow(new Error('Possible credential in ' + file));
+
+      archive.file(file, '<main></main>');
+      const pkg = '@img/sharp-libvips-darwin-x64';
+      const base = 'Cozy Studio/app/node_modules/' + pkg;
+      const library = base + '/lib/libvips-cpp.8.18.8.dylib';
+      expected.add(base + '/package.json').add(library);
+      archive.file(base + '/package.json', JSON.stringify({ name: pkg, version: '1.3.5' }));
+      const upstream = '/Users/runner/work/sharp-libvips/sharp-libvips/target\0';
+      archive.file(library, upstream);
+      await expect(check()).rejects.toThrow(new Error('Local path in ' + library));
+      archive.file(library, upstream + '/home/example/work/file');
+      await expect(check()).rejects.toThrow(new Error('Local path in ' + library));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
